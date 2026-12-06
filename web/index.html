@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111b17">
+  <title>Lycee Billard</title>
+  <link rel="stylesheet" href="css/app.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+  </script>
+  <script type="module" src="js/ui.js"></script>
+</head>
+<body>
+  <header class="site-header wrap">
+    <a class="wordmark" href="../"><span class="mark" aria-hidden="true"></span>Lycee Billard</a>
+    <div class="languages" role="group" aria-label="Langue / Language">
+      <button type="button" data-language="fr" aria-pressed="true">FR</button>
+      <button type="button" data-language="en" aria-pressed="false">EN</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <p class="eyebrow" data-i18n="course">Mathématiques et physique · Terminale</p>
+      <h1 data-i18n="title">Deux billes, un coup.</h1>
+      <p data-i18n="goal">Touchez d'abord une bille objet, puis empochez la jaune et la rouge sans empocher la blanche.</p>
+    </div>
+    <div class="workspace">
+      <div class="views" data-active="2d">
+        <div class="view-tabs" role="group" data-i18n-aria="views" aria-label="Vues de la table">
+          <button type="button" data-view="2d" aria-pressed="true">2D</button>
+          <button type="button" data-view="3d" aria-pressed="false">3D</button>
+        </div>
+        <section class="card view view-2d">
+          <div class="view-header"><h2 data-i18n="top">Vue de dessus</h2><span data-i18n="dimensions">2,54 × 1,27 m</span></div>
+          <canvas id="table-2d" data-i18n-aria="canvas2d" aria-label="Table de billard vue de dessus"></canvas>
+          <div class="view-footer" data-i18n="drag">Faites glisser les billes pour modifier leur position.</div>
+        </section>
+        <section class="card view view-3d">
+          <div class="view-header"><h2 data-i18n="three">Vue en perspective</h2><span>3D</span></div>
+          <div id="table-3d" data-i18n-aria="canvas3d" aria-label="Table de billard en trois dimensions"></div>
+          <div class="view-footer camera" role="group" data-i18n-aria="camera" aria-label="Caméra">
+            <button type="button" data-camera="top" data-i18n="cameraTop">Dessus</button>
+            <button type="button" data-camera="side" data-i18n="cameraSide">Côté</button>
+            <button type="button" data-camera="cue" data-i18n="cameraCue">Bille blanche</button>
+          </div>
+        </section>
+      </div>
+      <aside class="card controls">
+        <h2 data-i18n="settings">Réglages du tir</h2>
+        <label for="preset" data-i18n="layout">Placement</label>
+        <select id="preset">
+          <option value="solvable" data-i18n="solvable">Coup réalisable</option>
+          <option value="impossible" data-i18n="impossible">Coup impossible</option>
+          <option hidden value="custom" data-i18n="custom">Personnalisé</option>
+        </select>
+        <div class="angle-heading">
+          <label for="angle" data-i18n="angle">Angle de tir</label>
+          <div class="angle-value"><input id="angle-number" type="number" value="45" min="0" max="360" step="any" data-i18n-aria="angle" aria-label="Angle de tir"><span>°</span></div>
+        </div>
+        <input id="angle" type="range" min="0" max="360" value="45" step="any">
+        <div class="field-heading"><label for="speed" data-i18n="speed">Vitesse initiale</label><output id="speed-value" for="speed">1,15 m/s</output></div>
+        <input id="speed" type="range" min="0" max="6" value="1.15" step="any">
+        <div class="field-heading"><label for="rate" data-i18n="rate">Lecture</label><output id="rate-value" for="rate">1×</output></div>
+        <input id="rate" type="range" min="0.25" max="2" value="1" step="0.25">
+        <div class="actions">
+          <button type="button" id="shoot" class="primary" data-i18n="shoot">Tirer</button>
+          <button type="button" id="solve" data-i18n="solve">Résoudre</button>
+          <button type="button" id="reset" data-i18n="reset">Réinitialiser</button>
+        </div>
+      </aside>
+    </div>
+    <section class="card results" aria-labelledby="results-title">
+      <div class="results-header"><h2 id="results-title" data-i18n="results">Résultats</h2><output id="time">0,00 s</output></div>
+      <p id="verdict" role="status"></p>
+      <div class="event-scroll">
+        <table id="event-table" hidden>
+          <thead><tr><th scope="col" data-i18n="time">Temps</th><th scope="col" data-i18n="event">Événement</th><th scope="col" data-i18n="details">Détails</th></tr></thead>
+          <tbody id="events"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
