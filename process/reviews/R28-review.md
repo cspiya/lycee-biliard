@@ -1,0 +1,19 @@
+# Verdict: CHANGES REQUESTED
+
+## Required fixes
+
+1. **`web/js/view3d.js:118,134–145`**. Two balls potted in the same pocket finish at exactly the same 3D position. The second ball passes through the first and the two meshes overlap for the rest of the replay. Reproduced in the engine on Pool 9 ft with cue `(1.69510724, 0.28946695)`, b1 `(0.41642726, 0.70574020)`, b2 `(1.29496111, 0.48893817)`, angle `152.03518754°` and speed `2.875 m/s`. Both pot in the top-middle pocket at 2.644 s and 3.947 s, and the cue stays on the table. Give each arrival a separate resting position and a drop path clear of earlier balls. Resize the visual well or add a collection channel if needed, and exercise a two-pot replay into one pocket.
+
+## Verification
+
+- R24 listed zero required fixes. The R24 signed-angle scenario still replays at 1.15 m/s with either −45° or 315°. The current random-placement handler sets a custom layout and restores the 6 m/s cap.
+- `node --test` passed all four files, with 40 cases passing when run individually. I checked the equal-mass normal exchange and conservation of momentum and energy, the analytic friction stop, cushion restitution and its unchanged tangent, swept jaw and mouth events, and contact root isolation for fast moving balls. I used the current mouth-crossing model agreed in the design and R23 for pocket capture.
+- I reran the solver with default search settings on each table and replayed its best shot through the UI's radians-to-degrees conversion. Pool 7, 8 and 9 ft and Snooker 12 ft succeeded at 0.850, 0.925, 0.975 and 1.225 m/s respectively. Both objects were potted and the cue stayed on the table. Each reduced-cap preset returned `speed_limit`.
+- The EN and FR guides cover equivalent material and the French is clear. The worked guide shot has a 1.10547 m/s launch threshold and pots at 0.96125 s and 3.39266 s at 1.15 m/s. The impossible-layout bounds are 0.65287 and 0.80044 m/s. The worked slide shot launches at 1.01128 m/s and −24.44395°, pots at 1.89338 s and 3.68752 s, and stops the cue at (2.46534, 0.262499) m at 4.61444 s after two rebounds. These agree with the displayed precision. The acceptance formula gives 16.6015° for the pool side pocket and 19.4712° on the modelled snooker table. The R16 totals are dated as intended.
+- Local imports match their exports, referenced UI IDs exist, and both dictionaries have the same 83 keys. I checked 126 local HTML references under `/lycee-biliard/`, including translated links and SVG references. A DOM harness exercised all 21 slides, buttons, keyboard, click and hash navigation, and confirmed that `?lang=en` overrides a saved FR preference and that switching back saves FR while preserving the slide. The guides share the preference and redirect to the matching language path. The table drawings use uniform SVG scaling. The guides have a 960 px maximum column, shared styles justify prose with hyphenation disabled, and the complete contact address is absent from all HTML. The pinned Three.js build and OrbitControls paths match r170. [Three.js CDN build directory](https://cdn.jsdelivr.net/npm/three@0.170.0/build/) · [OrbitControls r170](https://github.com/mrdoob/three.js/blob/r170/examples/jsm/controls/OrbitControls.js)
+- The sandbox denied the Python server socket and Chrome startup. Automatic approval review rejected both retries, and the web lookup could not reach the deployed Pages URL. Live rendering, browser console errors and OrbitControls interaction remain unverified.
+
+## Optional suggestions
+
+- Offer the slide example as a preset so students can replay the exact shot and its two cushion rebounds.
+- Label the requested 88 × 44 in table as a standard residential 8 ft model. The cited WPA tournament specification lists 92 × 46 in for its 8 ft playing surface. [WPA equipment specifications, section 5](https://www.wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf)
