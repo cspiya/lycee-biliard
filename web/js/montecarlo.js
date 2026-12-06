@@ -1,5 +1,7 @@
 import { createState, isAtRest, shoot, simulate, shotTimeLimit } from './physics.js';
 
+import { directionBin, speedBin } from './montecarlo-charts.js';
+
 export function wilsonInterval(successes, count) {
   const z = 1.959963984540054;
   const frequency = successes / count;
@@ -43,7 +45,12 @@ export function* sampleShots(balls, table, { count, seed, minSpeed, maxSpeed }) 
 export function runMonteCarlo({ balls, table, options }, onUpdate, batchMs = 8) {
   const { count } = options;
   const trials = sampleShots(balls, table, options);
-  const bins = Array(36).fill(0);
+  const firstSpeedBin = speedBin(options.minSpeed, options.maxSpeed);
+  const lastSpeedBin = speedBin(options.maxSpeed, options.maxSpeed);
+  const speeds = Array.from({ length: lastSpeedBin - firstSpeedBin + 1 }, (_, index) =>
+    ({ index: firstSpeedBin + index, shots: 0, successes: 0 }));
+  const sectors = Array.from({ length: 36 }, () =>
+    ({ shots: 0, successes: 0, minSpeed: null, maxSpeed: null, speedCounts: speeds.map(() => 0) }));
   const checkpoints = [];
   const stride = Math.ceil(count / 500);
   let completed = 0;
@@ -55,14 +62,23 @@ export function runMonteCarlo({ balls, table, options }, onUpdate, batchMs = 8) 
     const deadline = performance.now() + batchMs;
     try {
       do {
-        const { success, direction } = trials.next().value;
+        const { success, direction, speed } = trials.next().value;
+        const sector = sectors[directionBin(direction)];
+        const speedIndex = speedBin(speed, options.maxSpeed) - firstSpeedBin;
+        const speedStats = speeds[speedIndex];
+        sector.shots++;
+        speedStats.shots++;
         if (success) {
           successes++;
-          bins[Math.floor(direction / 10)]++;
+          sector.successes++;
+          sector.minSpeed = Math.min(sector.minSpeed ?? speed, speed);
+          sector.maxSpeed = Math.max(sector.maxSpeed ?? speed, speed);
+          sector.speedCounts[speedIndex]++;
+          speedStats.successes++;
         }
         completed++;
         if (completed === 1 || completed % stride === 0 || completed === count) {
-          checkpoints.push({ shots: completed, frequency: successes / completed,
+          checkpoints.push({ shots: completed, successes, frequency: successes / completed,
             bounds: wilsonInterval(successes, completed) });
         }
       } while (completed < count && performance.now() < deadline);
@@ -72,7 +88,8 @@ export function runMonteCarlo({ balls, table, options }, onUpdate, batchMs = 8) 
       return;
     }
     if (completed === count) {
-      onUpdate({ type: 'result', completed, successes, bins, checkpoints });
+      onUpdate({ type: 'result', completed, successes, checkpoints, sectors, speeds,
+        bins: sectors.map(sector => sector.successes) });
       return;
     }
     timer = setTimeout(batch, 0);

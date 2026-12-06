@@ -81,9 +81,26 @@ test('module worker and main-thread fallback produce the same seeded result', { 
     });
     const [actual, fallback] = await Promise.all([workerResult, fallbackResult]);
     assert.deepEqual(actual, fallback);
-    const successes = [...sampleShots(balls, TABLE, options)].filter(shot => shot.success);
+    const trials = [...sampleShots(balls, TABLE, options)];
+    const successes = trials.filter(shot => shot.success);
     assert.equal(actual.completed, options.count);
     assert.equal(actual.successes, successes.length);
+    for (const [index, sector] of actual.sectors.entries()) {
+      const shots = trials.filter(shot => Math.floor(shot.direction / 10) === index);
+      const winningSpeeds = shots.filter(shot => shot.success).map(shot => shot.speed);
+      assert.equal(sector.shots, shots.length);
+      assert.equal(sector.successes, winningSpeeds.length);
+      assert.equal(sector.minSpeed, winningSpeeds.length ? Math.min(...winningSpeeds) : null);
+      assert.equal(sector.maxSpeed, winningSpeeds.length ? Math.max(...winningSpeeds) : null);
+      assert.deepEqual(sector.speedCounts, actual.speeds.map(({ index }) =>
+        winningSpeeds.filter(speed => Math.floor(speed * 2) === index).length));
+    }
+    for (const bin of actual.speeds) {
+      const shots = trials.filter(shot => Math.floor(shot.speed * 2) === bin.index);
+      assert.equal(bin.shots, shots.length);
+      assert.equal(bin.successes, shots.filter(shot => shot.success).length);
+    }
+    assert.equal(actual.checkpoints.at(-1).successes, successes.length);
     assert.deepEqual(actual.checkpoints.at(-1).bounds, wilsonInterval(successes.length, options.count));
   } finally {
     await worker.terminate();

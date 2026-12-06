@@ -119,8 +119,8 @@ td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
 #probability-ci, #probability-status { color: inherit; }
 #probability-status:empty { display: none; }
 .probability-charts { display: grid; gap: 14px; }
-.probability-charts figure { margin: 0; }
-.probability-charts svg { display: block; width: 100%; max-height: 185px; background: #111e18; border-radius: 8px; }
+.probability-charts figure { margin: 0; min-width: 0; }
+.probability-charts figure > svg { display: block; width: 100%; max-height: 185px; background: #111e18; border-radius: 8px; }
 
 [hidden] { display: none !important; }
 
@@ -229,4 +229,64 @@ td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
   .quick-field { font-size: .72rem; }
   .quick-field input[type=number] { width: 6.5ch; }
   .speed-bound { max-width: 58%; }
+}
+
+#probability-convergence, #probability-directions {
+  touch-action: none;
+  cursor: crosshair;
+}
+.probability-chart-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: .9rem;
+  min-height: 32px;
+}
+.probability-slider {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  accent-color: var(--probability-ink);
+}
+.probability-chart-detail {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #111e18;
+  font-size: .9rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.probability-speed-bars {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(27px, 1fr);
+  gap: 2px;
+  overflow-x: auto;
+  padding: 3px;
+}
+.probability-speed-bars button {
+  display: grid;
+  gap: 3px;
+  padding: 4px 1px;
+  min-width: 0;
+  font-size: .7rem;
+}
+.probability-speed-bars button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--probability-ink);
+}
+.probability-speed-track {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 60px;
+  border-bottom: 1px solid currentColor;
+}
+.probability-speed-track span {
+  width: 78%;
+  background: var(--probability-ink);
+}
+
+.probability-speed-bars button[aria-pressed="true"] .probability-speed-track span {
+  background: currentColor;
 }

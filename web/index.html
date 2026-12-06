@@ -240,12 +240,24 @@
         </div>
         <div id="probability-plots" class="probability-charts" hidden>
           <figure>
-            <svg id="probability-convergence" viewBox="0 0 520 180" role="img" aria-labelledby="probability-convergence-label"></svg>
+            <svg id="probability-convergence" viewBox="0 0 360 184" role="img" aria-labelledby="probability-convergence-label"></svg>
+            <div id="probability-checkpoint-detail" class="probability-chart-detail"></div>
             <figcaption id="probability-convergence-label" data-i18n="probabilityConvergenceHelp"></figcaption>
+            <label class="probability-chart-control"><input id="probability-log-x" type="checkbox"> <span data-i18n="probabilityLogX"></span></label>
+            <input id="probability-checkpoint" class="probability-slider" type="range" min="0" step="1" data-i18n-aria="probabilityCheckpoint">
           </figure>
           <figure>
             <svg id="probability-directions" viewBox="0 0 360 190" role="img" aria-labelledby="probability-direction-label"></svg>
+            <div id="probability-sector-detail" class="probability-chart-detail"></div>
             <figcaption id="probability-direction-label" data-i18n="probabilityDirectionsHelp"></figcaption>
+            <p id="probability-direction-scale"></p>
+            <input id="probability-sector" class="probability-slider" type="range" min="0" max="35" step="1" data-i18n-aria="probabilitySector">
+          </figure>
+          <figure>
+            <p id="probability-speed-scale"></p>
+            <div id="probability-speeds" class="probability-speed-bars" role="group" aria-labelledby="probability-speed-label"></div>
+            <figcaption id="probability-speed-label" data-i18n="probabilitySpeedHelp"></figcaption>
+            <div id="probability-speed-detail" class="probability-chart-detail"></div>
           </figure>
         </div>
       </div>
