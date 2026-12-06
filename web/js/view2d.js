@@ -1,0 +1,130 @@
+import { TABLE } from './physics.js';
+
+export const ballColors = { cue: '#f7f4e9', b1: '#f8ca43', b2: '#eb514b' };
+
+export function createTopView(canvas, { onMove, canDrag }) {
+  const ctx = canvas.getContext('2d');
+  const { L, W, R, pockets } = TABLE;
+  let frame;
+  let dragged;
+  let geometry;
+
+  function draw(next = frame) {
+    if (!next) return;
+    frame = next;
+    const { clientWidth: width, clientHeight: height } = canvas;
+    if (!width || !height) return;
+    const dpr = window.devicePixelRatio || 1;
+    const pixelWidth = Math.round(width * dpr);
+    const pixelHeight = Math.round(height * dpr);
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+    }
+    ctx.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    const s = Math.min((width - 24) / (L + .22), (height - 24) / (W + .22));
+    if (s <= 0) return;
+    const left = (width - L * s) / 2;
+    const bottom = (height + W * s) / 2;
+    geometry = { s, left, bottom };
+    ctx.save();
+    ctx.translate(left, bottom);
+    ctx.scale(s, -s);
+    ctx.fillStyle = '#624631';
+    ctx.beginPath();
+    ctx.roundRect(-.105, -.105, L + .21, W + .21, .07);
+    ctx.fill();
+    ctx.fillStyle = '#133e31';
+    ctx.fillRect(-.049, -.049, L + .098, W + .098);
+    const cloth = ctx.createLinearGradient(0, 0, L, W);
+    cloth.addColorStop(0, '#197a58');
+    cloth.addColorStop(1, '#248c65');
+    ctx.fillStyle = cloth;
+    ctx.fillRect(0, 0, L, W);
+    for (const pocket of pockets) {
+      circle(pocket, pocket.rc, '#101814', '#946f50', .007);
+    }
+    if (frame.aim) {
+      const { from, to, ghost } = frame.aim;
+      ctx.setLineDash([.036, .025]);
+      line(from, to, '#f8ffd8', .009);
+      if (ghost) circle(to, R, null, '#f8ffd8', .007);
+      ctx.setLineDash([]);
+    }
+    for (const ball of frame.balls) {
+      if (ball.potted) continue;
+      circle({ x: ball.x + .006, y: ball.y - .008 }, R * 1.1, '#06150e77');
+      circle(ball, R, ballColors[ball.id], '#10241f', .005);
+      circle({ x: ball.x - .008, y: ball.y + .011 }, R * .27, '#ffffff88');
+      if (Math.hypot(ball.vx ?? 0, ball.vy ?? 0) > .015) {
+        arrow(ball, ball.vx, ball.vy, ballColors[ball.id]);
+      }
+    }
+    ctx.restore();
+  }
+
+  function circle({ x, y }, radius, fill, stroke, width) {
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke) {
+      ctx.lineWidth = width;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+    }
+  }
+
+  function line(from, to, color, width) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+    ctx.stroke();
+  }
+
+  function arrow(ball, vx, vy, color) {
+    const angle = Math.atan2(vy, vx);
+    const tip = { x: ball.x + vx * .14, y: ball.y + vy * .14 };
+    const head = Math.min(.036, Math.hypot(vx, vy) * .08);
+    line(ball, tip, color, .009);
+    for (const offset of [-.55, .55]) {
+      const side = angle + offset;
+      line(tip, { x: tip.x - head * Math.cos(side), y: tip.y - head * Math.sin(side) }, color, .009);
+    }
+  }
+
+  function point(event) {
+    const rect = canvas.getBoundingClientRect();
+    const { s, left, bottom } = geometry;
+    return { x: (event.clientX - rect.left - left) / s, y: (bottom - event.clientY + rect.top) / s };
+  }
+
+  canvas.addEventListener('pointerdown', event => {
+    if (!geometry || !canDrag() || dragged || event.button !== 0) return;
+    const { x, y } = point(event);
+    let hit;
+    let nearest = Math.max(1.6 * R, 9 / geometry.s);
+    for (const ball of frame.balls) {
+      const distance = Math.hypot(ball.x - x, ball.y - y);
+      if (ball.potted || distance >= nearest) continue;
+      hit = ball;
+      nearest = distance;
+    }
+    if (!hit) return;
+    dragged = { id: hit.id, pointer: event.pointerId, dx: hit.x - x, dy: hit.y - y };
+    canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (dragged?.pointer !== event.pointerId || !canDrag()) return;
+    const { x, y } = point(event);
+    onMove(dragged.id, x + dragged.dx, y + dragged.dy);
+  });
+  canvas.addEventListener('lostpointercapture', () => { dragged = null; });
+  new ResizeObserver(() => draw()).observe(canvas);
+  return { draw };
+}
