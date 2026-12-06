@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TABLE } from './tables.js';
-import { cushionDepth, getTableGeometry, pocketColor, pocketSegments, railDepth } from './table-geometry.js';
+import { pocketColor, railDepth } from './table-geometry.js';
+import { getTableGeometry3D } from './table-geometry3d.js';
 import { ballColors } from './view2d.js';
-import { pocketDropPosition, pocketRestingSlots } from './pocket-replay.js';
+import { pocketDropPosition } from './pocket-replay.js';
 
 export function createPerspectiveView(container, table = TABLE, { canvas, context, interactive = true } = {}) {
-  const { L, W, R, pockets, noseHeight } = table;
-  const { clothOutline, cushionSpans, pocketCircles } = getTableGeometry(table);
+  const { L, W, R } = table;
+  const { solids, wells } = getTableGeometry3D(table);
   const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
@@ -36,7 +37,9 @@ export function createPerspectiveView(container, table = TABLE, { canvas, contex
   const wood = new THREE.MeshStandardMaterial({ color: '#63462f', roughness: .62 });
   const rubber = new THREE.MeshStandardMaterial({ color: '#164f3b', roughness: .9 });
   const cloth = new THREE.MeshStandardMaterial({ color: '#21855f', roughness: 1 });
-  const pocketDark = new THREE.MeshBasicMaterial({ color: pocketColor });
+  const pocket = new THREE.MeshStandardMaterial({ color: pocketColor, roughness: 1 });
+  const rim = new THREE.MeshStandardMaterial({ color: '#29221b', roughness: .8 });
+  const materials = { wood, rubber, cloth, pocket, rim };
   const worldX = x => x - L / 2;
   const worldZ = y => W / 2 - y;
 
@@ -49,70 +52,20 @@ export function createPerspectiveView(container, table = TABLE, { canvas, contex
     return object;
   }
 
-  function box(length, height, width, material, x, z, y, cast) {
-    return mesh(new THREE.BoxGeometry(length, height, width), material, x, z, y, cast);
+  function traceOutline(path, [first, ...rest]) {
+    path.moveTo(first.x, first.y);
+    for (const { x, y } of rest) path.lineTo(x, y);
+    path.closePath();
+    return path;
   }
 
-  function surface([first, ...rest], material, height, depth = 0) {
-    const shape = new THREE.Shape();
-    shape.moveTo(first.x, first.y);
-    for (const { x, y } of rest) shape.lineTo(x, y);
-    shape.closePath();
-    const geometry = depth
-      ? new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false })
-      : new THREE.ShapeGeometry(shape);
-    const object = mesh(geometry, material, 0, height, 0, false);
+  for (const { outline, hole, bottom, top, material } of solids) {
+    const shape = traceOutline(new THREE.Shape(), outline);
+    if (hole) shape.holes.push(traceOutline(new THREE.Path(), hole));
+    const geometry = new THREE.ExtrudeGeometry(shape, { depth: top - bottom, bevelEnabled: false });
+    const object = mesh(geometry, materials[material], 0, bottom, 0, material !== 'pocket');
     object.rotation.x = -Math.PI / 2;
   }
-
-  const wellFloor = -.09;
-  const railTop = .05;
-  box(L + 2 * railDepth, .075, W + 2 * railDepth, wood, L / 2, wellFloor - .0395, W / 2, false);
-  surface(clothOutline, wood, wellFloor, -.012 - wellFloor);
-  surface(clothOutline, cloth, -.012, .012);
-  for (const { axis, edge, outward, lo, hi } of cushionSpans) {
-    const middle = (lo + hi) / 2;
-    const length = hi - lo;
-    const nose = noseHeight;
-    const woodDepth = railDepth - cushionDepth;
-    const rubberCentre = edge + outward * cushionDepth / 2;
-    const woodCentre = edge + outward * (cushionDepth + woodDepth / 2);
-    if (axis === 'x') {
-      box(woodDepth, .095, length, wood, woodCentre, railTop - .095 / 2, middle);
-      box(cushionDepth, nose + .045, length, rubber, rubberCentre, (nose - .045) / 2, middle);
-    } else {
-      box(length, .095, woodDepth, wood, middle, railTop - .095 / 2, woodCentre);
-      box(length, nose + .045, cushionDepth, rubber, middle, (nose - .045) / 2, rubberCentre);
-    }
-  }
-  // The dark opening sits on the pocket surround at rail height. Drawing
-  // the whole circle here keeps the cloth and jaw ends from covering it.
-  const cornerInset = clothOutline[0].x;
-  for (const { x, y, radius } of pocketCircles) {
-    const edge = y < W / 2 ? 0 : W;
-    const inwardY = edge === 0 ? 1 : -1;
-    if (x === 0 || x === L) {
-      const inwardX = x === 0 ? 1 : -1;
-      const corner = [
-        [-railDepth, -railDepth], [cornerInset, -railDepth], [cornerInset, 0],
-        [0, cornerInset], [-railDepth, cornerInset],
-      ].map(([u, v]) => ({ x: x + u * inwardX, y: edge + v * inwardY }));
-      surface(corner, wood, wellFloor, railTop - wellFloor - .001);
-    } else {
-      const backingDepth = railDepth - cushionDepth;
-      const backingHeight = railTop - wellFloor - .001;
-      box(2 * radius, backingHeight, backingDepth, wood, x, wellFloor + backingHeight / 2,
-        edge - inwardY * (cushionDepth + backingDepth / 2));
-    }
-    const height = railTop - wellFloor;
-    const surround = new THREE.CylinderGeometry(radius + .003, radius + .003, height, pocketSegments);
-    mesh(surround, wood, x, wellFloor + height / 2, y);
-    const opening = mesh(new THREE.CircleGeometry(radius, pocketSegments),
-      pocketDark, x, railTop + .0005, y, false);
-    opening.rotation.x = -Math.PI / 2;
-  }
-
-  const wells = new Map(pockets.map(({ name, mouth }) => [name, pocketRestingSlots(mouth, R)]));
 
   const sphere = new THREE.SphereGeometry(R, 32, 20);
   const balls = Object.fromEntries(Object.entries(ballColors).map(([id, color]) => [
@@ -129,11 +82,12 @@ export function createPerspectiveView(container, table = TABLE, { canvas, contex
     for (const ball of frame.balls) {
       const object = balls[ball.id];
       const drop = frame.drops?.get(ball.id);
-      const slots = drop && wells.get(drop.pocket);
-      object.visible = !ball.out && (!ball.potted || Boolean(slots));
-      if (slots) {
+      const well = drop && wells.get(drop.pocket);
+      object.visible = !ball.out && (!ball.potted || Boolean(well));
+      if (well) {
+        const { slots, floor } = well;
         const progress = drop.duration ? Math.min(1, (frame.playbackTime - drop.t) / drop.duration) : 1;
-        const { x, y, height } = pocketDropPosition(drop, slots, drop.arrival, progress, R, wellFloor);
+        const { x, y, height } = pocketDropPosition(drop, slots, drop.arrival, progress, R, floor);
         object.position.set(worldX(x), height, worldZ(y));
       } else {
         object.position.set(worldX(ball.x), R, worldZ(ball.y));
@@ -181,7 +135,7 @@ export function createPerspectiveView(container, table = TABLE, { canvas, contex
   function dispose() {
     observer.disconnect();
     controls.dispose();
-    const resources = new Set([wood, rubber, cloth, pocketDark]);
+    const resources = new Set(Object.values(materials));
     scene.traverse(object => {
       if (object.geometry) resources.add(object.geometry);
       if (object.material) resources.add(object.material);

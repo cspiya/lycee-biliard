@@ -95,6 +95,32 @@ function byTolerance(a, b) {
     b.robustness.speed - a.robustness.speed || compare(a.representative, b.representative);
 }
 
+// Check the interior of each coarse step before advancing. The first
+// failed probe ends the sampled region connected to the center.
+export function traceSampledSlice(center, step, axis, matches) {
+  const resolution = axis === 'angle' ? 0.005 * DEG : 0.0025;
+  const subdivisions = Math.ceil(step / resolution);
+  const spacing = step / subdivisions;
+  return [-1, 1].map(direction => {
+    let inside = center;
+    for (let i = 1; i <= 32 * subdivisions; i++) {
+      const next = center + direction * spacing * i;
+      if (matches(next)) {
+        inside = next;
+        continue;
+      }
+      let outside = next;
+      for (let j = 0; j < 8; j++) {
+        const middle = (inside + outside) / 2;
+        if (matches(middle)) inside = middle;
+        else outside = middle;
+      }
+      break;
+    }
+    return inside;
+  });
+}
+
 export function solve(state, opts = {}) {
   const table = state.table ?? TABLE;
   const maxSpeed = Math.min(MAX_SPEED, opts.maxSpeed ?? MAX_SPEED);
@@ -205,31 +231,11 @@ export function solve(state, opts = {}) {
   if (!groups.size) return failure('not_found');
   collectingCandidates = false;
 
-  // Trace a slice at fixed speed or angle. Stop at the first sampled
-  // change of outcome, then narrow that boundary using verified shots.
   function trace(id, shot, axis, step) {
-    const center = shot[axis];
     const matches = value => (axis === 'angle'
       ? evaluate(value, shot.speed)
       : evaluate(shot.angle, value))?.id === id;
-    return [-1, 1].map(direction => {
-      let inside = center;
-      for (let i = 1; i <= 32; i++) {
-        const next = center + direction * step * i;
-        if (matches(next)) {
-          inside = next;
-          continue;
-        }
-        let outside = next;
-        for (let j = 0; j < 8; j++) {
-          const middle = (inside + outside) / 2;
-          if (matches(middle)) inside = middle;
-          else outside = middle;
-        }
-        break;
-      }
-      return inside;
-    });
+    return traceSampledSlice(shot[axis], step, axis, matches);
   }
 
   const angleProbe = Math.min(angleStep / 4, 0.05 * DEG);
@@ -255,13 +261,12 @@ export function solve(state, opts = {}) {
 
       const midpoint = evaluate((start + end) / 2, centered.speed);
       const representative = midpoint?.id === id ? midpoint.shot : centered;
+      const [leftLimit, rightLimit] = trace(id, representative, 'angle', angleProbe);
       const [min, max] = trace(id, representative, 'speed', speedProbe);
-      // Use offsets from the original slice centre to handle 0/360.
-      const angle = centered.angle + Math.atan2(
-        Math.sin(representative.angle - centered.angle), Math.cos(representative.angle - centered.angle));
+      group.intervals.push({ start: leftLimit, end: rightLimit });
       const robustness = {
-        angleDegrees: Math.max(0, Math.min(angle - start, end - angle)) / DEG,
-        speed: Math.max(0, Math.min(representative.speed - min, max - representative.speed)),
+        angleDegrees: Math.min(representative.angle - leftLimit, rightLimit - representative.angle) / DEG,
+        speed: Math.min(representative.speed - min, max - representative.speed),
       };
       const region = { representative, robustness };
       if (!group.region || byTolerance(region, group.region) < 0) group.region = region;

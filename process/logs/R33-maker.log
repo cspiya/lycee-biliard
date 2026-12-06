@@ -1,0 +1,1935 @@
+warning: Untrusted project-local configuration is disabled. Run `codex exec --trust` to allow project configuration and MCP servers for this and future chats in the project, including MCP commands outside the sandbox. Explicitly untrusted projects must have their trust setting updated first.
+Reading additional input from stdin...
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.174.0
+--------
+workdir: /home/user/lycee-biliard
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a24c0a-13bc-7132-be11-3832744c12fd
+--------
+user
+ROLE: MAKER (round R33). Fix ALL required items in process/reviews/R32-review.md exactly as described there (3D pocket: circular rim with a recessed well/collection channel that clears the full ball paths and holds all resting slots, retest the R28 replay against the rendered geometry with a test on the pure geometry helpers; solver families: refine and verify the interior, split at failures, margins from the contiguous region containing the representative, label tolerances as sampled, regression with the reviewer's replay; jaw rebound wording in the deck FR/EN; search description in docs and deck; and any further items listed). Update the project history (R32, R33). Run node --test until green. No em-dashes or en-dashes. Do not commit. Do not edit process/ except process/index.html.
+warning: Codex could not find bubblewrap on PATH. Install bubblewrap with your OS package manager. See the sandbox prerequisites: https://developers.openai.com/codex/concepts/sandboxing#prerequisites. Codex will use the bundled bubblewrap in the meantime.
+codex
+I’ll read the R32 review and repository instructions, then make the fixes and run the full test suite.
+exec
+/bin/bash -lc "git status --short; rg --files -g 'AGENTS.md' -g '*R32*'; ls; cat process/reviews/R32-review.md" in /home/user/lycee-biliard
+ succeeded in 0ms:
+?? process/logs/R33-maker.log
+?? process/prompts/R33-maker.md
+process/prompts/R32-reviewer.md
+process/logs/R32-reviewer.log
+process/reviews/R32-review.md
+LICENSE
+README.md
+assets
+docs
+index.html
+package.json
+presentation
+process
+tests
+web
+# Verdict: CHANGES REQUESTED
+
+## Required fixes
+
+1. **`web/js/view3d.js:91-112,127-137`, `web/js/pocket-replay.js:8-23`. The R30 geometry blocks the R29 drop paths.** The R28 shot now assigns separate slots and its two ball paths clear each other. However, the dark opening is an opaque disk on top of a solid wood cylinder, and the drop runs through that cylinder. In the exact R28 replay, both balls pass through `(x, y, height) = (1.270, 1.305719, 0.028575)` at the end of the approach. This point is inside the top-middle cylinder, whose centre is `(1.270, 1.284288)`, radius is `0.067294 m`, and vertical extent is `-0.090` to `0.050 m`. The first resting centre is also beyond the base of the table. Replace the solid plug with a circular rim and recessed well or collection channel with clearance for the complete ball paths and support for all resting slots. Retest the R28 shot against the actual rendered geometry, including both arrivals and their resting positions. Update the pocket descriptions in both guides (line 28) to match.
+2. **`web/js/solver.js:210-267`, `web/js/ui.js:231-235`. A displayed tolerance can include a scratch on the default layout.** The family ranked eighth hits yellow first and pots yellow bottom-right, then red top-left. Its representative is `52.0027932553°` at `5.819140625 m/s`, with a displayed speed margin of `±0.074 m/s`. Holding that exact angle at `5.800 m/s` pots both objects but scratches the cue in the top-right pocket at 8.488 s. The coarse trace can step over gaps and treat separate successes as one continuous range. Refine and check the interior of each slice, split at detected failures, and compute margins from the contiguous region containing the representative. Label the result as sampled in the UI and avoid displaying unchecked gaps as continuous tolerances. Add this replay as a regression.
+3. **`presentation/index.html:116` (FR and EN). The jaw explanation gives the wrong rebound direction.** Only the normal velocity component reverses and is scaled by restitution. The tangent survives, so an oblique rebound generally travels at an angle to the normal. State the component rule in both languages.
+4. **`docs/en/design.md:116`, `docs/fr/conception.md:116`, `presentation/index.html:312`. The search description conflates seed construction with a trajectory limit.** The default solver's family ranked 24th, at `18.609878°` and `4.000390625 m/s`, rebounds more than once before the first ball collision. Describe direct and single-rebound routes as ways to seed candidate angles, and explain that the simulator follows the resulting shot through any subsequent events.
+
+## Verification
+
+- `node --test` passed all eight test files. I checked the normal velocity exchange and conservation at ball impacts, constant-deceleration travel and stopping, cushion restitution, swept jaw and outward mouth crossings, and the stationary-target quadratic and moving-target quartic contact searches. The later agreed design uses mouth crossings for capture.
+- I solved and replayed the best shot on Pool 7, 8 and 9 ft and Snooker 12 ft. Both objects potted and the cue stayed on the table at 1.756641, 1.634375, 1.989453 and 3.605078 m/s respectively. All four reduced-cap presets returned `speed_limit`. I independently rechecked the displayed representatives, bounds and margins of the two R31 examples in the guides and slides. Their rounded figures agree with the solver's sampled output, and both representatives replay successfully.
+- The two guides cover equivalent material and the French is clear. The guide launch threshold is 1.105469 m/s. At 1.15 m/s the pots are at 0.961247 s and 3.392655 s. The impossibility bounds are 0.652868 and 0.800438 m/s. The slide shot launches at 1.011281 m/s and -24.443955°, pots at 1.893378 s and 3.687516 s and stops the cue at (2.465340, 0.262499) m at 4.614439 s after two rebounds. The acceptance minima are 16.60155° for pool and 19.47122° for snooker. I found no arithmetic error at the displayed precision. The totals are labelled R16 as intended.
+- Round outlines are shared. Canvas compensates for backing-bitmap rounding and uses a single geometric scale for full 360° arcs. The landing fallback and full-table slide diagrams use shared SVG circles with uniform aspect ratio, and the slide's ghost-ball detail scales a complete circle from the same geometry. The 3D simulator and live hero share a full 64-segment circular disk above the rails and jaws. It looks elliptical under an oblique camera. The landing brand is a text link with the old circular mark removed.
+- Static checks found matching local imports and exports, matching UI IDs, 89 keys in each UI dictionary, and valid relative targets under `/lycee-biliard/` after language substitution. A DOM harness exercised all 22 slides, button, keyboard, click and hash navigation, and language switching. Slide link targets, SVG references and the import map's r170 paths checked out. [Three.js build directory](https://cdn.jsdelivr.net/npm/three@0.170.0/build/) · [OrbitControls r170](https://github.com/mrdoob/three.js/blob/r170/examples/jsm/controls/OrbitControls.js) · [WPA slide reference](https://www.wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf)
+- The shell sandbox denied the loopback HTTP socket and Chromium startup. Automatic approval review rejected both retries, and the web lookup could not reach the deployed simulator or slides. Live rendering, browser console output and OrbitControls interaction remain unverified.
+
+## Optional suggestions
+
+- Offer the slide shot as a simulator preset so students can replay both cushion rebounds from the exact construction.
+- Label the 88 × 44 in pool model as a residential 8 ft size. The cited WPA tournament specification gives 92 × 46 in for its 8 ft playing surface. [WPA equipment specifications, section 5](https://www.wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf)
+
+exec
+/bin/bash -lc "cat web/js/pocket-replay.js; sed -n '1,200p' web/js/view3d.js; cat web/js/solver.js; ls tests; rg -n 'R32|R31' process/index.html; rg -n 'toler|marge' web/js/ui.js; cat package.json" in /home/user/lycee-biliard
+ succeeded in 0ms:
+const entranceDepth = 1.25;
+const slotSpacing = 2.15;
+const capacity = 3; // The cue ball and both object balls can all be potted.
+
+export const pocketDropDuration = .32;
+
+function alongPocket({ midpoint, outward }, distance) {
+  return { x: midpoint.x + outward.x * distance, y: midpoint.y + outward.y * distance };
+}
+
+export function pocketRestingSlots(mouth, radius) {
+  // Fill from the back so each later ball stops before the occupied slots.
+  return Array.from({ length: capacity }, (_, arrival) =>
+    alongPocket(mouth, radius * (entranceDepth + (capacity - 1 - arrival) * slotSpacing)));
+}
+
+export function pocketDropPosition(from, slots, arrival, progress, radius, floor) {
+  const entrance = slots.at(-1);
+  const rest = slots[arrival];
+  const approach = Math.min(1, progress / .35);
+  const descent = Math.max(0, (progress - .35) / .65);
+  return {
+    x: from.x + (entrance.x - from.x) * approach + (rest.x - entrance.x) * descent,
+    y: from.y + (entrance.y - from.y) * approach + (rest.y - entrance.y) * descent,
+    height: radius + floor * descent ** 2,
+  };
+}
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TABLE } from './tables.js';
+import { cushionDepth, getTableGeometry, pocketColor, pocketSegments, railDepth } from './table-geometry.js';
+import { ballColors } from './view2d.js';
+import { pocketDropPosition, pocketRestingSlots } from './pocket-replay.js';
+
+export function createPerspectiveView(container, table = TABLE, { canvas, context, interactive = true } = {}) {
+  const { L, W, R, pockets, noseHeight } = table;
+  const { clothOutline, cushionSpans, pocketCircles } = getTableGeometry(table);
+  const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  container.append(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#111e18');
+  const camera = new THREE.PerspectiveCamera(38, 1, .015, 30);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enabled = interactive;
+  controls.minDistance = .055;
+  controls.maxDistance = 8;
+  controls.maxPolarAngle = Math.PI * .49;
+  controls.addEventListener('change', render);
+
+  scene.add(new THREE.HemisphereLight('#fff5e3', '#537667', 2.2));
+  const lamp = new THREE.DirectionalLight('#fff5dd', 2.4);
+  lamp.position.set(-2, 4, 1);
+  lamp.castShadow = true;
+  lamp.shadow.mapSize.set(1024, 1024);
+  lamp.shadow.normalBias = .006;
+  for (const side of ['left', 'bottom']) lamp.shadow.camera[side] = -2;
+  for (const side of ['right', 'top']) lamp.shadow.camera[side] = 2;
+  scene.add(lamp);
+
+  const wood = new THREE.MeshStandardMaterial({ color: '#63462f', roughness: .62 });
+  const rubber = new THREE.MeshStandardMaterial({ color: '#164f3b', roughness: .9 });
+  const cloth = new THREE.MeshStandardMaterial({ color: '#21855f', roughness: 1 });
+  const pocketDark = new THREE.MeshBasicMaterial({ color: pocketColor });
+  const worldX = x => x - L / 2;
+  const worldZ = y => W / 2 - y;
+
+  function mesh(geometry, material, x, height, y, cast = true) {
+    const object = new THREE.Mesh(geometry, material);
+    object.position.set(worldX(x), height, worldZ(y));
+    object.castShadow = cast;
+    object.receiveShadow = true;
+    scene.add(object);
+    return object;
+  }
+
+  function box(length, height, width, material, x, z, y, cast) {
+    return mesh(new THREE.BoxGeometry(length, height, width), material, x, z, y, cast);
+  }
+
+  function surface([first, ...rest], material, height, depth = 0) {
+    const shape = new THREE.Shape();
+    shape.moveTo(first.x, first.y);
+    for (const { x, y } of rest) shape.lineTo(x, y);
+    shape.closePath();
+    const geometry = depth
+      ? new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false })
+      : new THREE.ShapeGeometry(shape);
+    const object = mesh(geometry, material, 0, height, 0, false);
+    object.rotation.x = -Math.PI / 2;
+  }
+
+  const wellFloor = -.09;
+  const railTop = .05;
+  box(L + 2 * railDepth, .075, W + 2 * railDepth, wood, L / 2, wellFloor - .0395, W / 2, false);
+  surface(clothOutline, wood, wellFloor, -.012 - wellFloor);
+  surface(clothOutline, cloth, -.012, .012);
+  for (const { axis, edge, outward, lo, hi } of cushionSpans) {
+    const middle = (lo + hi) / 2;
+    const length = hi - lo;
+    const nose = noseHeight;
+    const woodDepth = railDepth - cushionDepth;
+    const rubberCentre = edge + outward * cushionDepth / 2;
+    const woodCentre = edge + outward * (cushionDepth + woodDepth / 2);
+    if (axis === 'x') {
+      box(woodDepth, .095, length, wood, woodCentre, railTop - .095 / 2, middle);
+      box(cushionDepth, nose + .045, length, rubber, rubberCentre, (nose - .045) / 2, middle);
+    } else {
+      box(length, .095, woodDepth, wood, middle, railTop - .095 / 2, woodCentre);
+      box(length, nose + .045, cushionDepth, rubber, middle, (nose - .045) / 2, rubberCentre);
+    }
+  }
+  // The dark opening sits on the pocket surround at rail height. Drawing
+  // the whole circle here keeps the cloth and jaw ends from covering it.
+  const cornerInset = clothOutline[0].x;
+  for (const { x, y, radius } of pocketCircles) {
+    const edge = y < W / 2 ? 0 : W;
+    const inwardY = edge === 0 ? 1 : -1;
+    if (x === 0 || x === L) {
+      const inwardX = x === 0 ? 1 : -1;
+      const corner = [
+        [-railDepth, -railDepth], [cornerInset, -railDepth], [cornerInset, 0],
+        [0, cornerInset], [-railDepth, cornerInset],
+      ].map(([u, v]) => ({ x: x + u * inwardX, y: edge + v * inwardY }));
+      surface(corner, wood, wellFloor, railTop - wellFloor - .001);
+    } else {
+      const backingDepth = railDepth - cushionDepth;
+      const backingHeight = railTop - wellFloor - .001;
+      box(2 * radius, backingHeight, backingDepth, wood, x, wellFloor + backingHeight / 2,
+        edge - inwardY * (cushionDepth + backingDepth / 2));
+    }
+    const height = railTop - wellFloor;
+    const surround = new THREE.CylinderGeometry(radius + .003, radius + .003, height, pocketSegments);
+    mesh(surround, wood, x, wellFloor + height / 2, y);
+    const opening = mesh(new THREE.CircleGeometry(radius, pocketSegments),
+      pocketDark, x, railTop + .0005, y, false);
+    opening.rotation.x = -Math.PI / 2;
+  }
+
+  const wells = new Map(pockets.map(({ name, mouth }) => [name, pocketRestingSlots(mouth, R)]));
+
+  const sphere = new THREE.SphereGeometry(R, 32, 20);
+  const balls = Object.fromEntries(Object.entries(ballColors).map(([id, color]) => [
+    id, mesh(sphere, new THREE.MeshStandardMaterial({ color, roughness: .26 }), 0, R, 0)
+  ]));
+  let frame;
+
+  function render() {
+    renderer.render(scene, camera);
+  }
+
+  function draw(next) {
+    frame = next;
+    for (const ball of frame.balls) {
+      const object = balls[ball.id];
+      const drop = frame.drops?.get(ball.id);
+      const slots = drop && wells.get(drop.pocket);
+      object.visible = !ball.out && (!ball.potted || Boolean(slots));
+      if (slots) {
+        const progress = drop.duration ? Math.min(1, (frame.playbackTime - drop.t) / drop.duration) : 1;
+        const { x, y, height } = pocketDropPosition(drop, slots, drop.arrival, progress, R, wellFloor);
+        object.position.set(worldX(x), height, worldZ(y));
+      } else {
+        object.position.set(worldX(ball.x), R, worldZ(ball.y));
+      }
+    }
+    render();
+  }
+
+  function preset(name) {
+    const cue = frame?.balls.find(ball => ball.id === 'cue' && !ball.potted && !ball.out);
+    if (name === 'cue' && cue) {
+      const angle = frame.angle;
+      const dx = Math.cos(angle);
+      const dz = -Math.sin(angle);
+      const x = worldX(cue.x);
+      const z = worldZ(cue.y);
+      controls.target.set(x + .42 * dx, R, z + .42 * dz);
+      camera.position.set(x - .29 * dx, .17, z - .29 * dz);
+    } else {
+      controls.target.set(0, 0, 0);
+      const fit = Math.max(1, 1.45 / camera.aspect) * (L + 2 * railDepth) / (TABLE.L + 2 * railDepth);
+      if (name === 'top') camera.position.set(0, 3.1 * fit, .001);
+      else if (name === 'side') camera.position.set(0, .98 * fit, 3.2 * fit);
+      else camera.position.set(1.25 * fit, 3.05 * fit, 1.95 * fit);
+    }
+    controls.update();
+    render();
+  }
+
+  function resize() {
+    const { width, height } = container.getBoundingClientRect();
+    if (!width || !height) return;
+    renderer.setSize(width, height, false);
+    renderer.domElement.style.width = width + 'px';
+    renderer.domElement.style.height = height + 'px';
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    render();
+  }
+
+  const observer = new ResizeObserver(resize);
+  observer.observe(container);
+  resize();
+  preset('perspective');
+  function dispose() {
+    observer.disconnect();
+    controls.dispose();
+    const resources = new Set([wood, rubber, cloth, pocketDark]);
+    scene.traverse(object => {
+      if (object.geometry) resources.add(object.geometry);
+      if (object.material) resources.add(object.material);
+    });
+    for (const resource of resources) resource.dispose();
+    lamp.shadow.dispose();
+    renderer.dispose();
+    renderer.forceContextLoss();
+    renderer.domElement.remove();
+  }
+
+  return { draw, preset, dispose };
+}
+import { TABLE, distanceToMouth, isAtRest, shoot, simulate } from './physics.js';
+
+const TURN = 2 * Math.PI;
+const DEG = Math.PI / 180;
+const MAX_SPEED = 6;
+
+export function ghostBall(objectBall, pocket, table = TABLE) {
+  const target = pocket.mouth?.midpoint ?? pocket;
+  const dx = target.x - objectBall.x;
+  const dy = target.y - objectBall.y;
+  const length = Math.hypot(dx, dy);
+  if (!length) return { x: objectBall.x, y: objectBall.y };
+  return {
+    x: objectBall.x - 2 * table.R * dx / length,
+    y: objectBall.y - 2 * table.R * dy / length,
+  };
+}
+
+export function cutAngle(cueBall, objectBall, pocket, table = TABLE) {
+  const ghost = ghostBall(objectBall, pocket, table);
+  const ix = ghost.x - cueBall.x;
+  const iy = ghost.y - cueBall.y;
+  const target = pocket.mouth?.midpoint ?? pocket;
+  const ox = target.x - objectBall.x;
+  const oy = target.y - objectBall.y;
+  return Math.abs(Math.atan2(ix * oy - iy * ox, ix * ox + iy * oy));
+}
+
+function aimWindow(cue, target, radius) {
+  const dx = target.x - cue.x;
+  const dy = target.y - cue.y;
+  return { center: Math.atan2(dy, dx), half: Math.asin(Math.min(1, radius / Math.hypot(dx, dy))) };
+}
+
+function firstContactAngles(cue, objects, step, table) {
+  const { L, W, R, e } = table;
+  const banks = [['x', R], ['x', L - R], ['y', R], ['y', W - R]];
+  const angles = [];
+  for (const ball of objects) {
+    const ghosts = table.pockets.map(pocket => ghostBall(ball, pocket, table));
+    for (const bank of [null, ...banks]) {
+      // Unfold the rebound, stretching the normal offset by 1/e to
+      // account for the loss of normal speed at the cushion.
+      const unfold = point => {
+        if (!bank) return point;
+        const [axis, line] = bank;
+        return { ...point, [axis]: line + (line - point[axis]) / e };
+      };
+      const { center, half } = aimWindow(cue, unfold(ball), 2 * R / (bank ? e : 1));
+      const divisions = Math.max(1, Math.ceil(2 * half / step));
+      angles.push(center);
+      for (let i = 0; i <= divisions; i++) angles.push(center - half + 2 * half * i / divisions);
+      for (const ghost of ghosts) {
+        const target = unfold(ghost);
+        angles.push(Math.atan2(target.y - cue.y, target.x - cue.x));
+      }
+    }
+  }
+  return angles;
+}
+
+function compare(a, b) {
+  return a.speed - b.speed || b.margin - a.margin || a.angle - b.angle;
+}
+
+function outcome(first, pots, events) {
+  const cushions = { cue: 0, b1: 0, b2: 0 };
+  for (const event of events) {
+    if (event === pots[1]) break;
+    if (event.type === 'cushion') cushions[event.ids[0]]++;
+  }
+  const potOrder = pots.map(event => event.ids[0]);
+  const pockets = Object.fromEntries(pots.map(event => [event.ids[0], event.pocket]));
+  const firstHit = first.ids.find(id => id !== 'cue');
+  return { firstHit, pockets, potOrder, cushions };
+}
+
+function mergeAngles(intervals) {
+  const merged = [];
+  for (const { start, end } of intervals.sort((a, b) => a.start - b.start || a.end - b.end)) {
+    const last = merged.at(-1);
+    if (last && start <= last.end + 1e-8) last.end = Math.max(last.end, end);
+    else merged.push({ start, end });
+  }
+  // Join across the seam. A wrapping interval ends above one full turn.
+  if (merged.length > 1 && merged[0].start === 0 && merged.at(-1).end === TURN) {
+    const first = merged.shift();
+    merged.at(-1).end = TURN + first.end;
+  }
+  return merged;
+}
+
+function byTolerance(a, b) {
+  return b.robustness.angleDegrees - a.robustness.angleDegrees ||
+    b.robustness.speed - a.robustness.speed || compare(a.representative, b.representative);
+}
+
+export function solve(state, opts = {}) {
+  const table = state.table ?? TABLE;
+  const maxSpeed = Math.min(MAX_SPEED, opts.maxSpeed ?? MAX_SPEED);
+  const angleStep = opts.angleStep ?? 0.5 * DEG;
+  const speedStep = opts.speedStep ?? 0.5;
+  if (!Number.isFinite(angleStep) || angleStep <= 0 || !Number.isFinite(speedStep) || speedStep <= 0) {
+    throw new RangeError('Search steps must be finite and positive');
+  }
+  const fineAngle = 0.02 * DEG;
+  const stats = { evaluated: 0, simultaneous: 0 };
+  const candidates = [];
+  let collectingCandidates = true;
+  const failure = reason => ({ success: false, best: null, candidates, reason, stats, families: [] });
+  const cue = state.balls.find(ball => ball.id === 'cue');
+  const objects = state.balls.filter(ball => ball.id === 'b1' || ball.id === 'b2');
+  if (!cue || objects.length !== 2 || cue.potted || cue.out ||
+      objects.some(ball => ball.potted || ball.out)) {
+    return failure('not_found');
+  }
+
+  const a = table.mu * table.g;
+  const minDistance = Math.max(0, Math.min(...objects.map(ball =>
+    Math.hypot(ball.x - cue.x, ball.y - cue.y) - 2 * table.R)));
+  // Even lossless transfers of the launch energy cannot cover less than this
+  // combined distance: the cue must make contact and each object must reach a pocket.
+  const minTravel = minDistance + objects.reduce((sum, ball) => sum + Math.max(0,
+    Math.min(...table.pockets.map(pocket => distanceToMouth(ball, pocket.mouth)))), 0);
+  const minSpeed = Math.sqrt(2 * a * minTravel);
+  if (maxSpeed < minSpeed || maxSpeed <= 0) return failure('speed_limit');
+
+  const seen = new Map();
+  const groups = new Map();
+  const promising = new Map();
+  function evaluate(angle, speed) {
+    angle = ((angle % TURN) + TURN) % TURN;
+    if (speed < minSpeed - 1e-9 || speed <= 0 || speed > maxSpeed + 1e-9) return;
+    speed = Math.min(maxSpeed, speed);
+    const key = angle.toFixed(8) + '/' + speed.toFixed(6);
+    if (seen.has(key)) return seen.get(key);
+    seen.set(key, undefined);
+    stats.evaluated++;
+    const { events, final } = simulate(shoot(state, angle, speed), {
+      tMax: opts.tMax ?? 20, recordEvery: 0,
+    });
+    if (events.at(-1)?.type === 'simultaneous') {
+      stats.simultaneous++;
+      return;
+    }
+    const impacts = events.filter(event => event.type === 'ball');
+    const first = impacts[0];
+    if (!first?.ids.includes('cue') || !first.ids.some(id => objects.some(ball => ball.id === id))) return;
+    const pots = events.filter(event => event.type === 'pocket' && objects.some(ball => ball.id === event.ids[0]));
+    const touched = new Set(impacts.flatMap(event => event.ids).filter(id => id !== 'cue')).size;
+    const finalCue = final.balls.find(ball => ball.id === 'cue');
+    const cueOnTable = !finalCue.potted && !finalCue.out && finalCue.x >= 0 && finalCue.x <= table.L &&
+      finalCue.y >= 0 && finalCue.y <= table.W;
+    const margin = pots.length ? Math.min(...pots.map(event => event.data.margin)) : 0;
+    let sample;
+    if (pots.length === 2 && cueOnTable && isAtRest(final)) {
+      const pattern = events.filter(event => event.type !== 'stop').map(event =>
+        event.type === 'pocket' ? event.ids[0] + '>' + event.pocket : event.ids.join('+')
+      ).join(' / ');
+      const signature = outcome(first, pots, events);
+      const id = JSON.stringify(signature);
+      if (!groups.has(id)) groups.set(id, { signature, samples: [], intervals: [] });
+      sample = { id, shot: { angle, speed, events, pattern, margin } };
+      groups.get(id).samples.push(sample.shot);
+      seen.set(key, sample);
+      if (collectingCandidates) {
+        candidates.push(sample.shot);
+        candidates.sort(compare);
+        if (candidates.length > 12) candidates.pop();
+      }
+    }
+    if (collectingCandidates && cueOnTable && (pots.length || touched === 2)) {
+      const bucket = Math.round(angle / angleStep) + '/' + Math.round(speed / speedStep);
+      const entry = { angle, speed, rank: 3 * pots.length + touched + margin };
+      if ((promising.get(bucket)?.rank ?? 0) < entry.rank) promising.set(bucket, entry);
+    }
+    return sample;
+  }
+
+  const speeds = [minSpeed, maxSpeed];
+  for (let speed = speedStep; speed < maxSpeed; speed += speedStep) {
+    if (speed >= minSpeed) speeds.push(speed);
+  }
+  for (const angle of firstContactAngles(cue, objects, angleStep, table)) {
+    for (const speed of speeds) evaluate(angle, speed);
+  }
+
+  const seeds = [...promising.values()].sort((a, b) => b.rank - a.rank || a.speed - b.speed).slice(0, 24);
+  for (const seed of seeds) {
+    for (let i = -2; i <= 2; i++) {
+      for (let j = -4; j <= 4; j++) {
+        evaluate(seed.angle + i * angleStep / 2, seed.speed + j * speedStep / 4);
+      }
+    }
+  }
+  const fineSeeds = candidates.length
+    ? candidates.slice(0, 4)
+    : [...promising.values()].sort((a, b) => b.rank - a.rank || a.speed - b.speed).slice(0, 12);
+  for (const seed of fineSeeds) {
+    for (let i = -Math.ceil(angleStep / (2 * fineAngle)); i <= Math.ceil(angleStep / (2 * fineAngle)); i++) {
+      for (let j = -4; j <= 2; j++) evaluate(seed.angle + i * fineAngle, seed.speed + j * speedStep / 20);
+    }
+  }
+
+  if (!groups.size) return failure('not_found');
+  collectingCandidates = false;
+
+  // Trace a slice at fixed speed or angle. Stop at the first sampled
+  // change of outcome, then narrow that boundary using verified shots.
+  function trace(id, shot, axis, step) {
+    const center = shot[axis];
+    const matches = value => (axis === 'angle'
+      ? evaluate(value, shot.speed)
+      : evaluate(shot.angle, value))?.id === id;
+    return [-1, 1].map(direction => {
+      let inside = center;
+      for (let i = 1; i <= 32; i++) {
+        const next = center + direction * step * i;
+        if (matches(next)) {
+          inside = next;
+          continue;
+        }
+        let outside = next;
+        for (let j = 0; j < 8; j++) {
+          const middle = (inside + outside) / 2;
+          if (matches(middle)) inside = middle;
+          else outside = middle;
+        }
+        break;
+      }
+      return inside;
+    });
+  }
+
+  const angleProbe = Math.min(angleStep / 4, 0.05 * DEG);
+  const speedProbe = Math.min(speedStep / 2, 0.2);
+  // Outcome changes can reveal additional families. Keep those verified
+  // samples without launching a new round of traces for each discovery.
+  for (const [id, group] of [...groups]) {
+    // Spread refinement across the speed range and keep its cost bounded.
+    const ordered = group.samples.slice().sort(compare);
+    const count = Math.min(5, ordered.length);
+    for (let i = 0; i < count; i++) {
+      const seed = ordered[Math.round(i * (ordered.length - 1) / Math.max(1, count - 1))];
+      const [left, right] = trace(id, seed, 'angle', angleProbe);
+      group.intervals.push({ start: left, end: right });
+      const middleAngle = (left + right) / 2;
+      const angularCenter = evaluate(middleAngle, seed.speed);
+      const base = angularCenter?.id === id ? angularCenter.shot : seed;
+      const [slow, fast] = trace(id, base, 'speed', speedProbe);
+      const middleSpeed = evaluate(base.angle, (slow + fast) / 2);
+      const centered = middleSpeed?.id === id ? middleSpeed.shot : base;
+      const [start, end] = trace(id, centered, 'angle', angleProbe);
+      group.intervals.push({ start, end });
+
+      const midpoint = evaluate((start + end) / 2, centered.speed);
+      const representative = midpoint?.id === id ? midpoint.shot : centered;
+      const [min, max] = trace(id, representative, 'speed', speedProbe);
+      // Use offsets from the original slice centre to handle 0/360.
+      const angle = centered.angle + Math.atan2(
+        Math.sin(representative.angle - centered.angle), Math.cos(representative.angle - centered.angle));
+      const robustness = {
+        angleDegrees: Math.max(0, Math.min(angle - start, end - angle)) / DEG,
+        speed: Math.max(0, Math.min(representative.speed - min, max - representative.speed)),
+      };
+      const region = { representative, robustness };
+      if (!group.region || byTolerance(region, group.region) < 0) group.region = region;
+    }
+  }
+
+  const families = [...groups.values()].map(({ signature, samples, intervals, region }) => {
+    for (const { angle } of samples) intervals.push({ start: angle, end: angle });
+    const angleIntervals = mergeAngles(intervals.flatMap(({ start, end }) => {
+      if (start < 0) return [{ start: start + TURN, end: TURN }, { start: 0, end }];
+      if (end >= TURN) return [{ start, end: TURN }, { start: 0, end: end - TURN }];
+      return [{ start, end }];
+    }));
+    let min = Infinity;
+    let max = -Infinity;
+    for (const { speed } of samples) {
+      min = Math.min(min, speed);
+      max = Math.max(max, speed);
+    }
+    const fallback = {
+      representative: samples[Math.floor(samples.length / 2)],
+      robustness: { angleDegrees: 0, speed: 0 },
+    };
+    return { signature, angleIntervals, speedInterval: { min, max }, ...(region ?? fallback) };
+  }).sort(byTolerance);
+  return { success: true, best: families[0].representative, candidates, reason: null, stats, families };
+}
+acceptance.test.mjs
+engine.test.mjs
+layout.test.mjs
+pocket-replay.test.mjs
+solver-families.test.mjs
+table-svg.test.mjs
+tables.test.mjs
+view2d.test.mjs
+28:    <p data-en="R31 added ranked solution families, playable representatives and a 2D fan for the selected family. The guides and a new slide explain when several solutions exist.">R31 a ajouté le classement des familles de solutions, la lecture de leurs tirs représentatifs et un éventail en 2D pour la famille sélectionnée. Les guides et une nouvelle diapositive expliquent quand plusieurs solutions existent.</p>
+233:      const tolerance = document.createElement('span');
+234:      tolerance.textContent = t('familyTolerance') + ' ±' + number(robustness.angleDegrees, 3) +
+236:      details.append(description, contacts, ranges, tolerance);
+{"type":"module","scripts":{"test":"node --test"}}
+
+exec
+/bin/bash -lc "cat web/js/table-geometry.js; cat tests/{pocket-replay,solver-families}.test.mjs; sed -n '20,33p;110,165p' docs/en/design.md; sed -n '110,120p;306,335p' presentation/index.html; rg -n 'familyTolerance|familyRange' web; head -45 process/index.html; ls -a" in /home/user/lycee-biliard
+ succeeded in 0ms:
+export const railDepth = 0.105;
+export const cushionDepth = .033;
+export const pocketColor = '#101814';
+export const pocketSegments = 64;
+
+// The only cloth cutouts inside the nose rectangle are the corner
+// triangles behind the diagonal mouths.
+export function getTableGeometry({ L, W, rails, pockets }) {
+  const corner = pockets[0].mouth.a.x;
+  const clothOutline = [
+    { x: corner, y: 0 }, { x: L - corner, y: 0 },
+    { x: L, y: corner }, { x: L, y: W - corner },
+    { x: L - corner, y: W }, { x: corner, y: W },
+    { x: 0, y: W - corner }, { x: 0, y: corner },
+  ];
+  const cushionSpans = rails.flatMap(({ axis, edge, outward, spans }) =>
+    spans.map(([lo, hi]) => ({ axis, edge, outward, lo, hi })));
+  const pocketCircles = pockets.map(({ name, x, y, rc }) => ({ name, x, y, radius: rc }));
+  return { clothOutline, cushionSpans, pocketCircles };
+}
+export function pocketOutline({ x, y, mouth: { a, b, outward } }) {
+  const tangent = { x: (b.x - a.x) / 2, y: (b.y - a.y) / 2 };
+  const back = { x: x + 0.065 * outward.x, y: y + 0.065 * outward.y };
+  return [
+    a, b,
+    { x: back.x + tangent.x, y: back.y + tangent.y },
+    { x: back.x + 0.025 * outward.x, y: back.y + 0.025 * outward.y },
+    { x: back.x - tangent.x, y: back.y - tangent.y },
+  ];
+}
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createState, shoot, simulate } from '../web/js/physics.js';
+import { TABLE, tables } from '../web/js/tables.js';
+import { pocketDropDuration, pocketDropPosition, pocketRestingSlots } from '../web/js/pocket-replay.js';
+
+test('resting slots fill each pocket from the back with room for three balls', () => {
+  for (const { R, pockets } of Object.values(tables)) {
+    for (const { mouth } of pockets) {
+      const slots = pocketRestingSlots(mouth, R);
+      assert.equal(slots.length, 3);
+      let previous = Infinity;
+      for (const slot of slots) {
+        const dx = slot.x - mouth.midpoint.x;
+        const dy = slot.y - mouth.midpoint.y;
+        const depth = dx * mouth.outward.x + dy * mouth.outward.y;
+        assert.ok(Math.abs(dx * mouth.outward.y - dy * mouth.outward.x) < 1e-12);
+        assert.ok(depth > R);
+        assert.ok(previous - depth > 2 * R);
+        previous = depth;
+      }
+    }
+  }
+});
+
+test('the R28 replay pots two balls into one pocket along paths clear of the occupied slots', () => {
+  const initial = createState([
+    { id: 'cue', x: 1.69510724, y: .28946695 },
+    { id: 'b1', x: .41642726, y: .70574020 },
+    { id: 'b2', x: 1.29496111, y: .48893817 },
+  ]);
+  const { events, final } = simulate(shoot(initial, 152.03518754 * Math.PI / 180, 2.875));
+  const pots = events.filter(event => event.type === 'pocket');
+  assert.equal(pots.length, 2);
+  assert.deepEqual(pots.map(pot => pot.pocket), ['top-middle', 'top-middle']);
+  assert.deepEqual(pots.map(pot => pot.ids[0]).sort(), ['b1', 'b2']);
+  assert.ok(pots[1].t - pots[0].t > pocketDropDuration);
+
+  const { R, pockets } = TABLE;
+  const { mouth } = pockets.find(pocket => pocket.name === pots[0].pocket);
+  const slots = pocketRestingSlots(mouth, R);
+  const floor = -.09;
+  const starts = pots.map(pot => final.balls.find(ball => ball.id === pot.ids[0]));
+  const first = pocketDropPosition(starts[0], slots, 0, 1, R, floor);
+  for (let i = 0; i <= 100; i++) {
+    const next = pocketDropPosition(starts[1], slots, 1, i / 100, R, floor);
+    assert.ok(Math.hypot(next.x - first.x, next.y - first.y, next.height - first.height) > 2 * R);
+  }
+  const second = pocketDropPosition(starts[1], slots, 1, 1, R, floor);
+  assert.ok(Math.hypot(second.x - slots[1].x, second.y - slots[1].y) < 1e-12);
+  assert.equal(second.height, R + floor);
+});
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { shotPresets } from '../web/js/layout.js';
+import { createState, isAtRest, shoot, simulate } from '../web/js/physics.js';
+import { solve } from '../web/js/solver.js';
+
+const turn = 2 * Math.PI;
+const degree = Math.PI / 180;
+
+function replayOutcome(state, angle, speed) {
+  const { events, final } = simulate(shoot(state, angle, speed));
+  assert.equal(events.some(event => event.type === 'simultaneous'), false);
+  assert.ok(isAtRest(final));
+  const cue = final.balls.find(ball => ball.id === 'cue');
+  assert.ok(!cue.potted && !cue.out);
+  const first = events.find(event => event.type === 'ball');
+  assert.ok(first.ids.includes('cue'));
+  const pots = events.filter(event => event.type === 'pocket');
+  assert.equal(pots.length, 2);
+  const cushions = { cue: 0, b1: 0, b2: 0 };
+  for (const event of events.slice(0, events.indexOf(pots[1]))) {
+    if (event.type === 'cushion') cushions[event.ids[0]]++;
+  }
+  return {
+    firstHit: first.ids.find(id => id !== 'cue'),
+    pockets: Object.fromEntries(pots.map(event => [event.ids[0], event.pocket])),
+    potOrder: pots.map(event => event.ids[0]),
+    cushions,
+  };
+}
+
+test('the default layout yields distinct ranked families with replayable representatives', () => {
+  const state = createState(shotPresets().solvable.balls);
+  const { best, families, success } = solve(state);
+  assert.equal(success, true);
+  assert.ok(families.length >= 2);
+  assert.equal(best, families[0].representative);
+  const signatures = new Set();
+  for (const [index, family] of families.entries()) {
+    const { representative: { angle, speed }, angleIntervals, speedInterval, robustness, signature } = family;
+    assert.deepEqual(replayOutcome(state, angle, speed), signature);
+    assert.ok(!signatures.has(JSON.stringify(signature)));
+    signatures.add(JSON.stringify(signature));
+    assert.ok(angleIntervals.some(({ start, end }) =>
+      (start <= angle && angle <= end) || (start <= angle + turn && angle + turn <= end)));
+    assert.ok(speedInterval.min <= speed && speed <= speedInterval.max);
+    assert.ok(robustness.angleDegrees >= 0 && robustness.speed >= 0);
+    if (index > 0) {
+      const previous = families[index - 1].robustness;
+      assert.ok(previous.angleDegrees > robustness.angleDegrees ||
+        (previous.angleDegrees === robustness.angleDegrees && previous.speed >= robustness.speed));
+    }
+  }
+  for (const { representative: { angle, speed }, robustness, signature } of families.slice(0, 2)) {
+    assert.ok(robustness.angleDegrees > 0 && robustness.speed > 0);
+    for (const side of [-1, 1]) {
+      assert.deepEqual(replayOutcome(state, angle + side * robustness.angleDegrees * degree * .8, speed), signature);
+      assert.deepEqual(replayOutcome(state, angle, speed + side * robustness.speed * .8), signature);
+    }
+  }
+});
+
+test('a certified speed-limit failure has no solution families', () => {
+  const { balls, maxSpeed } = shotPresets().impossible;
+  const result = solve(createState(balls), { maxSpeed });
+  assert.equal(result.reason, 'speed_limit');
+  assert.deepEqual(result.families, []);
+});
+| Pool 8 ft | 88 × 44 in | 2.25 in | 170 g | 4.5625 in | 5.0625 in | 36.29 mm |
+| Pool 9 ft (default) | 100 × 50 in | 2.25 in | 170 g | 4.5625 in | 5.0625 in | 36.29 mm |
+| Snooker 12 ft | 3569 × 1778 mm | 52.5 mm | approx. 142 g | approx. 86 mm | approx. 105 mm | approx. 37 mm |
+
+The pool models use the WPA mouth-range midpoints and a nose height of 63.5% of the ball diameter. The 7 ft bar-box size uses the same ball and cushion specifications. [WPA Recommended Equipment Specifications](https://wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf)
+
+The WPBSA specifies the snooker playing area and ball diameter and refers to templates for the pockets. The simulator uses approximate mouth widths and a nominal cushion nose height. The ball mass is representative of tournament equipment. Carom tables have no pockets, so the two-pot exercise excludes them. [WPBSA rulebook](https://www.wpbsa.com/rules/) · [Tournament snooker ball mass](https://thesnookershop.com.au/products/aramith-cue-ball-2-1-16-tournament-champion)
+
+Each mouth joins two cushion tips. At a corner the tips are one mouth width divided by $\sqrt2$ from the corner along the adjacent rails. Side mouths are centred at $x=L/2$. The cloth ends at the diagonal corner mouths and at the side cushion lines. In 3D, rounded facings and curved dark liners enclose the wells behind the mouths. After a pot event, the view animates the ball toward the well centre and down below the cloth, where it stays for the rest of playback and until the 3D preview resets. The animation is visual only. The engine ends the ball's 2D trajectory at capture.
+
+The centre must cross the mouth segment outward to score a pot. A ball that reaches a jaw tip first rebounds using the normal from the tip to the ball centre, with the same restitution as a straight cushion. If a centre exits through a table edge without a mouth crossing, the engine records an `out` event. An object ball that goes out scores no pot, and a cue ball that goes out makes the shot a foul. The run ends when every ball still in play is at rest or at the time limit, by default $20\ \mathrm s$.
+
+The model leaves out the following effects.
+
+$$(\mathbf w\cdot\mathbf w)t^2+2(\mathbf q\cdot\mathbf w)t+\mathbf q\cdot\mathbf q-4R^2=0.$$
+
+The quadratic is exact for constant relative velocity. With friction and a stationary target, the geometric quadratic can also be solved exactly in travel distance and converted to time using $\ell=v_0t-at^2/2$. With two moving balls and different accelerations, the relative position is quadratic in time until the next event. Squaring the distance produces a fourth-degree equation. The engine searches numerically for the earliest approaching contact within the interval before the next event.
+
+Check total momentum and $E_k=\tfrac12m\sum_i\|\mathbf v_i\|^2$ immediately before and after each ball-ball impact. Friction removes $\mu mg\ell$ on a leg of length $\ell$ and a cushion removes $\tfrac12m(1-e^2)(v_n^-)^2$. For each ball potted or sent off the table, add the kinetic energy $\tfrac12mv^2$ carried away, using the speed recorded in the corresponding event's data. The initial kinetic energy equals the final kinetic energy of active balls plus friction losses, cushion losses and the energy carried away.
+
+The solver searches direct routes and routes with one cushion rebound before the first ball contact. It explores cue angles and speeds up to $6\ \mathrm{m/s}$ and tests candidate shots with the simulator. A successful candidate pots both objects, makes an object the first ball hit and keeps the cue ball on the table until all balls are at rest. Playback reports an inconclusive result if the simulation reaches its time limit with balls still moving and the cue has stayed in play. The solver reports its best successful candidate if any, an event trace for that shot and how many candidates it evaluated.
+
+### Known limitations
+
+The model detects and rejects simultaneous contacts that share a ball. This includes a ball hitting two other balls, hitting another ball and a cushion, touching two cushions, or reaching a pocket or table exit while another contact involves that ball. The engine groups contacts within 1 ns ($10^{-9}$ s) of the earliest contact and stops there before applying impulses or removing balls. Playback reports a terminal `simultaneous` event with the affected ball IDs in sorted order, and the solver skips the shot. Contacts on separate balls can resolve independently. The engine also rejects an impulse that would drive a ball into a solid cushion or another ball it is already touching. An impulse that separates touching bodies can resolve normally.
+
+## Only one solution?
+
+A layout usually has either zero solutions or infinitely many. If a shot succeeds with room to spare, a continuous range of nearby angles and speeds also succeeds. Several families can coexist. A family shares the first object hit, the pocket for each object ball, the potting order and cushion counts. Contacts count until each object is potted, and until the second pot for the cue ball. The paper method fixes the target pockets and builds a direct route with a vertical first object path and a horizontal cue path after impact, so it picks one family.
+
+On the default 9 ft layout, the highest-ranked family hits yellow first, pots yellow in the top middle and then red in the top right, with zero cushion contacts. The search found angles from about **44.978° to 45.021°** and speeds from **0.974 to 6.000 m/s**. Its representative is **44.999° at 1.989 m/s**. The one-setting-at-a-time margins there are **±0.021°** and **±0.994 m/s**. Another family pots the same balls in the same order with one cue cushion contact. Its representative is **282.120° at 4.584 m/s**, with margins of **±0.009°** and **±1.416 m/s**.
+
+“Best” means the largest sampled symmetric angular tolerance around a representative shot, with speed tolerance breaking ties. Each tolerance holds the other setting fixed. The displayed angle intervals and speed bounds project the sampled feasible region onto separate axes. Some combinations inside those bounds can fail. A family discovered only during boundary refinement may have an isolated sampled angle and a zero measured margin. In the simulator, **Solve** lists the families found, **Play** replays one, and the cyan fan shows its sampled launch angles.
+
+The `solve()` result includes `families` in ranked order, and `best` is the top family's `representative`. Each family reports its `signature`, `angleIntervals` in radians, `speedInterval` in m/s and `robustness` with `angleDegrees` and `speed` in m/s. An angle interval crossing 0° ends above one full turn.
+
+## Browser and tests
+
+In the simulator, **Random placement** creates a custom starting layout with clearance between the balls, cushions and pocket mouths. It clears the previous shot and results. Drag any ball to adjust the layout or choose a preset from **Layout**.
+
+The site uses plain HTML, CSS and JavaScript ES modules, with a Canvas 2D top view and a Three.js 3D view with OrbitControls. An import map loads Three.js 0.170.0 and its add-ons from a CDN. The physics module uses no DOM and runs in the browser or in Node.js 18 and later. Use `node --test` from the repository root for the test suite. There is no build step. GitHub Pages serves the repository root with Jekyll disabled. The guide pages load their Markdown and render the equations in the browser. Internal links use relative paths.
+
+## How this project was made
+
+Claude (Anthropic) coordinated the project and defined the shared interface. Codex worked in two roles. Makers produced and revised the deliverables. An independent Reviewer checked the work and requested fixes or approved it.
+
+1. **R1.** A Maker designed the project.
+2. **R2.** The Maker run was aborted after Codex waited on standard input (`stdin`).
+3. **R3.** Four Makers worked in parallel on the engine, UI, documentation and slides, each in a separate Git worktree. Their changes were merged.
+4. **R4.** The Reviewer requested six changes.
+5. **R5a and R5b.** Two Makers addressed the R4 fixes in parallel.
+6. **R6.** The Reviewer requested two fixes, covering pocket-mouth capture and the wording of the collision derivation.
+7. **R7.** A Maker fixed both R6 items.
+8. **R8.** The Reviewer requested two fixes, covering shots still in motion at the time limit and energy carried off the table.
+9. **R9.** A Maker fixed both R8 items.
+10. **R10.** The Reviewer requested three changes. The request to change the Pages base became obsolete after the repository was migrated to `lycee-biliard` for privacy, with all branches and commit history preserved.
+11. **R11.** A Maker addressed the two remaining R10 items by detecting and reporting simultaneous impacts and updating the project history and records index.
+12. **R12.** The Reviewer showed that a ball collision and cushion impact on the cue were resolved as separate impacts at the same time.
+13. **R13.** A Maker extended the guard to simultaneous contacts sharing a ball, added a regression for the reviewer's shot, and updated the simulator messages, guides, and slides.
+14. **R14.** The Reviewer requested three fixes covering impulses into existing contacts, cut angles for collisions between moving balls, and editing the layout after playback.
+15. **R15.** A Maker added the impulse guard and regression tests, restricted cut angles to hits on stationary balls, and restored the editable starting layout after playback.
+16. **R16.** The Reviewer requested one correction to the justification for neglecting air drag.
+17. **R17.** A Maker clarified the air drag assumption in the guides and presentation.
+18. **R18.** The Reviewer approved the correction.
+19. **R19.** A Maker added a bilingual home page, a shared language preference and editable random layouts with seeded geometry tests.
+20. **R20.** The Reviewer found that the simulator clamped negative angles to zero.
+21. **R21.** A Maker accepted signed angles in the numeric field, normalized them modulo 360 degrees, and verified that -45° and 315° produce identical replays.
+22. **R22.** The Reviewer approved the signed-angle fix.
+23. **R23.** After owner feedback, the Maker aligned the physics, solver and views with the WPA mouths, reran the examples and verified the presets.
+24. **R24.** Independent review of the geometry is pending.
+<section class="slide" id="modele">
+  <h2 data-en-html="The model and its geometry">Le modèle et ses limites géométriques</h2>
+  <div class="cards">
+    <p class="card" data-en-html="&lt;strong&gt;Table and balls&lt;/strong&gt; A 9 ft WPA table, 100 in × 50 in (2.54 m × 1.27 m) between cushion noses. The balls measure 2.25 in (57.15 mm) and weigh 0.17 kg."><strong>Table et billes</strong> Table WPA de 9 pieds, 100 po × 50 po (2,54 m × 1,27 m) entre les nez de bande. Billes de 2,25 po (57,15 mm) et de 0,17 kg.</p>
+    <p class="card" data-en-html="&lt;strong&gt;Cushions&lt;/strong&gt; Contact starts when the centre is a distance &lt;i&gt;R&lt;/i&gt; from the cushion line. The coefficient of restitution is 0.9. In 3D, the nose is 63.5% of the ball diameter above the cloth."><strong>Bandes</strong> Le contact commence lorsque le centre est à la distance <i>R</i> de la ligne de bande. Le coefficient de restitution vaut 0,9. En 3D, le nez est à 63,5 % du diamètre au-dessus du tapis.</p>
+    <p class="card" data-en-html="&lt;strong&gt;Pockets&lt;/strong&gt; Openings between tips measure 0.1159 m (4.5625 in) at the corners and 0.1286 m (5.0625 in) midway along the long cushions. Pocket wells extend behind these openings."><strong>Poches</strong> Les ouvertures entre pointes mesurent 0,1159 m (4,5625 po) en coin et 0,1286 m (5,0625 po) au milieu des grandes bandes. Les puits s'étendent derrière ces ouvertures.</p>
+    <p class="card" data-en-html="&lt;strong&gt;Entry&lt;/strong&gt; A ball is potted when its centre crosses the opening outwards. If it hits a cushion tip first, it rebounds along the normal between the tip and its centre."><strong>Entrée</strong> Une bille est empochée quand son centre traverse l'ouverture vers l'extérieur. Si elle touche d'abord une pointe de bande, elle rebondit selon la normale qui relie la pointe à son centre.</p>
+  </div>
+  <p class="note" data-en-html="&lt;a href=&quot;https://www.wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf&quot;&gt;WPA equipment specifications&lt;/a&gt;"><a href="https://www.wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf">Spécifications de la WPA</a></p>
+</section>
+
+  <p data-en-html="We compare Σ ½&lt;i&gt;mv&lt;/i&gt;² just before and after the elastic collision, within numerical precision. Over a full shot, we account for losses from friction and rebounds, and the energy ½&lt;i&gt;mv&lt;/i&gt;² carried away by each potted or off-table ball at its recorded speed.">On compare Σ ½<i>mv</i>² juste avant et juste après le choc élastique, à la précision numérique près. Sur un coup entier, on compte les pertes par frottement et lors des rebonds, ainsi que l’énergie ½<i>mv</i>² emportée par chaque bille empochée ou sortie de table, calculée avec la vitesse enregistrée pour cet événement.</p>
+</section>
+
+<section class="slide" id="solveur">
+  <h2 data-en-html="How the solver searches for shots">Le solveur essaie des tirs</h2>
+  <ol>
+    <li data-en-html="Explore angle and speed combinations up to 6 m/s on direct paths or with one cushion rebound before the first ball collision.">Explorer des couples (angle, vitesse) jusqu’à 6 m/s, sur des trajets directs ou avec un rebond avant le premier choc entre billes.</li>
+    <li data-en-html="Simulate each candidate and read the log of first contacts, rebounds and pockets.">Simuler chaque candidat et lire le journal des premiers contacts, rebonds et empochages.</li>
+    <li data-en-html="Keep shots that meet the challenge rules. Show the families found, with the most tolerant shot selected, or report the search result.">Retenir les tirs respectant les règles du défi. Afficher les familles trouvées en sélectionnant le tir le plus tolérant, ou indiquer le résultat de la recherche.</li>
+  </ol>
+  <p class="note" data-en-html="The shot counter shows how many candidates the solver evaluated.">Le compteur des tirs évalués donne la taille de la recherche.</p>
+</section>
+
+<section class="slide" id="une-seule-solution">
+  <h2 data-en-html="Only one solution?">Une seule solution ?</h2>
+  <p class="lead" data-en-html="Usually zero or infinitely many. A shot with room to spare also works over continuous ranges of angle and speed.">En général, zéro ou une infinité. Un tir qui réussit avec une marge admet des plages continues d’angles et de vitesses.</p>
+  <ul>
+    <li data-en-html="Several families can coexist, with different first hits, pockets, potting orders or cushion counts. The paper method fixes the pockets and constructs a direct route.">Plusieurs familles peuvent coexister selon le premier choc, les poches, l’ordre des empochages ou les contacts avec les bandes. La méthode papier fixe les poches et construit un trajet direct.</li>
+    <li data-en-html="Default layout, zero cushions. Yellow pots in the top middle, then red in the top right. The search found 44.978° to 45.021° and 0.974 to 6.000 m/s. At 44.999° and 1.989 m/s, the margins are ±0.021° and ±0.994 m/s.">Placement par défaut, zéro contact avec les bandes. La jaune entre en haut au milieu, puis la rouge en haut à droite. La recherche trouve 44,978° à 45,021° et 0,974 à 6,000 m/s. À 44,999° et 1,989 m/s, les marges sont de ±0,021° et ±0,994 m/s.</li>
+    <li data-en-html="With one cue cushion contact, another family makes the same pots. Its shot at 282.120° and 4.584 m/s has margins of ±0.009° and ±1.416 m/s.">Avec un contact de la blanche sur une bande, une autre famille réalise les mêmes empochages. À 282,120° et 4,584 m/s, ses marges valent ±0,009° et ±1,416 m/s.</li>
+  </ul>
+  <p class="note" data-en-html="The best shot has the largest measured angle tolerance. Speed tolerance breaks ties. Vary one setting at a time when reading these margins.">Le meilleur tir a la plus grande marge angulaire mesurée. La marge en vitesse départage les ex æquo. Chaque marge fait varier un seul réglage à la fois.</p>
+</section>
+
+<section class="slide" id="demo">
+  <h2 data-en-html="Demo">Démo</h2>
+  <p class="lead" data-en-html="Watch the order of the collisions, the two pots and where the cue ball stops.">Observer l'ordre des chocs, les deux empochages et l'arrêt de la blanche.</p>
+  <a class="demo" href="../web/index.html" data-local-link="../web/index.html" data-en-html="Open the simulation">Ouvrir le simulateur</a>
+  <p data-en-html="To compare with the hand calculation, find the horizontal stretch of the path between the two collisions.">Pour comparer avec le calcul papier, repérer la portion horizontale de la trajectoire entre les deux chocs.</p>
+</section>
+web/js/i18n.js:45:  familyTolerance: 'Marges', familyPlay: 'Jouer',
+web/js/i18n.js:97:  familyTolerance: 'Tolerances', familyPlay: 'Play',
+web/js/ui.js:234:      tolerance.textContent = t('familyTolerance') + ' ±' + number(robustness.angleDegrees, 3) +
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-en="Lycee Billard | Project records">Lycee Billard | Archives du projet</title>
+  <link rel="stylesheet" href="../docs/guide.css">
+  <link rel="stylesheet" href="../assets/prose.css">
+  <script type="module">
+    import { applyLanguage, bindLanguage } from '../assets/lang.js';
+    bindLanguage(applyLanguage);
+  </script>
+</head>
+<body>
+  <nav>
+    <a href="../index.html" data-local-link="../index.html" data-en="Home">Accueil</a>
+    <div role="group" data-language-group aria-label="Langue">
+      <button type="button" data-language="fr" aria-pressed="true" aria-label="Français" lang="fr">FR</button>
+      <button type="button" data-language="en" aria-pressed="false" aria-label="English" lang="en">EN</button>
+    </div>
+  </nav>
+  <main>
+    <h1 data-en="Project records">Archives du projet</h1>
+    <p data-en="R23 updated the table to WPA dimensions, replayed the examples and verified the presets. R24 approved the changes after independent review.">R23 a mis la table aux dimensions WPA, rejoué les exemples et vérifié les placements prédéfinis. R24 a validé ces changements après une relecture indépendante.</p>
+    <p data-en="R25 added the 2D acceptance overlay, ghost-ball reachability and engine consistency tests. R26 added table sizes, 3D pocket animations and corrected the presentation diagrams.">R25 a ajouté les angles de visée en 2D, l’arc accessible de la bille fantôme et des tests de cohérence avec le moteur. R26 a ajouté des tailles de table et des animations de chute en 3D, puis corrigé les schémas du diaporama.</p>
+    <p data-en="R27 redesigned the home page, added a shared language preference across the site and improved the layout of explanatory text.">R27 a refait l’accueil, harmonisé le choix de langue sur tout le site et amélioré la mise en page des explications.</p>
+    <p data-en="R28 reproduced overlapping balls in the 3D replay. R29 added separate resting slots and circular pockets in the 2D view and on the home page. R30 unified the pocket geometry and gave the landing page the same 3D renderer as the simulator.">R28 a reproduit le chevauchement de billes en 3D. R29 a ajouté des places distinctes pour les billes empochées et des poches circulaires dans la vue 2D et sur l’accueil. R30 a unifié la géométrie des poches et utilise le même moteur de rendu 3D pour l’accueil et la simulation.</p>
+    <p data-en="R31 added ranked solution families, playable representatives and a 2D fan for the selected family. The guides and a new slide explain when several solutions exist.">R31 a ajouté le classement des familles de solutions, la lecture de leurs tirs représentatifs et un éventail en 2D pour la famille sélectionnée. Les guides et une nouvelle diapositive expliquent quand plusieurs solutions existent.</p>
+    <h2 data-en="Prompts">Consignes</h2>
+    <ul>
+      <li><a href="prompts/R1-maker.md">R1-maker.md</a></li>
+      <li><a href="prompts/R2-maker.md">R2-maker.md</a></li>
+      <li><a href="prompts/R3-docs-maker.md">R3-docs-maker.md</a></li>
+      <li><a href="prompts/R3-engine-maker.md">R3-engine-maker.md</a></li>
+      <li><a href="prompts/R3-slides-maker.md">R3-slides-maker.md</a></li>
+      <li><a href="prompts/R3-ui-maker.md">R3-ui-maker.md</a></li>
+      <li><a href="prompts/R4-reviewer.md">R4-reviewer.md</a></li>
+      <li><a href="prompts/R5a-maker.md">R5a-maker.md</a></li>
+      <li><a href="prompts/R5b-maker.md">R5b-maker.md</a></li>
+      <li><a href="prompts/R6-reviewer.md">R6-reviewer.md</a></li>
+      <li><a href="prompts/R7-maker.md">R7-maker.md</a></li>
+      <li><a href="prompts/R8-reviewer.md">R8-reviewer.md</a></li>
+      <li><a href="prompts/R9-maker.md">R9-maker.md</a></li>
+      <li><a href="prompts/R10-reviewer.md">R10-reviewer.md</a></li>
+      <li><a href="prompts/R11-maker.md">R11-maker.md</a></li>
+.
+..
+.agents
+.aws
+.codex
+.git
+.nojekyll
+LICENSE
+README.md
+assets
+docs
+index.html
+package.json
+presentation
+process
+tests
+web
+
+exec
+/bin/bash -lc "cat web/js/tables.js; sed -n '205,240p' web/js/ui.js; tail -45 process/index.html; tail -14 docs/fr/conception.md; rg -n 'solve\\(' tests; find .. -name AGENTS.md" in /home/user/lycee-biliard
+ succeeded in 0ms:
+function makeTable(L, W, diameter, m, cornerMouth, sideMouth, noseHeight) {
+  const R = diameter / 2;
+  const cornerInset = cornerMouth / Math.SQRT2;
+
+  // The mouth joins the two cushion noses. The well extends only behind it.
+  const pockets = [0, W].flatMap(y => {
+    const inwardY = y === 0 ? 1 : -1;
+    const name = y === 0 ? 'bottom' : 'top';
+    return [0, L / 2, L].map(x => {
+      const side = x === L / 2;
+      const inwardX = x === 0 ? 1 : -1;
+      const a = side ? { x: x - sideMouth / 2, y } : { x: x + inwardX * cornerInset, y };
+      const b = side ? { x: x + sideMouth / 2, y } : { x, y: y + inwardY * cornerInset };
+      const midpoint = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      return {
+        x, y: side ? y - inwardY * R / 2 : y,
+        rc: (side ? sideMouth : cornerMouth) / 2, // nominal mouth half-width
+        name: name + (side ? '-middle' : x === 0 ? '-left' : '-right'),
+        mouth: { a, b, midpoint, width: side ? sideMouth : cornerMouth,
+          outward: side ? { x: 0, y: -inwardY } : { x: -inwardX / Math.SQRT2, y: -inwardY / Math.SQRT2 } },
+      };
+    });
+  });
+
+  const rails = [
+    { axis: 'x', edge: 0, outward: -1, name: 'left', spans: [[cornerInset, W - cornerInset]] },
+    { axis: 'x', edge: L, outward: 1, name: 'right', spans: [[cornerInset, W - cornerInset]] },
+    ...[0, W].map(edge => ({
+      axis: 'y', edge, outward: edge === 0 ? -1 : 1, name: edge === 0 ? 'bottom' : 'top',
+      spans: [[cornerInset, L / 2 - sideMouth / 2], [L / 2 + sideMouth / 2, L - cornerInset]],
+    })),
+  ].map(rail => ({ ...rail, line: rail.edge - rail.outward * R, along: rail.axis === 'x' ? 'y' : 'x' }));
+
+  return { L, W, R, m, cornerMouth, sideMouth, noseHeight, mu: .015, g: 9.81, e: .9, pockets, rails };
+}
+
+const inch = .0254;
+
+// WPA equipment specifications: https://wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf
+// Pool uses the midpoint of the WPA mouth ranges, nominal nose height, and
+// 170 g balls (approximately 6 oz). The 7 ft bar-box footprint is 78 x 39 in.
+function pool(length, width) {
+  const diameter = 2.25 * inch;
+  return makeTable(length * inch, width * inch, diameter, .170,
+    4.5625 * inch, 5.0625 * inch, .635 * diameter);
+}
+
+// WPBSA rulebook: https://www.wpbsa.com/rules/
+// WPBSA specifies playing dimensions and ball diameter, and refers to templates
+// for pockets. Mouths (86/105 mm), mass (142 g), and nose height (37 mm)
+// are nominal modelling values for this simulator. For the ball mass, see
+// https://thesnookershop.com.au/products/aramith-cue-ball-2-1-16-tournament-champion
+export const tables = {
+  'pool-7': { ...pool(78, 39), label: 'Pool 7 ft' },
+  'pool-8': { ...pool(88, 44), label: 'Pool 8 ft' },
+  'pool-9': { ...pool(100, 50), label: 'Pool 9 ft' },
+  'snooker-12': { ...makeTable(3.569, 1.778, .0525, .142, .086, .105, .037), label: 'Snooker 12 ft' },
+};
+
+export const TABLE = tables['pool-9'];
+      button.setAttribute('aria-pressed', String(families[index] === family));
+    }
+    if (!family) return;
+    const { angle, speed, events } = family.representative;
+    applySettings(normalizeDegrees(toDegrees(angle)), speed);
+    solverEvents = events;
+  }
+
+  function renderFamilies() {
+    byId('solution-families').hidden = !families.length;
+    familyList.replaceChildren(...families.map((family, index) => {
+      const { signature, angleIntervals, speedInterval, robustness } = family;
+      const { firstHit, pockets, potOrder, cushions } = signature;
+      const item = document.createElement('li');
+      const details = document.createElement('div');
+      const description = document.createElement('strong');
+      description.textContent = potOrder.map(id => t(id) + ' → ' + t(pockets[id])).join(', ');
+      const contacts = document.createElement('span');
+      contacts.textContent = t('familyFirst') + ' ' + t(firstHit) + ' · ' + t('familyCushions') + ' ' +
+        Object.entries(cushions).map(([id, count]) => t(id) + ' ' + count).join(', ');
+      const ranges = document.createElement('span');
+      const angles = angleIntervals.map(({ start, end }) => {
+        const first = number(toDegrees(start), 3);
+        const last = number(end > 2 * Math.PI ? normalizeDegrees(toDegrees(end)) : toDegrees(end), 3);
+        return (first === last ? first : first + '..' + last) + '°';
+      });
+      ranges.textContent = t('angle') + ' ' + angles.join(', ') + ' · ' + t('speed') + ' ' +
+        number(speedInterval.min, 3) + '..' + number(speedInterval.max, 3) + ' m/s';
+      const tolerance = document.createElement('span');
+      tolerance.textContent = t('familyTolerance') + ' ±' + number(robustness.angleDegrees, 3) +
+        '° / ±' + number(robustness.speed, 3) + ' m/s';
+      details.append(description, contacts, ranges, tolerance);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = t('familyPlay');
+      button.setAttribute('aria-label', t('familyPlay') + ' ' + (index + 1));
+      <li><a href="reviews/R16-review.md">R16-review.md</a></li>
+      <li><a href="reviews/R18-review.md">R18-review.md</a></li>
+      <li><a href="reviews/R20-review.md">R20-review.md</a></li>
+      <li><a href="reviews/R22-review.md">R22-review.md</a></li>
+      <li><a href="reviews/R24-review.md">R24-review.md</a></li>
+      <li><a href="reviews/R28-review.md">R28-review.md</a></li>
+    </ul>
+    <h2 data-en="Runs">Exécutions</h2>
+    <ul>
+      <li><a href="runs.md">runs.md</a></li>
+      <li><a href="logs/R1-maker.log">R1-maker.log</a></li>
+      <li><a href="logs/R2-maker.log">R2-maker.log</a></li>
+      <li><a href="logs/R3-docs-maker.log">R3-docs-maker.log</a></li>
+      <li><a href="logs/R3-engine-maker.log">R3-engine-maker.log</a></li>
+      <li><a href="logs/R3-slides-maker.log">R3-slides-maker.log</a></li>
+      <li><a href="logs/R3-ui-maker.log">R3-ui-maker.log</a></li>
+      <li><a href="logs/R4-reviewer.log">R4-reviewer.log</a></li>
+      <li><a href="logs/R5a-maker.log">R5a-maker.log</a></li>
+      <li><a href="logs/R5b-maker.log">R5b-maker.log</a></li>
+      <li><a href="logs/R6-reviewer.log">R6-reviewer.log</a></li>
+      <li><a href="logs/R7-maker.log">R7-maker.log</a></li>
+      <li><a href="logs/R8-reviewer.log">R8-reviewer.log</a></li>
+      <li><a href="logs/R9-maker.log">R9-maker.log</a></li>
+      <li><a href="logs/R10-reviewer.log">R10-reviewer.log</a></li>
+      <li><a href="logs/R11-maker.log">R11-maker.log</a></li>
+      <li><a href="logs/R12-reviewer.log">R12-reviewer.log</a></li>
+      <li><a href="logs/R13-maker.log">R13-maker.log</a></li>
+      <li><a href="logs/R14-reviewer.log">R14-reviewer.log</a></li>
+      <li><a href="logs/R15-maker.log">R15-maker.log</a></li>
+      <li><a href="logs/R16-reviewer.log">R16-reviewer.log</a></li>
+      <li><a href="logs/R17-maker.log">R17-maker.log</a></li>
+      <li><a href="logs/R18-reviewer.log">R18-reviewer.log</a></li>
+      <li><a href="logs/R19-maker.log">R19-maker.log</a></li>
+      <li><a href="logs/R20-reviewer.log">R20-reviewer.log</a></li>
+      <li><a href="logs/R21-maker.log">R21-maker.log</a></li>
+      <li><a href="logs/R22-reviewer.log">R22-reviewer.log</a></li>
+      <li><a href="logs/R23-maker.log">R23-maker.log</a></li>
+      <li><a href="logs/R24-reviewer.log">R24-reviewer.log</a></li>
+      <li><a href="logs/R25-maker.log">R25-maker.log</a></li>
+      <li><a href="logs/R26a-maker.log">R26a-maker.log</a></li>
+      <li><a href="logs/R26b-maker.log">R26b-maker.log</a></li>
+    </ul>
+  </main>
+</body>
+</html>
+
+Chaque prompt Maker contient le contrat d'interface commun et précise le rôle, les fichiers attribués et les changements à effectuer. Chaque prompt Reviewer demande une relecture indépendante avec un verdict et des corrections obligatoires numérotées dans `process/reviews/`. Le prompt Maker suivant renvoie vers cette relecture.
+
+- Extrait Maker « You own: web/js/physics.js, web/js/solver.js, tests/*.test.mjs, package.json » [R3-engine-maker.md](../../process/prompts/R3-engine-maker.md)
+- Extrait Reviewer « then a numbered list of required fixes, each with file, problem, and concrete fix » [R4-reviewer.md](../../process/prompts/R4-reviewer.md)
+
+## Fiche d'exercices
+
+1. **Découverte.** Dessinez la table, placez les six poches et indiquez les droites de contact avec les bandes. Trouvez le point de contact de deux billes dont les centres sont distants de $2R$.
+2. **Découverte.** Une bille part à $0{,}600\ \mathrm{m/s}$. Calculez sa durée et sa distance d'arrêt. Atteint-elle l'entrée d'une poche située à $1{,}50\ \mathrm m$ ?
+3. **Intermédiaire.** Démontrez l'échange des composantes normales à partir de leur somme et de leur produit. Tracez les deux vecteurs vitesses de sortie du premier choc de l'exemple résolu.
+4. **Intermédiaire.** Recalculez la vitesse minimale de lancer de l'exemple résolu sans arrondir les résultats intermédiaires. Vérifiez qu'un lancer à $1{,}15\ \mathrm{m/s}$ laisse la blanche sur la table.
+5. **Approfondissement.** Dans la disposition où le trajet est bloqué, déplacez $b2$ perpendiculairement à $CG_1$. Trouvez le décalage qui produit un contact exactement rasant, puis vérifiez le résultat dans le simulateur.
+6. **Défi.** Concevez un coup avec un rebond sur une bande. Prévoyez le rebond avec $e=0{,}9$, indiquez l'ordre attendu des empochages et comparez les événements avec `dt` réglé à $0{,}001\ \mathrm s$ puis à $0{,}00005\ \mathrm s$. Interprétez les résultats à l'aide du bilan d'énergie.
+tests/tables.test.mjs:51:    const result = solve(state, { angleStep: Math.PI / 45, maxSpeed: 2 });
+tests/solver-families.test.mjs:34:  const { best, families, success } = solve(state);
+tests/solver-families.test.mjs:65:  const result = solve(createState(balls), { maxSpeed });
+tests/engine.test.mjs:171:  assert.equal(solve(state).success, true);
+tests/engine.test.mjs:172:  const certified = solve(createState(impossible.balls), { maxSpeed: impossible.maxSpeed });
+tests/engine.test.mjs:312:  const solution = solve(state, { angleStep: Math.atan2(dy, dx) + 1e-9 });
+tests/engine.test.mjs:331:  const solution = solve(state);
+tests/engine.test.mjs:363:  const solution = solve(state, { tMax });
+tests/engine.test.mjs:379:  const solution = solve(state, { maxSpeed: speed, speedStep: 1 });
+tests/engine.test.mjs:399:  const solution = solve(state, { tMax: 0.01 });
+tests/engine.test.mjs:410:  const solution = solve(state, { maxSpeed: 0.75 });
+
+exec
+/bin/bash -lc "node --input-type=module <<'JS'
+import {shotPresets} from './web/js/layout.js';
+import {createState,simulate,shoot} from './web/js/physics.js';
+const s=createState(shotPresets().solvable.balls);
+for(let v=5.79;v<5.821;v+=.001){const {events}=simulate(shoot(s,52.0027932553*Math.PI/180,v));console.log(v.toFixed(3),events.filter(e=>e.type==='pocket').map(e=>e.ids[0]+' '+e.pocket).join(', '))}
+JS
+rg -n 'R3[01]|Le solveur|En 3D,|282[,.]120|marge.*mesur' docs/fr/conception.md
+rg -n '[–—]' README.md docs/{en/design,fr/conception}.md presentation/index.html process/index.html web/js/{ui,i18n,solver,view3d,pocket-replay}.js" in /home/user/lycee-biliard
+ exited 1 in 7ms:
+5.790 b1 bottom-right, b2 top-left, cue bottom-middle
+5.791 b1 bottom-right, b2 top-left, cue bottom-middle
+5.792 b1 bottom-right, b2 top-left, cue bottom-middle
+5.793 b1 bottom-right, b2 top-left, cue bottom-middle
+5.794 b1 bottom-right, b2 top-left, cue bottom-middle
+5.795 b1 bottom-right, b2 top-left, cue bottom-middle
+5.796 b1 bottom-right, b2 top-left, cue bottom-middle
+5.797 b1 bottom-right, b2 top-left, cue bottom-middle
+5.798 b1 bottom-right, b2 top-left, cue bottom-middle
+5.799 b1 bottom-right, b2 top-left, cue bottom-middle
+5.800 b1 bottom-right, b2 top-left, cue top-right
+5.801 b1 bottom-right, b2 top-left
+5.802 b1 bottom-right, b2 top-left
+5.803 b1 bottom-right, b2 top-left
+5.804 b1 bottom-right, b2 top-left
+5.805 b1 bottom-right, b2 top-left, cue bottom-right
+5.806 b1 bottom-right, b2 top-left
+5.807 b1 bottom-right, b2 top-left
+5.808 b1 bottom-right, b2 top-left
+5.809 b1 bottom-right, b2 top-left
+5.810 b1 bottom-right, b2 top-left
+5.811 b1 bottom-right, b2 top-left, cue top-right
+5.812 b1 bottom-right, b2 top-left
+5.813 b1 bottom-right, b2 top-left
+5.814 b1 bottom-right, b2 top-left
+5.815 b1 bottom-right, b2 top-left
+5.816 b1 bottom-right, b2 top-left, cue bottom-middle
+5.817 b1 bottom-right, b2 top-left
+5.818 b1 bottom-right, b2 top-left
+5.819 b1 bottom-right, b2 top-left
+5.820 b1 bottom-right, b2 top-left
+28:Chaque ouverture relie deux pointes de bande. Dans un coin, la distance du sommet à chacune des pointes, le long de la bande, vaut la largeur de l'ouverture divisée par $\sqrt2$. Les ouvertures centrales sont centrées en $x=L/2$. Le tapis s'arrête aux diagonales des poches de coin et à la ligne des grandes bandes. En 3D, des mâchoires arrondies et des garnitures sombres courbes entourent les puits derrière les ouvertures. Après un empochage, la bille glisse vers le centre du puits et descend sous le tapis. Elle y reste jusqu'au retour à l'aperçu 3D. L'animation est purement visuelle. Le moteur termine la trajectoire 2D de la bille à l'entrée.
+116:Le solveur explore des trajets directs et des trajets avec un rebond sur une bande avant le premier choc entre billes. Il explore des angles de tir et des vitesses jusqu'à $6\ \mathrm{m/s}$, puis teste les coups candidats avec le simulateur. Un candidat est réussi si les deux billes objets sont empochées, si le premier choc entre billes implique la blanche et une bille objet et si la blanche reste en jeu jusqu'à l'arrêt de toutes les billes. La lecture indique un résultat indéterminé si la simulation atteint sa limite de temps alors que des billes bougent encore et que la blanche est toujours en jeu. Le solveur indique le meilleur candidat réussi s'il en trouve un, la suite de ses événements et le nombre de candidats évalués.
+126:Sur la table de 9 pieds par défaut, la famille la mieux classée touche la jaune en premier, l’empoche en haut au milieu, puis empoche la rouge en haut à droite, sans toucher les bandes. La recherche a trouvé des angles d’environ **44,978° à 45,021°** et des vitesses de **0,974 à 6,000 m/s**. Le tir représentatif est à **44,999° et 1,989 m/s**. Ses marges, en variant un seul réglage à la fois, sont de **±0,021°** et **±0,994 m/s**. Une autre famille empoche les mêmes billes dans le même ordre avec un contact de la blanche avec une bande. Son tir représentatif est à **282,120° et 4,584 m/s**, avec des marges de **±0,009°** et **±1,416 m/s**.
+128:Le « meilleur » tir offre la plus grande marge angulaire symétrique mesurée autour d’un tir représentatif. La marge en vitesse départage les ex æquo. Chaque marge maintient l’autre réglage fixe. Les intervalles d’angle et les bornes de vitesse affichés projettent la zone échantillonnée sur deux axes distincts. Certaines combinaisons à l’intérieur de ces bornes peuvent échouer. Une famille découverte pendant l’affinage des bornes peut avoir un angle échantillonné isolé et une marge mesurée nulle. Dans le simulateur, **Résoudre** affiche les familles trouvées, **Jouer** rejoue un tir et l’éventail cyan montre les angles de départ échantillonnés.
+171:30. **R30.** L’accueil utilise le moteur de rendu 3D de la simulation. Les vues 2D et 3D ainsi que la présentation partagent la géométrie circulaire des poches. Le nom du projet apparaît seul dans l’en-tête de l’accueil.
+172:31. **R31.** Le solveur regroupe les tirs réussis par résultat et classe les familles par marge. Le simulateur rejoue chaque famille et affiche ses angles. Les guides et le diaporama expliquent le résultat.
+
+exec
+/bin/bash -lc "cat > web/js/table-geometry3d.js <<'EOF'
+import { cushionDepth, getTableGeometry, pocketSegments, railDepth } from './table-geometry.js';
+import { pocketRestingSlots } from './pocket-replay.js';
+
+const floor = -.09;
+const railTop = .05;
+
+function circle(center, radius) {
+  return Array.from({ length: pocketSegments }, (_, index) => {
+    const angle = 2 * Math.PI * index / pocketSegments;
+    return { x: center.x + radius * Math.cos(angle), y: center.y + radius * Math.sin(angle) };
+  });
+}
+
+function railFootprint(axis, edge, outward, lo, hi, start, end) {
+  return [[start, lo], [end, lo], [end, hi], [start, hi]].map(([depth, along]) => {
+    const across = edge + outward * depth;
+    return axis === 'x' ? { x: across, y: along } : { x: along, y: across };
+  });
+}
+
+export function getTableGeometry3D(table) {
+  const { L, W, R, noseHeight } = table;
+  const { clothOutline, cushionSpans } = getTableGeometry(table);
+  const base = [
+    { x: -railDepth, y: -railDepth }, { x: L + railDepth, y: -railDepth },
+    { x: L + railDepth, y: W + railDepth }, { x: -railDepth, y: W + railDepth },
+  ];
+  const solids = [
+    { outline: base, bottom: floor - .077, top: floor - .002, material: 'wood' },
+    { outline: clothOutline, bottom: floor, top: -.012, material: 'wood' },
+    { outline: clothOutline, bottom: -.012, top: 0, material: 'cloth' },
+  ];
+  for (const { axis, edge, outward, lo, hi } of cushionSpans) {
+    solids.push(
+      { outline: railFootprint(axis, edge, outward, lo, hi, 0, cushionDepth),
+        bottom: -.045, top: noseHeight, material: 'rubber' },
+      { outline: railFootprint(axis, edge, outward, lo, hi, cushionDepth, railDepth),
+        bottom: -.045, top: railTop, material: 'wood' },
+    );
+  }
+
+  const wells = new Map();
+  for (const { name, mouth } of table.pockets) {
+    const slots = pocketRestingSlots(mouth, R);
+    const front = slots.at(-1);
+    const back = slots[0];
+    const center = { x: (front.x + back.x) / 2, y: (front.y + back.y) / 2 };
+    // Fit a ball at each end of the slot row, with clearance from the
+    // inscribed polygon walls. Keep the rim behind the mouth at cloth height.
+    const innerRadius = Math.hypot(back.x - front.x, back.y - front.y) / 2 + 1.035 * R;
+    const outer = circle(center, innerRadius + .04 * R);
+    const inner = circle(center, innerRadius);
+    solids.push(
+      { outline: outer, bottom: floor - .012, top: floor, material: 'pocket' },
+      { outline: outer, hole: inner, bottom: floor, top: 0, material: 'rim' },
+    );
+    wells.set(name, { slots, floor, inner });
+  }
+  return { solids, wells };
+}
+EOF
+python3 - <<'PY'
+from pathlib import Path
+p=Path('web/js/view3d.js')
+s=p.read_text().replace(\"import { cushionDepth, getTableGeometry, pocketColor, pocketSegments, railDepth } from './table-geometry.js';\",\"import { pocketColor, railDepth } from './table-geometry.js';\\nimport { getTableGeometry3D } from './table-geometry3d.js';\").replace(\"import { pocketDropPosition, pocketRestingSlots }\", \"import { pocketDropPosition }\").replace(\"  const { L, W, R, pockets, noseHeight } = table;\\n  const { clothOutline, cushionSpans, pocketCircles } = getTableGeometry(table);\",\"  const { L, W, R } = table;\\n  const { solids, wells } = getTableGeometry3D(table);\").replace(\"  const pocketDark = new THREE.MeshBasicMaterial({ color: pocketColor });\",\"  const pocket = new THREE.MeshStandardMaterial({ color: pocketColor, roughness: 1 });\\n  const rim = new THREE.MeshStandardMaterial({ color: '#29221b', roughness: .8 });\\n  const materials = { wood, rubber, cloth, pocket, rim };\")
+a=s.index('  function box('); b=s.index('  const sphere',a)
+s=s[:a]+'''  function traceOutline(path, [first, ...rest]) {
+    path.moveTo(first.x, first.y);
+    for (const { x, y } of rest) path.lineTo(x, y);
+    path.closePath();
+    return path;
+  }
+
+  for (const { outline, hole, bottom, top, material } of solids) {
+    const shape = traceOutline(new THREE.Shape(), outline);
+    if (hole) shape.holes.push(traceOutline(new THREE.Path(), hole));
+    const geometry = new THREE.ExtrudeGeometry(shape, { depth: top - bottom, bevelEnabled: false });
+    const object = mesh(geometry, materials[material], 0, bottom, 0, material "'!== '"'pocket');
+    object.rotation.x = -Math.PI / 2;
+  }
+
+'''+s[b:]
+s=s.replace('const slots = drop && wells.get(drop.pocket);','const well = drop && wells.get(drop.pocket);').replace('Boolean(slots)','Boolean(well)').replace('if (slots) {','if (well) {\\n        const { slots, floor } = well;').replace('R, wellFloor','R, floor').replace('new Set([wood, rubber, cloth, pocketDark])','new Set(Object.values(materials))')
+p.write_text(s)
+PY" in /home/user/lycee-biliard
+ succeeded in 0ms:
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+p=Path('web/js/solver.js')
+s=p.read_text()
+i=s.index('export function solve(')
+s=s[:i]+'''// Check the interior of each coarse step before advancing. The first
+// failed probe ends the sampled region connected to the center.
+export function traceSampledSlice(center, step, resolution, matches) {
+  const subdivisions = Math.ceil(step / resolution);
+  const spacing = step / subdivisions;
+  return [-1, 1].map(direction => {
+    let inside = center;
+    for (let i = 1; i <= 32 * subdivisions; i++) {
+      const next = center + direction * spacing * i;
+      if (matches(next)) {
+        inside = next;
+        continue;
+      }
+      let outside = next;
+      for (let j = 0; j < 8; j++) {
+        const middle = (inside + outside) / 2;
+        if (matches(middle)) inside = middle;
+        else outside = middle;
+      }
+      break;
+    }
+    return inside;
+  });
+}
+
+'''+s[i:]
+a=s.index('  // Trace a slice'); b=s.index('  const angleProbe',a)
+s=s[:a]+'''  function trace(id, shot, axis, step) {
+    const resolution = axis === 'angle' ? 0.005 * DEG : 0.0025;
+    const matches = value => (axis === 'angle'
+      ? evaluate(value, shot.speed)
+      : evaluate(shot.angle, value))?.id === id;
+    return traceSampledSlice(shot[axis], step, resolution, matches);
+  }
+
+'''+s[b:]
+a=s.index('      const midpoint =')
+b=s.index('      const region',a)
+s=s[:a]+'''      const midpoint = evaluate((start + end) / 2, centered.speed);
+      const representative = midpoint?.id === id ? midpoint.shot : centered;
+      const [leftLimit, rightLimit] = trace(id, representative, 'angle', angleProbe);
+      const [min, max] = trace(id, representative, 'speed', speedProbe);
+      group.intervals.push({ start: leftLimit, end: rightLimit });
+      const robustness = {
+        angleDegrees: Math.min(representative.angle - leftLimit, rightLimit - representative.angle) / DEG,
+        speed: Math.min(representative.speed - min, max - representative.speed),
+      };
+'''+s[b:]
+p.write_text(s)
+p=Path('web/js/i18n.js')
+s=p.read_text().replace(\"familyTolerance: 'Marges'\", \"familyBounds: 'Bornes échantillonnées', familyTolerance: 'Marges échantillonnées'\").replace(\"familyTolerance: 'Tolerances'\", \"familyBounds: 'Sampled bounds', familyTolerance: 'Sampled tolerances'\")
+p.write_text(s)
+p=Path('web/js/ui.js')
+s=p.read_text().replace(\"ranges.textContent = t('angle')\", \"ranges.textContent = t('familyBounds') + ' · ' + t('angle')\").replace(\"number(robustness.angleDegrees, 3)\", \"number(Math.floor(robustness.angleDegrees * 1000) / 1000, 3)\").replace(\"number(robustness.speed, 3)\", \"number(Math.floor(robustness.speed * 1000) / 1000, 3)\")
+p.write_text(s)
+PY
+node --test" in /home/user/lycee-biliard
+ succeeded in 26316ms:
+TAP version 13
+# Subtest: tests/acceptance.test.mjs
+ok 1 - tests/acceptance.test.mjs
+  ---
+  duration_ms: 76.796618
+  type: 'test'
+  ...
+# Subtest: tests/engine.test.mjs
+ok 2 - tests/engine.test.mjs
+  ---
+  duration_ms: 26349.017071
+  type: 'test'
+  ...
+# Subtest: tests/layout.test.mjs
+ok 3 - tests/layout.test.mjs
+  ---
+  duration_ms: 73.414181
+  type: 'test'
+  ...
+# Subtest: tests/pocket-replay.test.mjs
+ok 4 - tests/pocket-replay.test.mjs
+  ---
+  duration_ms: 51.604535
+  type: 'test'
+  ...
+# Subtest: tests/solver-families.test.mjs
+ok 5 - tests/solver-families.test.mjs
+  ---
+  duration_ms: 12470.582693
+  type: 'test'
+  ...
+# Subtest: tests/table-svg.test.mjs
+ok 6 - tests/table-svg.test.mjs
+  ---
+  duration_ms: 46.484545
+  type: 'test'
+  ...
+# Subtest: tests/tables.test.mjs
+ok 7 - tests/tables.test.mjs
+  ---
+  duration_ms: 3847.277367
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 8 - tests/view2d.test.mjs
+  ---
+  duration_ms: 69.219802
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 26377.336256
+
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+p=Path('tests/pocket-replay.test.mjs')
+s=p.read_text().replace(\"import { TABLE, tables }\", \"import { getTableGeometry3D } from '../web/js/table-geometry3d.js';\\nimport { TABLE, tables }\")
+a=s.index(\"test('resting\")
+s=s[:a]+'''function contains(point, polygon) {
+  return polygon.every((a, i) => {
+    const b = polygon[(i + 1) % polygon.length];
+    return (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x) >= 0;
+  }) || polygon.every((a, i) => {
+    const b = polygon[(i + 1) % polygon.length];
+    return (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x) <= 0;
+  });
+}
+
+function distanceToEdges(point, polygon) {
+  return Math.min(...polygon.map((a, i) => {
+    const b = polygon[(i + 1) % polygon.length];
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const t = Math.max(0, Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy)));
+    return Math.hypot(point.x - a.x - t * dx, point.y - a.y - t * dy);
+  }));
+}
+
+function assertClear(ball, radius, solids) {
+  for (const { outline, hole, bottom, top, material } of solids) {
+    const horizontal = "'!contains(ball, outline) ? distanceToEdges(ball, outline)
+      : hole && contains(ball, hole) ? distanceToEdges(ball, hole) : 0;
+    const vertical = Math.max(0, bottom - ball.height, ball.height - top);
+    assert.ok(Math.hypot(horizontal, vertical) >= radius - 1e-10,
+      `ball at ${JSON.stringify(ball)} intersects ${material}`);
+  }
+}
+
+'"'''+s[a:]
+s=s.replace(\"  for (const { R, pockets } of Object.values(tables)) {\\n    for (const { mouth } of pockets) {\\n      const slots = pocketRestingSlots(mouth, R);\", \"  for (const table of Object.values(tables)) {\\n    const { R, pockets } = table;\\n    const { solids, wells } = getTableGeometry3D(table);\\n    for (const { mouth, name } of pockets) {\\n      const { slots, floor } = wells.get(name);\\n      assert.deepEqual(slots, pocketRestingSlots(mouth, R));\")
+s=s.replace(\"        previous = depth;\", '''        previous = depth;
+        assertClear({ ...slot, height: floor + R }, R, solids);
+        assert.ok(solids.some(({ outline, top, material }) =>
+          material === 'pocket' && top === floor && contains(slot, outline)));''')
+a=s.index('  const { R, pockets } = TABLE;')
+s=s[:a]+'''  const { R } = TABLE;
+  const { solids, wells } = getTableGeometry3D(TABLE);
+  const { slots, floor } = wells.get(pots[0].pocket);
+  const starts = pots.map(pot => final.balls.find(ball => ball.id === pot.ids[0]));
+  const first = pocketDropPosition(starts[0], slots, 0, 1, R, floor);
+  for (const [arrival, start] of starts.entries()) {
+    for (let i = 0; i <= 1000; i++) {
+      const next = pocketDropPosition(start, slots, arrival, i / 1000, R, floor);
+      assertClear(next, R, solids);
+      if (arrival === 1) {
+        assert.ok(Math.hypot(next.x - first.x, next.y - first.y, next.height - first.height) > 2 * R);
+      }
+    }
+    const rest = pocketDropPosition(start, slots, arrival, 1, R, floor);
+    assert.ok(Math.hypot(rest.x - slots[arrival].x, rest.y - slots[arrival].y) < 1e-12);
+    assert.equal(rest.height, R + floor);
+  }
+});
+'''
+p.write_text(s)
+PY
+node --test tests/pocket-replay.test.mjs
+node --input-type=module <<'JS'
+import {shotPresets} from './web/js/layout.js';
+import {createState} from './web/js/physics.js';
+import {solve} from './web/js/solver.js';
+const {families,stats}=solve(createState(shotPresets().solvable.balls)); console.log(stats);
+for(const f of families.filter(f=>f.signature.pockets.b1==='top-middle' && f.signature.pockets.b2==='top-right' && f.signature.potOrder[0]==='b1').slice(0,4)){
+  const {angle,speed}=f.representative; console.log(angle*180/Math.PI,speed,f.robustness,f.angleIntervals.map(({start,end})=>[start*180/Math.PI,end*180/Math.PI]),f.speedInterval,f.signature);
+}
+JS" in /home/user/lycee-biliard
+ succeeded in 11365ms:
+TAP version 13
+# Subtest: tests/pocket-replay.test.mjs
+ok 1 - tests/pocket-replay.test.mjs
+  ---
+  duration_ms: 190.171525
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 197.377095
+{ evaluated: 58951, simultaneous: 1 }
+44.99929687499998 1.9892675781250002 { angleDegrees: 0.02132812499999271, speed: 0.9936816406250006 } [ [ 44.97795898437498, 45.020644531250014 ] ] { min: 0.9740429687500001, max: 6 } {
+  firstHit: 'b1',
+  pockets: { b1: 'top-middle', b2: 'top-right' },
+  potOrder: [ 'b1', 'b2' ],
+  cushions: { cue: 0, b1: 0, b2: 0 }
+}
+282.119981269575 4.5840673828125 { angleDegrees: 0.008750000000043983, speed: 1.415927734374999 } [
+  [ 170.66359819573916, 170.66607866448928 ],
+  [ 282.11122150394993, 282.1287410352 ]
+] { min: 1.8868652343749999, max: 6 } {
+  firstHit: 'b1',
+  pockets: { b1: 'top-middle', b2: 'top-right' },
+  potOrder: [ 'b1', 'b2' ],
+  cushions: { cue: 1, b1: 0, b2: 0 }
+}
+44.74787385740714 4.2197998046875 { angleDegrees: 0.0010156250000051051, speed: 1.7801953125 } [ [ 44.746858232407114, 44.74888948240717 ] ] { min: 2.4395947265624995, max: 6 } {
+  firstHit: 'b1',
+  pockets: { b1: 'top-middle', b2: 'top-right' },
+  potOrder: [ 'b1', 'b2' ],
+  cushions: { cue: 3, b1: 0, b2: 3 }
+}
+7.052416237077126 4.083588867187499 { angleDegrees: 0.0001757812499992933, speed: 1.9164062499999996 } [ [ 7.052240455827127, 7.052592018327125 ] ] { min: 2.1671728515624995, max: 6 } {
+  firstHit: 'b1',
+  pockets: { b1: 'top-middle', b2: 'top-right' },
+  potOrder: [ 'b1', 'b2' ],
+  cushions: { cue: 2, b1: 0, b2: 0 }
+}
+
+codex
+The R28 replay now clears the geometry used by the 3D renderer, and the wells have floor support for all three slots. I’ll check the reviewer’s scratch against the refined solver and rerun the guide and deck examples.
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+p=Path('web/js/solver.js')
+s=p.read_text().replace('traceSampledSlice(center, step, resolution, matches) {','traceSampledSlice(center, step, axis, matches) {\\n  const resolution = axis === \\'angle\\' ? 0.005 * DEG : 0.0025;').replace(\"    const resolution = axis === 'angle' ? 0.005 * DEG : 0.0025;\\n\",\"\").replace('traceSampledSlice(shot[axis], step, resolution, matches)','traceSampledSlice(shot[axis], step, axis, matches)')
+p.write_text(s)
+p=Path('tests/solver-families.test.mjs')
+s=p.read_text().replace('import { solve }', 'import { solve, traceSampledSlice }')
+s+='''
+test('the reviewer’s scratch splits the speed slice on the default layout', () => {
+  const state = createState(shotPresets().solvable.balls);
+  const angle = 52.0027932553 * degree;
+  const speed = 5.819140625;
+  const signature = replayOutcome(state, angle, speed);
+  const scratchSpeed = 5.800;
+  const { events } = simulate(shoot(state, angle, scratchSpeed));
+  assert.deepEqual(events.filter(event => event.type === 'pocket').map(event => [event.ids[0], event.pocket]), [
+    ['b1', 'bottom-right'], ['b2', 'top-left'], ['cue', 'top-right'],
+  ]);
+  const matches = candidate => {
+    const { final } = simulate(shoot(state, angle, candidate));
+    const cue = final.balls.find(ball => ball.id === 'cue');
+    if (cue.potted || cue.out) return false;
+    return JSON.stringify(replayOutcome(state, angle, candidate)) === JSON.stringify(signature);
+  };
+  const [min, max] = traceSampledSlice(speed, .2, 'speed', matches);
+  assert.ok(min > scratchSpeed);
+  assert.ok(min < speed && max > speed);
+  assert.ok(matches(min) && matches(max));
+});
+'''
+p.write_text(s)
+p=Path('tests/pocket-replay.test.mjs')
+s=p.read_text().replace('      for (const slot of slots) {','      for (const [arrival, slot] of slots.entries()) {').replace(\"          material === 'pocket' && top === floor && contains(slot, outline)));\",\"\"\"          material === 'pocket' && top === floor && contains(slot, outline)));
+        for (const [a, b] of [[mouth.a, mouth.b], [mouth.b, mouth.a]]) {
+          const fraction = R / mouth.width;
+          const start = { x: a.x + (b.x - a.x) * fraction, y: a.y + (b.y - a.y) * fraction };
+          for (let i = 0; i <= 40; i++) {
+            assertClear(pocketDropPosition(start, slots, arrival, i / 40, R, floor), R, solids);
+          }
+        }\"\"\")
+p.write_text(s)
+PY
+node --test tests/pocket-replay.test.mjs tests/solver-families.test.mjs" in /home/user/lycee-biliard
+ succeeded in 9274ms:
+TAP version 13
+# Subtest: tests/pocket-replay.test.mjs
+ok 1 - tests/pocket-replay.test.mjs
+  ---
+  duration_ms: 512.652541
+  type: 'test'
+  ...
+# Subtest: tests/solver-families.test.mjs
+ok 2 - tests/solver-families.test.mjs
+  ---
+  duration_ms: 9323.752248
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9336.26901
+
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+def replace(file, changes):
+    p = Path(file)
+    s = p.read_text()
+    for before, after in changes:
+        assert before in s, before
+        s = s.replace(before, after, 1)
+    p.write_text(s)
+
+replace('docs/en/design.md', [
+    ('In 3D, rounded facings and curved dark liners enclose the wells behind the mouths. After a pot event, the view animates the ball toward the well centre and down below the cloth, where it stays for the rest of playback and until the 3D preview resets.', 'In 3D, a circular rim at cloth height surrounds each recessed collection well behind the mouth. After crossing the mouth, the ball moves toward the well entrance, then descends to one of three separate resting slots on the well floor. The slots fill from the back, and potted balls stay there until the 3D preview resets.'),
+    ('The solver searches direct routes and routes with one cushion rebound before the first ball contact. It explores cue angles and speeds up to "'$6'"\\\\ \\\\mathrm{m/s}"'$ and tests candidate shots with the simulator.'"', 'The solver seeds candidate angles using direct routes and routes with one cushion rebound. It explores angles and speeds up to "'$6'"\\\\ \\\\mathrm{m/s}"'$. The simulator follows each candidate through subsequent events, including any additional rebounds before or after the first ball contact.'"'),
+    ('The one-setting-at-a-time margins there are **±0.021°** and **±0.994 m/s**.', 'The sampled margins there are **±0.021°** and **±0.993 m/s**.'),
+    ('with margins of **±0.009°** and **±1.416 m/s**.', 'with sampled margins of **±0.008°** and **±1.415 m/s**.'),
+    ('Each tolerance holds the other setting fixed.', 'Each tolerance holds the other setting fixed and ends within the contiguous run of successful samples around the representative. A failed sample splits the slice. Finer gaps can still fall between samples.'),
+    ('31. **R31.**', '31. **R31.**'),
+])
+replace('docs/fr/conception.md', [
+    (\"En 3D, des mâchoires arrondies et des garnitures sombres courbes entourent les puits derrière les ouvertures. Après un empochage, la bille glisse vers le centre du puits et descend sous le tapis. Elle y reste jusqu'au retour à l'aperçu 3D.\", \"En 3D, un rebord circulaire au niveau du tapis entoure chaque puits en retrait derrière l’ouverture. Après avoir franchi l’ouverture, la bille avance vers l’entrée du puits, puis descend vers l’une des trois places distinctes au fond. Les places se remplissent en partant du fond et les billes empochées y restent jusqu’au retour à l’aperçu 3D.\"),
+    (\"Le solveur explore des trajets directs et des trajets avec un rebond sur une bande avant le premier choc entre billes. Il explore des angles de tir et des vitesses jusqu'à "'$6'"\\\\ \\\\mathrm{m/s}"'$, puis teste les coups candidats avec le simulateur.", "Le solveur initialise les angles candidats à partir de trajets directs ou avec un rebond sur une bande. Il explore des angles et des vitesses jusqu’à $6'"\\\\ \\\\mathrm{m/s}"'$. Le simulateur suit chaque tir à travers les événements suivants, y compris les rebonds supplémentaires avant ou après le premier choc entre billes."),
+    ('"'Ses marges, en variant un seul réglage à la fois, sont de **±0,021°** et **±0,994 m/s**.', 'Ses marges échantillonnées sont de **±0,021°** et **±0,993 m/s**.'),
+    ('avec des marges de **±0,009°** et **±1,416 m/s**.', 'avec des marges échantillonnées de **±0,008°** et **±1,415 m/s**.'),
+    ('Chaque marge maintient l’autre réglage fixe.', 'Chaque marge maintient l’autre réglage fixe et se limite à la suite contiguë d’échantillons réussis autour du tir représentatif. Un échec coupe cette suite. Des échecs plus ponctuels peuvent se trouver entre deux échantillons.'),
+])
+for file, history in [
+    ('docs/en/design.md', '32. **R32.** The Reviewer found that the 3D pocket geometry blocked the replay paths and that a sampled solver tolerance crossed a cue scratch. The review also corrected the descriptions of jaw rebounds and angle seeding.\\n33. **R33.** The Maker added recessed collection wells with circular rims, verified the R28 replay against the rendered geometry, refined and split sampled solver slices at failures, and corrected the guides and deck.'),
+    ('docs/fr/conception.md', '32. **R32.** La relecture a repéré des obstacles sur les trajectoires d’empochage en 3D et une marge du solveur qui incluait un empochage de la blanche. Elle a aussi relevé deux erreurs dans les descriptions du rebond sur une pointe et du choix initial des angles.\\n33. **R33.** Le Maker a ajouté des puits en retrait à rebord circulaire, vérifié le tir R28 contre la géométrie du rendu, affiné les coupes échantillonnées en les scindant aux échecs et corrigé les guides et le diaporama.'),
+]:
+    p = Path(file)
+    lines = p.read_text().splitlines(keepends=True)
+    index = next(i for i, line in enumerate(lines) if line.startswith('31. **R31.**'))
+    lines.insert(index + 1, history + '\\n')
+    p.write_text(''.join(lines))
+
+replace('presentation/index.html', [
+    ('it rebounds along the normal between the tip and its centre.', 'the normal component of its velocity reverses and is multiplied by the coefficient of restitution. The tangential component stays the same.'),
+    ('elle rebondit selon la normale qui relie la pointe à son centre.', 'la composante normale de sa vitesse change de signe et est multipliée par le coefficient de restitution. La composante tangentielle reste inchangée.'),
+    ('Explore angle and speed combinations up to 6 m/s on direct paths or with one cushion rebound before the first ball collision.', 'Seed candidate angles from direct routes and routes with one cushion rebound. Explore angles and launch speeds up to 6 m/s.'),
+    ('Explorer des couples (angle, vitesse) jusqu’à 6 m/s, sur des trajets directs ou avec un rebond avant le premier choc entre billes.', 'Initialiser les angles candidats à partir de trajets directs ou avec un rebond sur une bande. Explorer les angles et les vitesses de départ jusqu’à 6 m/s.'),
+    ('Simulate each candidate and read the log of first contacts, rebounds and pockets.', 'Simulate the full shot, including any additional rebounds before or after the first ball collision. Read the event log.'),
+    ('Simuler chaque candidat et lire le journal des premiers contacts, rebonds et empochages.', 'Simuler le tir entier, y compris les rebonds supplémentaires avant ou après le premier choc entre billes. Lire le journal des événements.'),
+    ('the margins are ±0.021° and ±0.994 m/s', 'the sampled margins are ±0.021° and ±0.993 m/s'),
+    ('les marges sont de ±0,021° et ±0,994 m/s', 'les marges échantillonnées sont de ±0,021° et ±0,993 m/s'),
+    ('has margins of ±0.009° and ±1.416 m/s', 'has sampled margins of ±0.008° and ±1.415 m/s'),
+    ('ses marges valent ±0,009° et ±1,416 m/s', 'ses marges échantillonnées valent ±0,008° et ±1,415 m/s'),
+    ('largest measured angle tolerance', 'largest sampled angle tolerance'),
+    ('plus grande marge angulaire mesurée', 'plus grande marge angulaire échantillonnée'),
+])
+replace('process/index.html', [
+    ('    <h2 data-en=\"Prompts\">', '''    <p data-en=\"R32 found that the 3D pockets blocked the replay and a sampled solver tolerance included a scratch. The review also requested corrections to the jaw rebound and search descriptions.\">R32 a relevé que les poches 3D bloquaient la lecture et qu’une marge du solveur incluait un empochage de la blanche. La relecture a aussi demandé de corriger les descriptions du rebond sur une pointe et de la recherche.</p>
+    <p data-en=\"R33 added recessed collection wells with circular rims, checked the R28 replay against the rendered geometry, refined the solver’s sampled margins and corrected the guides and deck.\">R33 a ajouté des puits en retrait à rebord circulaire, vérifié le tir R28 contre la géométrie du rendu, affiné les marges échantillonnées du solveur et corrigé les guides et le diaporama.</p>
+    <h2 data-en=\"Prompts\">'''),
+    ('  </ul>\\n    <h2 data-en=\"Reviews\">', '''    <li><a href=\"prompts/R32-reviewer.md\">R32-reviewer.md</a></li>
+      <li><a href=\"prompts/R33-maker.md\">R33-maker.md</a></li>
+    </ul>
+    <h2 data-en=\"Reviews\">'''),
+    ('  </ul>\\n    <h2 data-en=\"Runs\">', '''    <li><a href=\"reviews/R32-review.md\">R32-review.md</a></li>
+    </ul>
+    <h2 data-en=\"Runs\">'''),
+    ('  </ul>\\n  </main>', '''    <li><a href=\"logs/R32-reviewer.log\">R32-reviewer.log</a></li>
+      <li><a href=\"logs/R33-maker.log\">R33-maker.log</a></li>
+    </ul>
+  </main>'''),
+])
+PY
+git diff --check
+git status --short" in /home/user/lycee-biliard
+ succeeded in 0ms:
+ M docs/en/design.md
+ M docs/fr/conception.md
+ M presentation/index.html
+ M process/index.html
+ M tests/pocket-replay.test.mjs
+ M tests/solver-families.test.mjs
+ M web/js/i18n.js
+ M web/js/solver.js
+ M web/js/ui.js
+ M web/js/view3d.js
+?? process/logs/R33-maker.log
+?? process/prompts/R33-maker.md
+?? web/js/table-geometry3d.js
+
+exec
+/bin/bash -lc "rg -n 'R31|R30|R32|R33' README.md process/index.html docs/{fr/conception,en/design}.md
+rg -n '[–—]' docs/en/design.md docs/fr/conception.md presentation/index.html process/index.html tests/{pocket-replay,solver-families}.test.mjs web/js/{i18n,solver,ui,view3d,table-geometry3d}.js
+git diff --stat
+node --test" in /home/user/lycee-biliard
+exec
+/bin/bash -lc "rg -n 'function applySettings|function number|drop\\.|arrival' web/js/ui.js
+git diff --check
+node --input-type=module <<'JS'
+import { shotPresets } from './web/js/layout.js';
+import { createState, shoot, simulate } from './web/js/physics.js';
+const state = createState(shotPresets().solvable.balls);
+const {events} = simulate(shoot(state, 18.609878 * Math.PI / 180, 4.000390625));
+const firstBall = events.findIndex(e=>e.type==='ball');
+console.log('Cushion rebounds before first ball contact:', events.slice(0, firstBall).filter(e=>e.type==='cushion').length);
+JS" in /home/user/lycee-biliard
+ succeeded in 0ms:
+269:  function applySettings(nextAngle, nextSpeed) {
+363:    const activeDrops = new Map([...drops].filter(([, drop]) => drop.t <= time));
+366:      if (drop) return { ...ball, potted: true, x: drop.x, y: drop.y };
+401:        const drop = { t: event.t, pocket: event.pocket, arrival: previous ? previous.arrival + 1 : 0,
+Cushion rebounds before first ball contact: 0
+
+exec
+/bin/bash -lc "node --input-type=module <<'JS'
+import { shotPresets } from './web/js/layout.js';
+import { createState, shoot, simulate } from './web/js/physics.js';
+const state=createState(shotPresets().solvable.balls);
+const {events}=simulate(shoot(state,18.609878*Math.PI/180,4.000390625));
+console.log(events.map(e=>[e.type,e.ids,e.pocket]));
+JS
+sed -n '265,289p;385,410p' web/js/ui.js
+git diff -- web/js/solver.js" in /home/user/lycee-biliard
+ succeeded in 0ms:
+[
+  [ 'ball', [ 'cue', 'b2' ], undefined ],
+  [ 'stop', [ 'b2' ], undefined ],
+  [ 'cushion', [ 'cue' ], undefined ],
+  [ 'cushion', [ 'cue' ], undefined ],
+  [ 'ball', [ 'cue', 'b2' ], undefined ],
+  [ 'cushion', [ 'b2' ], undefined ],
+  [ 'cushion', [ 'cue' ], undefined ],
+  [ 'cushion', [ 'cue' ], undefined ],
+  [ 'cushion', [ 'b2' ], undefined ],
+  [ 'ball', [ 'cue', 'b1' ], undefined ],
+  [ 'cushion', [ 'b1' ], undefined ],
+  [ 'cushion', [ 'b2' ], undefined ],
+  [ 'cushion', [ 'cue' ], undefined ],
+  [ 'cushion', [ 'b2' ], undefined ],
+  [ 'cushion', [ 'b1' ], undefined ],
+  [ 'ball', [ 'cue', 'b1' ], undefined ],
+  [ 'cushion', [ 'b1' ], undefined ],
+  [ 'ball', [ 'cue', 'b2' ], undefined ],
+  [ 'cushion', [ 'cue' ], undefined ],
+  [ 'cushion', [ 'b2' ], undefined ],
+  [ 'cushion', [ 'b1' ], undefined ],
+  [ 'pocket', [ 'cue' ], 'top-middle' ],
+  [ 'cushion', [ 'b2' ], undefined ],
+  [ 'cushion', [ 'b1' ], undefined ],
+  [ 'stop', [ 'b2' ], undefined ],
+  [ 'stop', [ 'b1' ], undefined ]
+]
+    shootButton.disabled = false;
+    solveButton.disabled = false;
+  }
+
+  function applySettings(nextAngle, nextSpeed) {
+    angle = nextAngle;
+    speed = nextSpeed;
+    angleRange.value = angleNumber.value = angle;
+    speedRange.value = speed;
+  }
+
+  function load(name) {
+    clearRun();
+    clearFamilies();
+    home = name;
+    const layout = presets[name];
+    preset.value = name;
+    preset.querySelector('[value="custom"]').hidden = true;
+    balls = layout.balls.map(ball => ({ ...ball }));
+    speedRange.max = layout.maxSpeed ?? defaultSpeedCap;
+    applySettings(layout.angle, layout.speed);
+    solverVerdict = null;
+    solverEvents = [];
+    renderEvents();
+    verdict = { key: 'ready' };
+    const launchAngle = selectedFamily?.representative.angle ?? toRadians(angle);
+    const initial = shoot(createState(balls, table), launchAngle, speed);
+    try {
+      simulation = simulate(initial, { recordEvery: .01 });
+      verdict = { key: 'running' };
+      showVerdict();
+      renderEvents();
+      const drops = new Map();
+      const previousDrops = new Map();
+      let end = simulation.frames.at(-1).t;
+      for (const event of simulation.events.filter(item => item.type === 'pocket')) {
+        const [id] = event.ids;
+        const { x, y } = simulation.final.balls.find(ball => ball.id === id);
+        const previous = previousDrops.get(event.pocket);
+        // Clear the entrance before the next ball reaches the same mouth.
+        if (previous) previous.duration = Math.min(previous.duration, event.t - previous.t);
+        const drop = { t: event.t, pocket: event.pocket, arrival: previous ? previous.arrival + 1 : 0,
+          duration: pocketDropDuration, x, y };
+        drops.set(id, drop);
+        previousDrops.set(event.pocket, drop);
+        end = Math.max(end, event.t + pocketDropDuration);
+      }
+      animation = { last: performance.now(), index: 0, time: 0, drops, end, id: requestAnimationFrame(play) };
+    } catch {
+      verdict = { key: 'error' };
+      showVerdict();
+diff --git a/web/js/solver.js b/web/js/solver.js
+index 73df150..5575ee3 100644
+--- a/web/js/solver.js
++++ b/web/js/solver.js
+@@ -95,6 +95,32 @@ function byTolerance(a, b) {
+     b.robustness.speed - a.robustness.speed || compare(a.representative, b.representative);
+ }
+ 
++// Check the interior of each coarse step before advancing. The first
++// failed probe ends the sampled region connected to the center.
++export function traceSampledSlice(center, step, axis, matches) {
++  const resolution = axis === 'angle' ? 0.005 * DEG : 0.0025;
++  const subdivisions = Math.ceil(step / resolution);
++  const spacing = step / subdivisions;
++  return [-1, 1].map(direction => {
++    let inside = center;
++    for (let i = 1; i <= 32 * subdivisions; i++) {
++      const next = center + direction * spacing * i;
++      if (matches(next)) {
++        inside = next;
++        continue;
++      }
++      let outside = next;
++      for (let j = 0; j < 8; j++) {
++        const middle = (inside + outside) / 2;
++        if (matches(middle)) inside = middle;
++        else outside = middle;
++      }
++      break;
++    }
++    return inside;
++  });
++}
++
+ export function solve(state, opts = {}) {
+   const table = state.table ?? TABLE;
+   const maxSpeed = Math.min(MAX_SPEED, opts.maxSpeed ?? MAX_SPEED);
+@@ -205,31 +231,11 @@ export function solve(state, opts = {}) {
+   if (!groups.size) return failure('not_found');
+   collectingCandidates = false;
+ 
+-  // Trace a slice at fixed speed or angle. Stop at the first sampled
+-  // change of outcome, then narrow that boundary using verified shots.
+   function trace(id, shot, axis, step) {
+-    const center = shot[axis];
+     const matches = value => (axis === 'angle'
+       ? evaluate(value, shot.speed)
+       : evaluate(shot.angle, value))?.id === id;
+-    return [-1, 1].map(direction => {
+-      let inside = center;
+-      for (let i = 1; i <= 32; i++) {
+-        const next = center + direction * step * i;
+-        if (matches(next)) {
+-          inside = next;
+-          continue;
+-        }
+-        let outside = next;
+-        for (let j = 0; j < 8; j++) {
+-          const middle = (inside + outside) / 2;
+-          if (matches(middle)) inside = middle;
+-          else outside = middle;
+-        }
+-        break;
+-      }
+-      return inside;
+-    });
++    return traceSampledSlice(shot[axis], step, axis, matches);
+   }
+ 
+   const angleProbe = Math.min(angleStep / 4, 0.05 * DEG);
+@@ -255,13 +261,12 @@ export function solve(state, opts = {}) {
+ 
+       const midpoint = evaluate((start + end) / 2, centered.speed);
+       const representative = midpoint?.id === id ? midpoint.shot : centered;
++      const [leftLimit, rightLimit] = trace(id, representative, 'angle', angleProbe);
+       const [min, max] = trace(id, representative, 'speed', speedProbe);
+-      // Use offsets from the original slice centre to handle 0/360.
+-      const angle = centered.angle + Math.atan2(
+-        Math.sin(representative.angle - centered.angle), Math.cos(representative.angle - centered.angle));
++      group.intervals.push({ start: leftLimit, end: rightLimit });
+       const robustness = {
+-        angleDegrees: Math.max(0, Math.min(angle - start, end - angle)) / DEG,
+-        speed: Math.max(0, Math.min(representative.speed - min, max - representative.speed)),
++        angleDegrees: Math.min(representative.angle - leftLimit, rightLimit - representative.angle) / DEG,
++        speed: Math.min(representative.speed - min, max - representative.speed),
+       };
+       const region = { representative, robustness };
+       if (!group.region || byTolerance(region, group.region) < 0) group.region = region;
+
+ succeeded in 26862ms:
+docs/en/design.md:171:30. **R30.** The landing hero uses the simulation's 3D renderer. The 2D view, 3D view and presentation share the circular pocket geometry. The landing wordmark is text only.
+docs/en/design.md:172:31. **R31.** The solver groups successful shots by outcome and ranks them by tolerance. The simulator plays each family and highlights its angles, and the guides and presentation explain the result.
+docs/en/design.md:173:32. **R32.** The Reviewer found that the 3D pocket geometry blocked the replay paths and that a sampled solver tolerance crossed a cue scratch. The review also corrected the descriptions of jaw rebounds and angle seeding.
+docs/en/design.md:174:33. **R33.** The Maker added recessed collection wells with circular rims, verified the R28 replay against the rendered geometry, refined and split sampled solver slices at failures, and corrected the guides and deck.
+process/index.html:27:    <p data-en="R28 reproduced overlapping balls in the 3D replay. R29 added separate resting slots and circular pockets in the 2D view and on the home page. R30 unified the pocket geometry and gave the landing page the same 3D renderer as the simulator.">R28 a reproduit le chevauchement de billes en 3D. R29 a ajouté des places distinctes pour les billes empochées et des poches circulaires dans la vue 2D et sur l’accueil. R30 a unifié la géométrie des poches et utilise le même moteur de rendu 3D pour l’accueil et la simulation.</p>
+process/index.html:28:    <p data-en="R31 added ranked solution families, playable representatives and a 2D fan for the selected family. The guides and a new slide explain when several solutions exist.">R31 a ajouté le classement des familles de solutions, la lecture de leurs tirs représentatifs et un éventail en 2D pour la famille sélectionnée. Les guides et une nouvelle diapositive expliquent quand plusieurs solutions existent.</p>
+process/index.html:29:    <p data-en="R32 found that the 3D pockets blocked the replay and a sampled solver tolerance included a scratch. The review also requested corrections to the jaw rebound and search descriptions.">R32 a relevé que les poches 3D bloquaient la lecture et qu’une marge du solveur incluait un empochage de la blanche. La relecture a aussi demandé de corriger les descriptions du rebond sur une pointe et de la recherche.</p>
+process/index.html:30:    <p data-en="R33 added recessed collection wells with circular rims, checked the R28 replay against the rendered geometry, refined the solver’s sampled margins and corrected the guides and deck.">R33 a ajouté des puits en retrait à rebord circulaire, vérifié le tir R28 contre la géométrie du rendu, affiné les marges échantillonnées du solveur et corrigé les guides et le diaporama.</p>
+process/index.html:63:      <li><a href="prompts/R32-reviewer.md">R32-reviewer.md</a></li>
+process/index.html:64:      <li><a href="prompts/R33-maker.md">R33-maker.md</a></li>
+process/index.html:80:      <li><a href="reviews/R32-review.md">R32-review.md</a></li>
+process/index.html:116:      <li><a href="logs/R32-reviewer.log">R32-reviewer.log</a></li>
+process/index.html:117:      <li><a href="logs/R33-maker.log">R33-maker.log</a></li>
+docs/fr/conception.md:171:30. **R30.** L’accueil utilise le moteur de rendu 3D de la simulation. Les vues 2D et 3D ainsi que la présentation partagent la géométrie circulaire des poches. Le nom du projet apparaît seul dans l’en-tête de l’accueil.
+docs/fr/conception.md:172:31. **R31.** Le solveur regroupe les tirs réussis par résultat et classe les familles par marge. Le simulateur rejoue chaque famille et affiche ses angles. Les guides et le diaporama expliquent le résultat.
+docs/fr/conception.md:173:32. **R32.** La relecture a repéré des obstacles sur les trajectoires d’empochage en 3D et une marge du solveur qui incluait un empochage de la blanche. Elle a aussi relevé deux erreurs dans les descriptions du rebond sur une pointe et du choix initial des angles.
+docs/fr/conception.md:174:33. **R33.** Le Maker a ajouté des puits en retrait à rebord circulaire, vérifié le tir R28 contre la géométrie du rendu, affiné les coupes échantillonnées en les scindant aux échecs et corrigé les guides et le diaporama.
+ docs/en/design.md              | 10 +++--
+ docs/fr/conception.md          | 10 +++--
+ presentation/index.html        | 12 +++---
+ process/index.html             |  7 ++++
+ tests/pocket-replay.test.mjs   | 76 +++++++++++++++++++++++++++-------
+ tests/solver-families.test.mjs | 24 ++++++++++-
+ web/js/i18n.js                 |  4 +-
+ web/js/solver.js               | 57 +++++++++++++------------
+ web/js/ui.js                   |  6 +--
+ web/js/view3d.js               | 94 +++++++++++-------------------------------
+ 10 files changed, 170 insertions(+), 130 deletions(-)
+TAP version 13
+# Subtest: tests/acceptance.test.mjs
+ok 1 - tests/acceptance.test.mjs
+  ---
+  duration_ms: 81.760736
+  type: 'test'
+  ...
+# Subtest: tests/engine.test.mjs
+ok 2 - tests/engine.test.mjs
+  ---
+  duration_ms: 26914.03588
+  type: 'test'
+  ...
+# Subtest: tests/layout.test.mjs
+ok 3 - tests/layout.test.mjs
+  ---
+  duration_ms: 62.006166
+  type: 'test'
+  ...
+# Subtest: tests/pocket-replay.test.mjs
+ok 4 - tests/pocket-replay.test.mjs
+  ---
+  duration_ms: 435.148475
+  type: 'test'
+  ...
+# Subtest: tests/solver-families.test.mjs
+ok 5 - tests/solver-families.test.mjs
+  ---
+  duration_ms: 12317.932909
+  type: 'test'
+  ...
+# Subtest: tests/table-svg.test.mjs
+ok 6 - tests/table-svg.test.mjs
+  ---
+  duration_ms: 43.68571
+  type: 'test'
+  ...
+# Subtest: tests/tables.test.mjs
+ok 7 - tests/tables.test.mjs
+  ---
+  duration_ms: 4146.087378
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 8 - tests/view2d.test.mjs
+  ---
+  duration_ms: 56.332635
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 26940.66167
+
+codex
+Fixed all four required R32 review items and updated the R32 and R33 project history.
+
+- The 3D pockets now have circular rims and recessed wells with three resting slots. Geometry tests verify clearance along both R28 ball paths and floor support at every slot on all four table sizes. Verification used the geometry supplied to the renderer. Live browser rendering remains unverified.
+- The solver now samples the interior of each slice, stops at detected failures, and computes margins from the contiguous successful samples around the representative. The UI labels the bounds and tolerances as sampled. The regression confirms that the reviewer’s 5.800 m/s scratch falls outside the sampled interval.
+- The French and English deck now explains the jaw rebound by velocity component. Both guides and the deck distinguish direct and single-rebound angle seeds from the full simulated shot.
+
+`node --test` passed all eight test files. No commit was made. Only `process/index.html` was edited under `process/`.
+tokens used
+62,369
+Fixed all four required R32 review items and updated the R32 and R33 project history.
+
+- The 3D pockets now have circular rims and recessed wells with three resting slots. Geometry tests verify clearance along both R28 ball paths and floor support at every slot on all four table sizes. Verification used the geometry supplied to the renderer. Live browser rendering remains unverified.
+- The solver now samples the interior of each slice, stops at detected failures, and computes margins from the contiguous successful samples around the representative. The UI labels the bounds and tolerances as sampled. The regression confirms that the reviewer’s 5.800 m/s scratch falls outside the sampled interval.
+- The French and English deck now explains the jaw rebound by velocity component. Both guides and the deck distinguish direct and single-rebound angle seeds from the full simulated shot.
+
+`node --test` passed all eight test files. No commit was made. Only `process/index.html` was edited under `process/`.

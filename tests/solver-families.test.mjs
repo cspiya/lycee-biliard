@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { shotPresets } from '../web/js/layout.js';
 import { createState, isAtRest, shoot, simulate } from '../web/js/physics.js';
-import { solve } from '../web/js/solver.js';
+import { solve, traceSampledSlice } from '../web/js/solver.js';
 
 const turn = 2 * Math.PI;
 const degree = Math.PI / 180;
@@ -65,4 +65,26 @@ test('a certified speed-limit failure has no solution families', () => {
   const result = solve(createState(balls), { maxSpeed });
   assert.equal(result.reason, 'speed_limit');
   assert.deepEqual(result.families, []);
+});
+
+test('the reviewer’s scratch splits the speed slice on the default layout', () => {
+  const state = createState(shotPresets().solvable.balls);
+  const angle = 52.0027932553 * degree;
+  const speed = 5.819140625;
+  const signature = replayOutcome(state, angle, speed);
+  const scratchSpeed = 5.800;
+  const { events } = simulate(shoot(state, angle, scratchSpeed));
+  assert.deepEqual(events.filter(event => event.type === 'pocket').map(event => [event.ids[0], event.pocket]), [
+    ['b1', 'bottom-right'], ['b2', 'top-left'], ['cue', 'top-right'],
+  ]);
+  const matches = candidate => {
+    const { final } = simulate(shoot(state, angle, candidate));
+    const cue = final.balls.find(ball => ball.id === 'cue');
+    if (cue.potted || cue.out) return false;
+    return JSON.stringify(replayOutcome(state, angle, candidate)) === JSON.stringify(signature);
+  };
+  const [min, max] = traceSampledSlice(speed, .2, 'speed', matches);
+  assert.ok(min > scratchSpeed);
+  assert.ok(min < speed && max > speed);
+  assert.ok(matches(min) && matches(max));
 });

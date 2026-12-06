@@ -228,11 +228,11 @@ function start() {
         const last = number(end > 2 * Math.PI ? normalizeDegrees(toDegrees(end)) : toDegrees(end), 3);
         return (first === last ? first : first + '..' + last) + '°';
       });
-      ranges.textContent = t('angle') + ' ' + angles.join(', ') + ' · ' + t('speed') + ' ' +
+      ranges.textContent = t('familyBounds') + ' · ' + t('angle') + ' ' + angles.join(', ') + ' · ' + t('speed') + ' ' +
         number(speedInterval.min, 3) + '..' + number(speedInterval.max, 3) + ' m/s';
       const tolerance = document.createElement('span');
-      tolerance.textContent = t('familyTolerance') + ' ±' + number(robustness.angleDegrees, 3) +
-        '° / ±' + number(robustness.speed, 3) + ' m/s';
+      tolerance.textContent = t('familyTolerance') + ' ±' + number(Math.floor(robustness.angleDegrees * 1000) / 1000, 3) +
+        '° / ±' + number(Math.floor(robustness.speed * 1000) / 1000, 3) + ' m/s';
       details.append(description, contacts, ranges, tolerance);
       const button = document.createElement('button');
       button.type = 'button';
