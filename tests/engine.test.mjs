@@ -3,10 +3,11 @@ import { test } from 'node:test';
 import { TABLE, createState, shoot, simulate } from '../web/js/physics.js';
 import { cutAngle, ghostBall, solve } from '../web/js/solver.js';
 import { shotPresets } from '../web/js/layout.js';
-import { clothOutline, cushionSpans, pocketOutline } from '../web/js/table-geometry.js';
+import { getTableGeometry, pocketOutline } from '../web/js/table-geometry.js';
 import { normalizeDegrees } from '../web/js/angle.js';
 
 const acceleration = TABLE.mu * TABLE.g;
+const { clothOutline, cushionSpans } = getTableGeometry(TABLE);
 
 test('signed angles normalize and replay the same worked example', () => {
   const { L, R } = TABLE;
@@ -93,7 +94,7 @@ test('WPA mouths join the cushion ends and the wells lie behind their mouths', (
   for (const pocket of pockets) {
     const { a, b, midpoint, width, outward } = pocket.mouth;
     const side = outward.x === 0;
-    near(width, side ? 0.1286 : 0.1159);
+    near(width, side ? 5.0625 * .0254 : 4.5625 * .0254);
     near(Math.hypot(a.x - b.x, a.y - b.y), width);
     const signed = ({ x, y }) => (x - midpoint.x) * outward.x + (y - midpoint.y) * outward.y;
     if (side) {
@@ -122,7 +123,7 @@ test('a side pot occurs at the mouth line and carries away the remaining energy'
   assert.deepEqual(result.events.map(event => event.type), ['pocket']);
   assert.equal(result.events[0].pocket, 'bottom-middle');
   near(result.final.balls[0].y, 0);
-  near(result.events[0].data.margin, 0.0643 - 0.03 - TABLE.R);
+  near(result.events[0].data.margin, TABLE.sideMouth / 2 - 0.03 - TABLE.R);
   near(0.5 * TABLE.m * result.events[0].data.speed ** 2 +
     TABLE.m * acceleration * 0.25, 0.5 * TABLE.m * 0.4 ** 2);
 });
@@ -141,7 +142,7 @@ test('a corner pot occurs on the diagonal between two rail ends', () => {
   const { events, final } = simulate(shoot(state, -3 * Math.PI / 4, 0.4));
   assert.deepEqual(events.map(event => event.type), ['pocket']);
   assert.equal(events[0].pocket, 'bottom-left');
-  near(final.balls[0].x, 0.1159 / (2 * Math.SQRT2));
+  near(final.balls[0].x, 4.5625 * .0254 / (2 * Math.SQRT2));
   near(final.balls[0].y, final.balls[0].x);
 });
 

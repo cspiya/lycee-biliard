@@ -32,7 +32,7 @@
           <button type="button" data-view="3d" aria-pressed="false">3D</button>
         </div>
         <section class="card view view-2d">
-          <div class="view-header"><h2 data-i18n="top">Vue de dessus</h2><span data-i18n="dimensions">2,54 × 1,27 m</span></div>
+          <div class="view-header"><h2 data-i18n="top">Vue de dessus</h2><span id="table-dimensions">2,54 × 1,27 m</span></div>
           <canvas id="table-2d" data-i18n-aria="canvas2d" aria-label="Table de billard vue de dessus"></canvas>
           <div class="acceptance-controls">
             <button type="button" id="acceptance-toggle" aria-pressed="false" aria-controls="acceptance-options" data-i18n="acceptance">Angles de visée</button>
@@ -61,6 +61,8 @@
       </div>
       <aside class="card controls">
         <h2 data-i18n="settings">Réglages du tir</h2>
+        <label for="table-type" data-i18n="tableType">Type de table</label>
+        <select id="table-type"></select>
         <label for="preset" data-i18n="layout">Placement</label>
         <select id="preset">
           <option value="solvable" data-i18n="solvable">Coup réalisable</option>

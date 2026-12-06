@@ -1,7 +1,5 @@
 import { TABLE, createState, firstBoundaryDistance, simulate } from './physics.js';
 
-const { R, L, W, pockets, mu, g } = TABLE;
-const speed = Math.sqrt(2 * mu * g * (Math.hypot(L, W) + R));
 const step = Math.PI / 720;
 const epsilon = 1e-9;
 
@@ -18,7 +16,7 @@ function distanceToPath(point, start, ray, length) {
 
 // For a side pocket the upstream jaw needs R / sin(angle) of mouth width,
 // and the downstream jaw needs R at the crossing.
-export function minimumApproachAngle(pocketName) {
+export function minimumApproachAngle(pocketName, { pockets, R } = TABLE) {
   const pocket = pockets.find(item => item.name === pocketName);
   return pocket?.mouth.outward.x === 0 ? Math.asin(R / (pocket.mouth.width - R)) : null;
 }
@@ -29,19 +27,22 @@ export function mouthCrossing(origin, mouth, angle) {
   return advance(origin, ray, length);
 }
 
-function cueCanReach(cue, ghost, ray, obstacles) {
+function cueCanReach(cue, ghost, ray, obstacles, table) {
   if (!cue) return false;
   const delta = offset(ghost, cue);
   const length = Math.hypot(delta.x, delta.y);
   if (dot(delta, ray) <= epsilon) return false;
   const travel = { x: delta.x / length, y: delta.y / length };
-  return firstBoundaryDistance(cue, travel) > length + epsilon &&
-    obstacles.every(ball => distanceToPath(ball, cue, travel, length) >= 2 * R - epsilon);
+  return firstBoundaryDistance(cue, travel, table) > length + epsilon &&
+    obstacles.every(ball => distanceToPath(ball, cue, travel, length) >= 2 * table.R - epsilon);
 }
 
 // Sample the fan between the geometric mouth endpoints. Angles are radians,
 // increasing counterclockwise from +x, and remain continuous across 0/2π.
 export function acceptanceRange(state, ballId, pocketName) {
+  const table = state.table ?? TABLE;
+  const { R, L, W, pockets, mu, g } = table;
+  const speed = Math.sqrt(2 * mu * g * (Math.hypot(L, W) + R));
   const pocket = pockets.find(item => item.name === pocketName);
   const active = state.balls.filter(ball => !ball.potted && !ball.out);
   const ball = active.find(item => item.id === ballId);
@@ -51,10 +52,10 @@ export function acceptanceRange(state, ballId, pocketName) {
   const { mouth } = pocket;
   const depth = dot(offset(mouth.midpoint, ball), mouth.outward);
   if (depth <= epsilon) return empty;
-  const minimum = minimumApproachAngle(pocketName);
+  const minimum = minimumApproachAngle(pocketName, table);
   const cue = active.find(item => item.id === 'cue');
   const obstacles = active.filter(item => item !== ball && item !== cue);
-  const initial = createState(active);
+  const initial = createState(active, table);
   const moving = initial.balls.find(item => item.id === ballId);
 
   function classify(angle) {
@@ -73,7 +74,7 @@ export function acceptanceRange(state, ballId, pocketName) {
     if (first?.type === 'simultaneous') return 'simultaneous';
     if (first?.type !== 'pocket' || first.pocket !== pocketName) return 'jaw';
     const ghost = advance(ball, ray, -2 * R);
-    return cueCanReach(cue, ghost, ray, obstacles) ? 'direct' : 'pot';
+    return cueCanReach(cue, ghost, ray, obstacles, table) ? 'direct' : 'pot';
   }
 
   const normalAngle = Math.atan2(mouth.outward.y, mouth.outward.x);

@@ -2,21 +2,32 @@
 
 ## Jeu et règles simplifiées
 
-Ce simulateur de billard américain à six poches s'adresse aux élèves de terminale qui suivent les spécialités mathématiques et physique-chimie. On joue avec exactement trois billes, la blanche (`cue`) et deux billes objets (`b1` et `b2`). On choisit une direction et une vitesse de lancer limitée à $6\ \mathrm{m/s}$. La première bille touchée par la blanche doit être une bille objet. Il faut empocher les deux billes objets en un seul coup et garder la blanche sur la table. La blanche peut rebondir sur une bande avant de toucher sa première bille.
+Ce simulateur de billard à six poches s'adresse aux élèves de terminale qui suivent les spécialités mathématiques et physique-chimie. On joue avec exactement trois billes, la blanche (`cue`) et deux billes objets (`b1` et `b2`). On choisit une direction et une vitesse de lancer limitée à $6\ \mathrm{m/s}$. La première bille touchée par la blanche doit être une bille objet. Il faut empocher les deux billes objets en un seul coup et garder la blanche sur la table. La blanche peut rebondir sur une bande avant de toucher sa première bille.
 
 ## Hypothèses et conditions aux limites
 
-La table est horizontale. La surface de jeu mesure $L=2{,}54\ \mathrm m$ sur $W=1{,}27\ \mathrm m$. L'origine est au coin inférieur gauche, l'axe $x$ est orienté vers la droite et l'axe $y$ vers le haut. On suit les centres des billes dans ce plan. Chaque bille a un rayon $R=0{,}028575\ \mathrm m$ et une masse $m=0{,}17\ \mathrm{kg}$. On place les billes au repos sur la surface de jeu, sans chevauchement et hors des ouvertures des poches. Au lancer, seule la blanche reçoit une vitesse, $v_0(\cos\alpha,\sin\alpha)$, où $\alpha$ est mesuré à partir de l'axe $+x$.
+La table est horizontale. Sur le pool de 9 pieds, choisi par défaut et utilisé dans les exemples, la surface de jeu mesure $L=2{,}54\ \mathrm m$ sur $W=1{,}27\ \mathrm m$. L'origine est au coin inférieur gauche, l'axe $x$ est orienté vers la droite et l'axe $y$ vers le haut. On suit les centres des billes dans ce plan. Chaque bille a un rayon $R=0{,}028575\ \mathrm m$ et une masse $m=0{,}17\ \mathrm{kg}$. On place les billes au repos sur la surface de jeu, sans chevauchement et hors des ouvertures des poches. Au lancer, seule la blanche reçoit une vitesse, $v_0(\cos\alpha,\sin\alpha)$, où $\alpha$ est mesuré à partir de l'axe $+x$.
 
 Quand une bille se déplace, son accélération horizontale est $-a\mathbf v/\|\mathbf v\|$, avec $a=\mu g=0{,}14715\ \mathrm{m/s^2}$, $\mu=0{,}015$ et $g=9{,}81\ \mathrm{m/s^2}$. La norme de la vitesse décroît linéairement jusqu'à zéro. Une bille arrêtée reste au repos jusqu'à ce qu'une autre bille la percute.
 
-Deux billes se touchent au milieu du segment qui relie leurs centres quand ceux-ci sont distants de $2R=0{,}05715\ \mathrm m$. Une bille touche une bande lorsque son centre est à la distance $R$ de la droite de la bande. La composante normale de sa vitesse passe de $v_n^-$ à $v_n^+=-ev_n^-$, avec $e=0{,}9$. La composante tangentielle reste inchangée.
+Deux billes se touchent au milieu du segment qui relie leurs centres quand ceux-ci sont distants de $2R$. Une bille touche une bande lorsque son centre est à la distance $R$ de la droite de la bande. La composante normale de sa vitesse passe de $v_n^-$ à $v_n^+=-ev_n^-$, avec $e=0{,}9$. La composante tangentielle reste inchangée.
 
-La surface de jeu WPA de 9 pieds mesure 100 po × 50 po (2,54 m × 1,27 m) entre les nez de bande. Le diamètre des billes vaut 2,25 po (57,15 mm). On retient des ouvertures de 4,5625 po (0,1159 m) en coin et de 5,0625 po (0,1286 m) au milieu des grandes bandes. En 3D, le nez de bande est à 63,5 % du diamètre au-dessus du tapis. [Spécifications de la WPA](https://www.wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf)
+Le **Type de table** détermine les dimensions utilisées par les deux vues, le placement des billes, les angles de visée et le solveur. Lors d'un changement de table, le placement prédéfini courant est rechargé et adapté à la surface choisie. La surface se mesure entre les nez de bande.
 
-Chaque ouverture est le segment entre deux pointes de bande. Dans un coin, elles se trouvent à $0{,}1159/\sqrt2$ du sommet le long des deux bandes adjacentes. Une ouverture latérale est centrée en $x=L/2$ sur la grande bande. Les puits des poches de coin sont centrés aux sommets du rectangle et ceux des poches latérales à $R/2$ derrière la bande. Les ouvertures se prolongent vers l'extérieur. Les triangles derrière les diagonales aux coins font partie des ouvertures.
+| Table | Surface de jeu | Diamètre des billes | Masse des billes | Ouverture en coin | Ouverture centrale | Hauteur du nez |
+| --- | --- | --- | --- | --- | --- | --- |
+| Pool 7 pieds (bar box) | 78 × 39 po | 2,25 po | 170 g | 4,5625 po | 5,0625 po | 36,29 mm |
+| Pool 8 pieds | 88 × 44 po | 2,25 po | 170 g | 4,5625 po | 5,0625 po | 36,29 mm |
+| Pool 9 pieds (par défaut) | 100 × 50 po | 2,25 po | 170 g | 4,5625 po | 5,0625 po | 36,29 mm |
+| Snooker 12 pieds | 3569 × 1778 mm | 52,5 mm | env. 142 g | env. 86 mm | env. 105 mm | env. 37 mm |
 
-La bille est empochée quand son centre traverse le segment vers l'extérieur. Si elle touche d'abord une pointe, elle rebondit suivant la même loi que sur une bande droite, avec la normale allant de la pointe au centre de la bille. Le trajet en 2D s'arrête à l'entrée. Si le centre franchit un bord sans traverser une ouverture, le moteur enregistre un événement `out`. Une bille objet sortie ne compte pas comme empochée. Une sortie de la blanche est une faute. La simulation s'arrête quand toutes les billes encore en jeu sont au repos ou à la durée maximale, par défaut $20\ \mathrm s$.
+Les modèles de pool utilisent le milieu des plages d'ouverture de la WPA et une hauteur de nez égale à 63,5 % du diamètre de la bille. Le format bar box de 7 pieds reprend les mêmes caractéristiques de billes et de bandes. [Spécifications de la WPA](https://wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf)
+
+La WPBSA fixe la surface de jeu et le diamètre des billes et renvoie à des gabarits pour les poches. Le simulateur utilise des largeurs d'ouverture approximatives et une hauteur de nez nominale. La masse est représentative des billes de tournoi. Les tables de carambole sont dépourvues de poches, ce qui les exclut de l'exercice d'empochage. [Règlement WPBSA](https://www.wpbsa.com/rules/) · [Masse d'une bille de snooker de tournoi](https://thesnookershop.com.au/products/aramith-cue-ball-2-1-16-tournament-champion)
+
+Chaque ouverture relie deux pointes de bande. Dans un coin, la distance du sommet à chacune des pointes, le long de la bande, vaut la largeur de l'ouverture divisée par $\sqrt2$. Les ouvertures centrales sont centrées en $x=L/2$. Le tapis s'arrête aux diagonales des poches de coin et à la ligne des grandes bandes. En 3D, des mâchoires arrondies et des garnitures sombres courbes entourent les puits derrière les ouvertures. Après un empochage, la bille glisse vers le centre du puits et descend sous le tapis. Elle y reste jusqu'au retour à l'aperçu 3D. L'animation est purement visuelle. Le moteur termine la trajectoire 2D de la bille à l'entrée.
+
+La bille est empochée quand son centre traverse le segment vers l'extérieur. Si elle touche d'abord une pointe, elle rebondit suivant la même loi que sur une bande droite, avec la normale allant de la pointe au centre de la bille. Si le centre franchit un bord sans traverser une ouverture, le moteur enregistre un événement `out`. Une bille objet sortie ne compte pas comme empochée. Une sortie de la blanche est une faute. La simulation s'arrête quand toutes les billes encore en jeu sont au repos ou à la durée maximale, par défaut $20\ \mathrm s$.
 
 Le modèle laisse de côté les effets suivants.
 
@@ -73,7 +84,7 @@ Avant le premier choc, $b2$ reste à au moins $0{,}773$ du trajet de la blanche.
 
 Activez **Angles de visée**, puis choisissez une poche et une bille objet. Tracez les rayons du centre de la bille vers les deux extrémités de l'ouverture. Pour chaque rayon dans cet éventail, marquez le point de traversée de l'ouverture. Le segment parcouru par le centre doit passer à au moins un rayon $R$ de chaque mâchoire et éviter les bandes. Pour une bille immobile, la distance minimale est de $2R$.
 
-Pour une poche centrale de largeur $w$, notez $\alpha$ l'angle aigu entre la direction du mouvement et la bande. Si le point de traversée est à une distance $s$ de la mâchoire du côté de l'approche, la distance minimale à cette mâchoire est $s\sin\alpha$. L'autre mâchoire est à $w-s$ au point de traversée. Les conditions $s\sin\alpha\ge R$ et $w-s\ge R$ donnent $\alpha_{\min}=\arcsin(R/(w-R))$. Avec $w=128{,}6$ mm et $R=28{,}575$ mm, on obtient environ 16,6°. Choisissez **Aucune** comme bille objet pour visualiser cette limite sous forme de cône.
+Pour une poche centrale de largeur $w$, notez $\alpha$ l'angle aigu entre la direction du mouvement et la bande. Si le point de traversée est à une distance $s$ de la mâchoire du côté de l'approche, la distance minimale à cette mâchoire est $s\sin\alpha$. L'autre mâchoire est à $w-s$ au point de traversée. Les conditions $s\sin\alpha\ge R$ et $w-s\ge R$ donnent $\alpha_{\min}=\arcsin(R/(w-R))$. Au pool, avec $w\approx128{,}6$ mm et $R=28{,}575$ mm, on obtient environ 16,6°. Choisissez **Aucune** comme bille objet pour visualiser cette limite sous forme de cône.
 
 La vue échantillonne les directions vers l'ouverture et vérifie que le premier événement du moteur est un empochage dans la poche choisie. Les directions acceptées sont en vert et les rayons rejetés en rouge. Pour chaque direction acceptée $\mathbf u$, le centre de la bille fantôme se trouve à $2R$ derrière la bille objet dans la direction $-\mathbf u$. Son arc est vert là où la blanche peut atteindre ce centre en ligne droite sans obstacle et avec un angle de coupe inférieur à 90°. Les intervalles affichés sont approximatifs et la vérification du coup direct porte sur la géométrie.
 
@@ -143,6 +154,7 @@ Claude (Anthropic) a coordonné le projet et défini l’interface commune. Code
 23. **R23.** À la demande du commanditaire, le Maker a aligné la physique, le solveur et les vues sur les ouvertures WPA, puis vérifié les exemples et les dispositions prédéfinies.
 24. **R24.** La relecture indépendante de la géométrie est en attente.
 25. **R25.** Le Maker a ajouté les angles de visée en 2D, l'arc accessible de la bille fantôme et les tests de cohérence avec le moteur.
+26. **R26.** Le Maker a ajouté quatre types de table, des placements adaptés à leurs dimensions, des tests du solveur sur chaque table et des poches 3D avec animation de chute.
 
 Les archives regroupent les prompts exacts, les relectures et le journal qui indique la durée et le nombre de jetons de chaque exécution de Codex. [Archives du projet](../../process/index.html)
 

@@ -4,20 +4,20 @@ const TURN = 2 * Math.PI;
 const DEG = Math.PI / 180;
 const MAX_SPEED = 6;
 
-export function ghostBall(objectBall, pocket) {
+export function ghostBall(objectBall, pocket, table = TABLE) {
   const target = pocket.mouth?.midpoint ?? pocket;
   const dx = target.x - objectBall.x;
   const dy = target.y - objectBall.y;
   const length = Math.hypot(dx, dy);
   if (!length) return { x: objectBall.x, y: objectBall.y };
   return {
-    x: objectBall.x - 2 * TABLE.R * dx / length,
-    y: objectBall.y - 2 * TABLE.R * dy / length,
+    x: objectBall.x - 2 * table.R * dx / length,
+    y: objectBall.y - 2 * table.R * dy / length,
   };
 }
 
-export function cutAngle(cueBall, objectBall, pocket) {
-  const ghost = ghostBall(objectBall, pocket);
+export function cutAngle(cueBall, objectBall, pocket, table = TABLE) {
+  const ghost = ghostBall(objectBall, pocket, table);
   const ix = ghost.x - cueBall.x;
   const iy = ghost.y - cueBall.y;
   const target = pocket.mouth?.midpoint ?? pocket;
@@ -32,12 +32,12 @@ function aimWindow(cue, target, radius) {
   return { center: Math.atan2(dy, dx), half: Math.asin(Math.min(1, radius / Math.hypot(dx, dy))) };
 }
 
-function firstContactAngles(cue, objects, step) {
-  const { L, W, R, e } = TABLE;
+function firstContactAngles(cue, objects, step, table) {
+  const { L, W, R, e } = table;
   const banks = [['x', R], ['x', L - R], ['y', R], ['y', W - R]];
   const angles = [];
   for (const ball of objects) {
-    const ghosts = TABLE.pockets.map(pocket => ghostBall(ball, pocket));
+    const ghosts = table.pockets.map(pocket => ghostBall(ball, pocket, table));
     for (const bank of [null, ...banks]) {
       // Unfold the rebound, stretching the normal offset by 1/e to
       // account for the loss of normal speed at the cushion.
@@ -64,6 +64,7 @@ function compare(a, b) {
 }
 
 export function solve(state, opts = {}) {
+  const table = state.table ?? TABLE;
   const maxSpeed = Math.min(MAX_SPEED, opts.maxSpeed ?? MAX_SPEED);
   const angleStep = opts.angleStep ?? 0.5 * DEG;
   const speedStep = opts.speedStep ?? 0.5;
@@ -81,13 +82,13 @@ export function solve(state, opts = {}) {
     return failure('not_found');
   }
 
-  const a = TABLE.mu * TABLE.g;
+  const a = table.mu * table.g;
   const minDistance = Math.max(0, Math.min(...objects.map(ball =>
-    Math.hypot(ball.x - cue.x, ball.y - cue.y) - 2 * TABLE.R)));
+    Math.hypot(ball.x - cue.x, ball.y - cue.y) - 2 * table.R)));
   // Even lossless transfers of the launch energy cannot cover less than this
   // combined distance: the cue must make contact and each object must reach a pocket.
   const minTravel = minDistance + objects.reduce((sum, ball) => sum + Math.max(0,
-    Math.min(...TABLE.pockets.map(pocket => distanceToMouth(ball, pocket.mouth)))), 0);
+    Math.min(...table.pockets.map(pocket => distanceToMouth(ball, pocket.mouth)))), 0);
   const minSpeed = Math.sqrt(2 * a * minTravel);
   if (maxSpeed < minSpeed || maxSpeed <= 0) return failure('speed_limit');
 
@@ -114,8 +115,8 @@ export function solve(state, opts = {}) {
     const pots = events.filter(event => event.type === 'pocket' && objects.some(ball => ball.id === event.ids[0]));
     const touched = new Set(impacts.flatMap(event => event.ids).filter(id => id !== 'cue')).size;
     const finalCue = final.balls.find(ball => ball.id === 'cue');
-    const cueOnTable = !finalCue.potted && !finalCue.out && finalCue.x >= 0 && finalCue.x <= TABLE.L &&
-      finalCue.y >= 0 && finalCue.y <= TABLE.W;
+    const cueOnTable = !finalCue.potted && !finalCue.out && finalCue.x >= 0 && finalCue.x <= table.L &&
+      finalCue.y >= 0 && finalCue.y <= table.W;
     const margin = pots.length ? Math.min(...pots.map(event => event.data.margin)) : 0;
     if (pots.length === 2 && cueOnTable && isAtRest(final)) {
       const pattern = events.filter(event => event.type !== 'stop').map(event =>
@@ -136,7 +137,7 @@ export function solve(state, opts = {}) {
   for (let speed = speedStep; speed < maxSpeed; speed += speedStep) {
     if (speed >= minSpeed) speeds.push(speed);
   }
-  for (const angle of firstContactAngles(cue, objects, angleStep)) {
+  for (const angle of firstContactAngles(cue, objects, angleStep, table)) {
     for (const speed of speeds) evaluate(angle, speed);
   }
 

@@ -2,21 +2,32 @@
 
 ## Game and simplified rules
 
-This six-pocket American pool simulation is designed for French Terminale mathematics and physics-chemistry students. There are exactly three balls, the white cue ball (`cue`) and two object balls (`b1` and `b2`). Choose a direction and a launch speed of at most $6\ \mathrm{m/s}$. The cue ball must hit an object ball first among the balls it contacts, both object balls must be potted in the same shot, and the cue ball must stay on the table. The cue ball may rebound off cushions before its first ball contact.
+This six-pocket billiards simulation is designed for French Terminale mathematics and physics-chemistry students. There are exactly three balls, the white cue ball (`cue`) and two object balls (`b1` and `b2`). Choose a direction and a launch speed of at most $6\ \mathrm{m/s}$. The cue ball must hit an object ball first among the balls it contacts, both object balls must be potted in the same shot, and the cue ball must stay on the table. The cue ball may rebound off cushions before its first ball contact.
 
 ## Model assumptions and boundary conditions
 
-The table is horizontal. Its playing area is $L=2.54\ \mathrm m$ by $W=1.27\ \mathrm m$, with the origin at the bottom-left corner, $x$ to the right and $y$ up. Track the centres in this plane. Each ball has radius $R=0.028575\ \mathrm m$ and mass $m=0.17\ \mathrm{kg}$. Place the balls at rest at distinct, non-overlapping positions on the playing surface clear of the pocket mouths. The shot sets only the cue velocity, to $v_0(\cos\alpha,\sin\alpha)$, with $\alpha$ measured from $+x$.
+The table is horizontal. On the default Pool 9 ft table, which the worked examples use, the playing area is $L=2.54\ \mathrm m$ by $W=1.27\ \mathrm m$, with the origin at the bottom-left corner, $x$ to the right and $y$ up. Track the centres in this plane. Each ball has radius $R=0.028575\ \mathrm m$ and mass $m=0.17\ \mathrm{kg}$. Place the balls at rest at distinct, non-overlapping positions on the playing surface clear of the pocket mouths. The shot sets only the cue velocity, to $v_0(\cos\alpha,\sin\alpha)$, with $\alpha$ measured from $+x$.
 
 While a ball rolls in the model, its horizontal acceleration is $-a\mathbf v/\|\mathbf v\|$, with $a=\mu g=0.14715\ \mathrm{m/s^2}$, $\mu=0.015$ and $g=9.81\ \mathrm{m/s^2}$. The speed decreases linearly until zero. A stopped ball stays still until struck.
 
-Two balls touch at the point midway between their centres when their separation is $2R=0.05715\ \mathrm m$. Cushion contact occurs when the centre is $R$ from the cushion line. For an incoming normal component $v_n^-$, the outgoing component is $v_n^+=-ev_n^-$, with $e=0.9$. The tangential component is unchanged.
+Two balls touch at the point midway between their centres when their separation is $2R$. Cushion contact occurs when the centre is $R$ from the cushion line. For an incoming normal component $v_n^-$, the outgoing component is $v_n^+=-ev_n^-$, with $e=0.9$. The tangential component is unchanged.
 
-The 9-foot WPA playing rectangle measures 100 in × 50 in (2.54 m × 1.27 m) between cushion noses. The ball diameter is 2.25 in (57.15 mm). Use corner mouths of 4.5625 in (0.1159 m) and side mouths of 5.0625 in (0.1286 m). The 3D cushion nose is 63.5% of the ball diameter above the cloth. [WPA Recommended Equipment Specifications](https://www.wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf)
+**Table type** sets the dimensions used by both views, ball placement, the aim overlay and the solver. Changing table reloads the current preset, scaled to the selected surface. Dimensions are measured between cushion noses.
 
-Each mouth is the segment between two cushion tips. At a corner the tips are a distance $0.1159/\sqrt2$ along each adjoining rail. A side mouth is centred at $x=L/2$ on the long rail. The corner wells are centred at the rectangle corners, and the side wells are centred $R/2$ behind the cushion line. The drawn openings extend outward from their mouths. The corner triangles behind the diagonal mouths form part of the openings.
+| Table | Playing surface | Ball diameter | Ball mass | Corner mouth | Side mouth | Nose height |
+| --- | --- | --- | --- | --- | --- | --- |
+| Pool 7 ft (bar box) | 78 × 39 in | 2.25 in | 170 g | 4.5625 in | 5.0625 in | 36.29 mm |
+| Pool 8 ft | 88 × 44 in | 2.25 in | 170 g | 4.5625 in | 5.0625 in | 36.29 mm |
+| Pool 9 ft (default) | 100 × 50 in | 2.25 in | 170 g | 4.5625 in | 5.0625 in | 36.29 mm |
+| Snooker 12 ft | 3569 × 1778 mm | 52.5 mm | approx. 142 g | approx. 86 mm | approx. 105 mm | approx. 37 mm |
 
-The centre must cross the mouth segment outward to score a pot. A ball that reaches a jaw tip first rebounds using the normal from the tip to the ball centre, with the same restitution as a straight cushion. Pocket wells are drawn behind the mouth and entry ends the 2D trajectory. If a centre exits through a table edge without a mouth crossing, the engine records an `out` event. An object ball that goes out scores no pot, and a cue ball that goes out makes the shot a foul. The run ends when every ball still in play is at rest or at the time limit, by default $20\ \mathrm s$.
+The pool models use the WPA mouth-range midpoints and a nose height of 63.5% of the ball diameter. The 7 ft bar-box size uses the same ball and cushion specifications. [WPA Recommended Equipment Specifications](https://wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf)
+
+The WPBSA specifies the snooker playing area and ball diameter and refers to templates for the pockets. The simulator uses approximate mouth widths and a nominal cushion nose height. The ball mass is representative of tournament equipment. Carom tables have no pockets, so the two-pot exercise excludes them. [WPBSA rulebook](https://www.wpbsa.com/rules/) · [Tournament snooker ball mass](https://thesnookershop.com.au/products/aramith-cue-ball-2-1-16-tournament-champion)
+
+Each mouth joins two cushion tips. At a corner the tips are one mouth width divided by $\sqrt2$ from the corner along the adjacent rails. Side mouths are centred at $x=L/2$. The cloth ends at the diagonal corner mouths and at the side cushion lines. In 3D, rounded facings and curved dark liners enclose the wells behind the mouths. After a pot event, the view animates the ball toward the well centre and down below the cloth, where it stays for the rest of playback and until the 3D preview resets. The animation is visual only. The engine ends the ball's 2D trajectory at capture.
+
+The centre must cross the mouth segment outward to score a pot. A ball that reaches a jaw tip first rebounds using the normal from the tip to the ball centre, with the same restitution as a straight cushion. If a centre exits through a table edge without a mouth crossing, the engine records an `out` event. An object ball that goes out scores no pot, and a cue ball that goes out makes the shot a foul. The run ends when every ball still in play is at rest or at the time limit, by default $20\ \mathrm s$.
 
 The model leaves out the following effects.
 
@@ -73,7 +84,7 @@ Before the first hit, $b2$ is at least $0.773$ from the cue's path. After that h
 
 Turn on **Acceptance angles** and choose a pocket and an object ball. Draw rays from the ball centre to the two ends of the mouth. For each ray inside that fan, mark where it crosses the mouth. The centre's segment to that crossing must stay at least one ball radius $R$ from each jaw and clear the cushions. A stationary ball needs clearance of $2R$.
 
-For a side pocket of width $w$, let $\alpha$ be the acute angle between the travel direction and the cushion line. If the crossing lies $s$ along the mouth from the jaw on the approach side, the closest pass to that jaw is $s\sin\alpha$. The other jaw is $w-s$ away at the crossing. The conditions $s\sin\alpha\ge R$ and $w-s\ge R$ give $\alpha_{\min}=\arcsin(R/(w-R))$. With $w=128.6$ mm and $R=28.575$ mm, this is about 16.6°. Choose **None** for the object ball to see this limit as a cone.
+For a side pocket of width $w$, let $\alpha$ be the acute angle between the travel direction and the cushion line. If the crossing lies $s$ along the mouth from the jaw on the approach side, the closest pass to that jaw is $s\sin\alpha$. The other jaw is $w-s$ away at the crossing. The conditions $s\sin\alpha\ge R$ and $w-s\ge R$ give $\alpha_{\min}=\arcsin(R/(w-R))$. On a pool table, with $w\approx128.6$ mm and $R=28.575$ mm, this is about 16.6°. Choose **None** for the object ball to see this limit as a cone.
 
 The overlay samples the mouth fan and checks that the engine's first event is a pot in the selected pocket. Green shows accepted directions and red shows rejected rays. For each accepted direction $\mathbf u$, the ghost centre is $2R$ behind the object ball along $-\mathbf u$. Its arc is green where the cue ball has a clear straight path to that centre and the cut angle is under 90°. The displayed ranges are approximate and the direct-shot check concerns geometry.
 
@@ -143,6 +154,7 @@ Claude (Anthropic) coordinated the project and defined the shared interface. Cod
 23. **R23.** After owner feedback, the Maker aligned the physics, solver and views with the WPA mouths, reran the examples and verified the presets.
 24. **R24.** Independent review of the geometry is pending.
 25. **R25.** The Maker added the 2D pocket acceptance overlay, ghost-ball reachability and engine consistency tests.
+26. **R26.** The Maker added four selectable table geometries, scaled presets, cross-table solver tests and animated 3D drop pockets.
 
 The project records include the exact prompts, reviews and the run log with elapsed time and Codex token counts. [Project records](../../process/index.html)
 

@@ -1,11 +1,14 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TABLE } from './physics.js';
-import { clothOutline, cushionSpans, pocketOutline, railDepth } from './table-geometry.js';
+import { getTableGeometry, railDepth } from './table-geometry.js';
 import { ballColors } from './view2d.js';
 
-export function createPerspectiveView(container) {
-  const { L, W, R, pockets } = TABLE;
+export const pocketDropDuration = .32;
+
+export function createPerspectiveView(container, table = TABLE) {
+  const { L, W, R, pockets, noseHeight } = table;
+  const { clothOutline, cushionSpans } = getTableGeometry(table);
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
@@ -33,7 +36,7 @@ export function createPerspectiveView(container) {
   const wood = new THREE.MeshStandardMaterial({ color: '#63462f', roughness: .62 });
   const rubber = new THREE.MeshStandardMaterial({ color: '#164f3b', roughness: .9 });
   const cloth = new THREE.MeshStandardMaterial({ color: '#21855f', roughness: 1 });
-  const hole = new THREE.MeshStandardMaterial({ color: '#101714', roughness: 1 });
+  const leather = new THREE.MeshStandardMaterial({ color: '#201a17', roughness: .92 });
   const worldX = x => x - L / 2;
   const worldZ = y => W / 2 - y;
 
@@ -62,12 +65,14 @@ export function createPerspectiveView(container) {
     object.rotation.x = -Math.PI / 2;
   }
 
-  box(L + 2 * railDepth, .12, W + 2 * railDepth, wood, L / 2, -.105, W / 2, false);
+  const wellFloor = -.09;
+  box(L + 2 * railDepth, .075, W + 2 * railDepth, wood, L / 2, wellFloor - .0395, W / 2, false);
+  surface(clothOutline, wood, wellFloor, -.012 - wellFloor);
   surface(clothOutline, cloth, -.012, .012);
   for (const { axis, edge, outward, lo, hi } of cushionSpans) {
     const middle = (lo + hi) / 2;
     const length = hi - lo;
-    const nose = TABLE.noseHeight;
+    const nose = noseHeight;
     const rubberDepth = .033;
     const woodDepth = railDepth - rubberDepth;
     const rubberCentre = edge + outward * rubberDepth / 2;
@@ -80,7 +85,41 @@ export function createPerspectiveView(container) {
       box(length, nose + .045, rubberDepth, rubber, middle, (nose - .045) / 2, rubberCentre);
     }
   }
-  for (const pocket of pockets) surface(pocketOutline(pocket), hole, -.044);
+  const wells = new Map();
+  for (const { name, mouth } of pockets) {
+    const { a, b, midpoint, outward } = mouth;
+    const radius = mouth.width / 2;
+    const depth = 2.85 * R;
+    const arc = (thickness = 0) => Array.from({ length: 25 }, (_, i) => {
+      const angle = i * Math.PI / 24;
+      const across = (1 + thickness / radius) * Math.cos(angle) / 2;
+      const back = (depth + thickness) * Math.sin(angle);
+      return {
+        x: midpoint.x + (a.x - b.x) * across + outward.x * back,
+        y: midpoint.y + (a.y - b.y) * across + outward.y * back,
+      };
+    });
+    const lining = arc();
+    surface(lining, leather, wellFloor);
+    surface([...arc(.008), ...lining.slice().reverse()], leather, wellFloor, noseHeight - wellFloor);
+    // Round the top of the liner and cap the two cushion ends with facings.
+    const rim = new THREE.CatmullRomCurve3(lining.map(({ x, y }) =>
+      new THREE.Vector3(x, -y, 0)));
+    const piping = mesh(new THREE.TubeGeometry(rim, 48, .005, 8, false), leather, 0, noseHeight, 0);
+    piping.rotation.x = Math.PI / 2;
+    for (const [tip, other] of [[a, b], [b, a]]) {
+      const facing = .01;
+      const x = tip.x + facing * (tip.x - other.x) / mouth.width;
+      const y = tip.y + facing * (tip.y - other.y) / mouth.width;
+      const height = noseHeight + .045;
+      mesh(new THREE.CapsuleGeometry(facing, height - 2 * facing, 5, 12),
+        rubber, x, (noseHeight - .045) / 2, y);
+    }
+    wells.set(name, {
+      x: midpoint.x + outward.x * depth * .55,
+      y: midpoint.y + outward.y * depth * .55,
+    });
+  }
 
   const sphere = new THREE.SphereGeometry(R, 32, 20);
   const balls = Object.fromEntries(Object.entries(ballColors).map(([id, color]) => [
@@ -96,8 +135,17 @@ export function createPerspectiveView(container) {
     frame = next;
     for (const ball of frame.balls) {
       const object = balls[ball.id];
-      object.visible = !ball.potted && !ball.out;
-      object.position.set(worldX(ball.x), R, worldZ(ball.y));
+      const drop = frame.drops?.get(ball.id);
+      const well = drop && wells.get(drop.pocket);
+      object.visible = !ball.out && (!ball.potted || Boolean(well));
+      if (well) {
+        const progress = Math.min(1, (frame.playbackTime - drop.t) / pocketDropDuration);
+        const slide = 1 - (1 - progress) ** 2;
+        object.position.set(worldX(drop.x + (well.x - drop.x) * slide),
+          R + wellFloor * progress ** 2, worldZ(drop.y + (well.y - drop.y) * slide));
+      } else {
+        object.position.set(worldX(ball.x), R, worldZ(ball.y));
+      }
     }
     render();
   }
@@ -114,7 +162,7 @@ export function createPerspectiveView(container) {
       camera.position.set(x - .29 * dx, .17, z - .29 * dz);
     } else {
       controls.target.set(0, 0, 0);
-      const fit = Math.max(1, 1.45 / camera.aspect);
+      const fit = Math.max(1, 1.45 / camera.aspect) * (L + 2 * railDepth) / (TABLE.L + 2 * railDepth);
       if (name === 'top') camera.position.set(0, 3.1 * fit, .001);
       else if (name === 'side') camera.position.set(0, .98 * fit, 3.2 * fit);
       else camera.position.set(2.36 * fit, 2.05 * fit, 2.48 * fit);
@@ -134,8 +182,24 @@ export function createPerspectiveView(container) {
     render();
   }
 
-  new ResizeObserver(resize).observe(container);
+  const observer = new ResizeObserver(resize);
+  observer.observe(container);
   resize();
   preset('perspective');
-  return { draw, preset };
+  function dispose() {
+    observer.disconnect();
+    controls.dispose();
+    const resources = new Set([wood, rubber, cloth, leather]);
+    scene.traverse(object => {
+      if (object.geometry) resources.add(object.geometry);
+      if (object.material) resources.add(object.material);
+    });
+    for (const resource of resources) resource.dispose();
+    lamp.shadow.dispose();
+    renderer.dispose();
+    renderer.forceContextLoss();
+    renderer.domElement.remove();
+  }
+
+  return { draw, preset, dispose };
 }
