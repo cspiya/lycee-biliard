@@ -65,15 +65,60 @@
     </section>
     <div class="workspace">
       <p id="no-solution-note" class="card view-footer preset-note" hidden></p>
-      <div class="views" data-active="both">
-        <section class="card view view-2d">
-          <div class="view-header"><h2 data-i18n="top">Vue de dessus</h2><span id="table-dimensions">2,54 × 1,27 m</span></div>
-          <canvas id="table-2d" data-i18n-aria="canvas2d" aria-label="Table de billard vue de dessus"></canvas>
-          <p class="view-footer" data-i18n="drag">Faites glisser les billes en 2D pour modifier leur position de départ. Sur mobile, balayez à côté de la vue 2D ou sur son titre pour faire défiler la page.</p>
-        </section>
-        <section class="card view view-3d">
-          <div class="view-header"><h2 data-i18n="three">Vue en perspective</h2><span>3D</span></div>
-          <div id="table-3d" data-i18n-aria="canvas3d" aria-label="Table de billard en trois dimensions"></div>
+      <div class="simulation-views">
+        <div class="views" data-active="both">
+          <section class="card view view-2d">
+            <div class="view-header"><h2 data-i18n="top">Vue de dessus</h2><span id="table-dimensions">2,54 × 1,27 m</span></div>
+            <canvas id="table-2d" data-i18n-aria="canvas2d" aria-label="Table de billard vue de dessus"></canvas>
+            <p class="view-footer" data-i18n="drag">Faites glisser les billes en 2D pour modifier leur position de départ. Sur mobile, balayez à côté de la vue 2D ou sur son titre pour faire défiler la page.</p>
+          </section>
+          <section class="card view view-3d">
+            <div class="view-header"><h2 data-i18n="three">Vue en perspective</h2><span>3D</span></div>
+            <div id="table-3d" data-i18n-aria="canvas3d" aria-label="Table de billard en trois dimensions"></div>
+          </section>
+        </div>
+        <section class="card results" aria-labelledby="results-title">
+          <div class="results-header"><h2 id="results-title" data-i18n="results">Résultats</h2><p class="speed-bound"><span data-i18n="speedBound">Borne inférieure certifiée</span> <output id="speed-bound"></output></p></div>
+          <p id="verdict" role="status"></p>
+          <p id="acceptance-result" role="status" hidden></p>
+          <div class="results-grid">
+            <section class="replay-panel" aria-labelledby="kinematics-title">
+              <h3 id="kinematics-title" data-i18n="kinematics">Cinématique</h3>
+              <div class="kinematics-scroll">
+                <table>
+                  <thead><tr>
+                    <th scope="col" data-i18n="ballColumn">Bille</th><th scope="col">x (m)</th><th scope="col">y (m)</th>
+                    <th scope="col">vₓ (m/s)</th><th scope="col">vᵧ (m/s)</th><th scope="col">|v| (m/s)</th>
+                    <th scope="col">aₓ (m/s²)</th><th scope="col">aᵧ (m/s²)</th><th scope="col">|a| (m/s²)</th>
+                  </tr></thead>
+                  <tbody id="kinematics"></tbody>
+                </table>
+              </div>
+            </section>
+            <section class="events-panel" aria-labelledby="events-title">
+              <h3 id="events-title" data-i18n="events">Événements</h3>
+              <p id="events-empty" data-i18n="noEvents">Aucun événement enregistré.</p>
+              <div class="event-scroll" id="event-scroll">
+                <table id="event-table" hidden>
+                  <thead><tr><th scope="col" data-i18n="time">Temps</th><th scope="col" data-i18n="event">Événement</th><th scope="col" data-i18n="details">Détails</th></tr></thead>
+                  <tbody id="events"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+          <details id="speed-details" hidden>
+            <summary data-i18n="speedPlot">Vitesse des trois billes au cours du temps</summary>
+            <figure id="speed-figure">
+              <figcaption data-i18n="plotHelp">Vitesse |v| en fonction du temps. En mouvement, la pente vaut −μg entre les événements. Les sauts marquent les chocs ou les sorties.</figcaption>
+              <svg id="speed-plot" viewBox="0 0 520 135" role="img" data-i18n-aria="speedPlot" aria-label="Vitesse des trois billes au cours du temps"></svg>
+              <div id="speed-legend"></div>
+            </figure>
+          </details>
+          <details id="solution-families" hidden>
+            <summary data-i18n="families">Familles de solutions</summary>
+            <p data-i18n="familyRanking">Classées par marge angulaire, puis par marge de vitesse. Chaque marge varie un seul réglage à la fois.</p>
+            <ol id="family-list"></ol>
+          </details>
         </section>
       </div>
       <aside class="card controls" data-i18n-aria="settings" aria-label="Réglages">
@@ -202,49 +247,6 @@
           </figure>
         </div>
       </div>
-    </section>
-    <section class="card results" aria-labelledby="results-title">
-      <div class="results-header"><h2 id="results-title" data-i18n="results">Résultats</h2><p class="speed-bound"><span data-i18n="speedBound">Borne inférieure certifiée</span> <output id="speed-bound"></output></p></div>
-      <p id="verdict" role="status"></p>
-      <p id="acceptance-result" role="status" hidden></p>
-      <div class="results-grid">
-        <section class="replay-panel" aria-labelledby="kinematics-title">
-          <h3 id="kinematics-title" data-i18n="kinematics">Cinématique</h3>
-          <div class="kinematics-scroll">
-            <table>
-              <thead><tr>
-                <th scope="col" data-i18n="ballColumn">Bille</th><th scope="col">x (m)</th><th scope="col">y (m)</th>
-                <th scope="col">vₓ (m/s)</th><th scope="col">vᵧ (m/s)</th><th scope="col">|v| (m/s)</th>
-                <th scope="col">aₓ (m/s²)</th><th scope="col">aᵧ (m/s²)</th><th scope="col">|a| (m/s²)</th>
-              </tr></thead>
-              <tbody id="kinematics"></tbody>
-            </table>
-          </div>
-        </section>
-        <section class="events-panel" aria-labelledby="events-title">
-          <h3 id="events-title" data-i18n="events">Événements</h3>
-          <p id="events-empty" data-i18n="noEvents">Aucun événement enregistré.</p>
-          <div class="event-scroll" id="event-scroll">
-            <table id="event-table" hidden>
-              <thead><tr><th scope="col" data-i18n="time">Temps</th><th scope="col" data-i18n="event">Événement</th><th scope="col" data-i18n="details">Détails</th></tr></thead>
-              <tbody id="events"></tbody>
-            </table>
-          </div>
-        </section>
-      </div>
-      <details id="speed-details" hidden>
-        <summary data-i18n="speedPlot">Vitesse des trois billes au cours du temps</summary>
-        <figure id="speed-figure">
-          <figcaption data-i18n="plotHelp">Vitesse |v| en fonction du temps. En mouvement, la pente vaut −μg entre les événements. Les sauts marquent les chocs ou les sorties.</figcaption>
-          <svg id="speed-plot" viewBox="0 0 520 135" role="img" data-i18n-aria="speedPlot" aria-label="Vitesse des trois billes au cours du temps"></svg>
-          <div id="speed-legend"></div>
-        </figure>
-      </details>
-      <details id="solution-families" hidden>
-        <summary data-i18n="families">Familles de solutions</summary>
-        <p data-i18n="familyRanking">Classées par marge angulaire, puis par marge de vitesse. Chaque marge varie un seul réglage à la fois.</p>
-        <ol id="family-list"></ol>
-      </details>
     </section>
   </main>
 </body>

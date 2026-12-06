@@ -38,6 +38,8 @@ class Element extends EventTarget {
 
 test('simulator controls synchronize replay, solver families, coordinates and example presets', async () => {
   const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  assert.match(html, /id="table-3d"[^>]*><\/div>\s*<\/section>\s*<\/div>\s*<section class="card results"/);
+  assert.match(html, /<section class="card probability" id="probability"[^>]*>(?:(?!<section\b)[\s\S])*<\/section>\s*<\/main>/);
   const elements = new Map(Array.from(html.matchAll(/<[^>]+\bid="([^"]+)"[^>]*>/g), ([tag, id]) => {
     const element = new Element();
     element.value = tag.match(/\bvalue="([^"]+)"/)?.[1] ?? '';

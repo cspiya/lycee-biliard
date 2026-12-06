@@ -1,0 +1,1088 @@
+warning: Untrusted project-local configuration is disabled. Run `codex exec --trust` to allow project configuration and MCP servers for this and future chats in the project, including MCP commands outside the sandbox. Explicitly untrusted projects must have their trust setting updated first.
+Reading additional input from stdin...
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.174.0
+--------
+workdir: /home/user/lycee-biliard
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a24cfe-854b-74a3-8027-5928ed2445da
+--------
+user
+ROLE: MAKER (round R51). Owner request: on the simulation page (web/index.html, web/css, any layout JS), reorder the sections so that the Results panel (time-synced with the 2D/3D views) comes directly below the views, and the Probability (Monte Carlo) block is at the very bottom of the page, below Results, on desktop and mobile. Keep the toolbar icon that scrolls to the Probability block working. Update UI tests if they depend on order, and the project history (R51). Run node --test until green. No em-dashes or en-dashes. Do not commit. Do not edit process/ except process/index.html.
+warning: Codex could not find bubblewrap on PATH. Install bubblewrap with your OS package manager. See the sandbox prerequisites: https://developers.openai.com/codex/concepts/sandboxing#prerequisites. Codex will use the bundled bubblewrap in the meantime.
+codex
+I’ll check the simulation layout and project history, then move the panels, verify the Probability shortcut, and run `node --test`.
+exec
+/bin/bash -lc "git status --short; rg --files -g 'AGENTS.md' -g '*history*' -g '*test*' -g 'index.html' | head -80; ls -a" in /home/user/lycee-biliard
+ succeeded in 0ms:
+?? process/logs/R51-maker.log
+?? process/prompts/R51-maker.md
+docs/fr/index.html
+docs/en/index.html
+tests/view2d.test.mjs
+tests/layout.test.mjs
+tests/tables.test.mjs
+tests/solver-families.test.mjs
+tests/worked-examples.test.mjs
+tests/engine.test.mjs
+tests/acceptance.test.mjs
+tests/ui-replay.test.mjs
+tests/montecarlo.test.mjs
+tests/table-svg.test.mjs
+tests/replay.test.mjs
+tests/pocket-replay.test.mjs
+index.html
+web/index.html
+process/index.html
+presentation/index.html
+.
+..
+.agents
+.aws
+.codex
+.git
+.nojekyll
+LICENSE
+README.md
+assets
+docs
+index.html
+package.json
+presentation
+process
+tests
+web
+
+exec
+/bin/bash -lc "rg --files --hidden -g AGENTS.md -g '"'!.git'"'; rg -n -i 'probab|monte carlo|results|résultats|view' web/index.html; head -95 process/index.html; cat tests/layout.test.mjs; rg -n 'probability|monte-carlo|results-panel' web/css web/js tests" in /home/user/lycee-biliard
+ succeeded in 0ms:
+5:  <meta name="viewport" content="width=device-width, initial-scale=1">
+31:          <button type="button" id="shoot" data-i18n-aria="shoot" data-i18n-title="shoot" aria-label="Tirer" title="Tirer" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21 16 8 M18 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6"/></svg></button>
+32:          <button type="button" id="play-pause" data-i18n-aria="play" data-i18n-title="play" aria-label="Lire" title="Lire" disabled><svg id="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l12 7-12 7Z"/></svg><svg id="pause-icon" hidden viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14 M15 5v14"/></svg></button>
+33:          <button type="button" id="step-back" data-i18n-aria="stepBack" data-i18n-title="stepBack" aria-label="Image précédente" title="Image précédente" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14 M19 5 8 12l11 7Z"/></svg></button>
+34:          <button type="button" id="step-forward" data-i18n-aria="stepForward" data-i18n-title="stepForward" aria-label="Image suivante" title="Image suivante" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v14 M5 5l11 7-11 7Z"/></svg></button>
+35:          <button type="button" id="reset" data-i18n-aria="reset" data-i18n-title="reset" aria-label="Réinitialiser" title="Réinitialiser" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7 M3 4v7h7"/></svg></button>
+36:          <button type="button" id="edit-layout" data-i18n-aria="editLayout" data-i18n-title="editLayout" aria-label="Revenir au placement" title="Revenir au placement" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5 3 12l7 7 M3 12h18"/></svg></button>
+37:          <button type="button" id="random-layout" data-i18n-aria="random" data-i18n-title="random" aria-label="Placement aléatoire" title="Placement aléatoire" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4Z M8 8h.1 M12 12h.1 M16 16h.1"/></svg></button>
+38:          <button type="button" id="solve" data-i18n-aria="solve" data-i18n-title="solve" aria-label="Résoudre" title="Résoudre" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6 M10 21h4 M8 14a6 6 0 1 1 8 0l-1 2H9Z"/></svg></button>
+39:          <button type="button" id="probability-link" data-i18n-aria="probabilityLink" data-i18n-title="probabilityLink" aria-label="Aller à Monte-Carlo" title="Aller à Monte-Carlo" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18 M8 17v-4 M13 17V8 M18 17V5"/></svg></button>
+67:      <p id="no-solution-note" class="card view-footer preset-note" hidden></p>
+68:      <div class="views" data-active="both">
+69:        <section class="card view view-2d">
+70:          <div class="view-header"><h2 data-i18n="top">Vue de dessus</h2><span id="table-dimensions">2,54 × 1,27 m</span></div>
+72:          <p class="view-footer" data-i18n="drag">Faites glisser les billes en 2D pour modifier leur position de départ. Sur mobile, balayez à côté de la vue 2D ou sur son titre pour faire défiler la page.</p>
+74:        <section class="card view view-3d">
+75:          <div class="view-header"><h2 data-i18n="three">Vue en perspective</h2><span>3D</span></div>
+139:          <div class="view-tabs" role="group" data-i18n-aria="views" aria-label="Vues de la table">
+140:            <button type="button" data-view="both" aria-pressed="true" data-i18n="bothViews">Les deux vues</button>
+141:            <button type="button" data-view="2d" aria-pressed="false">2D</button>
+142:            <button type="button" data-view="3d" aria-pressed="false">3D</button>
+144:            <div class="view-footer camera" role="group" data-i18n-aria="camera" aria-label="Caméra">
+173:    <section class="card probability" id="probability" aria-labelledby="probability-title">
+175:        <h2 id="probability-title" tabindex="-1" data-i18n="probability">Probabilité (Monte-Carlo)</h2>
+176:        <p data-i18n="probabilityHelp">Estimez la chance d’empocher légalement les deux billes depuis ce placement en tirant au hasard la direction et la vitesse de chaque coup.</p>
+178:      <div class="probability-grid">
+179:        <form id="probability-form">
+180:          <label><span data-i18n="probabilityShots">Nombre de tirs N</span><input name="count" type="number" min="100" max="20000" step="1" value="2000" required></label>
+181:          <label><span data-i18n="probabilityMin">Vitesse min. (m/s)</span><input name="minSpeed" type="number" min="0" max="6" step="any" value="0.5" required></label>
+182:          <label><span data-i18n="probabilityMax">Vitesse max. (m/s)</span><input name="maxSpeed" type="number" min="0" max="6" step="any" value="6" required></label>
+183:          <label><span data-i18n="probabilitySeed">Graine</span><input name="seed" type="number" min="0" max="4294967295" step="1" value="37" required></label>
+184:          <small data-i18n="probabilitySeedHelp">La même graine reproduit les mêmes tirs à réglages identiques.</small>
+185:          <button type="submit" id="probability-run" class="primary" data-i18n="probabilityRun">Lancer</button>
+186:          <progress id="probability-progress" max="2000" value="0" data-i18n-aria="probabilityProgress" aria-label="Progression des tirs" hidden></progress>
+188:        <div class="probability-result" role="status">
+189:          <p id="probability-estimate" hidden></p>
+190:          <p id="probability-ci" hidden></p>
+191:          <p id="probability-idle" data-i18n="probabilityIdle">Lancez une série pour estimer la probabilité.</p>
+192:          <p id="probability-status"></p>
+194:        <div id="probability-plots" class="probability-charts" hidden>
+196:            <svg id="probability-convergence" viewBox="0 0 520 180" role="img" aria-labelledby="probability-convergence-label"></svg>
+197:            <figcaption id="probability-convergence-label" data-i18n="probabilityConvergenceHelp"></figcaption>
+200:            <svg id="probability-directions" viewBox="0 0 360 190" role="img" aria-labelledby="probability-direction-label"></svg>
+201:            <figcaption id="probability-direction-label" data-i18n="probabilityDirectionsHelp"></figcaption>
+206:    <section class="card results" aria-labelledby="results-title">
+207:      <div class="results-header"><h2 id="results-title" data-i18n="results">Résultats</h2><p class="speed-bound"><span data-i18n="speedBound">Borne inférieure certifiée</span> <output id="speed-bound"></output></p></div>
+210:      <div class="results-grid">
+239:          <svg id="speed-plot" viewBox="0 0 520 135" role="img" data-i18n-aria="speedPlot" aria-label="Vitesse des trois billes au cours du temps"></svg>
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-en="Lycee Billard | Project records">Lycee Billard | Archives du projet</title>
+  <link rel="stylesheet" href="../docs/guide.css">
+  <link rel="stylesheet" href="../assets/prose.css">
+  <script type="module">
+    import { applyLanguage, bindLanguage } from '../assets/lang.js';
+    bindLanguage(applyLanguage);
+  </script>
+</head>
+<body>
+  <nav>
+    <a href="../index.html" data-local-link="../index.html" data-en="Home">Accueil</a>
+    <div role="group" data-language-group aria-label="Langue">
+      <button type="button" data-language="fr" aria-pressed="true" aria-label="Français" lang="fr">FR</button>
+      <button type="button" data-language="en" aria-pressed="false" aria-label="English" lang="en">EN</button>
+    </div>
+  </nav>
+  <main>
+    <h1 data-en="Project records">Archives du projet</h1>
+    <p data-en="R23 updated the table to WPA dimensions, replayed the examples and verified the presets. R24 approved the changes after independent review.">R23 a mis la table aux dimensions WPA, rejoué les exemples et vérifié les placements prédéfinis. R24 a validé ces changements après une relecture indépendante.</p>
+    <p data-en="R25 added the 2D acceptance overlay, ghost-ball reachability and engine consistency tests. R26 added table sizes, 3D pocket animations and corrected the presentation diagrams.">R25 a ajouté les angles de visée en 2D, l’arc accessible de la bille fantôme et des tests de cohérence avec le moteur. R26 a ajouté des tailles de table et des animations de chute en 3D, puis corrigé les schémas du diaporama.</p>
+    <p data-en="R27 redesigned the home page, added a shared language preference across the site and improved the layout of explanatory text.">R27 a refait l’accueil, harmonisé le choix de langue sur tout le site et amélioré la mise en page des explications.</p>
+    <p data-en="R28 reproduced overlapping balls in the 3D replay. R29 added separate resting slots and circular pockets in the 2D view and on the home page. R30 unified the pocket geometry and gave the landing page the same 3D renderer as the simulator.">R28 a reproduit le chevauchement de billes en 3D. R29 a ajouté des places distinctes pour les billes empochées et des poches circulaires dans la vue 2D et sur l’accueil. R30 a unifié la géométrie des poches et utilise le même moteur de rendu 3D pour l’accueil et la simulation.</p>
+    <p data-en="R31 added ranked solution families, playable representatives and a 2D fan for the selected family. The guides and a new slide explain when several solutions exist.">R31 a ajouté le classement des familles de solutions, la lecture de leurs tirs représentatifs et un éventail en 2D pour la famille sélectionnée. Les guides et une nouvelle diapositive expliquent quand plusieurs solutions existent.</p>
+    <p data-en="R32 found that the 3D pockets blocked the replay and a sampled solver tolerance included a scratch. The review also requested corrections to the jaw rebound and search descriptions.">R32 a relevé que les poches 3D bloquaient la lecture et qu’une marge du solveur incluait un empochage de la blanche. La relecture a aussi demandé de corriger les descriptions du rebond sur une pointe et de la recherche.</p>
+    <p data-en="R33 added recessed collection wells with circular rims, checked the R28 replay against the rendered geometry, refined the solver’s sampled margins and corrected the guides and deck.">R33 a ajouté des puits en retrait à rebord circulaire, vérifié le tir R28 contre la géométrie du rendu, affiné les marges échantillonnées du solveur et corrigé les guides et le diaporama.</p>
+    <p data-en="R36 added millimetre placement, true-scale pocket openings, replay kinematics and adjustable friction and restitution.">R36 a ajouté le placement au millimètre, les ouvertures de poche à l’échelle, la cinématique du replay et les réglages de frottement et de restitution.</p>
+    <p data-en="R37 opened the cloth-side pocket entrances, checked initial ball clearance and added the seeded Monte Carlo experiment.">R37 a ouvert les poches côté tapis, vérifié le dégagement des billes au placement et ajouté l’expérience de Monte-Carlo avec graine.</p>
+    <p data-en="R38 requested six fixes covering the shot time limit, worked examples, pocket floor support, replay status, coordinate feedback and statistics links. R39 fixed these issues and added regressions.">R38 a demandé six corrections sur la durée des tirs, les exemples, le fond des poches, l’état de lecture, la validation des coordonnées et les liens vers les statistiques. R39 a corrigé ces problèmes et ajouté des tests de non-régression.</p>
+    <p data-en="R41 added a sticky simulation toolbar, settings tabs, synchronized event navigation and explanations of the Monte Carlo results.">R41 a ajouté une barre d’outils fixe, des onglets de réglages, une navigation synchronisée par événement et des explications sur les résultats de Monte-Carlo.</p>
+    <p data-en="R42 grouped the worked examples and layout presets in the Table tab and toolbar, kept random placement in the toolbar, and made the outer wooden frame continuous around all six 3D pockets in the simulator and on the home page.">R42 a regroupé les exemples et les placements prédéfinis dans l’onglet Table et la barre d’outils, conservé le placement aléatoire dans la barre d’outils et rendu le cadre en bois continu autour des six poches de la vue 3D, dans la simulation et sur l’accueil.</p>
+    <p data-en="R43 requested fixes to family selection results, the successful-shot preset and the treatment of elastic impacts. R44 fixed the simulator behavior and corrected the energy balance and paper method in the guides and slides.">R43 a demandé de corriger les résultats lors du changement de famille, le placement avec un coup réussi et le traitement des chocs élastiques. R44 a corrigé le simulateur, le bilan d’énergie et la méthode sur papier dans les guides et le diaporama.</p>
+    <p data-en="R45 replaced the reduced-speed preset with a frozen layout on each table and checked it at the usual 6 m/s cap with the solver and 20,000 seeded random shots per table.">R45 a remplacé le placement à vitesse réduite par trois billes collées à la bande sur chaque table, puis l’a vérifié à la limite habituelle de 6 m/s avec le solveur et 20 000 tirs aléatoires avec graine par table.</p>
+    <p data-en="R46 moved Monte Carlo below the table views and added the confidence band and polar plot. The toolbar icon now opens the section without starting a run.">R46 a déplacé Monte-Carlo sous les vues de la table et ajouté la bande de confiance et le diagramme polaire. L’icône de la barre d’outils mène au bloc sans lancer de tirs.</p>
+    <p data-en="The R46 review requested a replacement for the touching-ball layouts, invalidation of stale Monte Carlo results and corrections to the slide defaults. R47 replaced and verified the presets, clears Monte Carlo results on input edits and updated the bilingual slide.">La relecture R46 a demandé de remplacer les placements avec des billes collées, d’effacer les résultats de Monte-Carlo périmés et de corriger les valeurs de la diapositive. R47 a remplacé et vérifié les placements, efface les résultats de Monte-Carlo après modification des paramètres et a mis à jour la diapositive bilingue.</p>
+    <p data-en="R48 stacked the 3D view below the 2D view on narrow and portrait screens, synchronized the WebGL canvas with its container, and kept the wrapping toolbar and touch camera controls available on phones.">R48 a placé la vue 3D sous la vue 2D sur les écrans étroits ou en orientation portrait, synchronisé la taille du canevas WebGL avec celle de son conteneur et conservé l’accès à la barre d’outils et aux commandes tactiles de la caméra sur téléphone.</p>
+    <p data-en="R49 found that a vertical touch drag on a ball could scroll the page and interrupt the drag. R50 restored dragging on both axes in the 2D view and added mobile help for scrolling outside the canvas.">R49 a constaté qu’un geste vertical sur une bille pouvait faire défiler la page et interrompre son déplacement. R50 a rétabli le déplacement des billes sur les deux axes dans la vue 2D et ajouté une aide pour faire défiler la page en dehors du canevas sur mobile.</p>
+    <h2 data-en="Prompts">Consignes</h2>
+    <ul>
+      <li><a href="prompts/R1-maker.md">R1-maker.md</a></li>
+      <li><a href="prompts/R2-maker.md">R2-maker.md</a></li>
+      <li><a href="prompts/R3-docs-maker.md">R3-docs-maker.md</a></li>
+      <li><a href="prompts/R3-engine-maker.md">R3-engine-maker.md</a></li>
+      <li><a href="prompts/R3-slides-maker.md">R3-slides-maker.md</a></li>
+      <li><a href="prompts/R3-ui-maker.md">R3-ui-maker.md</a></li>
+      <li><a href="prompts/R4-reviewer.md">R4-reviewer.md</a></li>
+      <li><a href="prompts/R5a-maker.md">R5a-maker.md</a></li>
+      <li><a href="prompts/R5b-maker.md">R5b-maker.md</a></li>
+      <li><a href="prompts/R6-reviewer.md">R6-reviewer.md</a></li>
+      <li><a href="prompts/R7-maker.md">R7-maker.md</a></li>
+      <li><a href="prompts/R8-reviewer.md">R8-reviewer.md</a></li>
+      <li><a href="prompts/R9-maker.md">R9-maker.md</a></li>
+      <li><a href="prompts/R10-reviewer.md">R10-reviewer.md</a></li>
+      <li><a href="prompts/R11-maker.md">R11-maker.md</a></li>
+      <li><a href="prompts/R12-reviewer.md">R12-reviewer.md</a></li>
+      <li><a href="prompts/R13-maker.md">R13-maker.md</a></li>
+      <li><a href="prompts/R14-reviewer.md">R14-reviewer.md</a></li>
+      <li><a href="prompts/R15-maker.md">R15-maker.md</a></li>
+      <li><a href="prompts/R16-reviewer.md">R16-reviewer.md</a></li>
+      <li><a href="prompts/R17-maker.md">R17-maker.md</a></li>
+      <li><a href="prompts/R18-reviewer.md">R18-reviewer.md</a></li>
+      <li><a href="prompts/R19-maker.md">R19-maker.md</a></li>
+      <li><a href="prompts/R20-reviewer.md">R20-reviewer.md</a></li>
+      <li><a href="prompts/R21-maker.md">R21-maker.md</a></li>
+      <li><a href="prompts/R23-maker.md">R23-maker.md</a></li>
+      <li><a href="prompts/R24-reviewer.md">R24-reviewer.md</a></li>
+      <li><a href="prompts/R25-maker.md">R25-maker.md</a></li>
+      <li><a href="prompts/R26a-maker.md">R26a-maker.md</a></li>
+      <li><a href="prompts/R26b-maker.md">R26b-maker.md</a></li>
+      <li><a href="prompts/R32-reviewer.md">R32-reviewer.md</a></li>
+      <li><a href="prompts/R33-maker.md">R33-maker.md</a></li>
+      <li><a href="prompts/R38-reviewer.md">R38-reviewer.md</a></li>
+      <li><a href="prompts/R39-maker.md">R39-maker.md</a></li>
+      <li><a href="prompts/R43-reviewer.md">R43-reviewer.md</a></li>
+      <li><a href="prompts/R44-maker.md">R44-maker.md</a></li>
+      <li><a href="prompts/R46-reviewer.md">R46-reviewer.md</a></li>
+    </ul>
+    <h2 data-en="Reviews">Relectures</h2>
+    <ul>
+      <li><a href="reviews/R4-review.md">R4-review.md</a></li>
+      <li><a href="reviews/R6-review.md">R6-review.md</a></li>
+      <li><a href="reviews/R8-review.md">R8-review.md</a></li>
+      <li><a href="reviews/R10-review.md">R10-review.md</a></li>
+      <li><a href="reviews/R12-review.md">R12-review.md</a></li>
+      <li><a href="reviews/R14-review.md">R14-review.md</a></li>
+      <li><a href="reviews/R16-review.md">R16-review.md</a></li>
+      <li><a href="reviews/R18-review.md">R18-review.md</a></li>
+      <li><a href="reviews/R20-review.md">R20-review.md</a></li>
+      <li><a href="reviews/R22-review.md">R22-review.md</a></li>
+      <li><a href="reviews/R24-review.md">R24-review.md</a></li>
+      <li><a href="reviews/R28-review.md">R28-review.md</a></li>
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { setLanguage, t as translate } from '../web/js/i18n.js';
+import { coordinateError, editCoordinate, isValidLayout, randomLayout, shotPresets } from '../web/js/layout.js';
+import { TABLE, createState, distanceToMouth, shoot, simulate } from '../web/js/physics.js';
+import { tables } from '../web/js/tables.js';
+
+function seededRng(seed) {
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 2 ** 32;
+  };
+}
+
+test('random layouts clear cushions, pockets and other balls over 1,000 seeds', () => {
+  const { L, W, R, pockets } = TABLE;
+  for (let seed = 0; seed < 1000; seed++) {
+    const balls = randomLayout(seededRng(seed));
+    assert.deepEqual(balls.map(ball => ball.id), ['cue', 'b1', 'b2']);
+    for (const [index, ball] of balls.entries()) {
+      const { x, y } = ball;
+      assert.ok(x > R && x < L - R && y > R && y < W - R, `Cushion clearance at seed ${seed}`);
+      for (const pocket of pockets) {
+        assert.ok(distanceToMouth({ x, y }, pocket.mouth) > R + 0.001, `Pocket clearance at seed ${seed}`);
+      }
+      for (const other of balls.slice(0, index)) {
+        assert.ok(Math.hypot(x - other.x, y - other.y) > 2 * R + .001, `Ball clearance at seed ${seed}`);
+      }
+    }
+  }
+});
+
+test('random placement is reproducible from a seed and varies between seeds', () => {
+  const layout = randomLayout(seededRng(19));
+  assert.deepEqual(layout, randomLayout(seededRng(19)));
+  assert.notDeepEqual(layout, randomLayout(seededRng(20)));
+});
+
+test('difficult presets distinguish a search from proof in both languages', t => {
+  const { document, location } = globalThis;
+  globalThis.document = { documentElement: {}, querySelectorAll: () => [] };
+  globalThis.location = { href: 'https://example.test/?lang=en' };
+  t.after(() => { Object.assign(globalThis, { document, location }); });
+
+  setLanguage('en');
+  assert.equal(translate('veryHard'), 'Very hard layout');
+  assert.match(translate('veryHardHelp'), /6 m\/s.*Proving impossibility/);
+  globalThis.location.href = 'https://example.test/?lang=fr';
+  setLanguage('fr');
+  assert.equal(translate('veryHard'), 'Disposition très difficile');
+  assert.match(translate('veryHardHelp'), /6 m\/s.*prouver une impossibilité/);
+});
+
+test('coordinate edits update one axis and preserve the last valid layout on errors', () => {
+  for (const table of Object.values(tables)) {
+    const layout = shotPresets(table).solvable.balls;
+    const [cue, b1] = layout;
+    const edited = editCoordinate(layout, 'cue', 'y', .250, table);
+    assert.equal(edited.error, undefined);
+    assert.deepEqual(edited.balls[0], { ...cue, y: .250 });
+    assert.equal(edited.balls[1], b1);
+    for (const [value, error] of [[NaN, 'coordinateNumber'], [table.R - .001, 'coordinateBounds']]) {
+      assert.deepEqual(editCoordinate(edited.balls, 'cue', 'y', value, table), { balls: edited.balls, error });
+    }
+    assert.equal(coordinateError({ id: 'cue', x: b1.x, y: b1.y }, layout, table), 'coordinateOverlap');
+    assert.equal(coordinateError({ id: 'cue', x: table.R, y: table.R }, layout, table), 'coordinatePocket');
+    assert.equal(coordinateError({ id: 'cue', x: table.R, y: table.W / 2 }, layout, table), undefined);
+  }
+});
+
+test('preset and random coordinates round-trip through the millimetre fields', () => {
+  for (const table of Object.values(tables)) {
+    const presets = shotPresets(table);
+    for (const balls of [presets.solvable.balls, randomLayout(seededRng(19), table)]) {
+      for (const ball of balls) {
+        assert.equal(Number(ball.x.toFixed(3)), ball.x);
+        assert.equal(Number(ball.y.toFixed(3)), ball.y);
+        assert.equal(coordinateError(ball, balls, table), undefined);
+      }
+    }
+    const { angle, speed, balls } = presets.solvable;
+    const { final } = simulate(shoot(createState(balls, table), angle * Math.PI / 180, speed));
+    assert.deepEqual(final.balls.map(ball => ball.potted), [false, true, true]);
+    assert.equal(final.balls[0].out, false);
+  }
+});
+
+test('every table rejects overlap with the cloth-side cutout even before the capture segment', () => {
+  for (const table of Object.values(tables)) {
+    for (const { mouth: { midpoint, width, outward } } of table.pockets) {
+      const atDepth = distance => ({ id: 'cue',
+        x: midpoint.x - distance * outward.x, y: midpoint.y - distance * outward.y });
+      const overlap = atDepth(width / 2 + table.R / 2);
+      assert.equal(coordinateError(overlap, [], table), 'coordinatePocket');
+      assert.equal(isValidLayout([overlap], table), false);
+      const clear = atDepth(width / 2 + table.R + .001);
+      assert.equal(coordinateError(clear, [], table), undefined);
+    }
+  }
+});
+web/css/app.css:93:.probability {
+web/css/app.css:94:  --probability-ink: #ebc765;
+web/css/app.css:99:.probability header h2 { font-size: 1.2rem; }
+web/css/app.css:100:.probability p, .probability figcaption, #probability-form small {
+web/css/app.css:106:.probability-grid {
+web/css/app.css:112:#probability-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-content: start; }
+web/css/app.css:113:#probability-form label { display: grid; gap: 4px; font-size: .84rem; }
+web/css/app.css:114:#probability-form input { width: 100%; padding: 7px; }
+web/css/app.css:115:#probability-form :is(small, button, progress) { grid-column: 1 / -1; }
+web/css/app.css:116:#probability-progress { width: 100%; accent-color: var(--accent); }
+web/css/app.css:117:.probability-result { background: #111e18; padding: 14px; border-radius: 10px; align-self: start; }
+web/css/app.css:118:#probability-estimate { color: var(--accent); font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1; font-weight: 750; }
+web/css/app.css:119:#probability-ci, #probability-status { color: inherit; }
+web/css/app.css:120:#probability-status:empty { display: none; }
+web/css/app.css:121:.probability-charts { display: grid; gap: 14px; }
+web/css/app.css:122:.probability-charts figure { margin: 0; }
+web/css/app.css:123:.probability-charts svg { display: block; width: 100%; max-height: 185px; background: #111e18; border-radius: 8px; }
+web/css/app.css:222:  .probability-grid { grid-template-columns: minmax(0, 1fr); }
+tests/ui-replay.test.mjs:196:  assert.equal(get('tab-probability'), undefined);
+tests/ui-replay.test.mjs:197:  assert.equal(get('probability-progress').hidden, true);
+tests/ui-replay.test.mjs:198:  send('probability-link', 'click');
+tests/ui-replay.test.mjs:199:  assert.equal(document.activeElement, get('probability-title'));
+tests/ui-replay.test.mjs:200:  assert.equal(get('probability').scrolled, true);
+tests/ui-replay.test.mjs:201:  assert.equal(get('probability-progress').hidden, true);
+tests/ui-replay.test.mjs:202:  const probabilityInputs = { count: 100, minSpeed: .5, maxSpeed: 6, seed: 37 };
+tests/ui-replay.test.mjs:203:  get('probability-form').elements = {
+tests/ui-replay.test.mjs:204:    namedItem: name => ({ valueAsNumber: probabilityInputs[name] }),
+tests/ui-replay.test.mjs:206:  send('probability-form', 'submit');
+tests/ui-replay.test.mjs:207:  assert.equal(get('probability-progress').hidden, false);
+tests/ui-replay.test.mjs:208:  assert.equal(get('probability-run').disabled, true);
+tests/ui-replay.test.mjs:209:  for (let attempt = 0; get('probability-run').disabled && attempt < 100; attempt++) {
+tests/ui-replay.test.mjs:212:  assert.equal(get('probability-run').disabled, false);
+tests/ui-replay.test.mjs:213:  assert.equal(get('probability-progress').value, 100);
+tests/ui-replay.test.mjs:214:  assert.equal(get('probability-estimate').textContent, '1%');
+tests/ui-replay.test.mjs:215:  assert.match(get('probability-ci').textContent, /95% Wilson CI · 0\.177% to 5\.449%/);
+tests/ui-replay.test.mjs:216:  assert.match(get('probability-status').textContent, /Out of 100 random shots, 1 legally potted both balls/);
+tests/ui-replay.test.mjs:217:  assert.ok(get('probability-convergence').children[1].getAttribute('points'));
+tests/ui-replay.test.mjs:218:  assert.equal(get('probability-plots').hidden, false);
+tests/ui-replay.test.mjs:219:  probabilityInputs.maxSpeed = .5;
+tests/ui-replay.test.mjs:220:  send('probability-form', 'input');
+tests/ui-replay.test.mjs:221:  assert.equal(get('probability-plots').hidden, true);
+tests/ui-replay.test.mjs:222:  assert.equal(get('probability-estimate').hidden, true);
+tests/ui-replay.test.mjs:223:  assert.equal(get('probability-status').textContent, '');
+tests/ui-replay.test.mjs:224:  send('probability-form', 'submit');
+tests/ui-replay.test.mjs:225:  assert.equal(get('probability-progress').hidden, false);
+tests/ui-replay.test.mjs:226:  probabilityInputs.seed = 38;
+tests/ui-replay.test.mjs:227:  send('probability-form', 'input');
+tests/ui-replay.test.mjs:229:  assert.equal(get('probability-progress').hidden, true);
+tests/ui-replay.test.mjs:230:  assert.equal(get('probability-run').disabled, false);
+tests/ui-replay.test.mjs:231:  assert.equal(get('probability-plots').hidden, true);
+tests/ui-replay.test.mjs:232:  assert.equal(get('probability-status').textContent, '');
+tests/ui-replay.test.mjs:236:  assert.equal(get('probability-plots').hidden, true);
+web/js/ui.js:13:import { setupProbability } from './probability-ui.js';
+web/js/ui.js:83:  const probability = setupProbability(() => ({ balls, table }));
+web/js/ui.js:145:    const percent = value => t('probabilityPercent').replace('{value}', number(value * 100, 3));
+web/js/ui.js:391:    probability.reset();
+web/js/ui.js:414:    probability.reset();
+web/js/ui.js:683:    probability.reset();
+web/js/ui.js:804:    probability.render();
+web/js/ui.js:852:  byId('probability-link').addEventListener('click', () => {
+web/js/ui.js:853:    byId('probability-title').focus({ preventScroll: true });
+web/js/ui.js:854:    byId('probability').scrollIntoView({ block: 'start' });
+web/js/probability-ui.js:6:  const form = document.querySelector('#probability-form');
+web/js/probability-ui.js:7:  const progress = document.querySelector('#probability-progress');
+web/js/probability-ui.js:8:  const status = document.querySelector('#probability-status');
+web/js/probability-ui.js:9:  const plots = document.querySelector('#probability-plots');
+web/js/probability-ui.js:10:  const directions = document.querySelector('#probability-directions');
+web/js/probability-ui.js:11:  const convergence = document.querySelector('#probability-convergence');
+web/js/probability-ui.js:14:  const estimate = document.querySelector('#probability-estimate');
+web/js/probability-ui.js:15:  const interval = document.querySelector('#probability-ci');
+web/js/probability-ui.js:16:  const idle = document.querySelector('#probability-idle');
+web/js/probability-ui.js:17:  const button = document.querySelector('#probability-run');
+web/js/probability-ui.js:18:  const percent = value => t('probabilityPercent').replace('{value}', number(100 * value, 3));
+web/js/probability-ui.js:36:      svgElement('polygon', { points: upper.concat(lower).join(' '), fill: 'var(--probability-ink)', opacity: .24 }),
+web/js/probability-ui.js:38:        fill: 'none', stroke: 'var(--probability-ink)', 'stroke-width': 2 }),
+web/js/probability-ui.js:64:        fill: 'var(--probability-ink)', stroke: 'var(--panel)', 'stroke-width': .6,
+web/js/probability-ui.js:100:    interval.textContent = format('probabilityCI');
+web/js/probability-ui.js:101:    status.textContent = format('probabilitySummary');
+web/js/probability-ui.js:118:      run = { error: 'probabilityRangeError' };
+web/js/probability-ui.js:145:        current.error = 'probabilitySimulationError';
+web/js/i18n.js:16:  probabilitySeedHelp: "Avec la même graine et les mêmes réglages, on retrouve la même série de tirs.",
+web/js/i18n.js:17:  probabilityDirectionsHelp: "Chaque secteur couvre 10°. Sa longueur indique le nombre de réussites dans cette direction.",
+web/js/i18n.js:18:  probabilityConvergenceHelp: "La courbe suit la fréquence cumulée des réussites. La bande ombrée montre l’intervalle de Wilson à 95 % à chaque étape.",
+web/js/i18n.js:28:  probability: "Probabilité (Monte-Carlo)",
+web/js/i18n.js:29:  probabilityHelp: "Estimez la chance d’empocher légalement les deux billes depuis ce placement en tirant au hasard la direction et la vitesse de chaque coup.",
+web/js/i18n.js:30:  probabilityShots: "Nombre de tirs N",
+web/js/i18n.js:31:  probabilityMin: "Vitesse min. (m/s)",
+web/js/i18n.js:32:  probabilityMax: "Vitesse max. (m/s)",
+web/js/i18n.js:33:  probabilitySeed: "Graine",
+web/js/i18n.js:34:  probabilityRun: "Lancer",
+web/js/i18n.js:35:  probabilityLink: "Aller à Monte-Carlo",
+web/js/i18n.js:36:  probabilityIdle: "Lancez une série pour estimer la probabilité.",
+web/js/i18n.js:37:  probabilityPercent: "{value} %",
+web/js/i18n.js:38:  probabilitySummary: "Sur {count} coups au hasard, {successes} ont empoché légalement les deux billes, soit environ {frequency}, avec un intervalle de confiance à 95 % allant de {low} à {high}.",
+web/js/i18n.js:39:  probabilityProgress: "Progression des tirs",
+web/js/i18n.js:40:  probabilityCI: "IC de Wilson à 95 % · {low} à {high}",
+web/js/i18n.js:41:  probabilityRangeError: "La vitesse maximale doit être positive et au moins égale à la vitesse minimale.",
+web/js/i18n.js:42:  probabilitySimulationError: "La simulation a été interrompue par une erreur.",
+web/js/i18n.js:135:  probabilitySeedHelp: "The same seed and settings reproduce the same series of shots.",
+web/js/i18n.js:136:  probabilityDirectionsHelp: "Each sector spans 10°. Its length shows how many successful shots went in that direction.",
+web/js/i18n.js:137:  probabilityConvergenceHelp: "The line tracks the running success rate. The shaded band shows the 95% Wilson interval at each step.",
+web/js/i18n.js:147:  probability: "Probability (Monte Carlo)",
+web/js/i18n.js:148:  probabilityHelp: "Estimate the chance of legally potting both balls from this layout by choosing each shot’s direction and speed at random.",
+web/js/i18n.js:149:  probabilityShots: "Number of shots N",
+web/js/i18n.js:150:  probabilityMin: "Min speed (m/s)",
+web/js/i18n.js:151:  probabilityMax: "Max speed (m/s)",
+web/js/i18n.js:152:  probabilitySeed: "Seed",
+web/js/i18n.js:153:  probabilityRun: "Run",
+web/js/i18n.js:154:  probabilityLink: "Go to Monte Carlo",
+web/js/i18n.js:155:  probabilityIdle: "Run a series to estimate the probability.",
+web/js/i18n.js:156:  probabilityPercent: "{value}%",
+web/js/i18n.js:157:  probabilitySummary: "Out of {count} random shots, {successes} legally potted both balls, about {frequency}, with a 95% confidence interval from {low} to {high}.",
+web/js/i18n.js:158:  probabilityProgress: "Shot progress",
+web/js/i18n.js:159:  probabilityCI: "95% Wilson CI · {low} to {high}",
+web/js/i18n.js:160:  probabilityRangeError: "Maximum speed must be positive and at least the minimum speed.",
+web/js/i18n.js:161:  probabilitySimulationError: "An error interrupted the simulation.",
+
+exec
+/bin/bash -lc "sed -n '150,280p' web/index.html; rg -n 'order|sticky|scroll|main|views|results' web/css/app.css; head -45 tests/ui-replay.test.mjs; rg -n 'R50|R51' process/index.html README.md" in /home/user/lycee-biliard
+ succeeded in 0ms:
+              <button type="button" id="acceptance-toggle" aria-pressed="false" aria-controls="acceptance-options" data-i18n="acceptance">Angles de visée</button>
+              <div id="acceptance-options" hidden>
+                <label for="acceptance-ball" data-i18n="objectBall">Bille objet</label>
+                <select id="acceptance-ball">
+                  <option value="" data-i18n="noObjectBall">Aucune</option>
+                  <option value="b1" data-i18n="b1">Jaune</option>
+                  <option value="b2" data-i18n="b2">Rouge</option>
+                </select>
+                <label for="acceptance-pocket" data-i18n="targetPocket">Poche cible</label>
+                <select id="acceptance-pocket"></select>
+              </div>
+            </div>
+            <div class="replay-options">
+              <label><input id="velocity-arrows" type="checkbox" checked> <span data-i18n="velocityArrows">Vecteurs vitesse</span></label>
+              <label><input id="acceleration-arrows" type="checkbox"> <span data-i18n="accelerationArrows">Vecteurs accélération</span></label>
+              <label><input id="trails" type="checkbox" checked> <span data-i18n="trails">Trajectoires et événements</span></label>
+              <small data-i18n="markerLegend">× choc · □ bande · ○ poche</small>
+            </div>
+          <div class="field-heading"><label for="rate" data-i18n="rate">Lecture</label><output id="rate-value" for="rate">1×</output></div>
+          <input id="rate" type="range" min="0.25" max="2" value="1" step="0.25">
+        </section>
+      </aside>
+    </div>
+    <section class="card probability" id="probability" aria-labelledby="probability-title">
+      <header>
+        <h2 id="probability-title" tabindex="-1" data-i18n="probability">Probabilité (Monte-Carlo)</h2>
+        <p data-i18n="probabilityHelp">Estimez la chance d’empocher légalement les deux billes depuis ce placement en tirant au hasard la direction et la vitesse de chaque coup.</p>
+      </header>
+      <div class="probability-grid">
+        <form id="probability-form">
+          <label><span data-i18n="probabilityShots">Nombre de tirs N</span><input name="count" type="number" min="100" max="20000" step="1" value="2000" required></label>
+          <label><span data-i18n="probabilityMin">Vitesse min. (m/s)</span><input name="minSpeed" type="number" min="0" max="6" step="any" value="0.5" required></label>
+          <label><span data-i18n="probabilityMax">Vitesse max. (m/s)</span><input name="maxSpeed" type="number" min="0" max="6" step="any" value="6" required></label>
+          <label><span data-i18n="probabilitySeed">Graine</span><input name="seed" type="number" min="0" max="4294967295" step="1" value="37" required></label>
+          <small data-i18n="probabilitySeedHelp">La même graine reproduit les mêmes tirs à réglages identiques.</small>
+          <button type="submit" id="probability-run" class="primary" data-i18n="probabilityRun">Lancer</button>
+          <progress id="probability-progress" max="2000" value="0" data-i18n-aria="probabilityProgress" aria-label="Progression des tirs" hidden></progress>
+        </form>
+        <div class="probability-result" role="status">
+          <p id="probability-estimate" hidden></p>
+          <p id="probability-ci" hidden></p>
+          <p id="probability-idle" data-i18n="probabilityIdle">Lancez une série pour estimer la probabilité.</p>
+          <p id="probability-status"></p>
+        </div>
+        <div id="probability-plots" class="probability-charts" hidden>
+          <figure>
+            <svg id="probability-convergence" viewBox="0 0 520 180" role="img" aria-labelledby="probability-convergence-label"></svg>
+            <figcaption id="probability-convergence-label" data-i18n="probabilityConvergenceHelp"></figcaption>
+          </figure>
+          <figure>
+            <svg id="probability-directions" viewBox="0 0 360 190" role="img" aria-labelledby="probability-direction-label"></svg>
+            <figcaption id="probability-direction-label" data-i18n="probabilityDirectionsHelp"></figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+    <section class="card results" aria-labelledby="results-title">
+      <div class="results-header"><h2 id="results-title" data-i18n="results">Résultats</h2><p class="speed-bound"><span data-i18n="speedBound">Borne inférieure certifiée</span> <output id="speed-bound"></output></p></div>
+      <p id="verdict" role="status"></p>
+      <p id="acceptance-result" role="status" hidden></p>
+      <div class="results-grid">
+        <section class="replay-panel" aria-labelledby="kinematics-title">
+          <h3 id="kinematics-title" data-i18n="kinematics">Cinématique</h3>
+          <div class="kinematics-scroll">
+            <table>
+              <thead><tr>
+                <th scope="col" data-i18n="ballColumn">Bille</th><th scope="col">x (m)</th><th scope="col">y (m)</th>
+                <th scope="col">vₓ (m/s)</th><th scope="col">vᵧ (m/s)</th><th scope="col">|v| (m/s)</th>
+                <th scope="col">aₓ (m/s²)</th><th scope="col">aᵧ (m/s²)</th><th scope="col">|a| (m/s²)</th>
+              </tr></thead>
+              <tbody id="kinematics"></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="events-panel" aria-labelledby="events-title">
+          <h3 id="events-title" data-i18n="events">Événements</h3>
+          <p id="events-empty" data-i18n="noEvents">Aucun événement enregistré.</p>
+          <div class="event-scroll" id="event-scroll">
+            <table id="event-table" hidden>
+              <thead><tr><th scope="col" data-i18n="time">Temps</th><th scope="col" data-i18n="event">Événement</th><th scope="col" data-i18n="details">Détails</th></tr></thead>
+              <tbody id="events"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+      <details id="speed-details" hidden>
+        <summary data-i18n="speedPlot">Vitesse des trois billes au cours du temps</summary>
+        <figure id="speed-figure">
+          <figcaption data-i18n="plotHelp">Vitesse |v| en fonction du temps. En mouvement, la pente vaut −μg entre les événements. Les sauts marquent les chocs ou les sorties.</figcaption>
+          <svg id="speed-plot" viewBox="0 0 520 135" role="img" data-i18n-aria="speedPlot" aria-label="Vitesse des trois billes au cours du temps"></svg>
+          <div id="speed-legend"></div>
+        </figure>
+      </details>
+      <details id="solution-families" hidden>
+        <summary data-i18n="families">Familles de solutions</summary>
+        <p data-i18n="familyRanking">Classées par marge angulaire, puis par marge de vitesse. Chaque marge varie un seul réglage à la fois.</p>
+        <ol id="family-list"></ol>
+      </details>
+    </section>
+  </main>
+</body>
+</html>
+11:* { box-sizing: border-box; }
+14:.site-header { min-height: 51px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); }
+16:.mark { width: 21px; height: 21px; border-radius: 50%; display: inline-block; background: radial-gradient(circle at 34% 28%, #f9ffdb, #d7ee75 52%, #899d43); box-shadow: 0 2px 6px #0008; }
+19:button, select, input[type=number] { color: inherit; background: #22342b; border: 1px solid var(--line); border-radius: 8px; }
+21:button:hover:not(:disabled) { border-color: var(--accent); }
+23:button[aria-pressed=true], button.primary { color: #172117; background: var(--accent); border-color: var(--accent); }
+32:.views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+33:.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+34:.view-header, .results-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; }
+51:.results { margin: 12px 0; }
+54:#family-list li { padding: 8px 0; border-top: 1px solid var(--line); }
+57:.results-header { border-bottom: 1px solid var(--line); }
+60:.event-scroll { overflow: auto; max-height: 120px; }
+61:table { width: 100%; border-collapse: collapse; text-align: left; font-size: .86rem; }
+62:th, td { padding: 5px 8px; border-top: 1px solid var(--line); }
+66:.landing-links a { display: block; padding: 14px 16px; color: var(--accent); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; text-decoration: none; }
+67:.landing-links a:hover { border-color: var(--accent); }
+73:.coordinates, .physics-settings { min-width: 0; margin: 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+79:.coordinate-row input[aria-invalid=true] { border-color: #ffaaa7; }
+87:.kinematics-scroll { overflow: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+89:#speed-plot { display: block; width: 100%; margin-top: 6px; background: #111e18; border-radius: 8px; }
+97:  scroll-margin-top: 150px;
+117:.probability-result { background: #111e18; padding: 14px; border-radius: 10px; align-self: start; }
+123:.probability-charts svg { display: block; width: 100%; max-height: 185px; background: #111e18; border-radius: 8px; }
+128:  position: sticky;
+158:.settings-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 7px; border-bottom: 1px solid var(--line); }
+160:.settings-tabs [aria-selected=true] { background: var(--accent); color: #172117; border-color: var(--accent); }
+161:.settings-panel { max-height: 265px; overflow: auto; padding: 9px 11px; scroll-margin-top: 135px; }
+169:  border: 1px solid var(--line);
+170:  border-radius: 8px;
+174:.examples summary:hover { border-color: var(--accent); }
+184:  border: 1px solid var(--line);
+185:  border-radius: 8px;
+190:  .views[data-active="2d"] .view-3d, .views[data-active="3d"] .view-2d { display: none; }
+191:  .views:not([data-active="both"]) { grid-template-columns: minmax(0, 520px); justify-content: center; }
+194:  .views { grid-template-columns: minmax(0, 1fr); }
+199:.results-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 12px; padding: 0 12px 9px; }
+200:.results-grid h3 { margin: 4px 0; font-size: .86rem; }
+201:.results-grid table { font-size: .76rem; }
+208:#events button { padding: 0; color: inherit; text-decoration: underline; background: none; border: 0; border-radius: 0; white-space: nowrap; }
+210:#speed-details, #solution-families { padding: 7px 12px; border-top: 1px solid var(--line); font-size: .82rem; }
+211:.results summary { cursor: pointer; }
+226:  .results-grid { grid-template-columns: minmax(0, 1fr); }
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
+import { solve } from '../web/js/solver.js';
+
+class Element extends EventTarget {
+  attributes = new Map();
+  children = [];
+  dataset = {};
+  style = {};
+  validity = { valid: true, stepMismatch: false };
+  value = '';
+  get valueAsNumber() { return this.value === '' ? NaN : Number(this.value); }
+  get textContent() { return this.text ?? this.children.map(child => child.textContent).join(''); }
+  set textContent(text) { this.text = text; }
+  append(...children) { this.children.push(...children); }
+  replaceChildren(...children) { this.text = undefined; this.children = children; }
+  add(option) { this.append(option); }
+  setAttribute(name, value) { this.attributes.set(name, String(value)); }
+  toggleAttribute(name, force) {
+    if (force) this.setAttribute(name, '');
+    else this.removeAttribute(name);
+  }
+  getAttribute(name) { return this.attributes.get(name); }
+  removeAttribute(name) { this.attributes.delete(name); }
+  focus() { document.activeElement = this; }
+  querySelectorAll(selector) {
+    return selector === 'button' ? this.children.flatMap(child =>
+      child.type === 'button' ? [child] : child.querySelectorAll(selector)) : [];
+  }
+  insertRow() { const row = new Element(); this.append(row); return row; }
+  insertCell() { const cell = new Element(); this.append(cell); return cell; }
+  scrollIntoView() { this.scrolled = true; }
+  getContext() { return {}; }
+  getBoundingClientRect() { return { width: 0, height: 0 }; }
+}
+
+test('simulator controls synchronize replay, solver families, coordinates and example presets', async () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  const elements = new Map(Array.from(html.matchAll(/<[^>]+\bid="([^"]+)"[^>]*>/g), ([tag, id]) => {
+    const element = new Element();
+    element.value = tag.match(/\bvalue="([^"]+)"/)?.[1] ?? '';
+    element.max = tag.match(/\bmax="([^"]+)"/)?.[1];
+    return [id, element];
+process/index.html:41:    <p data-en="R49 found that a vertical touch drag on a ball could scroll the page and interrupt the drag. R50 restored dragging on both axes in the 2D view and added mobile help for scrolling outside the canvas.">R49 a constaté qu’un geste vertical sur une bille pouvait faire défiler la page et interrompre son déplacement. R50 a rétabli le déplacement des billes sur les deux axes dans la vue 2D et ajouté une aide pour faire défiler la page en dehors du canevas sur mobile.</p>
+
+exec
+/bin/bash -lc "sed -n '23,35p;91,100p;124,160p;188,230p' web/css/app.css; sed -n '20,87p' web/index.html; rg -n 'layout|toolbar' web/js/ui.js" in /home/user/lycee-biliard
+ succeeded in 0ms:
+button[aria-pressed=true], button.primary { color: #172117; background: var(--accent); border-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.intro { margin: 12px 0; }
+.eyebrow { margin: 0; color: var(--accent); text-transform: uppercase; font-size: .73rem; font-weight: 750; letter-spacing: .13em; }
+h1 { font-size: clamp(1.75rem, 3vw, 2.3rem); letter-spacing: -.045em; line-height: 1.05; margin: 4px 0; }
+.intro p:last-child { color: var(--muted); margin: 4px 0 0; line-height: 1.4; font-size: .88rem; }
+h2 { margin: 0; font-size: 1rem; letter-spacing: -.015em; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 12px; align-items: start; }
+.preset-note { grid-column: 1 / -1; }
+.views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.view-header, .results-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; }
+.view-header span, .view-footer, output { color: var(--muted); font-size: .78rem; }
+#speed-legend { margin-top: 6px; }
+
+.probability {
+  --probability-ink: #ebc765;
+  margin: 12px 0;
+  padding: clamp(14px, 2vw, 24px);
+  scroll-margin-top: 150px;
+}
+.probability header h2 { font-size: 1.2rem; }
+.probability p, .probability figcaption, #probability-form small {
+
+[hidden] { display: none !important; }
+
+.action-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  overflow: visible;
+  display: grid;
+  grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 8px 14px;
+  padding: 7px 10px;
+  margin-bottom: 12px;
+  box-shadow: 0 4px 14px #0004;
+}
+.action-buttons { display: flex; flex-wrap: wrap; gap: 4px; }
+.action-buttons > button { display: grid; place-items: center; width: 33px; height: 33px; padding: 0; }
+.action-buttons button:disabled { cursor: default; }
+.action-buttons svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.quick-field { min-width: 0; font-size: .8rem; }
+.quick-field .field-heading, .quick-field .angle-heading { min-height: 26px; }
+.quick-field input[type=range] { margin: 1px 0; }
+.quick-field input[type=number] { width: 7ch; padding: 2px 3px; }
+#time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.settings-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 7px; border-bottom: 1px solid var(--line); }
+.settings-tabs button { flex: 1 0 auto; padding: 5px; font-size: .75rem; }
+.settings-tabs [aria-selected=true] { background: var(--accent); color: #172117; border-color: var(--accent); }
+.view-tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+@media (width >= 900px) and (orientation: landscape) {
+  .views[data-active="2d"] .view-3d, .views[data-active="3d"] .view-2d { display: none; }
+  .views:not([data-active="both"]) { grid-template-columns: minmax(0, 520px); justify-content: center; }
+}
+@media (width < 900px), (orientation: portrait) {
+  .views { grid-template-columns: minmax(0, 1fr); }
+  .view-tabs { display: none; }
+  #table-3d { aspect-ratio: 3 / 2; min-height: 260px; }
+}
+
+.results-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 12px; padding: 0 12px 9px; }
+.results-grid h3 { margin: 4px 0; font-size: .86rem; }
+.results-grid table { font-size: .76rem; }
+.events-panel { min-width: 0; }
+#events-empty { color: var(--muted); font-size: .8rem; margin: 6px 0; }
+#events tr { cursor: pointer; }
+#events tr:hover { background: #253b30; }
+#events tr[aria-current=true] { background: #37472c; color: var(--accent); }
+#events tr[aria-current=true] td:first-child { box-shadow: inset 3px 0 var(--accent); }
+#events button { padding: 0; color: inherit; text-decoration: underline; background: none; border: 0; border-radius: 0; white-space: nowrap; }
+#verdict, #acceptance-result { font-size: .84rem; }
+#speed-details, #solution-families { padding: 7px 12px; border-top: 1px solid var(--line); font-size: .82rem; }
+.results summary { cursor: pointer; }
+
+@media (max-width: 1100px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .settings-panel { max-height: none; }
+}
+@media (width < 900px) {
+  .action-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .action-buttons { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  .probability-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 650px) {
+  .wrap { width: calc(100% - 24px); }
+  .results-grid { grid-template-columns: minmax(0, 1fr); }
+  .action-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; }
+  .quick-field:has(#timeline) { grid-column: 1 / -1; }
+  .quick-field { font-size: .72rem; }
+  .quick-field input[type=number] { width: 6.5ch; }
+      <button type="button" data-language="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <p class="eyebrow" data-i18n="course">Mathématiques et physique · Terminale</p>
+      <h1 data-i18n="title">Deux billes, un coup.</h1>
+      <p data-i18n="goal">Touchez d'abord une bille objet, puis empochez la jaune et la rouge sans empocher la blanche.</p>
+    </div>
+    <section class="action-bar card" data-i18n-aria="shotControls" aria-label="Commandes de simulation">
+      <div class="action-buttons" role="group" data-i18n-aria="actions" aria-label="Actions">
+          <button type="button" id="shoot" data-i18n-aria="shoot" data-i18n-title="shoot" aria-label="Tirer" title="Tirer" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21 16 8 M18 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6"/></svg></button>
+          <button type="button" id="play-pause" data-i18n-aria="play" data-i18n-title="play" aria-label="Lire" title="Lire" disabled><svg id="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l12 7-12 7Z"/></svg><svg id="pause-icon" hidden viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14 M15 5v14"/></svg></button>
+          <button type="button" id="step-back" data-i18n-aria="stepBack" data-i18n-title="stepBack" aria-label="Image précédente" title="Image précédente" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14 M19 5 8 12l11 7Z"/></svg></button>
+          <button type="button" id="step-forward" data-i18n-aria="stepForward" data-i18n-title="stepForward" aria-label="Image suivante" title="Image suivante" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v14 M5 5l11 7-11 7Z"/></svg></button>
+          <button type="button" id="reset" data-i18n-aria="reset" data-i18n-title="reset" aria-label="Réinitialiser" title="Réinitialiser" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7 M3 4v7h7"/></svg></button>
+          <button type="button" id="edit-layout" data-i18n-aria="editLayout" data-i18n-title="editLayout" aria-label="Revenir au placement" title="Revenir au placement" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5 3 12l7 7 M3 12h18"/></svg></button>
+          <button type="button" id="random-layout" data-i18n-aria="random" data-i18n-title="random" aria-label="Placement aléatoire" title="Placement aléatoire" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4Z M8 8h.1 M12 12h.1 M16 16h.1"/></svg></button>
+          <button type="button" id="solve" data-i18n-aria="solve" data-i18n-title="solve" aria-label="Résoudre" title="Résoudre" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6 M10 21h4 M8 14a6 6 0 1 1 8 0l-1 2H9Z"/></svg></button>
+          <button type="button" id="probability-link" data-i18n-aria="probabilityLink" data-i18n-title="probabilityLink" aria-label="Aller à Monte-Carlo" title="Aller à Monte-Carlo" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18 M8 17v-4 M13 17V8 M18 17V5"/></svg></button>
+          <details id="toolbar-examples" class="examples">
+            <summary data-i18n="examples">Exemples</summary>
+            <div class="examples-list">
+              <button type="button" data-example="guide" data-i18n="guideExample" data-i18n-title="workedExampleHelp">Exemple résolu de la documentation</button>
+              <button type="button" data-example="slides" data-i18n="slidesExample" data-i18n-title="workedExampleHelp">Exemple de la présentation</button>
+              <button type="button" data-example="solvable" data-i18n="solvable" data-i18n-title="solvableHelp">Placement avec un coup réussi</button>
+              <button type="button" data-example="impossible" data-i18n="veryHard" data-i18n-title="veryHardHelp">Disposition très difficile</button>
+            </div>
+          </details>
+      </div>
+      <div class="quick-field">
+        <div class="field-heading"><label for="timeline" data-i18n="timeline">Temps du tir</label><output id="time" for="timeline">0,000 s</output></div>
+        <input type="range" id="timeline" min="0" max="0" step="any" value="0" disabled>
+      </div>
+      <div class="quick-field">
+        <div class="angle-heading">
+          <label for="angle" data-i18n="angle">Angle de tir</label>
+          <div class="angle-value"><input id="angle-number" type="number" value="45" step="any" data-i18n-aria="angle" aria-label="Angle de tir"><span>°</span></div>
+        </div>
+        <input id="angle" type="range" min="0" max="360" value="45" step="any">
+      </div>
+      <div class="quick-field">
+        <div class="field-heading speed-heading"><label for="speed" data-i18n="speed">Vitesse initiale</label><div class="speed-value"><input id="speed-number" type="number" min="0" max="6" step="any" value="1.15" data-i18n-aria="speed" aria-label="Vitesse initiale"><span>m/s</span></div></div>
+        <input id="speed" type="range" min="0" max="6" value="1.15" step="any">
+      </div>
+    </section>
+    <div class="workspace">
+      <p id="no-solution-note" class="card view-footer preset-note" hidden></p>
+      <div class="views" data-active="both">
+        <section class="card view view-2d">
+          <div class="view-header"><h2 data-i18n="top">Vue de dessus</h2><span id="table-dimensions">2,54 × 1,27 m</span></div>
+          <canvas id="table-2d" data-i18n-aria="canvas2d" aria-label="Table de billard vue de dessus"></canvas>
+          <p class="view-footer" data-i18n="drag">Faites glisser les billes en 2D pour modifier leur position de départ. Sur mobile, balayez à côté de la vue 2D ou sur son titre pour faire défiler la page.</p>
+        </section>
+        <section class="card view view-3d">
+          <div class="view-header"><h2 data-i18n="three">Vue en perspective</h2><span>3D</span></div>
+          <div id="table-3d" data-i18n-aria="canvas3d" aria-label="Table de billard en trois dimensions"></div>
+        </section>
+      </div>
+      <aside class="card controls" data-i18n-aria="settings" aria-label="Réglages">
+        <div class="settings-tabs" role="tablist" data-i18n-aria="settings" aria-label="Réglages">
+          <button type="button" role="tab" id="tab-table" aria-controls="panel-table" aria-selected="true" data-setting="table" data-i18n="tableTab">Table</button>
+          <button type="button" role="tab" id="tab-physics" aria-controls="panel-physics" aria-selected="false" tabindex="-1" data-setting="physics" data-i18n="physicsTab">Physique</button>
+          <button type="button" role="tab" id="tab-positions" aria-controls="panel-positions" aria-selected="false" tabindex="-1" data-setting="positions" data-i18n="positionsTab">Positions</button>
+          <button type="button" role="tab" id="tab-display" aria-controls="panel-display" aria-selected="false" tabindex="-1" data-setting="display" data-i18n="displayTab">Affichage</button>
+        </div>
+        <section class="settings-panel" role="tabpanel" id="panel-table" aria-labelledby="tab-table" tabindex="0">
+          <label for="table-type" data-i18n="tableType">Type de table</label>
+5:import { coordinateError, difficultPresetTrials, editCoordinate, isValidLayout, randomLayout, shotPresets } from './layout.js';
+41:  const editLayoutButton = byId('edit-layout');
+57:  const exampleMenus = [byId('table-examples'), byId('toolbar-examples')];
+261:    if (acceptance?.table !== table || acceptance?.layout !== balls || acceptance?.pocket !== pocket || acceptance?.ball !== ball) {
+262:      acceptance = { table, layout: balls, pocket, ball, minimum: minimumApproachAngle(pocket.name, table),
+388:    const layout = example ?? presets[name];
+389:    balls = isValidLayout(layout.balls, table)
+390:      ? layout.balls.map(ball => ({ ...ball })) : randomLayout(Math.random, table);
+394:    applySettings(layout.angle, layout.speed);
+412:  function setCustomLayout(layout, activeInput) {
+413:    if (!isValidLayout(layout, table)) return;
+417:    balls = layout;
+674:      const { balls: layout, error } = editCoordinate(balls, ball, axis,
+677:      if (!error) setCustomLayout(layout, input);
+767:  byId('random-layout').addEventListener('click', () => setCustomLayout(randomLayout(Math.random, table)));
+
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+p = Path('web/index.html')
+html = p.read_text()
+views_start = html.index('      <div class=\"views\"')
+aside_start = html.index('      <aside class=\"card controls\"', views_start)
+probability_start = html.index('    <section class=\"card probability\"', aside_start)
+results_start = html.index('    <section class=\"card results\"', probability_start)
+main_end = html.index('  </main>', results_start)
+views = html[views_start:aside_start]
+results = html[results_start:main_end]
+def indent(block, spaces):
+    return ''.join(' ' * spaces + line for line in block.splitlines(keepends=True))
+p.write_text(html[:views_start] + '      <div class=\"simulation-views\">\\n' + indent(views, 2) + indent(results, 4) + '      </div>\\n' + html[aside_start:probability_start] + html[probability_start:results_start] + html[main_end:])
+
+p = Path('process/index.html')
+html = p.read_text()
+marker = '    <h2 data-en=\"Prompts\">'
+entry = '    <p data-en=\"R51 placed the synchronized Results panel directly below the table views and moved Monte Carlo to the bottom of the simulator on desktop and mobile. The toolbar shortcut still scrolls to Monte Carlo.\">R51 a placé les résultats synchronisés juste sous les vues de la table et déplacé le bloc Monte-Carlo en bas du simulateur sur ordinateur et sur mobile. Le raccourci de la barre d’outils mène toujours au bloc Monte-Carlo.</p>\\n'
+p.write_text(html.replace(marker, entry + marker, 1))
+PY
+git diff --check
+rg -n 'simulation-views|class=\"views\"|class=\"card results\"|class=\"card controls\"|class=\"card probability\"|</main>' web/index.html" in /home/user/lycee-biliard
+ succeeded in 0ms:
+68:      <div class="simulation-views">
+69:        <div class="views" data-active="both">
+80:        <section class="card results" aria-labelledby="results-title">
+124:      <aside class="card controls" data-i18n-aria="settings" aria-label="Réglages">
+218:    <section class="card probability" id="probability" aria-labelledby="probability-title">
+251:  </main>
+
+apply patch
+patch: completed
+/home/user/lycee-biliard/tests/ui-replay.test.mjs
+diff --git a/tests/ui-replay.test.mjs b/tests/ui-replay.test.mjs
+index 2d156717b02b86b1929c1da6792cde5e93521c5a..4aab527aecc00b3755524f7a1d0ec40185a74ab1
+--- a/tests/ui-replay.test.mjs
++++ b/tests/ui-replay.test.mjs
+@@ -38,6 +38,8 @@
+ 
+ test('simulator controls synchronize replay, solver families, coordinates and example presets', async () => {
+   const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
++  assert.match(html, /id="table-3d"[^>]*><\/div>\s*<\/section>\s*<\/div>\s*<section class="card results"/);
++  assert.match(html, /<section class="card probability" id="probability"[^>]*>(?:(?!<section\b)[\s\S])*<\/section>\s*<\/main>/);
+   const elements = new Map(Array.from(html.matchAll(/<[^>]+\bid="([^"]+)"[^>]*>/g), ([tag, id]) => {
+     const element = new Element();
+     element.value = tag.match(/\bvalue="([^"]+)"/)?.[1] ?? '';
+
+exec
+/bin/bash -lc 'node --test > /tmp/lycee-r51-tests.log 2>&1' in /home/user/lycee-biliard
+exec
+/bin/bash -lc "git diff --check; git status --short; tail -18 /tmp/lycee-r51-tests.log; rg -n '\\.workspace|\\.views|\\.controls' web/css web/js | head -45; git diff -w --stat" in /home/user/lycee-biliard
+ succeeded in 0ms:
+ M process/index.html
+ M tests/ui-replay.test.mjs
+ M web/index.html
+?? process/logs/R51-maker.log
+?? process/prompts/R51-maker.md
+TAP version 13
+# Subtest: tests/acceptance.test.mjs
+ok 1 - tests/acceptance.test.mjs
+  ---
+  duration_ms: 116.223919
+  type: 'test'
+  ...
+web/js/ui.js:67:  const views = document.querySelector('.views');
+web/css/app.css:30:.workspace { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 12px; align-items: start; }
+web/css/app.css:32:.views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+web/css/app.css:45:.controls { min-width: 0; }
+web/css/app.css:46:.controls label { font-size: .82rem; font-weight: 650; }
+web/css/app.css:47:.controls select { display: block; width: 100%; padding: 5px; margin: 3px 0 7px; }
+web/css/app.css:190:  .views[data-active="2d"] .view-3d, .views[data-active="3d"] .view-2d { display: none; }
+web/css/app.css:191:  .views:not([data-active="both"]) { grid-template-columns: minmax(0, 520px); justify-content: center; }
+web/css/app.css:194:  .views { grid-template-columns: minmax(0, 1fr); }
+web/css/app.css:214:  .workspace { grid-template-columns: minmax(0, 1fr); }
+ process/index.html       |  1 +
+ tests/ui-replay.test.mjs |  2 ++
+ web/index.html           | 88 +++++++++++++++++++++++++-----------------------
+ 3 files changed, 48 insertions(+), 43 deletions(-)
+
+codex
+Results now sits directly under the views in the page markup, and Probability is the last section. The UI test now checks that order alongside its existing toolbar shortcut check. The full suite is running.
+exec
+/bin/bash -lc 'tail -22 /tmp/lycee-r51-tests.log; git diff --check' in /home/user/lycee-biliard
+ succeeded in 0ms:
+TAP version 13
+# Subtest: tests/acceptance.test.mjs
+ok 1 - tests/acceptance.test.mjs
+  ---
+  duration_ms: 116.223919
+  type: 'test'
+  ...
+
+exec
+/bin/bash -lc "cat process/prompts/R51-maker.md; ps -eo pid,etime,pcpu,args | rg 'node.*(test|mjs)' | head -22; sed -n '39,66p' web/css/app.css" in /home/user/lycee-biliard
+ succeeded in 0ms:
+ROLE: MAKER (round R51). Owner request: on the simulation page (web/index.html, web/css, any layout JS), reorder the sections so that the Results panel (time-synced with the 2D/3D views) comes directly below the views, and the Probability (Monte Carlo) block is at the very bottom of the page, below Results, on desktop and mobile. Keep the toolbar icon that scrolls to the Probability block working. Update UI tests if they depend on order, and the project history (R51). Run node --test until green. No em-dashes or en-dashes. Do not commit. Do not edit process/ except process/index.html.
+      1       00:00  0.0 codex-linux-sandbox --sandbox-policy-cwd /home/user/lycee-biliard --command-cwd /home/user/lycee-biliard --permission-profile {"type":"managed","file_system":{"type":"restricted","entries":[{"path":{"type":"special","value":{"kind":"root"}},"access":"read"},{"path":{"type":"path","path":"/home/user/lycee-biliard"},"access":"write"},{"path":{"type":"special","value":{"kind":"slash_tmp"}},"access":"write"},{"path":{"type":"path","path":"/tmp"},"access":"write"},{"path":{"type":"path","path":"/home/user/lycee-biliard/.git"},"access":"read","missing_path_behavior":"skip"},{"path":{"type":"path","path":"/home/user/lycee-biliard/.agents"},"access":"read","missing_path_behavior":"skip"},{"path":{"type":"path","path":"/home/user/lycee-biliard/.codex"},"access":"read","missing_path_behavior":"skip"},{"path":{"type":"path","path":"/home/user/lycee-biliard/.aws"},"access":"read","missing_path_behavior":"skip"}]},"network":"restricted"} --apply-seccomp-then-exec -- /bin/bash -c __CODEX_SNAPSHOT_OVERRIDE_SET_0="${CODEX_APPLY_PATCH_PRESERVE_LINE_ENDINGS+x}" __CODEX_SNAPSHOT_OVERRIDE_0="${CODEX_APPLY_PATCH_PRESERVE_LINE_ENDINGS-}" __CODEX_SNAPSHOT_OVERRIDE_SET_1="${CODEX_PERMISSION_PROFILE+x}" __CODEX_SNAPSHOT_OVERRIDE_1="${CODEX_PERMISSION_PROFILE-}" __CODEX_SNAPSHOT_OVERRIDE_SET_2="${CODEX_PLUGIN_METRICS_OUTPUT+x}" __CODEX_SNAPSHOT_OVERRIDE_2="${CODEX_PLUGIN_METRICS_OUTPUT-}" __CODEX_SNAPSHOT_OVERRIDE_SET_3="${CODEX_SESSION_ID+x}" __CODEX_SNAPSHOT_OVERRIDE_3="${CODEX_SESSION_ID-}" __CODEX_SNAPSHOT_OVERRIDE_SET_4="${CODEX_THREAD_ID+x}" __CODEX_SNAPSHOT_OVERRIDE_4="${CODEX_THREAD_ID-}" __CODEX_SNAPSHOT_OVERRIDE_SET_5="${CODEX_TOOL_CALL_ID+x}" __CODEX_SNAPSHOT_OVERRIDE_5="${CODEX_TOOL_CALL_ID-}" __CODEX_SNAPSHOT_OVERRIDE_SET_6="${CODEX_VERSION+x}" __CODEX_SNAPSHOT_OVERRIDE_6="${CODEX_VERSION-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_0="${ALL_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_0="${ALL_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_1="${BUNDLE_HTTPS_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_1="${BUNDLE_HTTPS_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_2="${BUNDLE_HTTP_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_2="${BUNDLE_HTTP_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_3="${BUNDLE_NO_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_3="${BUNDLE_NO_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_4="${BUNDLE_SSL_CA_CERT+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_4="${BUNDLE_SSL_CA_CERT-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_5="${CARGO_HTTP_CAINFO+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_5="${CARGO_HTTP_CAINFO-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_6="${CODEX_CA_CERTIFICATE+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_6="${CODEX_CA_CERTIFICATE-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_7="${CODEX_NETWORK_ALLOW_LOCAL_BINDING+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_7="${CODEX_NETWORK_ALLOW_LOCAL_BINDING-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_8="${CODEX_NETWORK_PROXY_ACTIVE+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_8="${CODEX_NETWORK_PROXY_ACTIVE-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_9="${CODEX_NETWORK_PROXY_ATTRIBUTION+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_9="${CODEX_NETWORK_PROXY_ATTRIBUTION-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_10="${CODEX_NETWORK_PROXY_BROKERED_CREDENTIALS+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_10="${CODEX_NETWORK_PROXY_BROKERED_CREDENTIALS-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_11="${CODEX_NETWORK_PROXY_CREDENTIAL_BROKER_ACTIVE+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_11="${CODEX_NETWORK_PROXY_CREDENTIAL_BROKER_ACTIVE-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_12="${CURL_CA_BUNDLE+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_12="${CURL_CA_BUNDLE-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_13="${DOCKER_HTTPS_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_13="${DOCKER_HTTPS_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_14="${DOCKER_HTTP_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_14="${DOCKER_HTTP_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_15="${ELECTRON_GET_USE_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_15="${ELECTRON_GET_USE_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_16="${FTP_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_16="${FTP_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_17="${GIT_SSL_CAINFO+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_17="${GIT_SSL_CAINFO-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_18="${HTTPS_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_18="${HTTPS_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_19="${HTTP_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_19="${HTTP_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_20="${NODE_EXTRA_CA_CERTS+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_20="${NODE_EXTRA_CA_CERTS-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_21="${NODE_USE_ENV_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_21="${NODE_USE_ENV_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_22="${NO_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_22="${NO_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_23="${NPM_CONFIG_CAFILE+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_23="${NPM_CONFIG_CAFILE-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_24="${NPM_CONFIG_HTTPS_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_24="${NPM_CONFIG_HTTPS_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_25="${NPM_CONFIG_HTTP_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_25="${NPM_CONFIG_HTTP_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_26="${NPM_CONFIG_NOPROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_26="${NPM_CONFIG_NOPROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_27="${NPM_CONFIG_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_27="${NPM_CONFIG_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_28="${PIP_CERT+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_28="${PIP_CERT-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_29="${PIP_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_29="${PIP_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_30="${REQUESTS_CA_BUNDLE+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_30="${REQUESTS_CA_BUNDLE-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_31="${SSL_CERT_FILE+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_31="${SSL_CERT_FILE-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_32="${WSS_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_32="${WSS_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_33="${WS_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_33="${WS_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_34="${YARN_HTTPS_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_34="${YARN_HTTPS_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_35="${YARN_HTTP_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_35="${YARN_HTTP_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_36="${YARN_NO_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_36="${YARN_NO_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_37="${all_proxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_37="${all_proxy-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_38="${ftp_proxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_38="${ftp_proxy-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_39="${http_proxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_39="${http_proxy-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_40="${https_proxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_40="${https_proxy-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_41="${no_proxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_41="${no_proxy-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_42="${npm_config_cafile+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_42="${npm_config_cafile-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_43="${npm_config_http_proxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_43="${npm_config_http_proxy-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_44="${npm_config_https_proxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_44="${npm_config_https_proxy-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_45="${npm_config_noproxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_45="${npm_config_noproxy-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_46="${npm_config_proxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_46="${npm_config_proxy-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_47="${ws_proxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_47="${ws_proxy-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_48="${wss_proxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_48="${wss_proxy-}" __CODEX_SNAPSHOT_PROXY_ENV_SET="${CODEX_NETWORK_PROXY_ACTIVE+x}"  if . '/root/.codex/shell_snapshots/01a24cfe-854b-74a3-8027-5928ed2445da.1796588079609496811.sh' >/dev/null 2>&1; then :; fi  if [ -n "${__CODEX_SNAPSHOT_OVERRIDE_SET_0}" ]; then   if [ -z "${CODEX_APPLY_PATCH_PRESERVE_LINE_ENDINGS+x}" ] || [ "${CODEX_APPLY_PATCH_PRESERVE_LINE_ENDINGS-}" != "${__CODEX_SNAPSHOT_OVERRIDE_0}" ]; then export CODEX_APPLY_PATCH_PRESERVE_LINE_ENDINGS="${__CODEX_SNAPSHOT_OVERRIDE_0}"; else export CODEX_APPLY_PATCH_PRESERVE_LINE_ENDINGS; fi else builtin unset CODEX_APPLY_PATCH_PRESERVE_LINE_ENDINGS 2>/dev/null || command unset CODEX_APPLY_PATCH_PRESERVE_LINE_ENDINGS; fi builtin unset __CODEX_SNAPSHOT_OVERRIDE_SET_0 __CODEX_SNAPSHOT_OVERRIDE_0 2>/dev/null || command unset __CODEX_SNAPSHOT_OVERRIDE_SET_0 __CODEX_SNAPSHOT_OVERRIDE_0 if [ -n "${__CODEX_SNAPSHOT_OVERRIDE_SET_1}" ]; then   if [ -z "${CODEX_PERMISSION_PROFILE+x}" ] || [ "${CODEX_PERMISSION_PROFILE-}" != "${__CODEX_SNAPSHOT_OVERRIDE_1}" ]; then export CODEX_PERMISSION_PROFILE="${__CODEX_SNAPSHOT_OVERRIDE_1}"; else export CODEX_PERMISSION_PROFILE; fi else builtin unset CODEX_PERMISSION_PROFILE 2>/dev/null || command unset CODEX_PERMISSION_PROFILE; fi builtin unset __CODEX_SNAPSHOT_OVERRIDE_SET_1 __CODEX_SNAPSHOT_OVERRIDE_1 2>/dev/null || command unset __CODEX_SNAPSHOT_OVERRIDE_SET_1 __CODEX_SNAPSHOT_OVERRIDE_1 if [ -n "${__CODEX_SNAPSHOT_OVERRIDE_SET_2}" ]; then   if [ -z "${CODEX_PLUGIN_METRICS_OUTPUT+x}" ] || [ "${CODEX_PLUGIN_METRICS_OUTPUT-}" != "${__CODEX_SNAPSHOT_OVERRIDE_2}" ]; then export CODEX_PLUGIN_METRICS_OUTPUT="${__CODEX_SNAPSHOT_OVERRIDE_2}"; else export CODEX_PLUGIN_METRICS_OUTPUT; fi else builtin unset CODEX_PLUGIN_METRICS_OUTPUT 2>/dev/null || command unset CODEX_PLUGIN_METRICS_OUTPUT; fi builtin unset __CODEX_SNAPSHOT_OVERRIDE_SET_2 __CODEX_SNAPSHOT_OVERRIDE_2 2>/dev/null || command unset __CODEX_SNAPSHOT_OVERRIDE_SET_2 __CODEX_SNAPSHOT_OVERRIDE_2 if [ -n "${__CODEX_SNAPSHOT_OVERRIDE_SET_3}" ]; then   if [ -z "${CODEX_SESSION_ID+x}" ] || [ "${CODEX_SESSION_ID-}" != "${__CODEX_SNAPSHOT_OVERRIDE_3}" ]; then export CODEX_SESSION_ID="${__CODEX_SNAPSHOT_OVERRIDE_3}"; else export CODEX_SESSION_ID; fi else builtin unset CODEX_SESSION_ID 2>/dev/null || command unset CODEX_SESSION_ID; fi builtin unset __CODEX_SNAPSHOT_OVERRIDE_SET_3 __CODEX_SNAPSHOT_OVERRIDE_3 2>/dev/null || command unset __CODEX_SNAPSHOT_OVERRIDE_SET_3 __CODEX_SNAPSHOT_OVERRIDE_3 if [ -n "${__CODEX_SNAPSHOT_OVERRIDE_SET_4}" ]; then   if [ -z "${CODEX_THREAD_ID+x}" ] || [ "${CODEX_THREAD_ID-}" != "${__CODEX_SNAPSHOT_OVERRIDE_4}" ]; then export CODEX_THREAD_ID="${__CODEX_SNAPSHOT_OVERRIDE_4}"; else export CODEX_THREAD_ID; fi else builtin unset CODEX_THREAD_ID 2>/dev/null || command unset CODEX_THREAD_ID; fi builtin unset __CODEX_SNAPSHOT_OVERRIDE_SET_4 __CODEX_SNAPSHOT_OVERRIDE_4 2>/dev/null || command unset __CODEX_SNAPSHOT_OVERRIDE_SET_4 __CODEX_SNAPSHOT_OVERRIDE_4 if [ -n "${__CODEX_SNAPSHOT_OVERRIDE_SET_5}" ]; then   if [ -z "${CODEX_TOOL_CALL_ID+x}" ] || [ "${CODEX_TOOL_CALL_ID-}" != "${__CODEX_SNAPSHOT_OVERRIDE_5}" ]; then export CODEX_TOOL_CALL_ID="${__CODEX_SNAPSHOT_OVERRIDE_5}"; else export CODEX_TOOL_CALL_ID; fi else builtin unset CODEX_TOOL_CALL_ID 2>/dev/null || command unset CODEX_TOOL_CALL_ID; fi builtin unset __CODEX_SNAPSHOT_OVERRIDE_SET_5 __CODEX_SNAPSHOT_OVERRIDE_5 2>/dev/null || command unset __CODEX_SNAPSHOT_OVERRIDE_SET_5 __CODEX_SNAPSHOT_OVERRIDE_5 if [ -n "${__CODEX_SNAPSHOT_OVERRIDE_SET_6}" ]; then   if [ -z "${CODEX_VERSION+x}" ] || [ "${CODEX_VERSION-}" != "${__CODEX_SNAPSHOT_OVERRIDE_6}" ]; then export CODEX_VERSION="${__CODEX_SNAPSHOT_OVERRIDE_6}"; else export CODEX_VERSION; fi else builtin unset CODEX_VERSION 2>/dev/null || command unset CODEX_VERSION; fi builtin unset __CODEX_SNAPSHOT_OVERRIDE_SET_6 __CODEX_SNAPSHOT_OVERRIDE_6 2>/dev/null || command unset __CODEX_SNAPSHOT_OVERRIDE_SET_6 __CODEX_SNAPSHOT_OVERRIDE_6 if [ -n "$__CODEX_SNAPSHOT_PROXY_ENV_SET" ] || [ -n "${CODEX_NETWORK_PROXY_ACTIVE+x}" ]; then if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_0}" ]; then   if [ -z "${ALL_PROXY+x}" ] || [ "${ALL_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_0}" ]; then export ALL_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_0}"; else export ALL_PROXY; fi else builtin unset ALL_PROXY 2>/dev/null || command unset ALL_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_0 __CODEX_SNAPSHOT_PROXY_OVERRIDE_0 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_0 __CODEX_SNAPSHOT_PROXY_OVERRIDE_0 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_1}" ]; then   if [ -z "${BUNDLE_HTTPS_PROXY+x}" ] || [ "${BUNDLE_HTTPS_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_1}" ]; then export BUNDLE_HTTPS_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_1}"; else export BUNDLE_HTTPS_PROXY; fi else builtin unset BUNDLE_HTTPS_PROXY 2>/dev/null || command unset BUNDLE_HTTPS_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_1 __CODEX_SNAPSHOT_PROXY_OVERRIDE_1 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_1 __CODEX_SNAPSHOT_PROXY_OVERRIDE_1 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_2}" ]; then   if [ -z "${BUNDLE_HTTP_PROXY+x}" ] || [ "${BUNDLE_HTTP_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_2}" ]; then export BUNDLE_HTTP_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_2}"; else export BUNDLE_HTTP_PROXY; fi else builtin unset BUNDLE_HTTP_PROXY 2>/dev/null || command unset BUNDLE_HTTP_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_2 __CODEX_SNAPSHOT_PROXY_OVERRIDE_2 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_2 __CODEX_SNAPSHOT_PROXY_OVERRIDE_2 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_3}" ]; then   if [ -z "${BUNDLE_NO_PROXY+x}" ] || [ "${BUNDLE_NO_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_3}" ]; then export BUNDLE_NO_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_3}"; else export BUNDLE_NO_PROXY; fi else builtin unset BUNDLE_NO_PROXY 2>/dev/null || command unset BUNDLE_NO_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_3 __CODEX_SNAPSHOT_PROXY_OVERRIDE_3 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_3 __CODEX_SNAPSHOT_PROXY_OVERRIDE_3 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_4}" ]; then   if [ -z "${BUNDLE_SSL_CA_CERT+x}" ] || [ "${BUNDLE_SSL_CA_CERT-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_4}" ]; then export BUNDLE_SSL_CA_CERT="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_4}"; else export BUNDLE_SSL_CA_CERT; fi else builtin unset BUNDLE_SSL_CA_CERT 2>/dev/null || command unset BUNDLE_SSL_CA_CERT; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_4 __CODEX_SNAPSHOT_PROXY_OVERRIDE_4 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_4 __CODEX_SNAPSHOT_PROXY_OVERRIDE_4 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_5}" ]; then   if [ -z "${CARGO_HTTP_CAINFO+x}" ] || [ "${CARGO_HTTP_CAINFO-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_5}" ]; then export CARGO_HTTP_CAINFO="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_5}"; else export CARGO_HTTP_CAINFO; fi else builtin unset CARGO_HTTP_CAINFO 2>/dev/null || command unset CARGO_HTTP_CAINFO; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_5 __CODEX_SNAPSHOT_PROXY_OVERRIDE_5 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_5 __CODEX_SNAPSHOT_PROXY_OVERRIDE_5 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_6}" ]; then   if [ -z "${CODEX_CA_CERTIFICATE+x}" ] || [ "${CODEX_CA_CERTIFICATE-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_6}" ]; then export CODEX_CA_CERTIFICATE="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_6}"; else export CODEX_CA_CERTIFICATE; fi else builtin unset CODEX_CA_CERTIFICATE 2>/dev/null || command unset CODEX_CA_CERTIFICATE; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_6 __CODEX_SNAPSHOT_PROXY_OVERRIDE_6 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_6 __CODEX_SNAPSHOT_PROXY_OVERRIDE_6 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_7}" ]; then   if [ -z "${CODEX_NETWORK_ALLOW_LOCAL_BINDING+x}" ] || [ "${CODEX_NETWORK_ALLOW_LOCAL_BINDING-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_7}" ]; then export CODEX_NETWORK_ALLOW_LOCAL_BINDING="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_7}"; else export CODEX_NETWORK_ALLOW_LOCAL_BINDING; fi else builtin unset CODEX_NETWORK_ALLOW_LOCAL_BINDING 2>/dev/null || command unset CODEX_NETWORK_ALLOW_LOCAL_BINDING; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_7 __CODEX_SNAPSHOT_PROXY_OVERRIDE_7 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_7 __CODEX_SNAPSHOT_PROXY_OVERRIDE_7 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_8}" ]; then   if [ -z "${CODEX_NETWORK_PROXY_ACTIVE+x}" ] || [ "${CODEX_NETWORK_PROXY_ACTIVE-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_8}" ]; then export CODEX_NETWORK_PROXY_ACTIVE="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_8}"; else export CODEX_NETWORK_PROXY_ACTIVE; fi else builtin unset CODEX_NETWORK_PROXY_ACTIVE 2>/dev/null || command unset CODEX_NETWORK_PROXY_ACTIVE; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_8 __CODEX_SNAPSHOT_PROXY_OVERRIDE_8 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_8 __CODEX_SNAPSHOT_PROXY_OVERRIDE_8 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_9}" ]; then   if [ -z "${CODEX_NETWORK_PROXY_ATTRIBUTION+x}" ] || [ "${CODEX_NETWORK_PROXY_ATTRIBUTION-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_9}" ]; then export CODEX_NETWORK_PROXY_ATTRIBUTION="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_9}"; else export CODEX_NETWORK_PROXY_ATTRIBUTION; fi else builtin unset CODEX_NETWORK_PROXY_ATTRIBUTION 2>/dev/null || command unset CODEX_NETWORK_PROXY_ATTRIBUTION; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_9 __CODEX_SNAPSHOT_PROXY_OVERRIDE_9 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_9 __CODEX_SNAPSHOT_PROXY_OVERRIDE_9 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_10}" ]; then   if [ -z "${CODEX_NETWORK_PROXY_BROKERED_CREDENTIALS+x}" ] || [ "${CODEX_NETWORK_PROXY_BROKERED_CREDENTIALS-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_10}" ]; then export CODEX_NETWORK_PROXY_BROKERED_CREDENTIALS="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_10}"; else export CODEX_NETWORK_PROXY_BROKERED_CREDENTIALS; fi else builtin unset CODEX_NETWORK_PROXY_BROKERED_CREDENTIALS 2>/dev/null || command unset CODEX_NETWORK_PROXY_BROKERED_CREDENTIALS; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_10 __CODEX_SNAPSHOT_PROXY_OVERRIDE_10 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_10 __CODEX_SNAPSHOT_PROXY_OVERRIDE_10 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_11}" ]; then   if [ -z "${CODEX_NETWORK_PROXY_CREDENTIAL_BROKER_ACTIVE+x}" ] || [ "${CODEX_NETWORK_PROXY_CREDENTIAL_BROKER_ACTIVE-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_11}" ]; then export CODEX_NETWORK_PROXY_CREDENTIAL_BROKER_ACTIVE="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_11}"; else export CODEX_NETWORK_PROXY_CREDENTIAL_BROKER_ACTIVE; fi else builtin unset CODEX_NETWORK_PROXY_CREDENTIAL_BROKER_ACTIVE 2>/dev/null || command unset CODEX_NETWORK_PROXY_CREDENTIAL_BROKER_ACTIVE; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_11 __CODEX_SNAPSHOT_PROXY_OVERRIDE_11 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_11 __CODEX_SNAPSHOT_PROXY_OVERRIDE_11 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_12}" ]; then   if [ -z "${CURL_CA_BUNDLE+x}" ] || [ "${CURL_CA_BUNDLE-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_12}" ]; then export CURL_CA_BUNDLE="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_12}"; else export CURL_CA_BUNDLE; fi else builtin unset CURL_CA_BUNDLE 2>/dev/null || command unset CURL_CA_BUNDLE; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_12 __CODEX_SNAPSHOT_PROXY_OVERRIDE_12 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_12 __CODEX_SNAPSHOT_PROXY_OVERRIDE_12 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_13}" ]; then   if [ -z "${DOCKER_HTTPS_PROXY+x}" ] || [ "${DOCKER_HTTPS_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_13}" ]; then export DOCKER_HTTPS_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_13}"; else export DOCKER_HTTPS_PROXY; fi else builtin unset DOCKER_HTTPS_PROXY 2>/dev/null || command unset DOCKER_HTTPS_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_13 __CODEX_SNAPSHOT_PROXY_OVERRIDE_13 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_13 __CODEX_SNAPSHOT_PROXY_OVERRIDE_13 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_14}" ]; then   if [ -z "${DOCKER_HTTP_PROXY+x}" ] || [ "${DOCKER_HTTP_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_14}" ]; then export DOCKER_HTTP_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_14}"; else export DOCKER_HTTP_PROXY; fi else builtin unset DOCKER_HTTP_PROXY 2>/dev/null || command unset DOCKER_HTTP_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_14 __CODEX_SNAPSHOT_PROXY_OVERRIDE_14 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_14 __CODEX_SNAPSHOT_PROXY_OVERRIDE_14 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_15}" ]; then   if [ -z "${ELECTRON_GET_USE_PROXY+x}" ] || [ "${ELECTRON_GET_USE_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_15}" ]; then export ELECTRON_GET_USE_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_15}"; else export ELECTRON_GET_USE_PROXY; fi else builtin unset ELECTRON_GET_USE_PROXY 2>/dev/null || command unset ELECTRON_GET_USE_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_15 __CODEX_SNAPSHOT_PROXY_OVERRIDE_15 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_15 __CODEX_SNAPSHOT_PROXY_OVERRIDE_15 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_16}" ]; then   if [ -z "${FTP_PROXY+x}" ] || [ "${FTP_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_16}" ]; then export FTP_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_16}"; else export FTP_PROXY; fi else builtin unset FTP_PROXY 2>/dev/null || command unset FTP_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_16 __CODEX_SNAPSHOT_PROXY_OVERRIDE_16 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_16 __CODEX_SNAPSHOT_PROXY_OVERRIDE_16 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_17}" ]; then   if [ -z "${GIT_SSL_CAINFO+x}" ] || [ "${GIT_SSL_CAINFO-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_17}" ]; then export GIT_SSL_CAINFO="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_17}"; else export GIT_SSL_CAINFO; fi else builtin unset GIT_SSL_CAINFO 2>/dev/null || command unset GIT_SSL_CAINFO; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_17 __CODEX_SNAPSHOT_PROXY_OVERRIDE_17 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_17 __CODEX_SNAPSHOT_PROXY_OVERRIDE_17 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_18}" ]; then   if [ -z "${HTTPS_PROXY+x}" ] || [ "${HTTPS_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_18}" ]; then export HTTPS_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_18}"; else export HTTPS_PROXY; fi else builtin unset HTTPS_PROXY 2>/dev/null || command unset HTTPS_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_18 __CODEX_SNAPSHOT_PROXY_OVERRIDE_18 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_18 __CODEX_SNAPSHOT_PROXY_OVERRIDE_18 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_19}" ]; then   if [ -z "${HTTP_PROXY+x}" ] || [ "${HTTP_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_19}" ]; then export HTTP_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_19}"; else export HTTP_PROXY; fi else builtin unset HTTP_PROXY 2>/dev/null || command unset HTTP_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_19 __CODEX_SNAPSHOT_PROXY_OVERRIDE_19 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_19 __CODEX_SNAPSHOT_PROXY_OVERRIDE_19 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_20}" ]; then   if [ -z "${NODE_EXTRA_CA_CERTS+x}" ] || [ "${NODE_EXTRA_CA_CERTS-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_20}" ]; then export NODE_EXTRA_CA_CERTS="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_20}"; else export NODE_EXTRA_CA_CERTS; fi else builtin unset NODE_EXTRA_CA_CERTS 2>/dev/null || command unset NODE_EXTRA_CA_CERTS; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_20 __CODEX_SNAPSHOT_PROXY_OVERRIDE_20 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_20 __CODEX_SNAPSHOT_PROXY_OVERRIDE_20 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_21}" ]; then   if [ -z "${NODE_USE_ENV_PROXY+x}" ] || [ "${NODE_USE_ENV_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_21}" ]; then export NODE_USE_ENV_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_21}"; else export NODE_USE_ENV_PROXY; fi else builtin unset NODE_USE_ENV_PROXY 2>/dev/null || command unset NODE_USE_ENV_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_21 __CODEX_SNAPSHOT_PROXY_OVERRIDE_21 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_21 __CODEX_SNAPSHOT_PROXY_OVERRIDE_21 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_22}" ]; then   if [ -z "${NO_PROXY+x}" ] || [ "${NO_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_22}" ]; then export NO_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_22}"; else export NO_PROXY; fi else builtin unset NO_PROXY 2>/dev/null || command unset NO_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_22 __CODEX_SNAPSHOT_PROXY_OVERRIDE_22 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_22 __CODEX_SNAPSHOT_PROXY_OVERRIDE_22 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_23}" ]; then   if [ -z "${NPM_CONFIG_CAFILE+x}" ] || [ "${NPM_CONFIG_CAFILE-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_23}" ]; then export NPM_CONFIG_CAFILE="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_23}"; else export NPM_CONFIG_CAFILE; fi else builtin unset NPM_CONFIG_CAFILE 2>/dev/null || command unset NPM_CONFIG_CAFILE; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_23 __CODEX_SNAPSHOT_PROXY_OVERRIDE_23 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_23 __CODEX_SNAPSHOT_PROXY_OVERRIDE_23 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_24}" ]; then   if [ -z "${NPM_CONFIG_HTTPS_PROXY+x}" ] || [ "${NPM_CONFIG_HTTPS_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_24}" ]; then export NPM_CONFIG_HTTPS_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_24}"; else export NPM_CONFIG_HTTPS_PROXY; fi else builtin unset NPM_CONFIG_HTTPS_PROXY 2>/dev/null || command unset NPM_CONFIG_HTTPS_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_24 __CODEX_SNAPSHOT_PROXY_OVERRIDE_24 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_24 __CODEX_SNAPSHOT_PROXY_OVERRIDE_24 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_25}" ]; then   if [ -z "${NPM_CONFIG_HTTP_PROXY+x}" ] || [ "${NPM_CONFIG_HTTP_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_25}" ]; then export NPM_CONFIG_HTTP_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_25}"; else export NPM_CONFIG_HTTP_PROXY; fi else builtin unset NPM_CONFIG_HTTP_PROXY 2>/dev/null || command unset NPM_CONFIG_HTTP_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_25 __CODEX_SNAPSHOT_PROXY_OVERRIDE_25 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_25 __CODEX_SNAPSHOT_PROXY_OVERRIDE_25 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_26}" ]; then   if [ -z "${NPM_CONFIG_NOPROXY+x}" ] || [ "${NPM_CONFIG_NOPROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_26}" ]; then export NPM_CONFIG_NOPROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_26}"; else export NPM_CONFIG_NOPROXY; fi else builtin unset NPM_CONFIG_NOPROXY 2>/dev/null || command unset NPM_CONFIG_NOPROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_26 __CODEX_SNAPSHOT_PROXY_OVERRIDE_26 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_26 __CODEX_SNAPSHOT_PROXY_OVERRIDE_26 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_27}" ]; then   if [ -z "${NPM_CONFIG_PROXY+x}" ] || [ "${NPM_CONFIG_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_27}" ]; then export NPM_CONFIG_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_27}"; else export NPM_CONFIG_PROXY; fi else builtin unset NPM_CONFIG_PROXY 2>/dev/null || command unset NPM_CONFIG_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_27 __CODEX_SNAPSHOT_PROXY_OVERRIDE_27 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_27 __CODEX_SNAPSHOT_PROXY_OVERRIDE_27 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_28}" ]; then   if [ -z "${PIP_CERT+x}" ] || [ "${PIP_CERT-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_28}" ]; then export PIP_CERT="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_28}"; else export PIP_CERT; fi else builtin unset PIP_CERT 2>/dev/null || command unset PIP_CERT; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_28 __CODEX_SNAPSHOT_PROXY_OVERRIDE_28 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_28 __CODEX_SNAPSHOT_PROXY_OVERRIDE_28 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_29}" ]; then   if [ -z "${PIP_PROXY+x}" ] || [ "${PIP_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_29}" ]; then export PIP_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_29}"; else export PIP_PROXY; fi else builtin unset PIP_PROXY 2>/dev/null || command unset PIP_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_29 __CODEX_SNAPSHOT_PROXY_OVERRIDE_29 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_29 __CODEX_SNAPSHOT_PROXY_OVERRIDE_29 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_30}" ]; then   if [ -z "${REQUESTS_CA_BUNDLE+x}" ] || [ "${REQUESTS_CA_BUNDLE-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_30}" ]; then export REQUESTS_CA_BUNDLE="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_30}"; else export REQUESTS_CA_BUNDLE; fi else builtin unset REQUESTS_CA_BUNDLE 2>/dev/null || command unset REQUESTS_CA_BUNDLE; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_30 __CODEX_SNAPSHOT_PROXY_OVERRIDE_30 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_30 __CODEX_SNAPSHOT_PROXY_OVERRIDE_30 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_31}" ]; then   if [ -z "${SSL_CERT_FILE+x}" ] || [ "${SSL_CERT_FILE-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_31}" ]; then export SSL_CERT_FILE="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_31}"; else export SSL_CERT_FILE; fi else builtin unset SSL_CERT_FILE 2>/dev/null || command unset SSL_CERT_FILE; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_31 __CODEX_SNAPSHOT_PROXY_OVERRIDE_31 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_31 __CODEX_SNAPSHOT_PROXY_OVERRIDE_31 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_32}" ]; then   if [ -z "${WSS_PROXY+x}" ] || [ "${WSS_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_32}" ]; then export WSS_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_32}"; else export WSS_PROXY; fi else builtin unset WSS_PROXY 2>/dev/null || command unset WSS_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_32 __CODEX_SNAPSHOT_PROXY_OVERRIDE_32 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_32 __CODEX_SNAPSHOT_PROXY_OVERRIDE_32 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_33}" ]; then   if [ -z "${WS_PROXY+x}" ] || [ "${WS_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_33}" ]; then export WS_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_33}"; else export WS_PROXY; fi else builtin unset WS_PROXY 2>/dev/null || command unset WS_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_33 __CODEX_SNAPSHOT_PROXY_OVERRIDE_33 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_33 __CODEX_SNAPSHOT_PROXY_OVERRIDE_33 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_34}" ]; then   if [ -z "${YARN_HTTPS_PROXY+x}" ] || [ "${YARN_HTTPS_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_34}" ]; then export YARN_HTTPS_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_34}"; else export YARN_HTTPS_PROXY; fi else builtin unset YARN_HTTPS_PROXY 2>/dev/null || command unset YARN_HTTPS_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_34 __CODEX_SNAPSHOT_PROXY_OVERRIDE_34 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_34 __CODEX_SNAPSHOT_PROXY_OVERRIDE_34 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_35}" ]; then   if [ -z "${YARN_HTTP_PROXY+x}" ] || [ "${YARN_HTTP_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_35}" ]; then export YARN_HTTP_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_35}"; else export YARN_HTTP_PROXY; fi else builtin unset YARN_HTTP_PROXY 2>/dev/null || command unset YARN_HTTP_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_35 __CODEX_SNAPSHOT_PROXY_OVERRIDE_35 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_35 __CODEX_SNAPSHOT_PROXY_OVERRIDE_35 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_36}" ]; then   if [ -z "${YARN_NO_PROXY+x}" ] || [ "${YARN_NO_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_36}" ]; then export YARN_NO_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_36}"; else export YARN_NO_PROXY; fi else builtin unset YARN_NO_PROXY 2>/dev/null || command unset YARN_NO_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_36 __CODEX_SNAPSHOT_PROXY_OVERRIDE_36 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_36 __CODEX_SNAPSHOT_PROXY_OVERRIDE_36 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_37}" ]; then   if [ -z "${all_proxy+x}" ] || [ "${all_proxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_37}" ]; then export all_proxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_37}"; else export all_proxy; fi else builtin unset all_proxy 2>/dev/null || command unset all_proxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_37 __CODEX_SNAPSHOT_PROXY_OVERRIDE_37 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_37 __CODEX_SNAPSHOT_PROXY_OVERRIDE_37 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_38}" ]; then   if [ -z "${ftp_proxy+x}" ] || [ "${ftp_proxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_38}" ]; then export ftp_proxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_38}"; else export ftp_proxy; fi else builtin unset ftp_proxy 2>/dev/null || command unset ftp_proxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_38 __CODEX_SNAPSHOT_PROXY_OVERRIDE_38 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_38 __CODEX_SNAPSHOT_PROXY_OVERRIDE_38 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_39}" ]; then   if [ -z "${http_proxy+x}" ] || [ "${http_proxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_39}" ]; then export http_proxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_39}"; else export http_proxy; fi else builtin unset http_proxy 2>/dev/null || command unset http_proxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_39 __CODEX_SNAPSHOT_PROXY_OVERRIDE_39 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_39 __CODEX_SNAPSHOT_PROXY_OVERRIDE_39 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_40}" ]; then   if [ -z "${https_proxy+x}" ] || [ "${https_proxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_40}" ]; then export https_proxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_40}"; else export https_proxy; fi else builtin unset https_proxy 2>/dev/null || command unset https_proxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_40 __CODEX_SNAPSHOT_PROXY_OVERRIDE_40 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_40 __CODEX_SNAPSHOT_PROXY_OVERRIDE_40 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_41}" ]; then   if [ -z "${no_proxy+x}" ] || [ "${no_proxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_41}" ]; then export no_proxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_41}"; else export no_proxy; fi else builtin unset no_proxy 2>/dev/null || command unset no_proxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_41 __CODEX_SNAPSHOT_PROXY_OVERRIDE_41 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_41 __CODEX_SNAPSHOT_PROXY_OVERRIDE_41 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_42}" ]; then   if [ -z "${npm_config_cafile+x}" ] || [ "${npm_config_cafile-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_42}" ]; then export npm_config_cafile="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_42}"; else export npm_config_cafile; fi else builtin unset npm_config_cafile 2>/dev/null || command unset npm_config_cafile; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_42 __CODEX_SNAPSHOT_PROXY_OVERRIDE_42 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_42 __CODEX_SNAPSHOT_PROXY_OVERRIDE_42 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_43}" ]; then   if [ -z "${npm_config_http_proxy+x}" ] || [ "${npm_config_http_proxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_43}" ]; then export npm_config_http_proxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_43}"; else export npm_config_http_proxy; fi else builtin unset npm_config_http_proxy 2>/dev/null || command unset npm_config_http_proxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_43 __CODEX_SNAPSHOT_PROXY_OVERRIDE_43 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_43 __CODEX_SNAPSHOT_PROXY_OVERRIDE_43 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_44}" ]; then   if [ -z "${npm_config_https_proxy+x}" ] || [ "${npm_config_https_proxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_44}" ]; then export npm_config_https_proxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_44}"; else export npm_config_https_proxy; fi else builtin unset npm_config_https_proxy 2>/dev/null || command unset npm_config_https_proxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_44 __CODEX_SNAPSHOT_PROXY_OVERRIDE_44 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_44 __CODEX_SNAPSHOT_PROXY_OVERRIDE_44 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_45}" ]; then   if [ -z "${npm_config_noproxy+x}" ] || [ "${npm_config_noproxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_45}" ]; then export npm_config_noproxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_45}"; else export npm_config_noproxy; fi else builtin unset npm_config_noproxy 2>/dev/null || command unset npm_config_noproxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_45 __CODEX_SNAPSHOT_PROXY_OVERRIDE_45 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_45 __CODEX_SNAPSHOT_PROXY_OVERRIDE_45 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_46}" ]; then   if [ -z "${npm_config_proxy+x}" ] || [ "${npm_config_proxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_46}" ]; then export npm_config_proxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_46}"; else export npm_config_proxy; fi else builtin unset npm_config_proxy 2>/dev/null || command unset npm_config_proxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_46 __CODEX_SNAPSHOT_PROXY_OVERRIDE_46 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_46 __CODEX_SNAPSHOT_PROXY_OVERRIDE_46 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_47}" ]; then   if [ -z "${ws_proxy+x}" ] || [ "${ws_proxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_47}" ]; then export ws_proxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_47}"; else export ws_proxy; fi else builtin unset ws_proxy 2>/dev/null || command unset ws_proxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_47 __CODEX_SNAPSHOT_PROXY_OVERRIDE_47 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_47 __CODEX_SNAPSHOT_PROXY_OVERRIDE_47 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_48}" ]; then   if [ -z "${wss_proxy+x}" ] || [ "${wss_proxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_48}" ]; then export wss_proxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_48}"; else export wss_proxy; fi else builtin unset wss_proxy 2>/dev/null || command unset wss_proxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_48 __CODEX_SNAPSHOT_PROXY_OVERRIDE_48 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_48 __CODEX_SNAPSHOT_PROXY_OVERRIDE_48 fi if [ -n "${PATH:-}" ]; then export PATH='/opt/node22/lib/node_modules/@openai/codex/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/codex-path':"$PATH"; else export PATH='/opt/node22/lib/node_modules/@openai/codex/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/codex-path'; fi  exec '/bin/bash' -c 'cat process/prompts/R51-maker.md; ps -eo pid,etime,pcpu,args | rg '"'"'node.*(test|mjs)'"'"' | head -22; sed -n '"'"'39,66p'"'"' web/css/app.css'
+      2       00:00  0.0 /bin/bash -c cat process/prompts/R51-maker.md; ps -eo pid,etime,pcpu,args | rg 'node.*(test|mjs)' | head -22; sed -n '39,66p' web/css/app.css
+      5       00:00  0.0 rg node.*(test|mjs)
+#table-3d { position: relative; aspect-ratio: 1.63; }
+#table-3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#table-3d p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 16px; }
+.view-footer { margin: 0; min-height: 34px; display: flex; align-items: center; padding: 8px 12px; }
+.camera { padding: 8px 0; gap: 5px; flex-wrap: wrap; }
+.camera button { padding: 5px 7px; }
+.controls { min-width: 0; }
+.controls label { font-size: .82rem; font-weight: 650; }
+.controls select { display: block; width: 100%; padding: 5px; margin: 3px 0 7px; }
+.angle-heading, .field-heading { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
+.angle-value, .speed-value { display: flex; align-items: center; gap: 4px; font-size: .82rem; }
+input[type=range] { display: block; width: 100%; margin: 6px 0 13px; accent-color: var(--accent); cursor: pointer; }
+.results { margin: 12px 0; }
+#solution-families p { color: var(--muted); font-size: .78rem; margin: 4px 0; }
+#family-list { max-height: 100px; overflow-y: auto; margin: 6px 0; padding-inline-start: 24px; }
+#family-list li { padding: 8px 0; border-top: 1px solid var(--line); }
+#family-list li > div { display: inline-grid; gap: 4px; margin: 0 12px 6px 0; vertical-align: middle; }
+#family-list li > div span { font-size: .85rem; }
+.results-header { border-bottom: 1px solid var(--line); }
+#verdict { margin: 6px 12px; color: var(--muted); line-height: 1.45; }
+#verdict[data-success=true] { color: var(--accent); }
+.event-scroll { overflow: auto; max-height: 120px; }
+table { width: 100%; border-collapse: collapse; text-align: left; font-size: .86rem; }
+th, td { padding: 5px 8px; border-top: 1px solid var(--line); }
+th { color: var(--muted); }
+td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.landing-links { list-style: none; display: grid; gap: 10px; max-width: 460px; padding: 0; }
+.landing-links a { display: block; padding: 14px 16px; color: var(--accent); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; text-decoration: none; }
+
+exec
+/bin/bash -lc 'tail -20 /tmp/lycee-r51-tests.log' in /home/user/lycee-biliard
+ succeeded in 0ms:
+TAP version 13
+# Subtest: tests/acceptance.test.mjs
+ok 1 - tests/acceptance.test.mjs
+  ---
+  duration_ms: 116.223919
+  type: 'test'
+  ...
+
+exec
+/bin/bash -lc 'tail -25 /tmp/lycee-r51-tests.log' in /home/user/lycee-biliard
+ succeeded in 0ms:
+  ...
+# Subtest: tests/table-svg.test.mjs
+ok 8 - tests/table-svg.test.mjs
+  ---
+  duration_ms: 115.80491
+  type: 'test'
+  ...
+# Subtest: tests/tables.test.mjs
+ok 9 - tests/tables.test.mjs
+  ---
+  duration_ms: 3907.959316
+  type: 'test'
+  ...
+# Subtest: tests/ui-replay.test.mjs
+ok 10 - tests/ui-replay.test.mjs
+  ---
+  duration_ms: 11239.146091
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 11 - tests/view2d.test.mjs
+  ---
+  duration_ms: 114.951689
+  type: 'test'
+  ...
+
+exec
+/bin/bash -lc 'tail -24 /tmp/lycee-r51-tests.log; git diff --check; command -v chromium chromium-browser google-chrome' in /home/user/lycee-biliard
+ succeeded in 0ms:
+# Subtest: tests/table-svg.test.mjs
+ok 8 - tests/table-svg.test.mjs
+  ---
+  duration_ms: 115.80491
+  type: 'test'
+  ...
+# Subtest: tests/tables.test.mjs
+ok 9 - tests/tables.test.mjs
+  ---
+  duration_ms: 3907.959316
+  type: 'test'
+  ...
+# Subtest: tests/ui-replay.test.mjs
+ok 10 - tests/ui-replay.test.mjs
+  ---
+  duration_ms: 11239.146091
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 11 - tests/view2d.test.mjs
+  ---
+  duration_ms: 114.951689
+  type: 'test'
+  ...
+/usr/bin/google-chrome
+
+codex
+The UI test passed, including the new section order checks and the existing check that the toolbar icon scrolls to Probability without starting a run. The full suite is still running.
+exec
+/bin/bash -lc 'tail -20 /tmp/lycee-r51-tests.log' in /home/user/lycee-biliard
+ succeeded in 0ms:
+  type: 'test'
+  ...
+# Subtest: tests/tables.test.mjs
+ok 9 - tests/tables.test.mjs
+  ---
+  duration_ms: 3907.959316
+  type: 'test'
+  ...
+# Subtest: tests/ui-replay.test.mjs
+ok 10 - tests/ui-replay.test.mjs
+  ---
+  duration_ms: 11239.146091
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 11 - tests/view2d.test.mjs
+  ---
+  duration_ms: 114.951689
+  type: 'test'
+  ...
+
+exec
+/bin/bash -lc "rg -n 'not ok|duration_ms' /tmp/lycee-r51-tests.log; rg -n 'test\\(|solve\\(|20000' tests/worked-examples.test.mjs" in /home/user/lycee-biliard
+ succeeded in 0ms:
+5:  duration_ms: 116.223919
+11:  duration_ms: 24772.787597
+17:  duration_ms: 113.556926
+23:  duration_ms: 209.429514
+29:  duration_ms: 8142.836368
+35:  duration_ms: 7627.607834
+41:  duration_ms: 20461.918005
+47:  duration_ms: 115.80491
+53:  duration_ms: 3907.959316
+59:  duration_ms: 11239.146091
+65:  duration_ms: 114.951689
+20:    test(`the ${name} ${mode} shot pots both objects and stops safely`, () => {
+33:  test(`${name}: difficult preset clears balls, cushions and jaws by at least 5 mm`, () => {
+50:  test(`${name}: dense direct and one-bank search verifies the result through 6 m/s`, () => {
+53:    const result = solve(state, { maxSpeed: 6, angleStep: .05 * Math.PI / 180, speedStep: .05 });
+63:  test(`${name}: reported Monte Carlo result matches the 20,000 seeded shots`, () => {
+
+ succeeded in 212479ms:
+exec
+/bin/bash -lc 'tail -18 /tmp/lycee-r51-tests.log' in /home/user/lycee-biliard
+ succeeded in 0ms:
+  duration_ms: 114.951689
+  type: 'test'
+  ...
+# Subtest: tests/worked-examples.test.mjs
+ok 12 - tests/worked-examples.test.mjs
+  ---
+  duration_ms: 188882.65599
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 212561.85429
+
+codex
+The synchronized Results panel now sits directly below the 2D and 3D views on desktop and mobile. Probability (Monte Carlo) is the last section, and the toolbar icon still scrolls to it without starting a run.
+
+Updated the UI test and recorded R51 in the [project history](/home/user/lycee-biliard/process/index.html:42). All 12 checks passed with `node --test`. No commit was made.
+tokens used
+47,227
+The synchronized Results panel now sits directly below the 2D and 3D views on desktop and mobile. Probability (Monte Carlo) is the last section, and the toolbar icon still scrolls to it without starting a run.
+
+Updated the UI test and recorded R51 in the [project history](/home/user/lycee-biliard/process/index.html:42). All 12 checks passed with `node --test`. No commit was made.
