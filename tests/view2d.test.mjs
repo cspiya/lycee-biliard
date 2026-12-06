@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { railDepth } from '../web/js/table-geometry.js';
+import { getTableGeometry } from '../web/js/table-geometry.js';
 import { tables } from '../web/js/tables.js';
 import { createTopView } from '../web/js/view2d.js';
 
@@ -42,7 +42,8 @@ test('top view projects balls, pockets and the selected family fan', t => {
 
   const view = createTopView(canvas, {});
   for (const table of Object.values(tables)) {
-    const expectedRatio = (table.L + 2 * railDepth) / (table.W + 2 * railDepth);
+    const { padding, pocketCircles } = getTableGeometry(table);
+    const expectedRatio = (table.L + 2 * padding) / (table.W + 2 * padding);
     const ball = { id: 'cue', x: table.L / 2, y: table.W / 2 };
     for ([width, height, dpr] of [[251.375, 158.71875, 1.25], [637.625, 322.171875, 2.75]]) {
       arcs.length = 0;
@@ -54,7 +55,7 @@ test('top view projects balls, pockets and the selected family fan', t => {
       const cssX = backingScale[0] * tableScale[0] * width / canvas.width;
       const cssY = -backingScale[1] * tableScale[1] * height / canvas.height;
       assert.ok(Math.abs(cssX - cssY) < 1e-10);
-      assert.deepEqual(arcs.slice(0, 6), table.pockets.map(({ x, y, rc }) => ({ x, y, radius: rc })));
+      assert.deepEqual(arcs.slice(0, 6), pocketCircles.map(({ x, y, radius }) => ({ x, y, radius })));
       assert.ok(arcs.some(({ x, y, radius }) => x === ball.x && y === ball.y && radius === table.R));
     }
   }

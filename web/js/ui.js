@@ -1,7 +1,7 @@
 import { bindLanguage } from '../../assets/lang.js';
 import { TABLE, tables } from './tables.js';
 import { clearsPockets, firstBoundaryDistance, createState, isAtRest, shoot, simulate } from './physics.js';
-import { t, number, setLanguage } from './i18n.js';
+import { impossiblePresetLabel, t, number, setLanguage } from './i18n.js';
 import { randomLayout, shotPresets } from './layout.js';
 import { createTopView } from './view2d.js';
 import { pocketDropDuration } from './pocket-replay.js';
@@ -33,6 +33,7 @@ function start() {
   const defaultSpeedCap = Number(byId('speed').max);
   let presets = shotPresets(table);
   const preset = byId('preset');
+  const impossibleOption = preset.querySelector('[value="impossible"]');
   const angleRange = byId('angle');
   const angleNumber = byId('angle-number');
   const speedRange = byId('speed');
@@ -95,6 +96,10 @@ function start() {
     message.textContent = t('no3d');
     container.replaceChildren(message);
   });
+
+  function updatePresetLabel() {
+    impossibleOption.textContent = impossiblePresetLabel(presets.impossible.maxSpeed);
+  }
 
   function updateDimensions() {
     byId('table-dimensions').textContent = number(table.L, 4) + ' × ' + number(table.W, 4) + ' m';
@@ -495,6 +500,7 @@ function start() {
   tableSelect.addEventListener('change', () => {
     table = tables[tableSelect.value];
     presets = shotPresets(table);
+    updatePresetLabel();
     rebuildPerspective();
     updateDimensions();
     load(home);
@@ -532,6 +538,7 @@ function start() {
   }
   function showLanguage(language) {
     setLanguage(language);
+    updatePresetLabel();
     updateDimensions();
     updateReadouts();
     showVerdict();

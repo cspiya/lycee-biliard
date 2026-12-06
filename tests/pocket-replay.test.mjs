@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createState, shoot, simulate } from '../web/js/physics.js';
+import { getTableGeometry } from '../web/js/table-geometry.js';
 import { getTableGeometry3D } from '../web/js/table-geometry3d.js';
 import { TABLE, tables } from '../web/js/tables.js';
 import { pocketDropDuration, pocketDropPosition, pocketRestingSlots } from '../web/js/pocket-replay.js';
@@ -62,6 +63,27 @@ test('resting slots fill each pocket from the back with room for three balls', (
             assertClear(pocketDropPosition(start, slots, arrival, i / 40, R, floor), R, solids);
           }
         }
+      }
+    }
+  }
+});
+
+test('every pocket perimeter is vertically visible down to the well floor', () => {
+  const tolerance = 1e-10;
+  for (const table of Object.values(tables)) {
+    const { pocketCircles } = getTableGeometry(table);
+    const { solids, wells } = getTableGeometry3D(table);
+    for (const circle of pocketCircles) {
+      const { floor, inner } = wells.get(circle.name);
+      assert.ok(contains(circle, inner));
+      assert.ok(Math.abs(distanceToEdges(circle, inner) - circle.radius) < tolerance);
+      for (const { outline, hole, top, material } of solids) {
+        if (top <= floor) continue;
+        // A convex footprint cannot intersect the disk when its nearest
+        // edge is beyond the radius, or the entire disk fits inside its hole.
+        const clear = hole && contains(circle, hole) && distanceToEdges(circle, hole) >= circle.radius - tolerance
+          || !contains(circle, outline) && distanceToEdges(circle, outline) >= circle.radius - tolerance;
+        assert.ok(clear, `${table.label} ${circle.name} is obscured by ${material}`);
       }
     }
   }

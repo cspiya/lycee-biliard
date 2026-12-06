@@ -1,13 +1,14 @@
-import { cushionDepth, getTableGeometry, pocketSegments, railDepth } from './table-geometry.js';
-import { pocketRestingSlots } from './pocket-replay.js';
+import { cushionDepth, getTableGeometry, pocketRimWidth, pocketSegments, railDepth } from './table-geometry.js';
 
 const floor = -.09;
 const railTop = .05;
 
 function circle(center, radius) {
+  // Each edge is tangent to the shared circle, leaving its full disk open.
+  const vertexRadius = radius / Math.cos(Math.PI / pocketSegments);
   return Array.from({ length: pocketSegments }, (_, index) => {
     const angle = 2 * Math.PI * index / pocketSegments;
-    return { x: center.x + radius * Math.cos(angle), y: center.y + radius * Math.sin(angle) };
+    return { x: center.x + vertexRadius * Math.cos(angle), y: center.y + vertexRadius * Math.sin(angle) };
   });
 }
 
@@ -18,9 +19,41 @@ function railFootprint(axis, edge, outward, lo, hi, start, end) {
   });
 }
 
+// Partition a convex footprint into pieces outside a convex counterclockwise cut.
+function subtractCut(outline, cut) {
+  const pieces = [];
+  let inside = outline;
+  for (const [i, a] of cut.entries()) {
+    const b = cut[(i + 1) % cut.length];
+    const side = p => (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+    const distances = inside.map(side);
+    if (distances.every(d => d <= 0)) return [...pieces, inside];
+    if (distances.every(d => d >= 0)) continue;
+
+    const outside = [];
+    const remainder = [];
+    for (const [j, p] of inside.entries()) {
+      const d = distances[j];
+      if (d <= 0) outside.push(p);
+      if (d >= 0) remainder.push(p);
+      const k = (j + 1) % inside.length;
+      if (d * distances[k] < 0) {
+        const q = inside[k];
+        const fraction = d / (d - distances[k]);
+        const crossing = { x: p.x + fraction * (q.x - p.x), y: p.y + fraction * (q.y - p.y) };
+        outside.push(crossing);
+        remainder.push(crossing);
+      }
+    }
+    pieces.push(outside);
+    inside = remainder;
+  }
+  return pieces;
+}
+
 export function getTableGeometry3D(table) {
   const { L, W, R, noseHeight } = table;
-  const { clothOutline, cushionSpans } = getTableGeometry(table);
+  const { clothOutline, cushionSpans, pocketCircles } = getTableGeometry(table);
   const base = [
     { x: -railDepth, y: -railDepth }, { x: L + railDepth, y: -railDepth },
     { x: L + railDepth, y: W + railDepth }, { x: -railDepth, y: W + railDepth },
@@ -30,31 +63,37 @@ export function getTableGeometry3D(table) {
     { outline: clothOutline, bottom: floor, top: -.012, material: 'wood' },
     { outline: clothOutline, bottom: -.012, top: 0, material: 'cloth' },
   ];
-  for (const { axis, edge, outward, lo, hi } of cushionSpans) {
-    solids.push(
-      { outline: railFootprint(axis, edge, outward, lo, hi, 0, cushionDepth),
-        bottom: -.045, top: noseHeight, material: 'rubber' },
-      { outline: railFootprint(axis, edge, outward, lo, hi, cushionDepth, railDepth),
-        bottom: -.045, top: railTop, material: 'wood' },
-    );
-  }
-
   const wells = new Map();
-  for (const { name, mouth } of table.pockets) {
-    const slots = pocketRestingSlots(mouth, R);
-    const front = slots.at(-1);
-    const back = slots[0];
-    const center = { x: (front.x + back.x) / 2, y: (front.y + back.y) / 2 };
-    // Fit a ball at each end of the slot row, with clearance from the
-    // inscribed polygon walls. Keep the rim behind the mouth at cloth height.
-    const innerRadius = Math.hypot(back.x - front.x, back.y - front.y) / 2 + 1.035 * R;
-    const outer = circle(center, innerRadius + .04 * R);
-    const inner = circle(center, innerRadius);
+  const cuts = [];
+  for (const pocket of pocketCircles) {
+    const { name, slots, radius } = pocket;
+    const outerRadius = radius + pocketRimWidth(R);
+    const outer = circle(pocket, outerRadius);
+    const inner = circle(pocket, radius);
+    cuts.push({ x: pocket.x, y: pocket.y, radius: outerRadius / Math.cos(Math.PI / pocketSegments), outline: outer });
     solids.push(
       { outline: outer, bottom: floor - .012, top: floor, material: 'pocket' },
       { outline: outer, hole: inner, bottom: floor, top: 0, material: 'rim' },
     );
     wells.set(name, { slots, floor, inner });
+  }
+
+  for (const { axis, edge, outward, lo, hi } of cushionSpans) {
+    for (const [start, end, top, material] of [
+      [0, cushionDepth, noseHeight, 'rubber'],
+      [cushionDepth, railDepth, railTop, 'wood'],
+    ]) {
+      const footprint = railFootprint(axis, edge, outward, lo, hi, start, end);
+      let outlines = [footprint];
+      for (const cut of cuts) {
+        const along = axis === 'x' ? cut.y : cut.x;
+        const depth = outward * ((axis === 'x' ? cut.x : cut.y) - edge);
+        if (along + cut.radius <= lo || along - cut.radius >= hi ||
+            depth + cut.radius <= start || depth - cut.radius >= end) continue;
+        outlines = outlines.flatMap(outline => subtractCut(outline, cut.outline));
+      }
+      for (const outline of outlines) solids.push({ outline, bottom: -.045, top, material });
+    }
   }
   return { solids, wells };
 }
