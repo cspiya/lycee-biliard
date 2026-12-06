@@ -1,11 +1,14 @@
 import { bindLanguage } from '../../assets/lang.js';
 import { TABLE, tables } from './tables.js';
-import { clearsPockets, firstBoundaryDistance, createState, isAtRest, shoot, simulate } from './physics.js';
+import { firstBoundaryDistance, createState, isAtRest, shoot, simulate } from './physics.js';
 import { impossiblePresetLabel, t, number, setLanguage } from './i18n.js';
-import { randomLayout, shotPresets } from './layout.js';
+import { coordinateError, editCoordinate, randomLayout, shotPresets } from './layout.js';
 import { createTopView } from './view2d.js';
 import { pocketDropDuration } from './pocket-replay.js';
 import { normalizeDegrees } from './angle.js';
+import { frameIndex, kinematics, replayAt } from './replay.js';
+import { drawSpeedPlot } from './speed-plot.js';
+import { minimumLaunchSpeed } from './solver.js';
 import { acceptanceRange, minimumApproachAngle } from './acceptance.js';
 
 if (typeof document === 'undefined') {
@@ -25,8 +28,24 @@ if (typeof document === 'undefined') {
 function start() {
   const byId = id => document.getElementById(id);
   let table = TABLE;
+  const muInput = byId('mu');
+  const restitutionInput = byId('restitution');
+  const timeline = byId('timeline');
+  const playButton = byId('play-pause');
+  const stepBack = byId('step-back');
+  const stepForward = byId('step-forward');
+  const editLayoutButton = byId('edit-layout');
+  const coordinateInputs = [...document.querySelectorAll('[data-axis]')];
+  const velocityArrows = byId('velocity-arrows');
+  const accelerationArrows = byId('acceleration-arrows');
+  const trailsToggle = byId('trails');
+  let replay;
   const tableSelect = byId('table-type');
-  for (const [id, definition] of Object.entries(tables)) tableSelect.add(new Option(definition.label, id));
+  for (const [id, definition] of Object.entries(tables)) {
+    const option = new Option(definition.label, id);
+    option.dataset.i18n = id;
+    tableSelect.add(option);
+  }
   tableSelect.value = 'pool-9';
   const toRadians = degrees => degrees * Math.PI / 180;
   const toDegrees = radians => radians * 180 / Math.PI;
@@ -72,7 +91,16 @@ function start() {
   let selectedFamily;
   let time = 0;
 
-  const top = createTopView(byId('table-2d'), { onMove: moveBall, canDrag: () => !animation && !worker });
+  const kinematicsRows = new Map(['cue', 'b1', 'b2'].map(id => {
+    const row = byId('kinematics').insertRow();
+    const label = document.createElement('th');
+    label.scope = 'row';
+    row.append(label);
+    const cells = Array.from({ length: 8 }, () => row.insertCell());
+    return [id, { label, cells }];
+  }));
+
+  const top = createTopView(byId('table-2d'), { onMove: moveBall, canDrag: () => !replay && !worker });
 
   for (const button of cameraButtons) {
     button.disabled = true;
@@ -98,7 +126,9 @@ function start() {
   });
 
   function updatePresetLabel() {
-    impossibleOption.textContent = impossiblePresetLabel(presets.impossible.maxSpeed);
+    const { balls, maxSpeed } = presets.impossible;
+    impossibleOption.textContent = impossiblePresetLabel(maxSpeed,
+      maxSpeed < minimumLaunchSpeed(balls[0], balls.slice(1), table));
   }
 
   function updateDimensions() {
@@ -108,7 +138,41 @@ function start() {
   function updateReadouts() {
     byId('speed-value').textContent = number(speed, 3) + ' m/s';
     byId('rate-value').textContent = number(Number(rateRange.value)) + '×';
-    byId('time').textContent = number(time, 3) + ' s';
+    byId('time').textContent = number(time, 3, true) + ' s';
+    byId('mu-value').textContent = number(table.mu, 3, true);
+    byId('restitution-value').textContent = number(table.e, 2, true);
+    timeline.setAttribute('aria-valuetext', number(time, 3, true) + ' s');
+  }
+
+  function renderKinematics(frameBalls) {
+    for (const ball of frameBalls) {
+      const { label, cells } = kinematicsRows.get(ball.id);
+      label.textContent = t(ball.id);
+      const { x, y, vx, vy, speed, ax, ay, acceleration } = ball;
+      [x, y, vx, vy, speed, ax, ay, acceleration].forEach((value, index) => {
+        cells[index].textContent = number(Math.abs(value) < .0005 ? 0 : value, 3, true);
+      });
+    }
+  }
+
+  function showCoordinateError(input, error) {
+    const message = byId(input.dataset.ball + '-coordinate-error');
+    const other = coordinateInputs.find(field => field !== input && field.dataset.ball === input.dataset.ball);
+    other.removeAttribute('aria-invalid');
+    if (error) input.setAttribute('aria-invalid', 'true');
+    else input.removeAttribute('aria-invalid');
+    message.dataset.error = error ?? '';
+    message.hidden = !error;
+    message.textContent = error ? t(error) : '';
+  }
+
+  function syncCoordinates(activeInput) {
+    for (const input of coordinateInputs) {
+      if (input === activeInput) continue;
+      const { ball, axis } = input.dataset;
+      input.value = balls.find(item => item.id === ball)[axis].toFixed(3);
+      showCoordinateError(input);
+    }
   }
 
   function familyFan() {
@@ -147,13 +211,14 @@ function start() {
     return { from: cue, to: { x: cue.x + distance * dx, y: cue.y + distance * dy }, ghost };
   }
 
-  function preview(keepPerspective = false) {
+  function preview() {
     updateAcceptance();
-    if (keepPerspective) {
-      top.draw({ table, balls, aim: aimLine(), acceptance, familyFan: familyFan() });
-    } else {
-      draw(balls, aimLine());
-    }
+    const cue = balls.find(ball => ball.id === 'cue');
+    const bound = minimumLaunchSpeed(cue, balls.filter(ball => ball !== cue), table);
+    byId('speed-bound').textContent = number(Math.floor(bound * 1000) / 1000, 3, true) + ' m/s';
+    const frameBalls = balls.map(ball => kinematics(ball, table.mu * table.g));
+    draw(frameBalls, aimLine());
+    renderKinematics(frameBalls);
     updateReadouts();
   }
 
@@ -164,8 +229,8 @@ function start() {
     }
     const pocket = table.pockets.find(item => item.name === acceptancePocket.value);
     const ball = balls.find(item => item.id === acceptanceBall.value);
-    if (acceptance?.layout !== balls || acceptance?.pocket !== pocket || acceptance?.ball !== ball) {
-      acceptance = { layout: balls, pocket, ball, minimum: minimumApproachAngle(pocket.name, table),
+    if (acceptance?.table !== table || acceptance?.layout !== balls || acceptance?.pocket !== pocket || acceptance?.ball !== ball) {
+      acceptance = { table, layout: balls, pocket, ball, minimum: minimumApproachAngle(pocket.name, table),
         range: ball && acceptanceRange(createState(balls, table), ball.id, pocket.name) };
     }
     const { minimum, range } = acceptance;
@@ -266,6 +331,10 @@ function start() {
     worker?.terminate();
     worker = null;
     simulation = null;
+    replay = null;
+    timeline.value = 0;
+    byId('speed-figure').hidden = true;
+    updateReplayControls();
     time = 0;
     shootButton.disabled = false;
     solveButton.disabled = false;
@@ -286,6 +355,7 @@ function start() {
     preset.value = name;
     preset.querySelector('[value="custom"]').hidden = true;
     balls = layout.balls.map(ball => ({ ...ball }));
+    syncCoordinates();
     speedRange.max = layout.maxSpeed ?? defaultSpeedCap;
     applySettings(layout.angle, layout.speed);
     solverVerdict = null;
@@ -298,17 +368,18 @@ function start() {
 
   function moveBall(id, x, y) {
     const { L, W, R } = table;
-    x = Math.min(L - R, Math.max(R, x));
-    y = Math.min(W - R, Math.max(R, y));
-    if (!clearsPockets({ x, y }, 0, table)) return;
-    if (balls.some(ball => ball.id !== id && Math.hypot(x - ball.x, y - ball.y) < 2 * R)) return;
-    setCustomLayout(balls.map(ball => ball.id === id ? { id, x, y } : ball));
+    const clamp = (value, limit) => Math.min(Math.floor((limit - R) * 1000),
+      Math.max(Math.ceil(R * 1000), Math.round(value * 1000))) / 1000;
+    const point = { id, x: clamp(x, L), y: clamp(y, W) };
+    if (coordinateError(point, balls, table)) return;
+    setCustomLayout(balls.map(ball => ball.id === id ? point : ball));
   }
 
-  function setCustomLayout(layout) {
+  function setCustomLayout(layout, activeInput) {
     clearRun();
     clearFamilies();
     balls = layout;
+    syncCoordinates(activeInput);
     preset.querySelector('[value="custom"]').hidden = false;
     preset.value = 'custom';
     speedRange.max = defaultSpeedCap;
@@ -353,36 +424,60 @@ function start() {
     showVerdict();
   }
 
-  function play(now) {
-    const frames = simulation.frames;
-    const physicsEnd = frames.at(-1).t;
-    const { end, drops } = animation;
-    const playbackTime = Math.min(end, animation.time + (now - animation.last) / 1000 * Number(rateRange.value));
-    animation.time = playbackTime;
-    time = Math.min(physicsEnd, playbackTime);
-    animation.last = now;
-    while (animation.index + 1 < frames.length && frames[animation.index + 1].t <= time) animation.index++;
-    const a = frames[animation.index];
-    const b = frames[animation.index + 1];
-    const fraction = b ? (time - a.t) / (b.t - a.t) : 0;
-    const activeDrops = new Map([...drops].filter(([, drop]) => drop.t <= time));
-    draw(a.balls.map(ball => {
-      const drop = activeDrops.get(ball.id);
-      if (drop) return { ...ball, potted: true, x: drop.x, y: drop.y };
-      const next = b?.balls.find(item => item.id === ball.id);
-      if (!next || ball.potted || ball.out || next.potted || next.out) return ball;
-      const vx = (next.x - ball.x) / (b.t - a.t);
-      const vy = (next.y - ball.y) / (b.t - a.t);
-      return { ...ball, x: ball.x + (next.x - ball.x) * fraction, y: ball.y + (next.y - ball.y) * fraction, vx, vy };
-    }), null, { drops: activeDrops, playbackTime });
+  function updateReplayControls() {
+    editLayoutButton.disabled = !replay;
+    timeline.disabled = playButton.disabled = !replay || !replay.end;
+    stepBack.disabled = !replay || replay.time <= 0;
+    stepForward.disabled = !replay || replay.time >= replay.end;
+    playButton.textContent = t(animation ? 'pause' : 'play');
+  }
+
+  function renderReplay(playbackTime) {
+    const { frames } = simulation;
+    time = playbackTime;
+    const physicsTime = Math.min(frames.at(-1).t, time);
+    replay.time = time;
+    timeline.value = playbackTime;
+    const sample = replayAt(frames, physicsTime, table.mu * table.g);
+    const drops = new Map([...replay.drops].filter(([, drop]) => drop.t <= physicsTime));
+    draw(sample.balls, null, { drops, playbackTime, velocityArrows: velocityArrows.checked,
+      accelerationArrows: accelerationArrows.checked,
+      trails: trailsToggle.checked && { frames, index: sample.index, markers: replay.markers, time } });
+    renderKinematics(sample.balls);
+    replay.cursor(playbackTime);
     updateReadouts();
-    if (playbackTime < end) animation.id = requestAnimationFrame(play);
+    updateReplayControls();
+  }
+
+  function pauseReplay() {
+    if (animation) cancelAnimationFrame(animation.id);
+    animation = null;
+    updateReplayControls();
+  }
+
+  function play(now) {
+    const playbackTime = Math.min(replay.end, replay.time + (now - animation.last) / 1000 * Number(rateRange.value));
+    animation.last = now;
+    renderReplay(playbackTime);
+    if (playbackTime < replay.end) animation.id = requestAnimationFrame(play);
     else {
-      animation = null;
+      pauseReplay();
       finishShot();
-      time = 0;
-      preview(drops.size > 0);
     }
+  }
+
+  function startPlayback() {
+    if (!replay.end) {
+      finishShot();
+      return;
+    }
+    if (replay.time >= replay.end) renderReplay(0);
+    animation = { last: performance.now(), id: requestAnimationFrame(play) };
+    updateReplayControls();
+  }
+
+  function buildPlot() {
+    replay.cursor = drawSpeedPlot(byId('speed-plot'), byId('speed-legend'), simulation.frames, replay.end);
   }
 
   function runShot() {
@@ -390,7 +485,7 @@ function start() {
     const launchAngle = selectedFamily?.representative.angle ?? toRadians(angle);
     const initial = shoot(createState(balls, table), launchAngle, speed);
     try {
-      simulation = simulate(initial, { recordEvery: .01 });
+      simulation = simulate(initial, { recordEvery: .01, captureTransitions: true });
       verdict = { key: 'running' };
       showVerdict();
       renderEvents();
@@ -403,14 +498,27 @@ function start() {
         const previous = previousDrops.get(event.pocket);
         // Clear the entrance before the next ball reaches the same mouth.
         if (previous) previous.duration = Math.min(previous.duration, event.t - previous.t);
-        const drop = { t: event.t, pocket: event.pocket, arrival: previous ? previous.arrival + 1 : 0,
+        const drop = { t: event.t, pocket: event.pocket,
           duration: pocketDropDuration, x, y };
         drops.set(id, drop);
         previousDrops.set(event.pocket, drop);
         end = Math.max(end, event.t + pocketDropDuration);
       }
-      animation = { last: performance.now(), index: 0, time: 0, drops, end, id: requestAnimationFrame(play) };
+      const { frames, events } = simulation;
+      const markers = events.filter(({ type }) => ['ball', 'cushion', 'pocket'].includes(type))
+        .flatMap(({ t, ids, type }) => frames[frameIndex(frames, t)].balls
+          .filter(ball => ids.includes(ball.id)).map(({ x, y, id }) => ({ x, y, id, type, t })));
+      const steps = [...new Set([...frames.map(frame => frame.t), end])];
+      replay = { time: 0, drops, end, markers, steps };
+      timeline.max = end;
+      byId('speed-figure').hidden = false;
+      buildPlot();
+      renderReplay(0);
+      startPlayback();
     } catch {
+      clearRun();
+      preview();
+      renderEvents();
       verdict = { key: 'error' };
       showVerdict();
     }
@@ -497,8 +605,64 @@ function start() {
     body.replaceChildren(fragment);
   }
 
+  for (const input of coordinateInputs) {
+    input.addEventListener('input', () => {
+      const { ball, axis } = input.dataset;
+      const value = input.valueAsNumber;
+      const { balls: layout, error } = editCoordinate(balls, ball, axis,
+        input.validity.stepMismatch ? NaN : value, table);
+      showCoordinateError(input, error);
+      if (!error) setCustomLayout(layout, input);
+    });
+    input.addEventListener('blur', () => {
+      const { ball, axis } = input.dataset;
+      input.value = balls.find(item => item.id === ball)[axis].toFixed(3);
+    });
+  }
+
+  function updateParameters() {
+    table = { ...table, mu: Number(muInput.value), e: Number(restitutionInput.value) };
+    clearFamilies();
+    updatePresetLabel();
+    changeShot(angle, speed);
+  }
+  muInput.addEventListener('input', updateParameters);
+  restitutionInput.addEventListener('input', updateParameters);
+  byId('reset-physics').addEventListener('click', () => {
+    muInput.value = TABLE.mu;
+    restitutionInput.value = TABLE.e;
+    updateParameters();
+  });
+
+  timeline.addEventListener('input', () => {
+    pauseReplay();
+    renderReplay(Number(timeline.value));
+  });
+  playButton.addEventListener('click', () => {
+    if (animation) pauseReplay();
+    else startPlayback();
+  });
+  editLayoutButton.addEventListener('click', () => {
+    clearRun();
+    verdict = { key: 'ready' };
+    showVerdict();
+    renderEvents();
+    preview();
+  });
+  stepBack.addEventListener('click', () => {
+    pauseReplay();
+    renderReplay(replay.steps.findLast(t => t < replay.time) ?? 0);
+  });
+  stepForward.addEventListener('click', () => {
+    pauseReplay();
+    renderReplay(replay.steps.find(t => t > replay.time) ?? replay.end);
+  });
+  for (const toggle of [velocityArrows, accelerationArrows, trailsToggle]) {
+    toggle.addEventListener('change', () => { if (replay) renderReplay(replay.time); });
+  }
+
   tableSelect.addEventListener('change', () => {
-    table = tables[tableSelect.value];
+    table = { ...tables[tableSelect.value], mu: table.mu, e: table.e };
     presets = shotPresets(table);
     updatePresetLabel();
     rebuildPerspective();
@@ -527,12 +691,12 @@ function start() {
     overlayEnabled = !overlayEnabled;
     acceptanceToggle.setAttribute('aria-pressed', String(overlayEnabled));
     byId('acceptance-options').hidden = acceptanceResult.hidden = !overlayEnabled;
-    if (animation) updateAcceptance();
+    if (replay) updateAcceptance();
     else preview();
   });
   for (const select of [acceptanceBall, acceptancePocket]) {
     select.addEventListener('change', () => {
-      if (animation) updateAcceptance();
+      if (replay) updateAcceptance();
       else preview();
     });
   }
@@ -544,7 +708,15 @@ function start() {
     showVerdict();
     renderEvents();
     renderFamilies();
-    if (overlayEnabled) updateAcceptance();
+    if (overlayEnabled && balls.length) updateAcceptance();
+    for (const message of document.querySelectorAll('.coordinate-error')) {
+      if (message.dataset.error) message.textContent = t(message.dataset.error);
+    }
+    updateReplayControls();
+    if (replay) {
+      buildPlot();
+      renderReplay(replay.time);
+    } else if (balls.length) preview();
   }
   const viewButtons = [...document.querySelectorAll('[data-view]')];
   for (const button of viewButtons) {

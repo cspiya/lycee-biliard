@@ -4,6 +4,17 @@ const TURN = 2 * Math.PI;
 const DEG = Math.PI / 180;
 const MAX_SPEED = 6;
 
+export function minimumLaunchSpeed(cue, objects, table = TABLE) {
+  const a = table.mu * table.g;
+  const minDistance = Math.max(0, Math.min(...objects.map(ball =>
+    Math.hypot(ball.x - cue.x, ball.y - cue.y) - 2 * table.R)));
+  // Even lossless transfers of the launch energy cannot cover less than this
+  // combined distance: the cue must make contact and each object must reach a pocket.
+  const minTravel = minDistance + objects.reduce((sum, ball) => sum + Math.max(0,
+    Math.min(...table.pockets.map(pocket => distanceToMouth(ball, pocket.mouth)))), 0);
+  return Math.sqrt(2 * a * minTravel);
+}
+
 export function ghostBall(objectBall, pocket, table = TABLE) {
   const target = pocket.mouth?.midpoint ?? pocket;
   const dx = target.x - objectBall.x;
@@ -141,14 +152,7 @@ export function solve(state, opts = {}) {
     return failure('not_found');
   }
 
-  const a = table.mu * table.g;
-  const minDistance = Math.max(0, Math.min(...objects.map(ball =>
-    Math.hypot(ball.x - cue.x, ball.y - cue.y) - 2 * table.R)));
-  // Even lossless transfers of the launch energy cannot cover less than this
-  // combined distance: the cue must make contact and each object must reach a pocket.
-  const minTravel = minDistance + objects.reduce((sum, ball) => sum + Math.max(0,
-    Math.min(...table.pockets.map(pocket => distanceToMouth(ball, pocket.mouth)))), 0);
-  const minSpeed = Math.sqrt(2 * a * minTravel);
+  const minSpeed = minimumLaunchSpeed(cue, objects, table);
   if (maxSpeed < minSpeed || maxSpeed <= 0) return failure('speed_limit');
 
   const seen = new Map();

@@ -275,7 +275,7 @@ function resolve(event, t, table) {
   return result;
 }
 
-export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = {}) {
+export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01, captureTransitions = false } = {}) {
   const final = cloneState(state);
   const { balls, table = TABLE } = final;
   const { L, W, R, mu, g } = table;
@@ -294,7 +294,7 @@ export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = 
   const deceleration = mu * g;
   const tolerance = dt > 0 ? Math.max(1e-13, Math.min(1e-10, dt * 1e-6)) : 1e-10;
   const frame = () => ({
-    t: final.t, balls: balls.map(({ id, x, y, potted, out }) => ({ id, x, y, potted, out })),
+    t: final.t, balls: balls.map(({ id, x, y, vx, vy, potted, out }) => ({ id, x, y, vx, vy, potted, out })),
   });
   const recording = Number.isFinite(recordEvery) && recordEvery > 0;
   const start = final.t;
@@ -372,8 +372,11 @@ export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = 
         frames.push({
           t,
           balls: balls.map(({ id, x, y, potted, out }, i) => {
-            const length = distance(moves[i], t - final.t, deceleration);
-            return { id, x: x + length * moves[i].x, y: y + length * moves[i].y, potted, out };
+            const move = moves[i];
+            const length = distance(move, t - final.t, deceleration);
+            const speed = Math.max(0, move.speed - deceleration * (t - final.t));
+            return { id, x: x + length * move.x, y: y + length * move.y,
+              vx: speed * move.x, vy: speed * move.y, potted, out };
           }),
         });
         sample++;
@@ -390,6 +393,8 @@ export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = 
       ball.vy = remaining * move.y;
     });
     final.t += horizon;
+    // Replay records both sides of a transition at the same timestamp.
+    if (recording && captureTransitions && next) frames.push(frame());
     if (simultaneous.length > 1) {
       const ids = [...new Set(simultaneous.flatMap(({ ball, other }) => other ? [ball.id, other.id] : [ball.id]))].sort();
       events.push({ t: final.t, type: 'simultaneous', ids });
@@ -423,10 +428,9 @@ export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = 
         events.push({ t: final.t, type: 'stop', ids: [ball.id] });
       }
     }
-    if (recording && start + (sample + 1) * recordEvery <= final.t + EPS) {
-      frames.push(frame());
-      sample++;
-    }
+    const onSample = start + (sample + 1) * recordEvery <= final.t + EPS;
+    if (recording && (onSample || (captureTransitions && next))) frames.push(frame());
+    if (recording && onSample) sample++;
     if (!next || final.t >= end) break;
   }
   if (recording && frames.at(-1).t < final.t) frames.push(frame());

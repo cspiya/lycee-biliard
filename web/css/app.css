@@ -93,3 +93,25 @@ td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
   .view-tabs { display: flex; gap: 5px; }
   .views[data-active="2d"] .view-3d, .views[data-active="3d"] .view-2d { display: none; }
 }
+.coordinates, .physics-settings { grid-column: 1 / -1; min-width: 0; margin: 0 0 12px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+.coordinates legend, .physics-settings legend { font-size: .87rem; font-weight: 650; }
+.coordinates p, .physics-settings p, .speed-bound { font-size: .78rem; color: var(--muted); margin: 4px 0 9px; }
+.coordinate-row { display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 1fr)); gap: 6px; align-items: end; margin-bottom: 6px; }
+.coordinate-row span { font-size: .75rem; padding-bottom: 5px; }
+.coordinate-row input { display: block; width: 100%; padding: 4px 2px; }
+.coordinate-row input[aria-invalid=true] { border-color: #ffaaa7; }
+.coordinates .coordinate-error { color: #ffb7b2; }
+.physics-settings button { font-size: .78rem; }
+.speed-bound { grid-column: 1 / -1; }
+.replay-options, .replay-buttons, #speed-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.replay-options { padding: 10px 12px 0; font-size: .78rem; }
+.replay-options small { color: var(--muted); }
+.replay-panel { padding: 0 16px 12px; }
+.replay-panel label, .replay-panel button, #speed-figure { font-size: .86rem; }
+.replay-buttons { margin-bottom: 12px; }
+.replay-buttons button:disabled { cursor: default; }
+.kinematics-scroll { overflow: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#speed-figure { margin: 12px 0 0; max-width: 720px; }
+#speed-plot { display: block; width: 100%; margin-top: 6px; background: #111e18; border-radius: 8px; }
+#speed-plot text { fill: var(--muted); font-size: 11px; }
+#speed-legend { margin-top: 6px; }

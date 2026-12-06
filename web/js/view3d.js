@@ -83,11 +83,11 @@ export function createPerspectiveView(container, table = TABLE, { canvas, contex
       const object = balls[ball.id];
       const drop = frame.drops?.get(ball.id);
       const well = drop && wells.get(drop.pocket);
-      object.visible = !ball.out && (!ball.potted || Boolean(well));
+      object.visible = !ball.out && !ball.potted;
       if (well) {
-        const { slots, floor } = well;
         const progress = drop.duration ? Math.min(1, (frame.playbackTime - drop.t) / drop.duration) : 1;
-        const { x, y, height } = pocketDropPosition(drop, slots, drop.arrival, progress, R, floor);
+        object.visible = progress < 1;
+        const { x, y, height } = pocketDropPosition(drop, well, progress, R);
         object.position.set(worldX(x), height, worldZ(y));
       } else {
         object.position.set(worldX(ball.x), R, worldZ(ball.y));

@@ -43,7 +43,7 @@ svg text{font:600 15px system-ui,sans-serif;fill:var(--ink)}
 .table-diagram text{font-size:119px}
 .table-diagram .track{stroke-width:20}
 .table-diagram .ghost{stroke-width:8;stroke-dasharray:14 10}
-.cue{fill:var(--ink)}.b1{fill:var(--gold)}.b2{fill:var(--blue)}
+.cue{fill:var(--ink)}.b1{fill:var(--gold)}.b2{fill:#eb514b}
 .ghost{fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:4 3}
 nav{position:fixed;bottom:.8rem;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.6rem;padding:.35rem .5rem;border:1px solid var(--line);border-radius:.8rem;background:var(--bg);white-space:nowrap}
 button,.demo{background:var(--mint);color:#0a2119;font:inherit;font-weight:700;border:0;border-radius:.45rem;padding:.35em .65em;cursor:pointer}
@@ -92,7 +92,7 @@ nav{display:none}.demo{background:#fff;color:#075639}
   <div class="grid">
     <p data-en-html="Place three balls on a six-pocket table. Choose &lt;strong&gt;one direction and one speed&lt;/strong&gt; for the cue ball to pot the other two in one shot.">Sur une table à six poches, on place trois billes. On choisit <strong>une direction et une vitesse</strong> pour la blanche afin d'empocher les deux autres en un seul coup.</p>
     <figure>
-      <svg class="table-diagram" viewBox="-210 -105 2960 1480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Table à six poches avec une blanche, une bille jaune b1 et une bille bleue b2" data-en-label="Six-pocket table with a cue ball, a yellow ball b1 and a blue ball b2">
+      <svg class="table-diagram" viewBox="-210 -105 2960 1480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Table à six poches avec une blanche, une bille jaune b1 et une bille rouge b2" data-en-label="Six-pocket table with a cue ball, a yellow ball b1 and a red ball b2">
         <use href="#pool-table"/>
         <circle class="cue" cx="611" cy="730" r="28.575"/><text x="460" y="635">cue</text>
         <circle class="b1" cx="1270" cy="746" r="28.575"/><text x="1180" y="635">b1</text>
@@ -117,7 +117,7 @@ nav{display:none}.demo{background:#fff;color:#075639}
   <div class="cards">
     <p class="card" data-en-html="&lt;strong&gt;Table and balls&lt;/strong&gt; A 9 ft WPA table, 100 in × 50 in (2.54 m × 1.27 m) between cushion noses. The balls measure 2.25 in (57.15 mm) and weigh 0.17 kg."><strong>Table et billes</strong> Table WPA de 9 pieds, 100 po × 50 po (2,54 m × 1,27 m) entre les nez de bande. Billes de 2,25 po (57,15 mm) et de 0,17 kg.</p>
     <p class="card" data-en-html="&lt;strong&gt;Cushions&lt;/strong&gt; Contact starts when the centre is a distance &lt;i&gt;R&lt;/i&gt; from the cushion line. The coefficient of restitution is 0.9. In 3D, the nose is 63.5% of the ball diameter above the cloth."><strong>Bandes</strong> Le contact commence lorsque le centre est à la distance <i>R</i> de la ligne de bande. Le coefficient de restitution vaut 0,9. En 3D, le nez est à 63,5 % du diamètre au-dessus du tapis.</p>
-    <p class="card" data-en-html="&lt;strong&gt;Pockets&lt;/strong&gt; Openings between tips measure 0.1159 m (4.5625 in) at the corners and 0.1286 m (5.0625 in) midway along the long cushions. Pocket wells extend behind these openings."><strong>Poches</strong> Les ouvertures entre pointes mesurent 0,1159 m (4,5625 po) en coin et 0,1286 m (5,0625 po) au milieu des grandes bandes. Les puits s'étendent derrière ces ouvertures.</p>
+    <p class="card" data-en-html="&lt;strong&gt;Pockets&lt;/strong&gt; Openings between tips measure 0.1159 m (4.5625 in) at the corners and 0.1286 m (5.0625 in) midway along the long cushions. The opening segment is the diameter of the drawn pocket."><strong>Poches</strong> Les ouvertures entre pointes mesurent 0,1159 m (4,5625 po) en coin et 0,1286 m (5,0625 po) au milieu des grandes bandes. Chaque segment d’ouverture sert de diamètre à la poche dessinée.</p>
     <p class="card" data-en-html="&lt;strong&gt;Entry&lt;/strong&gt; A ball is potted when its centre crosses the opening outwards. If it hits a cushion tip first, the normal component of its velocity reverses and is multiplied by the coefficient of restitution. The tangential component stays the same."><strong>Entrée</strong> Une bille est empochée quand son centre traverse l'ouverture vers l'extérieur. Si elle touche d'abord une pointe de bande, la composante normale de sa vitesse change de signe et est multipliée par le coefficient de restitution. La composante tangentielle reste inchangée.</p>
   </div>
   <p class="note" data-en-html="&lt;a href=&quot;https://www.wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf&quot;&gt;WPA equipment specifications&lt;/a&gt;"><a href="https://www.wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf">Spécifications de la WPA</a></p>
@@ -155,7 +155,7 @@ nav{display:none}.demo{background:#fff;color:#075639}
 
 <section class="slide" id="frottement">
   <h2 data-en-html="Friction and stopping distance">Frottement et distance d'arrêt</h2>
-  <p data-en-html="Between contacts, the direction stays fixed and speed decreases at &lt;i&gt;a&lt;/i&gt; = μ&lt;i&gt;g&lt;/i&gt; = 0.14715 m/s², with μ = 0.015 and &lt;i&gt;g&lt;/i&gt; = 9.81 m/s².">Entre deux contacts, la direction reste fixe et la vitesse scalaire décroît avec <i>a</i> = μ<i>g</i> = 0,14715 m/s², pour μ = 0,015 et <i>g</i> = 9,81 m/s².</p>
+  <p data-en-html="Between contacts, the direction stays fixed and speed decreases at &lt;i&gt;a&lt;/i&gt; = μ&lt;i&gt;g&lt;/i&gt; = 0.14715 m/s² at the default μ = 0.015 and &lt;i&gt;g&lt;/i&gt; = 9.81 m/s².">Entre deux contacts, la direction reste fixe et la vitesse scalaire décroît avec <i>a</i> = μ<i>g</i> = 0,14715 m/s², pour la valeur par défaut μ = 0,015 et <i>g</i> = 9,81 m/s².</p>
   <p class="formula" data-en-html="&lt;i&gt;v&lt;/i&gt;(&lt;i&gt;t&lt;/i&gt;) = max(0, &lt;i&gt;v&lt;/i&gt;&lt;sub&gt;0&lt;/sub&gt; − &lt;i&gt;at&lt;/i&gt;)&lt;br&gt;&lt;i&gt;v&lt;/i&gt;² = &lt;i&gt;v&lt;/i&gt;&lt;sub&gt;0&lt;/sub&gt;² − 2&lt;i&gt;ad&lt;/i&gt; &amp;nbsp; · &amp;nbsp; &lt;i&gt;d&lt;/i&gt;&lt;sub&gt;stop&lt;/sub&gt; = &lt;i&gt;v&lt;/i&gt;&lt;sub&gt;0&lt;/sub&gt;²/(2&lt;i&gt;a&lt;/i&gt;)"><i>v</i>(<i>t</i>) = max(0, <i>v</i><sub>0</sub> − <i>at</i>)<br><i>v</i>² = <i>v</i><sub>0</sub>² − 2<i>ad</i> &nbsp; · &nbsp; <i>d</i><sub>arrêt</sub> = <i>v</i><sub>0</sub>²/(2<i>a</i>)</p>
   <p data-en-html="To reach a pocket a distance &lt;i&gt;d&lt;/i&gt; away, the minimum starting speed is √(2&lt;i&gt;ad&lt;/i&gt;). Measure the distance up to the pocket opening.">Pour atteindre une poche à la distance utile <i>d</i>, le seuil de départ est √(2<i>ad</i>). La distance utile s'arrête au segment d'ouverture.</p>
 </section>
@@ -326,8 +326,8 @@ nav{display:none}.demo{background:#fff;color:#075639}
   <p class="lead" data-en-html="Usually zero or infinitely many. A shot with room to spare also works over continuous ranges of angle and speed.">En général, zéro ou une infinité. Un tir qui réussit avec une marge admet des plages continues d’angles et de vitesses.</p>
   <ul>
     <li data-en-html="Several families can coexist, with different first hits, pockets, potting orders or cushion counts. The paper method fixes the pockets and constructs a direct route.">Plusieurs familles peuvent coexister selon le premier choc, les poches, l’ordre des empochages ou les contacts avec les bandes. La méthode papier fixe les poches et construit un trajet direct.</li>
-    <li data-en-html="Default layout, zero cushions. Yellow pots in the top middle, then red in the top right. The search found 44.978° to 45.021° and 0.974 to 6.000 m/s. At 44.999° and 1.989 m/s, the sampled margins are ±0.021° and ±0.993 m/s.">Placement par défaut, zéro contact avec les bandes. La jaune entre en haut au milieu, puis la rouge en haut à droite. La recherche trouve 44,978° à 45,021° et 0,974 à 6,000 m/s. À 44,999° et 1,989 m/s, les marges échantillonnées sont de ±0,021° et ±0,993 m/s.</li>
-    <li data-en-html="With one cue cushion contact, another family makes the same pots. Its shot at 282.120° and 4.584 m/s has sampled margins of ±0.008° and ±1.415 m/s.">Avec un contact de la blanche sur une bande, une autre famille réalise les mêmes empochages. À 282,120° et 4,584 m/s, ses marges échantillonnées valent ±0,008° et ±1,415 m/s.</li>
+    <li data-en-html="Default layout, zero cushions. Yellow pots in the top middle, then red in the top right. The search found 44.965° to 45.008° and 0.984 to 6.000 m/s. At 44.986° and 1.991 m/s, the sampled margins are ±0.021° and ±0.995 m/s.">Placement par défaut, zéro contact avec les bandes. La jaune entre en haut au milieu, puis la rouge en haut à droite. La recherche trouve 44,965° à 45,008° et 0,984 à 6,000 m/s. À 44,986° et 1,991 m/s, les marges échantillonnées sont de ±0,021° et ±0,995 m/s.</li>
+    <li data-en-html="With one cue cushion contact, another family makes the same pots. Its shot at 282.122° and 4.581 m/s has sampled margins of ±0.008° and ±1.418 m/s.">Avec un contact de la blanche sur une bande, une autre famille réalise les mêmes empochages. À 282,122° et 4,581 m/s, ses marges échantillonnées valent ±0,008° et ±1,418 m/s.</li>
   </ul>
   <p class="note" data-en-html="The best shot has the largest sampled angle tolerance. Speed tolerance breaks ties. Vary one setting at a time when reading these margins.">Le meilleur tir a la plus grande marge angulaire échantillonnée. La marge en vitesse départage les ex æquo. Chaque marge fait varier un seul réglage à la fois.</p>
 </section>
@@ -337,6 +337,28 @@ nav{display:none}.demo{background:#fff;color:#075639}
   <p class="lead" data-en-html="Watch the order of the collisions, the two pots and where the cue ball stops.">Observer l'ordre des chocs, les deux empochages et l'arrêt de la blanche.</p>
   <a class="demo" href="../web/index.html" data-local-link="../web/index.html" data-en-html="Open the simulation">Ouvrir le simulateur</a>
   <p data-en-html="To compare with the hand calculation, find the horizontal stretch of the path between the two collisions.">Pour comparer avec le calcul papier, repérer la portion horizontale de la trajectoire entre les deux chocs.</p>
+</section>
+
+<section class="slide" id="coordonnees">
+  <h2 data-en-html="Exact starting positions">Positions initiales au millimètre</h2>
+  <p data-en-html="Enter x and y in metres to three decimals. Dragging, random placement and presets update the values.">Saisissez x et y en mètres avec trois décimales. Le déplacement, le placement aléatoire et les préréglages mettent à jour les valeurs.</p>
+  <p data-en-html="The axes start at the bottom-left corner of the playing surface. The x-axis runs along the long side and y points up.">Les axes partent du coin inférieur gauche de la surface de jeu. L’axe x suit la grande bande et y monte.</p>
+  <p data-en-html="Keep each centre at least one radius from the edges, clear of pocket openings and at least two radii from other centres.">Gardez chaque centre à au moins un rayon des bords, hors des ouvertures des poches et à au moins deux rayons des autres centres.</p>
+</section>
+
+<section class="slide" id="cinematique">
+  <h2 data-en-html="Reading the replay">Lire le replay</h2>
+  <p data-en-html="Pause and step through the shot to read each ball’s position, velocity and acceleration. In 2D, follow the trails and switch the arrows on or off.">Mettez en pause et avancez image par image pour lire la position, la vitesse et l’accélération de chaque bille. En 2D, suivez les trajectoires et affichez ou masquez les flèches.</p>
+  <p data-en-html="The cursor on |v|(t) marks the selected time. Straight falling segments have slope −μg, and zero speed gives a horizontal segment.">Le curseur sur |v|(t) marque l’instant choisi. Les segments descendants ont pour pente −μg, et une vitesse nulle donne un segment horizontal.</p>
+  <p data-en-html="At impacts, velocities change instantly. On the graph these changes appear as jumps when the speed changes.">Aux chocs, les vecteurs vitesse changent instantanément. Une variation de la norme apparaît comme un saut sur le graphe.</p>
+</section>
+
+<section class="slide" id="parametres">
+  <h2 data-en-html="Adjusting the physics">Régler les paramètres physiques</h2>
+  <p data-en-html="μ controls rolling deceleration μg. Default 0.015. Slider 0.005 to 0.050. Typical cloth 0.005 to 0.015.">μ fixe la décélération de roulement μg. Défaut 0,015. Réglage de 0,005 à 0,050. Tapis courant de 0,005 à 0,015.</p>
+  <p data-en-html="e controls the rebound speed perpendicular to the cushion. The retained fraction of normal kinetic energy is e². Default 0.90. Slider 0.50 to 1.00. Typical pool cushions 0.60 to 0.90.">e règle la vitesse de rebond perpendiculaire à la bande. La fraction d’énergie cinétique normale conservée vaut e². Défaut 0,90. Réglage de 0,50 à 1,00. Bandes de pool usuelles de 0,60 à 0,90.</p>
+  <p data-en-html="Try changing one setting, then compare the same shot or run the solver again.">Changez un réglage, puis comparez le même tir ou relancez le solveur.</p>
+  <p class="note"><a href="https://drdavepoolinfo.com/faq/physics/physical-properties/" data-en-html="Pool equipment physics values">Valeurs physiques du matériel de pool</a></p>
 </section>
 
 <section class="slide" id="angles-de-visee">
@@ -516,6 +538,7 @@ nav{display:none}.demo{background:#fff;color:#075639}
     <p class="card" data-en-html="&lt;strong&gt;R26 to R31&lt;/strong&gt; Table types and 3D pockets in R26, landing redesign and shared language in R27, round pockets in R29 and R30, solution families in R31."><strong>R26 à R31</strong> Types de table et poches 3D en R26, nouvel accueil et langue commune en R27, poches rondes en R29 et R30, familles de solutions en R31.</p>
     <p class="card" data-en-html="&lt;strong&gt;R32 to R35&lt;/strong&gt; Reviews and fixes for rendering, solver tolerances and explanations. &lt;a href=&quot;../process/index.html&quot;&gt;Project records&lt;/a&gt;"><strong>R32 à R35</strong> Relectures et corrections du rendu, des marges du solveur et des explications. <a href="../process/index.html">Archives du projet</a></p>
   </div>
+  <p class="note" data-en-html="R36 added millimetre placement, true-scale pocket openings, replay kinematics and adjustable friction and restitution. R37 is reserved for review of the R36 changes.">R36 a ajouté le placement au millimètre, les ouvertures de poche à l’échelle, la cinématique du replay et les réglages de frottement et de restitution. R37 est réservé à la relecture des changements de R36.</p>
 </section>
 
 <section class="slide" id="conclusion">

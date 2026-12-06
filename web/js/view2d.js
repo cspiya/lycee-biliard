@@ -83,16 +83,62 @@ export function createTopView(canvas, { onMove, canDrag }) {
       if (ghost) circle(to, R, null, '#f8ffd8', .007);
       ctx.setLineDash([]);
     }
+    if (frame.trails) drawTrails(frame.trails);
     for (const ball of frame.balls) {
       if (ball.potted || ball.out) continue;
-      circle({ x: ball.x + .006, y: ball.y - .008 }, R * 1.1, '#06150e77');
-      circle(ball, R, ballColors[ball.id], '#10241f', .005);
+      circle(ball, R, ballColors[ball.id]);
       circle({ x: ball.x - .008, y: ball.y + .011 }, R * .27, '#ffffff88');
-      if (Math.hypot(ball.vx ?? 0, ball.vy ?? 0) > .015) {
-        arrow(ball, ball.vx, ball.vy, ballColors[ball.id]);
+      if (frame.velocityArrows && ball.speed > 0) arrow(ball, ball.vx * .14, ball.vy * .14, ballColors[ball.id]);
+      if (frame.accelerationArrows && ball.acceleration > 0) arrow(ball, ball.ax * .7, ball.ay * .7, '#8de6ff');
+    }
+    if (frame.trails) drawMarkers(frame.trails);
+    // Anchor the axes to the intersection of the two cushion lines.
+    const origin = { x: 0, y: 0 };
+    const axisLength = Math.max(.095, 21 / s);
+    arrow(origin, axisLength, 0, '#fff');
+    arrow(origin, 0, axisLength, '#fff');
+    ctx.restore();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 12px system-ui';
+    ctx.fillText('0', left - 11, bottom + 12);
+    ctx.fillText('x', left + axisLength * s + 4, bottom + 4);
+    ctx.fillText('y', left - 5, bottom - axisLength * s - 4);
+  }
+
+  function drawTrails({ frames, index }) {
+    for (const [i, ball] of frame.balls.entries()) {
+      ctx.beginPath();
+      ctx.moveTo(frames[0].balls[i].x, frames[0].balls[i].y);
+      for (let j = 1; j <= index; j++) {
+        const point = frames[j].balls[i];
+        ctx.lineTo(point.x, point.y);
+        if (point.potted || point.out) break;
+      }
+      ctx.lineTo(ball.x, ball.y);
+      ctx.strokeStyle = ballColors[ball.id] + 'a0';
+      ctx.lineWidth = .006;
+      ctx.stroke();
+    }
+  }
+
+  function drawMarkers({ markers, time }) {
+    for (const marker of markers) {
+      if (marker.t > time) break;
+      const color = '#13261e';
+      circle(marker, .022, '#d8e9db');
+      const { x, y } = marker;
+      const d = .013;
+      if (marker.type === 'ball') {
+        line({ x: x - d, y: y - d }, { x: x + d, y: y + d }, color, .005);
+        line({ x: x - d, y: y + d }, { x: x + d, y: y - d }, color, .005);
+      } else if (marker.type === 'cushion') {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = .005;
+        ctx.strokeRect(x - d, y - d, 2 * d, 2 * d);
+      } else {
+        circle(marker, d, null, color, .005);
       }
     }
-    ctx.restore();
   }
 
   function drawAcceptance({ pocket, ball, minimum, range }) {
@@ -171,10 +217,10 @@ export function createTopView(canvas, { onMove, canDrag }) {
     ctx.stroke();
   }
 
-  function arrow(ball, vx, vy, color) {
-    const angle = Math.atan2(vy, vx);
-    const tip = { x: ball.x + vx * .14, y: ball.y + vy * .14 };
-    const head = Math.min(.036, Math.hypot(vx, vy) * .08);
+  function arrow(ball, dx, dy, color) {
+    const angle = Math.atan2(dy, dx);
+    const tip = { x: ball.x + dx, y: ball.y + dy };
+    const head = Math.min(.036, Math.hypot(dx, dy) * .45);
     line(ball, tip, color, .009);
     for (const offset of [-.55, .55]) {
       const side = angle + offset;

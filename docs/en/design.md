@@ -4,15 +4,29 @@
 
 This six-pocket billiards simulation is designed for French Terminale mathematics and physics-chemistry students. There are exactly three balls, the white cue ball (`cue`) and two object balls (`b1` and `b2`). Choose a direction and a launch speed of at most $6\ \mathrm{m/s}$. The cue ball must hit an object ball first among the balls it contacts, both object balls must be potted in the same shot, and the cue ball must stay on the table. The cue ball may rebound off cushions before its first ball contact.
 
+## Simulator controls
+
+### Exact starting positions
+
+Enter each ball centre as x and y in metres, to the nearest millimetre. In the 2D view, the origin is the bottom-left corner of the playing surface. The x-axis runs to the right along the long side and y points up. Dragging, random placement, presets and table changes refresh the fields. The centre must stay at least one radius from each edge, clear the pocket mouths and avoid overlapping another ball. The last valid position stays in use if an entry fails.
+
+### Reading the replay
+
+Use Play, Pause, the time slider and the frame buttons to inspect the three balls. The table shows position in m, velocity components and speed in m/s, and friction acceleration and its magnitude in m/s². While a ball rolls, the acceleration points opposite its velocity. At rest its acceleration is zero. In 2D, switch on the arrows or follow the trails. A cross marks a ball collision, a square a cushion and a circle a pocket. The cursor on the speed plot shows the selected time. Each rolling segment has slope −μg, horizontal zero segments mark rest, and jumps show instantaneous velocity changes.
+
+### Adjusting the physics
+
+The rolling resistance coefficient μ sets the deceleration μg. Its default is 0.015, its slider runs from 0.005 to 0.050, and typical cloth values are 0.005 to 0.015. Cushion restitution e sets the ratio of outgoing to incoming normal speed. The normal component retains a fraction e² of its kinetic energy. The default is 0.90, the slider runs from 0.50 to 1.00, and typical pool values are 0.60 to 0.90. The solver and aim overlay use the selected settings. The certified lower speed bound uses μ and assumes no cushion loss, so it remains valid for every e. [Pool equipment physics values](https://drdavepoolinfo.com/faq/physics/physical-properties/)
+
 ## Model assumptions and boundary conditions
 
 The table is horizontal. On the default Pool 9 ft table, which the worked examples use, the playing area is $L=2.54\ \mathrm m$ by $W=1.27\ \mathrm m$, with the origin at the bottom-left corner, $x$ to the right and $y$ up. Track the centres in this plane. Each ball has radius $R=0.028575\ \mathrm m$ and mass $m=0.17\ \mathrm{kg}$. Place the balls at rest at distinct, non-overlapping positions on the playing surface clear of the pocket mouths. The shot sets only the cue velocity, to $v_0(\cos\alpha,\sin\alpha)$, with $\alpha$ measured from $+x$.
 
-While a ball rolls in the model, its horizontal acceleration is $-a\mathbf v/\|\mathbf v\|$, with $a=\mu g=0.14715\ \mathrm{m/s^2}$, $\mu=0.015$ and $g=9.81\ \mathrm{m/s^2}$. The speed decreases linearly until zero. A stopped ball stays still until struck.
+While a ball rolls in the model, its horizontal acceleration is $-a\mathbf v/\|\mathbf v\|$, where $a=\mu g$ and $g=9.81\ \mathrm{m/s^2}$. With the default $\mu=0.015$, $a=0.14715\ \mathrm{m/s^2}$. The speed decreases linearly until zero. A stopped ball stays still until struck.
 
-Two balls touch at the point midway between their centres when their separation is $2R$. Cushion contact occurs when the centre is $R$ from the cushion line. For an incoming normal component $v_n^-$, the outgoing component is $v_n^+=-ev_n^-$, with $e=0.9$. The tangential component is unchanged.
+Two balls touch at the point midway between their centres when their separation is $2R$. Cushion contact occurs when the centre is $R$ from the cushion line. For an incoming normal component $v_n^-$, the outgoing component is $v_n^+=-ev_n^-$, with a default of $e=0.9$. The tangential component is unchanged.
 
-**Table type** sets the dimensions used by both views, ball placement, the aim overlay and the solver. Changing table reloads the current preset, scaled to the selected surface. Dimensions are measured between cushion noses.
+**Table type** sets the dimensions used by both views, ball placement, the aim overlay and the solver. Changing table reloads the preset for the selected surface and keeps the physics settings. Dimensions are measured between cushion noses.
 
 | Table | Playing surface | Ball diameter | Ball mass | Corner mouth | Side mouth | Nose height |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -25,7 +39,7 @@ The pool models use the WPA mouth-range midpoints and a nose height of 63.5% of 
 
 The WPBSA specifies the snooker playing area and ball diameter and refers to templates for the pockets. The simulator uses approximate mouth widths and a nominal cushion nose height. The ball mass is representative of tournament equipment. Carom tables have no pockets, so the two-pot exercise excludes them. [WPBSA rulebook](https://www.wpbsa.com/rules/) · [Tournament snooker ball mass](https://thesnookershop.com.au/products/aramith-cue-ball-2-1-16-tournament-champion)
 
-Each mouth joins two cushion tips. At a corner the tips are one mouth width divided by $\sqrt2$ from the corner along the adjacent rails. Side mouths are centred at $x=L/2$. The cloth ends at the diagonal corner mouths and at the side cushion lines. In 3D, a circular rim at cloth height surrounds each recessed collection well behind the mouth. After crossing the mouth, the ball moves toward the well entrance, then descends to one of three separate resting slots on the well floor. The slots fill from the back, and potted balls stay there until the 3D preview resets. The animation is visual only. The engine ends the ball's 2D trajectory at capture.
+Each mouth joins two cushion tips. At a corner the tips are one mouth width divided by $\sqrt2$ from the corner along the adjacent rails. Side mouths are centred at $x=L/2$. The rendered circle uses the mouth segment as its diameter. After the ball crosses the mouth, the 3D replay shows a short drop. The engine ends the ball’s planar motion at the crossing.
 
 The centre must cross the mouth segment outward to score a pot. A ball that reaches a jaw tip first rebounds using the normal from the tip to the ball centre, with the same restitution as a straight cushion. If a centre exits through a table edge without a mouth crossing, the engine records an `out` event. An object ball that goes out scores no pot, and a cue ball that goes out makes the shot a foul. The run ends when every ball still in play is at rest or at the time limit, by default $20\ \mathrm s$.
 
@@ -105,7 +119,7 @@ A lower launch cap also gives examples where every shot is impossible. Before th
 
 ## Numerical method and energy checks
 
-The simulator advances from one physical event to the next and records frames every $0.01\ \mathrm s$ by default. Its time parameter `dt` defaults to $0.001\ \mathrm s$ and controls the tolerance of its root search. At the start of an interval, write $\mathbf q=\mathbf r_2-\mathbf r_1$ and $\mathbf w=\mathbf v_2-\mathbf v_1$. For linear motion over the interval, expand $\|\mathbf q+t\mathbf w\|^2=(2R)^2$. The contact time is the earliest approaching root in the interval of
+The simulator advances from one physical event to the next and records frames every $0.01\ \mathrm s$ by default. Each frame includes position and velocity. The replay also records states immediately before and after events, so the speed graph can show vertical jumps. Its time parameter `dt` defaults to $0.001\ \mathrm s$ and controls the tolerance of its root search. At the start of an interval, write $\mathbf q=\mathbf r_2-\mathbf r_1$ and $\mathbf w=\mathbf v_2-\mathbf v_1$. For linear motion over the interval, expand $\|\mathbf q+t\mathbf w\|^2=(2R)^2$. The contact time is the earliest approaching root in the interval of
 
 $$(\mathbf w\cdot\mathbf w)t^2+2(\mathbf q\cdot\mathbf w)t+\mathbf q\cdot\mathbf q-4R^2=0.$$
 
@@ -123,7 +137,7 @@ The model detects and rejects simultaneous contacts that share a ball. This incl
 
 A layout usually has either zero solutions or infinitely many. If a shot succeeds with room to spare, a continuous range of nearby angles and speeds also succeeds. Several families can coexist. A family shares the first object hit, the pocket for each object ball, the potting order and cushion counts. Contacts count until each object is potted, and until the second pot for the cue ball. The paper method fixes the target pockets and builds a direct route with a vertical first object path and a horizontal cue path after impact, so it picks one family.
 
-On the default 9 ft layout, the highest-ranked family hits yellow first, pots yellow in the top middle and then red in the top right, with zero cushion contacts. The search found angles from about **44.978° to 45.021°** and speeds from **0.974 to 6.000 m/s**. Its representative is **44.999° at 1.989 m/s**. The sampled margins there are **±0.021°** and **±0.993 m/s**. Another family pots the same balls in the same order with one cue cushion contact. Its representative is **282.120° at 4.584 m/s**, with sampled margins of **±0.008°** and **±1.415 m/s**.
+On the default 9 ft layout, the highest-ranked family hits yellow first, pots yellow in the top middle and then red in the top right, with zero cushion contacts. The search found angles from about **44.965° to 45.008°** and speeds from **0.984 to 6.000 m/s**. Its representative is **44.986° at 1.991 m/s**. The sampled margins there are **±0.021°** and **±0.995 m/s**. Another family pots the same balls in the same order with one cue cushion contact. Its representative is **282.122° at 4.581 m/s**, with sampled margins of **±0.008°** and **±1.418 m/s**.
 
 “Best” means the largest sampled symmetric angular tolerance around a representative shot, with speed tolerance breaking ties. Each tolerance holds the other setting fixed and ends within the contiguous run of successful samples around the representative. A failed sample splits the slice. Finer gaps can still fall between samples. The displayed angle intervals and speed bounds project the sampled feasible region onto separate axes. Some combinations inside those bounds can fail. A family discovered only during boundary refinement may have an isolated sampled angle and a zero measured margin. In the simulator, **Solve** lists the families found, **Play** replays one, and the cyan fan shows its sampled launch angles.
 
@@ -246,6 +260,8 @@ lycee-biliard/
 33. **R33.** The Maker added recessed collection wells with circular rims, verified the R28 replay against the rendered geometry, refined and split sampled solver slices at failures, and corrected the guides and deck.
 34. **R34.** The Reviewer requested fixes for 3D pocket visibility, the preset speed cap label and two documentation details.
 35. **R35b.** The Maker clarified the side-pocket angle and robustness units, and documented how the application was built.
+36. **R36.** The Maker added millimetre placement, true-scale pocket openings, replay kinematics and adjustable friction and restitution.
+37. **R37.** Review of the R36 changes is pending.
 
 The project records include the exact prompts, reviews and the run log with elapsed time and Codex token counts. [Project records](../../process/index.html)
 

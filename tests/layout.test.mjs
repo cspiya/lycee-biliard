@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { impossiblePresetLabel, setLanguage } from '../web/js/i18n.js';
-import { randomLayout, shotPresets } from '../web/js/layout.js';
-import { TABLE, distanceToMouth } from '../web/js/physics.js';
+import { coordinateError, editCoordinate, randomLayout, shotPresets } from '../web/js/layout.js';
+import { TABLE, createState, distanceToMouth, shoot, simulate } from '../web/js/physics.js';
 import { tables } from '../web/js/tables.js';
 
 function seededRng(seed) {
@@ -51,5 +51,39 @@ test('impossible preset labels use each table cap in both languages', t => {
     globalThis.location.href = 'https://example.test/?lang=fr';
     setLanguage('fr');
     assert.equal(impossiblePresetLabel(maxSpeed), `Coup impossible à ${caps[id].replace('.', ',')} m/s max.`);
+  }
+});
+
+test('coordinate edits update one axis and preserve the last valid layout on errors', () => {
+  for (const table of Object.values(tables)) {
+    const layout = shotPresets(table).solvable.balls;
+    const [cue, b1] = layout;
+    const edited = editCoordinate(layout, 'cue', 'y', .250, table);
+    assert.equal(edited.error, undefined);
+    assert.deepEqual(edited.balls[0], { ...cue, y: .250 });
+    assert.equal(edited.balls[1], b1);
+    for (const [value, error] of [[NaN, 'coordinateNumber'], [table.R - .001, 'coordinateBounds']]) {
+      assert.deepEqual(editCoordinate(edited.balls, 'cue', 'y', value, table), { balls: edited.balls, error });
+    }
+    assert.equal(coordinateError({ id: 'cue', x: b1.x, y: b1.y }, layout, table), 'coordinateOverlap');
+    assert.equal(coordinateError({ id: 'cue', x: table.R, y: table.R }, layout, table), 'coordinatePocket');
+    assert.equal(coordinateError({ id: 'cue', x: table.R, y: table.W / 2 }, layout, table), undefined);
+  }
+});
+
+test('preset and random coordinates round-trip through the millimetre fields', () => {
+  for (const table of Object.values(tables)) {
+    const presets = shotPresets(table);
+    for (const balls of [presets.solvable.balls, presets.impossible.balls, randomLayout(seededRng(19), table)]) {
+      for (const ball of balls) {
+        assert.equal(Number(ball.x.toFixed(3)), ball.x);
+        assert.equal(Number(ball.y.toFixed(3)), ball.y);
+        assert.equal(coordinateError(ball, balls, table), undefined);
+      }
+    }
+    const { angle, speed, balls } = presets.solvable;
+    const { final } = simulate(shoot(createState(balls, table), angle * Math.PI / 180, speed));
+    assert.deepEqual(final.balls.map(ball => ball.potted), [false, true, true]);
+    assert.equal(final.balls[0].out, false);
   }
 });

@@ -1,5 +1,3 @@
-import { pocketRestingSlots } from './pocket-replay.js';
-
 export const railDepth = 0.105;
 export const cushionDepth = .033;
 export const pocketColor = '#101814';
@@ -18,16 +16,10 @@ export function getTableGeometry({ L, W, R, rails, pockets }) {
   ];
   const cushionSpans = rails.flatMap(({ axis, edge, outward, spans }) =>
     spans.map(([lo, hi]) => ({ axis, edge, outward, lo, hi })));
-  const pocketCircles = pockets.map(({ name, mouth }) => {
-    const slots = pocketRestingSlots(mouth, R);
-    const front = slots.at(-1);
-    const back = slots[0];
-    // Keep the opening behind the mouth, with ball clearance at both ends.
-    return {
-      name, slots, x: (front.x + back.x) / 2, y: (front.y + back.y) / 2,
-      radius: Math.hypot(back.x - front.x, back.y - front.y) / 2 + 1.035 * R,
-    };
-  });
+  // Each circular opening uses the cushion-tip segment as its diameter.
+  const pocketCircles = pockets.map(({ name, mouth }) => ({
+    name, ...mouth.midpoint, radius: mouth.width / 2,
+  }));
   const padding = Math.max(railDepth, ...pocketCircles.map(({ x, y, radius }) =>
     Math.max(-x, x - L, -y, y - W) + (radius + pocketRimWidth(R)) / Math.cos(Math.PI / pocketSegments)));
   return { clothOutline, cushionSpans, pocketCircles, padding };

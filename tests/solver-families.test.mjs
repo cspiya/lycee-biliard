@@ -68,7 +68,12 @@ test('a certified speed-limit failure has no solution families', () => {
 });
 
 test('the reviewer’s scratch splits the speed slice on the default layout', () => {
-  const state = createState(shotPresets().solvable.balls);
+  // Historical layout before the presets moved to the millimetre grid.
+  const state = createState([
+    { id: 'cue', x: .9, y: .65 },
+    { id: 'b1', x: 1.27, y: 1.07715 },
+    { id: 'b2', x: 2.284475029139687, y: 1.0558900304126924 },
+  ]);
   const angle = 52.0027932553 * degree;
   const speed = 5.819140625;
   const signature = replayOutcome(state, angle, speed);

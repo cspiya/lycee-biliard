@@ -4,15 +4,29 @@
 
 Ce simulateur de billard à six poches s'adresse aux élèves de terminale qui suivent les spécialités mathématiques et physique-chimie. On joue avec exactement trois billes, la blanche (`cue`) et deux billes objets (`b1` et `b2`). On choisit une direction et une vitesse de lancer limitée à $6\ \mathrm{m/s}$. La première bille touchée par la blanche doit être une bille objet. Il faut empocher les deux billes objets en un seul coup et garder la blanche sur la table. La blanche peut rebondir sur une bande avant de toucher sa première bille.
 
+## Commandes du simulateur
+
+### Positions initiales au millimètre
+
+Saisissez les coordonnées x et y du centre de chaque bille en mètres, au millimètre près. En 2D, l’origine est au coin inférieur gauche de la surface de jeu. L’axe x suit la grande bande vers la droite et l’axe y monte. Les champs se mettent à jour après un glisser-déposer, un placement aléatoire, le choix d’un préréglage ou un changement de table. Le centre doit rester à au moins un rayon de chaque bord. La bille doit dégager les poches et les autres billes. La dernière position valide est conservée si la saisie est refusée.
+
+### Lire le replay
+
+Utilisez les commandes de lecture, de pause, le curseur et les boutons image par image pour examiner les trois billes. Le tableau donne la position en m, les composantes et la norme de la vitesse en m/s, ainsi que les composantes et la norme de l’accélération de frottement en m/s². Quand une bille roule, son accélération est opposée à sa vitesse. Au repos, elle est nulle. En 2D, activez les flèches ou suivez les trajectoires. Une croix marque un choc entre billes, un carré une bande et un cercle une poche. Sur le graphe de vitesse, le curseur indique l’instant choisi. Chaque portion de roulement a pour pente −μg. Les portions horizontales à zéro correspondent au repos et les sauts montrent les changements instantanés de vitesse.
+
+### Régler les paramètres physiques
+
+Le coefficient de résistance au roulement μ fixe la décélération μg. Sa valeur par défaut est 0,015, la plage de réglage va de 0,005 à 0,050 et les valeurs usuelles sur tapis vont de 0,005 à 0,015. Le coefficient de restitution des bandes e donne le rapport des vitesses normales après et avant le rebond. La composante normale conserve une fraction e² de son énergie cinétique. La valeur par défaut est 0,90, la plage va de 0,50 à 1,00 et les valeurs usuelles au pool vont de 0,60 à 0,90. Le solveur et l’aide à la visée utilisent les réglages choisis. La borne inférieure certifiée dépend de μ et suppose des rebonds sans perte. Elle reste valable pour tout e. [Valeurs physiques du matériel de pool](https://drdavepoolinfo.com/faq/physics/physical-properties/)
+
 ## Hypothèses et conditions aux limites
 
 La table est horizontale. Sur le pool de 9 pieds, choisi par défaut et utilisé dans les exemples, la surface de jeu mesure $L=2{,}54\ \mathrm m$ sur $W=1{,}27\ \mathrm m$. L'origine est au coin inférieur gauche, l'axe $x$ est orienté vers la droite et l'axe $y$ vers le haut. On suit les centres des billes dans ce plan. Chaque bille a un rayon $R=0{,}028575\ \mathrm m$ et une masse $m=0{,}17\ \mathrm{kg}$. On place les billes au repos sur la surface de jeu, sans chevauchement et hors des ouvertures des poches. Au lancer, seule la blanche reçoit une vitesse, $v_0(\cos\alpha,\sin\alpha)$, où $\alpha$ est mesuré à partir de l'axe $+x$.
 
-Quand une bille se déplace, son accélération horizontale est $-a\mathbf v/\|\mathbf v\|$, avec $a=\mu g=0{,}14715\ \mathrm{m/s^2}$, $\mu=0{,}015$ et $g=9{,}81\ \mathrm{m/s^2}$. La norme de la vitesse décroît linéairement jusqu'à zéro. Une bille arrêtée reste au repos jusqu'à ce qu'une autre bille la percute.
+Quand une bille se déplace, son accélération horizontale est $-a\mathbf v/\|\mathbf v\|$, avec $a=\mu g$ et $g=9{,}81\ \mathrm{m/s^2}$. Avec la valeur par défaut $\mu=0{,}015$, on obtient $a=0{,}14715\ \mathrm{m/s^2}$. La norme de la vitesse décroît linéairement jusqu'à zéro. Une bille arrêtée reste au repos jusqu'à ce qu'une autre bille la percute.
 
-Deux billes se touchent au milieu du segment qui relie leurs centres quand ceux-ci sont distants de $2R$. Une bille touche une bande lorsque son centre est à la distance $R$ de la droite de la bande. La composante normale de sa vitesse passe de $v_n^-$ à $v_n^+=-ev_n^-$, avec $e=0{,}9$. La composante tangentielle reste inchangée.
+Deux billes se touchent au milieu du segment qui relie leurs centres quand ceux-ci sont distants de $2R$. Une bille touche une bande lorsque son centre est à la distance $R$ de la droite de la bande. La composante normale de sa vitesse passe de $v_n^-$ à $v_n^+=-ev_n^-$, avec une valeur par défaut de $e=0{,}9$. La composante tangentielle reste inchangée.
 
-Le **Type de table** détermine les dimensions utilisées par les deux vues, le placement des billes, les angles de visée et le solveur. Lors d'un changement de table, le placement prédéfini courant est rechargé et adapté à la surface choisie. La surface se mesure entre les nez de bande.
+Le **Type de table** détermine les dimensions utilisées par les deux vues, le placement des billes, les angles de visée et le solveur. Lors d'un changement de table, le placement prédéfini de la surface choisie est rechargé et les réglages physiques sont conservés. La surface se mesure entre les nez de bande.
 
 | Table | Surface de jeu | Diamètre des billes | Masse des billes | Ouverture en coin | Ouverture centrale | Hauteur du nez |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -25,7 +39,7 @@ Les modèles de pool utilisent le milieu des plages d'ouverture de la WPA et une
 
 La WPBSA fixe la surface de jeu et le diamètre des billes et renvoie à des gabarits pour les poches. Le simulateur utilise des largeurs d'ouverture approximatives et une hauteur de nez nominale. La masse est représentative des billes de tournoi. Les tables de carambole sont dépourvues de poches, ce qui les exclut de l'exercice d'empochage. [Règlement WPBSA](https://www.wpbsa.com/rules/) · [Masse d'une bille de snooker de tournoi](https://thesnookershop.com.au/products/aramith-cue-ball-2-1-16-tournament-champion)
 
-Chaque ouverture relie deux pointes de bande. Dans un coin, la distance du sommet à chacune des pointes, le long de la bande, vaut la largeur de l'ouverture divisée par $\sqrt2$. Les ouvertures centrales sont centrées en $x=L/2$. Le tapis s'arrête aux diagonales des poches de coin et à la ligne des grandes bandes. En 3D, un rebord circulaire au niveau du tapis entoure chaque puits en retrait derrière l’ouverture. Après avoir franchi l’ouverture, la bille avance vers l’entrée du puits, puis descend vers l’une des trois places distinctes au fond. Les places se remplissent en partant du fond et les billes empochées y restent jusqu’au retour à l’aperçu 3D. L'animation est purement visuelle. Le moteur termine la trajectoire 2D de la bille à l'entrée.
+Chaque ouverture relie deux pointes de bande. Dans un coin, la distance du sommet à chacune des pointes, le long de la bande, vaut la largeur de l'ouverture divisée par $\sqrt2$. Les ouvertures centrales sont centrées en $x=L/2$. Le segment d’ouverture est le diamètre du cercle dessiné. Une fois ce segment franchi, la vue 3D montre une courte chute. Le moteur termine le mouvement dans le plan au franchissement.
 
 La bille est empochée quand son centre traverse le segment vers l'extérieur. Si elle touche d'abord une pointe, elle rebondit suivant la même loi que sur une bande droite, avec la normale allant de la pointe au centre de la bille. Si le centre franchit un bord sans traverser une ouverture, le moteur enregistre un événement `out`. Une bille objet sortie ne compte pas comme empochée. Une sortie de la blanche est une faute. La simulation s'arrête quand toutes les billes encore en jeu sont au repos ou à la durée maximale, par défaut $20\ \mathrm s$.
 
@@ -105,7 +119,7 @@ On peut aussi prouver l'impossibilité d'une disposition entière pour un coup j
 
 ## Méthode numérique et vérification de l'énergie
 
-Le simulateur avance d'un événement physique au suivant et échantillonne la trajectoire toutes les $0{,}01\ \mathrm s$ par défaut. Le paramètre de temps `dt`, qui vaut $0{,}001\ \mathrm s$ par défaut, sert à régler la tolérance de recherche des racines. Au début d'un intervalle, on pose $\mathbf q=\mathbf r_2-\mathbf r_1$ et $\mathbf w=\mathbf v_2-\mathbf v_1$. Si le mouvement est rectiligne uniforme pendant cet intervalle, on développe $\|\mathbf q+t\mathbf w\|^2=(2R)^2$. L'instant du contact est donné par la première racine comprise dans l'intervalle pour laquelle les billes se rapprochent.
+Le simulateur avance d'un événement physique au suivant et échantillonne la trajectoire toutes les $0{,}01\ \mathrm s$ par défaut. Chaque image contient la position et la vitesse. Le replay enregistre aussi l’état juste avant et après les événements pour montrer les sauts de vitesse. Le paramètre de temps `dt`, qui vaut $0{,}001\ \mathrm s$ par défaut, sert à régler la tolérance de recherche des racines. Au début d'un intervalle, on pose $\mathbf q=\mathbf r_2-\mathbf r_1$ et $\mathbf w=\mathbf v_2-\mathbf v_1$. Si le mouvement est rectiligne uniforme pendant cet intervalle, on développe $\|\mathbf q+t\mathbf w\|^2=(2R)^2$. L'instant du contact est donné par la première racine comprise dans l'intervalle pour laquelle les billes se rapprochent.
 
 $$(\mathbf w\cdot\mathbf w)t^2+2(\mathbf q\cdot\mathbf w)t+\mathbf q\cdot\mathbf q-4R^2=0.$$
 
@@ -123,7 +137,7 @@ Le modèle détecte et rejette les contacts simultanés qui impliquent une même
 
 Un placement admet généralement zéro solution ou une infinité. Lorsqu’un tir réussit avec une marge, des plages continues d’angles et de vitesses proches conviennent aussi. Plusieurs familles peuvent coexister. Une famille partage la première bille touchée, la poche de chaque bille objet, l’ordre des empochages et les nombres de contacts avec les bandes. On compte ces contacts jusqu’à l’empochage de chaque bille objet et, pour la blanche, jusqu’au deuxième empochage. La méthode papier fixe les poches et construit un trajet direct avec une trajectoire verticale pour la première bille objet et horizontale pour la blanche après le choc. Elle choisit ainsi une famille.
 
-Sur la table de 9 pieds par défaut, la famille la mieux classée touche la jaune en premier, l’empoche en haut au milieu, puis empoche la rouge en haut à droite, sans toucher les bandes. La recherche a trouvé des angles d’environ **44,978° à 45,021°** et des vitesses de **0,974 à 6,000 m/s**. Le tir représentatif est à **44,999° et 1,989 m/s**. Ses marges échantillonnées sont de **±0,021°** et **±0,993 m/s**. Une autre famille empoche les mêmes billes dans le même ordre avec un contact de la blanche avec une bande. Son tir représentatif est à **282,120° et 4,584 m/s**, avec des marges échantillonnées de **±0,008°** et **±1,415 m/s**.
+Sur la table de 9 pieds par défaut, la famille la mieux classée touche la jaune en premier, l’empoche en haut au milieu, puis empoche la rouge en haut à droite, sans toucher les bandes. La recherche a trouvé des angles d’environ **44,965° à 45,008°** et des vitesses de **0,984 à 6,000 m/s**. Le tir représentatif est à **44,986° et 1,991 m/s**. Ses marges échantillonnées sont de **±0,021°** et **±0,995 m/s**. Une autre famille empoche les mêmes billes dans le même ordre avec un contact de la blanche avec une bande. Son tir représentatif est à **282,122° et 4,581 m/s**, avec des marges échantillonnées de **±0,008°** et **±1,418 m/s**.
 
 Le « meilleur » tir offre la plus grande marge angulaire symétrique mesurée autour d’un tir représentatif. La marge en vitesse départage les ex æquo. Chaque marge maintient l’autre réglage fixe et se limite à la suite contiguë d’échantillons réussis autour du tir représentatif. Un échec coupe cette suite. Des échecs plus ponctuels peuvent se trouver entre deux échantillons. Les intervalles d’angle et les bornes de vitesse affichés projettent la zone échantillonnée sur deux axes distincts. Certaines combinaisons à l’intérieur de ces bornes peuvent échouer. Une famille découverte pendant l’affinage des bornes peut avoir un angle échantillonné isolé et une marge mesurée nulle. Dans le simulateur, **Résoudre** affiche les familles trouvées, **Jouer** rejoue un tir et l’éventail cyan montre les angles de départ échantillonnés.
 
@@ -246,6 +260,8 @@ lycee-biliard/
 33. **R33.** Le Maker a ajouté des puits en retrait à rebord circulaire, vérifié le tir R28 contre la géométrie du rendu, affiné les coupes échantillonnées en les scindant aux échecs et corrigé les guides et le diaporama.
 34. **R34.** La relecture a demandé des corrections sur la visibilité des poches en 3D, le libellé de la vitesse limite et deux détails de documentation.
 35. **R35b.** Le Maker a précisé l’angle minimal des poches centrales et les unités des marges, puis décrit la construction de l’application.
+36. **R36.** Le Maker a ajouté le placement au millimètre, les ouvertures de poche à l’échelle, la cinématique du replay et les réglages de frottement et de restitution.
+37. **R37.** La relecture des changements de R36 est à venir.
 
 Les archives regroupent les prompts exacts, les relectures et le journal qui indique la durée et le nombre de jetons de chaque exécution de Codex. [Archives du projet](../../process/index.html)
 

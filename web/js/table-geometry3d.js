@@ -27,7 +27,7 @@ function subtractCut(outline, cut) {
     const b = cut[(i + 1) % cut.length];
     const side = p => (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
     const distances = inside.map(side);
-    if (distances.every(d => d <= 0)) return [...pieces, inside];
+    if (distances.every(d => d <= 0)) return [outline];
     if (distances.every(d => d >= 0)) continue;
 
     const outside = [];
@@ -45,8 +45,14 @@ function subtractCut(outline, cut) {
         remainder.push(crossing);
       }
     }
-    pieces.push(outside);
-    inside = remainder;
+    const distinct = polygon => polygon.filter((point, i) => {
+      const previous = polygon[(i + polygon.length - 1) % polygon.length];
+      return Math.hypot(point.x - previous.x, point.y - previous.y) > 1e-12;
+    });
+    const piece = distinct(outside);
+    if (piece.length >= 3) pieces.push(piece);
+    inside = distinct(remainder);
+    if (inside.length < 3) return [outline];
   }
   return pieces;
 }
@@ -66,7 +72,7 @@ export function getTableGeometry3D(table) {
   const wells = new Map();
   const cuts = [];
   for (const pocket of pocketCircles) {
-    const { name, slots, radius } = pocket;
+    const { name, radius } = pocket;
     const outerRadius = radius + pocketRimWidth(R);
     const outer = circle(pocket, outerRadius);
     const inner = circle(pocket, radius);
@@ -75,7 +81,15 @@ export function getTableGeometry3D(table) {
       { outline: outer, bottom: floor - .012, top: floor, material: 'pocket' },
       { outline: outer, hole: inner, bottom: floor, top: 0, material: 'rim' },
     );
-    wells.set(name, { slots, floor, inner });
+    wells.set(name, { x: pocket.x, y: pocket.y, floor, inner });
+  }
+
+  // Open the same diameter in the cloth, bed and rails.
+  for (const material of ['wood', 'cloth']) {
+    const index = solids.findIndex(solid => solid.material === material && solid.outline === clothOutline);
+    const [bed] = solids.splice(index, 1);
+    const outlines = cuts.reduce((pieces, cut) => pieces.flatMap(outline => subtractCut(outline, cut.outline)), [clothOutline]);
+    solids.push(...outlines.map(outline => ({ ...bed, outline })));
   }
 
   for (const { axis, edge, outward, lo, hi } of cushionSpans) {

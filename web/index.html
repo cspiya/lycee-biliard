@@ -48,7 +48,13 @@
               <select id="acceptance-pocket"></select>
             </div>
           </div>
-          <p class="view-footer" data-i18n="drag">Faites glisser les billes avant le tir ou après la lecture pour modifier leurs positions de départ.</p>
+          <div class="replay-options">
+            <label><input id="velocity-arrows" type="checkbox" checked> <span data-i18n="velocityArrows">Vecteurs vitesse</span></label>
+            <label><input id="acceleration-arrows" type="checkbox"> <span data-i18n="accelerationArrows">Vecteurs accélération</span></label>
+            <label><input id="trails" type="checkbox" checked> <span data-i18n="trails">Trajectoires et événements</span></label>
+            <small data-i18n="markerLegend">× choc · □ bande · ○ poche</small>
+          </div>
+          <p class="view-footer" data-i18n="drag">Faites glisser les billes en 2D pour modifier leur position de départ.</p>
         </section>
         <section class="card view view-3d">
           <div class="view-header"><h2 data-i18n="three">Vue en perspective</h2><span>3D</span></div>
@@ -66,11 +72,33 @@
         <select id="table-type"></select>
         <label for="preset" data-i18n="layout">Placement</label>
         <select id="preset">
-          <option value="solvable" data-i18n="solvable">Coup réalisable</option>
+          <option value="solvable" data-i18n="solvable">Exemple de coup</option>
           <option value="impossible">Coup impossible</option>
           <option hidden value="custom" data-i18n="custom">Personnalisé</option>
         </select>
         <button type="button" id="random-layout" data-i18n="random">Placement aléatoire</button>
+        <fieldset class="coordinates">
+          <legend data-i18n="coordinates">Coordonnées initiales</legend>
+          <p data-i18n="coordinateHelp">En mètres. Origine en bas à gauche de la surface de jeu, x le long de la grande bande, y vers le haut.</p>
+          <div class="coordinate-row" role="group" data-i18n-aria="cue" aria-label="Blanche">
+            <span data-i18n="cue">Blanche</span>
+            <label>x <input type="number" step="0.001" inputmode="decimal" data-ball="cue" data-axis="x" aria-describedby="cue-coordinate-error"></label>
+            <label>y <input type="number" step="0.001" inputmode="decimal" data-ball="cue" data-axis="y" aria-describedby="cue-coordinate-error"></label>
+          </div>
+          <p class="coordinate-error" id="cue-coordinate-error" role="status" hidden></p>
+          <div class="coordinate-row" role="group" data-i18n-aria="b1" aria-label="Jaune">
+            <span data-i18n="b1">Jaune</span>
+            <label>x <input type="number" step="0.001" inputmode="decimal" data-ball="b1" data-axis="x" aria-describedby="b1-coordinate-error"></label>
+            <label>y <input type="number" step="0.001" inputmode="decimal" data-ball="b1" data-axis="y" aria-describedby="b1-coordinate-error"></label>
+          </div>
+          <p class="coordinate-error" id="b1-coordinate-error" role="status" hidden></p>
+          <div class="coordinate-row" role="group" data-i18n-aria="b2" aria-label="Rouge">
+            <span data-i18n="b2">Rouge</span>
+            <label>x <input type="number" step="0.001" inputmode="decimal" data-ball="b2" data-axis="x" aria-describedby="b2-coordinate-error"></label>
+            <label>y <input type="number" step="0.001" inputmode="decimal" data-ball="b2" data-axis="y" aria-describedby="b2-coordinate-error"></label>
+          </div>
+          <p class="coordinate-error" id="b2-coordinate-error" role="status" hidden></p>
+        </fieldset>
         <div class="angle-heading">
           <label for="angle" data-i18n="angle">Angle de tir</label>
           <div class="angle-value"><input id="angle-number" type="number" value="45" step="any" data-i18n-aria="angle" aria-label="Angle de tir"><span>°</span></div>
@@ -80,6 +108,17 @@
         <input id="speed" type="range" min="0" max="6" value="1.15" step="any">
         <div class="field-heading"><label for="rate" data-i18n="rate">Lecture</label><output id="rate-value" for="rate">1×</output></div>
         <input id="rate" type="range" min="0.25" max="2" value="1" step="0.25">
+        <fieldset class="physics-settings">
+          <legend data-i18n="physicsSettings">Paramètres physiques</legend>
+          <div class="field-heading"><label for="mu" data-i18n="friction">Frottement μ</label><output id="mu-value" for="mu">0,015</output></div>
+          <input id="mu" type="range" min="0.005" max="0.05" step="0.001" value="0.015" aria-describedby="mu-help">
+          <p id="mu-help" data-i18n="frictionHelp">Coefficient de résistance au roulement. Les valeurs usuelles sont de 0,005 à 0,015.</p>
+          <div class="field-heading"><label for="restitution" data-i18n="restitution">Restitution des bandes e</label><output id="restitution-value" for="restitution">0,90</output></div>
+          <input id="restitution" type="range" min="0.5" max="1" step="0.01" value="0.9" aria-describedby="restitution-help">
+          <p id="restitution-help" data-i18n="restitutionHelp">La fraction d’énergie conservée dans la composante normale vaut e². Les bandes de pool ont généralement un coefficient de 0,6 à 0,9.</p>
+          <button type="button" id="reset-physics" data-i18n="resetPhysics">Paramètres par défaut</button>
+        </fieldset>
+        <p class="speed-bound"><span data-i18n="speedBound">Borne inférieure certifiée</span> <output id="speed-bound"></output></p>
         <div class="actions">
           <button type="button" id="shoot" class="primary" data-i18n="shoot">Tirer</button>
           <button type="button" id="solve" data-i18n="solve">Résoudre</button>
@@ -91,6 +130,32 @@
       <div class="results-header"><h2 id="results-title" data-i18n="results">Résultats</h2><output id="time">0,00 s</output></div>
       <p id="verdict" role="status"></p>
       <p id="acceptance-result" role="status" hidden></p>
+      <section class="replay-panel" aria-labelledby="kinematics-title">
+        <h3 id="kinematics-title" data-i18n="kinematics">Cinématique</h3>
+        <label for="timeline" data-i18n="timeline">Temps du tir</label>
+        <input type="range" id="timeline" min="0" max="0" step="any" value="0" disabled>
+        <div class="replay-buttons">
+          <button type="button" id="step-back" data-i18n="stepBack" disabled>Image précédente</button>
+          <button type="button" id="play-pause" data-i18n="play" disabled>Lire</button>
+          <button type="button" id="step-forward" data-i18n="stepForward" disabled>Image suivante</button>
+          <button type="button" id="edit-layout" data-i18n="editLayout" disabled>Revenir au placement</button>
+        </div>
+        <div class="kinematics-scroll">
+          <table>
+            <thead><tr>
+              <th scope="col" data-i18n="ballColumn">Bille</th><th scope="col">x (m)</th><th scope="col">y (m)</th>
+              <th scope="col">vₓ (m/s)</th><th scope="col">vᵧ (m/s)</th><th scope="col">|v| (m/s)</th>
+              <th scope="col">aₓ (m/s²)</th><th scope="col">aᵧ (m/s²)</th><th scope="col">|a| (m/s²)</th>
+            </tr></thead>
+            <tbody id="kinematics"></tbody>
+          </table>
+        </div>
+        <figure id="speed-figure" hidden>
+          <figcaption data-i18n="plotHelp">Vitesse |v| en fonction du temps. En mouvement, la pente vaut −μg entre les événements. Les sauts marquent les chocs ou les sorties.</figcaption>
+          <svg id="speed-plot" viewBox="0 0 520 135" role="img" data-i18n-aria="speedPlot" aria-label="Vitesse des trois billes au cours du temps"></svg>
+          <div id="speed-legend"></div>
+        </figure>
+      </section>
       <section id="solution-families" aria-labelledby="families-title" hidden>
         <h3 id="families-title" data-i18n="families">Familles de solutions</h3>
         <p data-i18n="familyRanking">Classées par marge angulaire, puis par marge de vitesse. Chaque marge varie un seul réglage à la fois.</p>
