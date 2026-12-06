@@ -1,0 +1,1168 @@
+warning: Untrusted project-local configuration is disabled. Run `codex exec --trust` to allow project configuration and MCP servers for this and future chats in the project, including MCP commands outside the sandbox. Explicitly untrusted projects must have their trust setting updated first.
+Reading additional input from stdin...
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.174.0
+--------
+workdir: /home/user/lycee-biliard
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a24c83-906a-7d52-b2ab-19475fb43ef4
+--------
+user
+ROLE: MAKER (round R50). Fix the required item in process/reviews/R49-review.md: vertical ball dragging on touchscreens. Since touch-action is decided at gesture start for the whole element, use touch-action: none on the 2D canvas (so ball drags work on both axes) and keep page scrolling available via the surrounding page areas (margins around the canvas on mobile, toolbar, panels); alternatively, a small "move balls / scroll" toggle on touch devices. Keep the 3D canvas behaviour. Add a note in the UI help for mobile. Update the project history (R49, R50). Run node --test until green. No em-dashes or en-dashes. Do not commit. Do not edit process/ except process/index.html.
+warning: Codex could not find bubblewrap on PATH. Install bubblewrap with your OS package manager. See the sandbox prerequisites: https://developers.openai.com/codex/concepts/sandboxing#prerequisites. Codex will use the bundled bubblewrap in the meantime.
+codex
+I’ll read the R49 review and check the canvas styles, mobile help, and project history before making the change.
+exec
+/bin/bash -lc "git status --short && rg --files -g 'AGENTS.md' -g '*R49*' -g '"'!node_modules'"' && ls -a" in /home/user/lycee-biliard
+ succeeded in 0ms:
+?? process/logs/R50-maker.log
+?? process/prompts/R50-maker.md
+process/prompts/R49-reviewer.md
+process/reviews/R49-review.md
+process/logs/R49-reviewer.log
+.
+..
+.agents
+.aws
+.codex
+.git
+.nojekyll
+LICENSE
+README.md
+assets
+docs
+index.html
+package.json
+presentation
+process
+tests
+web
+
+exec
+/bin/bash -lc "rg --files web tests
+rg -n 'help|drag|glisser|@media|workspace' web/index.html web/css/app.css web/js
+cat process/index.html
+which chromium chromium-browser google-chrome firefox" in /home/user/lycee-biliard
+ exited 1 in 0ms:
+web/js/solver.js
+web/js/layout.js
+web/js/physics.js
+web/js/angle.js
+web/js/view2d.js
+web/js/worked-examples.js
+web/js/pocket-replay.js
+web/js/tables.js
+web/js/replay.js
+web/js/table-svg.js
+web/js/view3d.js
+web/js/table-geometry.js
+web/js/ui.js
+web/js/acceptance.js
+web/js/montecarlo.js
+web/js/speed-plot.js
+web/js/i18n.js
+web/js/table-geometry3d.js
+web/js/probability-ui.js
+web/css/app.css
+web/index.html
+tests/acceptance.test.mjs
+tests/ui-replay.test.mjs
+tests/montecarlo.test.mjs
+tests/table-svg.test.mjs
+tests/replay.test.mjs
+tests/pocket-replay.test.mjs
+tests/solver-families.test.mjs
+tests/worked-examples.test.mjs
+tests/engine.test.mjs
+tests/layout.test.mjs
+tests/tables.test.mjs
+tests/view2d.test.mjs
+web/index.html:66:    <div class="workspace">
+web/index.html:72:          <p class="view-footer" data-i18n="drag">Faites glisser les billes en 2D pour modifier leur position de départ.</p>
+web/index.html:103:            <input id="mu" type="range" min="0.005" max="0.05" step="0.001" value="0.015" aria-describedby="mu-help">
+web/index.html:104:            <p id="mu-help" data-i18n="frictionHelp">Coefficient de résistance au roulement. Les valeurs usuelles sont de 0,005 à 0,015.</p>
+web/index.html:106:            <input id="restitution" type="range" min="0.5" max="1" step="0.01" value="0.9" aria-describedby="restitution-help">
+web/index.html:107:            <p id="restitution-help" data-i18n="restitutionHelp">La fraction d’énergie conservée dans la composante normale vaut e². Les bandes de pool ont généralement un coefficient de 0,6 à 0,9.</p>
+web/index.html:109:            <input id="ball-restitution" type="range" min="0" max="1" step="0.01" value="1" aria-describedby="ball-restitution-help">
+web/index.html:110:            <p id="ball-restitution-help" data-i18n="ballRestitutionHelp"></p>
+web/css/app.css:30:.workspace { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 12px; align-items: start; }
+web/css/app.css:189:@media (width >= 900px) and (orientation: landscape) {
+web/css/app.css:193:@media (width < 900px), (orientation: portrait) {
+web/css/app.css:213:@media (max-width: 1100px) {
+web/css/app.css:214:  .workspace { grid-template-columns: minmax(0, 1fr); }
+web/css/app.css:217:@media (width < 900px) {
+web/css/app.css:221:@media (max-width: 760px) {
+web/css/app.css:224:@media (max-width: 650px) {
+web/js/i18n.js:76:  drag: 'Faites glisser les billes en 2D pour modifier leur position de départ.',
+web/js/i18n.js:195:  drag: 'Drag the balls in 2D to adjust their starting positions.',
+web/js/view2d.js:14:  let dragged;
+web/js/view2d.js:239:    if (!geometry || !canDrag() || dragged || event.button !== 0) return;
+web/js/view2d.js:250:    dragged = { id: hit.id, pointer: event.pointerId, dx: hit.x - x, dy: hit.y - y };
+web/js/view2d.js:254:    if (dragged?.pointer !== event.pointerId || !canDrag()) return;
+web/js/view2d.js:256:    onMove(dragged.id, x + dragged.dx, y + dragged.dy);
+web/js/view2d.js:258:  canvas.addEventListener('lostpointercapture', () => { dragged = null; });
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-en="Lycee Billard | Project records">Lycee Billard | Archives du projet</title>
+  <link rel="stylesheet" href="../docs/guide.css">
+  <link rel="stylesheet" href="../assets/prose.css">
+  <script type="module">
+    import { applyLanguage, bindLanguage } from '../assets/lang.js';
+    bindLanguage(applyLanguage);
+  </script>
+</head>
+<body>
+  <nav>
+    <a href="../index.html" data-local-link="../index.html" data-en="Home">Accueil</a>
+    <div role="group" data-language-group aria-label="Langue">
+      <button type="button" data-language="fr" aria-pressed="true" aria-label="Français" lang="fr">FR</button>
+      <button type="button" data-language="en" aria-pressed="false" aria-label="English" lang="en">EN</button>
+    </div>
+  </nav>
+  <main>
+    <h1 data-en="Project records">Archives du projet</h1>
+    <p data-en="R23 updated the table to WPA dimensions, replayed the examples and verified the presets. R24 approved the changes after independent review.">R23 a mis la table aux dimensions WPA, rejoué les exemples et vérifié les placements prédéfinis. R24 a validé ces changements après une relecture indépendante.</p>
+    <p data-en="R25 added the 2D acceptance overlay, ghost-ball reachability and engine consistency tests. R26 added table sizes, 3D pocket animations and corrected the presentation diagrams.">R25 a ajouté les angles de visée en 2D, l’arc accessible de la bille fantôme et des tests de cohérence avec le moteur. R26 a ajouté des tailles de table et des animations de chute en 3D, puis corrigé les schémas du diaporama.</p>
+    <p data-en="R27 redesigned the home page, added a shared language preference across the site and improved the layout of explanatory text.">R27 a refait l’accueil, harmonisé le choix de langue sur tout le site et amélioré la mise en page des explications.</p>
+    <p data-en="R28 reproduced overlapping balls in the 3D replay. R29 added separate resting slots and circular pockets in the 2D view and on the home page. R30 unified the pocket geometry and gave the landing page the same 3D renderer as the simulator.">R28 a reproduit le chevauchement de billes en 3D. R29 a ajouté des places distinctes pour les billes empochées et des poches circulaires dans la vue 2D et sur l’accueil. R30 a unifié la géométrie des poches et utilise le même moteur de rendu 3D pour l’accueil et la simulation.</p>
+    <p data-en="R31 added ranked solution families, playable representatives and a 2D fan for the selected family. The guides and a new slide explain when several solutions exist.">R31 a ajouté le classement des familles de solutions, la lecture de leurs tirs représentatifs et un éventail en 2D pour la famille sélectionnée. Les guides et une nouvelle diapositive expliquent quand plusieurs solutions existent.</p>
+    <p data-en="R32 found that the 3D pockets blocked the replay and a sampled solver tolerance included a scratch. The review also requested corrections to the jaw rebound and search descriptions.">R32 a relevé que les poches 3D bloquaient la lecture et qu’une marge du solveur incluait un empochage de la blanche. La relecture a aussi demandé de corriger les descriptions du rebond sur une pointe et de la recherche.</p>
+    <p data-en="R33 added recessed collection wells with circular rims, checked the R28 replay against the rendered geometry, refined the solver’s sampled margins and corrected the guides and deck.">R33 a ajouté des puits en retrait à rebord circulaire, vérifié le tir R28 contre la géométrie du rendu, affiné les marges échantillonnées du solveur et corrigé les guides et le diaporama.</p>
+    <p data-en="R36 added millimetre placement, true-scale pocket openings, replay kinematics and adjustable friction and restitution.">R36 a ajouté le placement au millimètre, les ouvertures de poche à l’échelle, la cinématique du replay et les réglages de frottement et de restitution.</p>
+    <p data-en="R37 opened the cloth-side pocket entrances, checked initial ball clearance and added the seeded Monte Carlo experiment.">R37 a ouvert les poches côté tapis, vérifié le dégagement des billes au placement et ajouté l’expérience de Monte-Carlo avec graine.</p>
+    <p data-en="R38 requested six fixes covering the shot time limit, worked examples, pocket floor support, replay status, coordinate feedback and statistics links. R39 fixed these issues and added regressions.">R38 a demandé six corrections sur la durée des tirs, les exemples, le fond des poches, l’état de lecture, la validation des coordonnées et les liens vers les statistiques. R39 a corrigé ces problèmes et ajouté des tests de non-régression.</p>
+    <p data-en="R41 added a sticky simulation toolbar, settings tabs, synchronized event navigation and explanations of the Monte Carlo results.">R41 a ajouté une barre d’outils fixe, des onglets de réglages, une navigation synchronisée par événement et des explications sur les résultats de Monte-Carlo.</p>
+    <p data-en="R42 grouped the worked examples and layout presets in the Table tab and toolbar, kept random placement in the toolbar, and made the outer wooden frame continuous around all six 3D pockets in the simulator and on the home page.">R42 a regroupé les exemples et les placements prédéfinis dans l’onglet Table et la barre d’outils, conservé le placement aléatoire dans la barre d’outils et rendu le cadre en bois continu autour des six poches de la vue 3D, dans la simulation et sur l’accueil.</p>
+    <p data-en="R43 requested fixes to family selection results, the successful-shot preset and the treatment of elastic impacts. R44 fixed the simulator behavior and corrected the energy balance and paper method in the guides and slides.">R43 a demandé de corriger les résultats lors du changement de famille, le placement avec un coup réussi et le traitement des chocs élastiques. R44 a corrigé le simulateur, le bilan d’énergie et la méthode sur papier dans les guides et le diaporama.</p>
+    <p data-en="R45 replaced the reduced-speed preset with a frozen layout on each table and checked it at the usual 6 m/s cap with the solver and 20,000 seeded random shots per table.">R45 a remplacé le placement à vitesse réduite par trois billes collées à la bande sur chaque table, puis l’a vérifié à la limite habituelle de 6 m/s avec le solveur et 20 000 tirs aléatoires avec graine par table.</p>
+    <p data-en="R46 moved Monte Carlo below the table views and added the confidence band and polar plot. The toolbar icon now opens the section without starting a run.">R46 a déplacé Monte-Carlo sous les vues de la table et ajouté la bande de confiance et le diagramme polaire. L’icône de la barre d’outils mène au bloc sans lancer de tirs.</p>
+    <p data-en="The R46 review requested a replacement for the touching-ball layouts, invalidation of stale Monte Carlo results and corrections to the slide defaults. R47 replaced and verified the presets, clears Monte Carlo results on input edits and updated the bilingual slide.">La relecture R46 a demandé de remplacer les placements avec des billes collées, d’effacer les résultats de Monte-Carlo périmés et de corriger les valeurs de la diapositive. R47 a remplacé et vérifié les placements, efface les résultats de Monte-Carlo après modification des paramètres et a mis à jour la diapositive bilingue.</p>
+    <p data-en="R48 stacked the 3D view below the 2D view on narrow and portrait screens, synchronized the WebGL canvas with its container, and kept the wrapping toolbar and touch camera controls available on phones.">R48 a placé la vue 3D sous la vue 2D sur les écrans étroits ou en orientation portrait, synchronisé la taille du canevas WebGL avec celle de son conteneur et conservé l’accès à la barre d’outils et aux commandes tactiles de la caméra sur téléphone.</p>
+    <h2 data-en="Prompts">Consignes</h2>
+    <ul>
+      <li><a href="prompts/R1-maker.md">R1-maker.md</a></li>
+      <li><a href="prompts/R2-maker.md">R2-maker.md</a></li>
+      <li><a href="prompts/R3-docs-maker.md">R3-docs-maker.md</a></li>
+      <li><a href="prompts/R3-engine-maker.md">R3-engine-maker.md</a></li>
+      <li><a href="prompts/R3-slides-maker.md">R3-slides-maker.md</a></li>
+      <li><a href="prompts/R3-ui-maker.md">R3-ui-maker.md</a></li>
+      <li><a href="prompts/R4-reviewer.md">R4-reviewer.md</a></li>
+      <li><a href="prompts/R5a-maker.md">R5a-maker.md</a></li>
+      <li><a href="prompts/R5b-maker.md">R5b-maker.md</a></li>
+      <li><a href="prompts/R6-reviewer.md">R6-reviewer.md</a></li>
+      <li><a href="prompts/R7-maker.md">R7-maker.md</a></li>
+      <li><a href="prompts/R8-reviewer.md">R8-reviewer.md</a></li>
+      <li><a href="prompts/R9-maker.md">R9-maker.md</a></li>
+      <li><a href="prompts/R10-reviewer.md">R10-reviewer.md</a></li>
+      <li><a href="prompts/R11-maker.md">R11-maker.md</a></li>
+      <li><a href="prompts/R12-reviewer.md">R12-reviewer.md</a></li>
+      <li><a href="prompts/R13-maker.md">R13-maker.md</a></li>
+      <li><a href="prompts/R14-reviewer.md">R14-reviewer.md</a></li>
+      <li><a href="prompts/R15-maker.md">R15-maker.md</a></li>
+      <li><a href="prompts/R16-reviewer.md">R16-reviewer.md</a></li>
+      <li><a href="prompts/R17-maker.md">R17-maker.md</a></li>
+      <li><a href="prompts/R18-reviewer.md">R18-reviewer.md</a></li>
+      <li><a href="prompts/R19-maker.md">R19-maker.md</a></li>
+      <li><a href="prompts/R20-reviewer.md">R20-reviewer.md</a></li>
+      <li><a href="prompts/R21-maker.md">R21-maker.md</a></li>
+      <li><a href="prompts/R23-maker.md">R23-maker.md</a></li>
+      <li><a href="prompts/R24-reviewer.md">R24-reviewer.md</a></li>
+      <li><a href="prompts/R25-maker.md">R25-maker.md</a></li>
+      <li><a href="prompts/R26a-maker.md">R26a-maker.md</a></li>
+      <li><a href="prompts/R26b-maker.md">R26b-maker.md</a></li>
+      <li><a href="prompts/R32-reviewer.md">R32-reviewer.md</a></li>
+      <li><a href="prompts/R33-maker.md">R33-maker.md</a></li>
+      <li><a href="prompts/R38-reviewer.md">R38-reviewer.md</a></li>
+      <li><a href="prompts/R39-maker.md">R39-maker.md</a></li>
+      <li><a href="prompts/R43-reviewer.md">R43-reviewer.md</a></li>
+      <li><a href="prompts/R44-maker.md">R44-maker.md</a></li>
+      <li><a href="prompts/R46-reviewer.md">R46-reviewer.md</a></li>
+    </ul>
+    <h2 data-en="Reviews">Relectures</h2>
+    <ul>
+      <li><a href="reviews/R4-review.md">R4-review.md</a></li>
+      <li><a href="reviews/R6-review.md">R6-review.md</a></li>
+      <li><a href="reviews/R8-review.md">R8-review.md</a></li>
+      <li><a href="reviews/R10-review.md">R10-review.md</a></li>
+      <li><a href="reviews/R12-review.md">R12-review.md</a></li>
+      <li><a href="reviews/R14-review.md">R14-review.md</a></li>
+      <li><a href="reviews/R16-review.md">R16-review.md</a></li>
+      <li><a href="reviews/R18-review.md">R18-review.md</a></li>
+      <li><a href="reviews/R20-review.md">R20-review.md</a></li>
+      <li><a href="reviews/R22-review.md">R22-review.md</a></li>
+      <li><a href="reviews/R24-review.md">R24-review.md</a></li>
+      <li><a href="reviews/R28-review.md">R28-review.md</a></li>
+      <li><a href="reviews/R32-review.md">R32-review.md</a></li>
+      <li><a href="reviews/R38-review.md">R38-review.md</a></li>
+      <li><a href="reviews/R43-review.md">R43-review.md</a></li>
+      <li><a href="reviews/R46-review.md">R46-review.md</a></li>
+    </ul>
+    <h2 data-en="Runs">Exécutions</h2>
+    <ul>
+      <li><a href="runs.md">runs.md</a></li>
+      <li><a href="logs/R1-maker.log">R1-maker.log</a></li>
+      <li><a href="logs/R2-maker.log">R2-maker.log</a></li>
+      <li><a href="logs/R3-docs-maker.log">R3-docs-maker.log</a></li>
+      <li><a href="logs/R3-engine-maker.log">R3-engine-maker.log</a></li>
+      <li><a href="logs/R3-slides-maker.log">R3-slides-maker.log</a></li>
+      <li><a href="logs/R3-ui-maker.log">R3-ui-maker.log</a></li>
+      <li><a href="logs/R4-reviewer.log">R4-reviewer.log</a></li>
+      <li><a href="logs/R5a-maker.log">R5a-maker.log</a></li>
+      <li><a href="logs/R5b-maker.log">R5b-maker.log</a></li>
+      <li><a href="logs/R6-reviewer.log">R6-reviewer.log</a></li>
+      <li><a href="logs/R7-maker.log">R7-maker.log</a></li>
+      <li><a href="logs/R8-reviewer.log">R8-reviewer.log</a></li>
+      <li><a href="logs/R9-maker.log">R9-maker.log</a></li>
+      <li><a href="logs/R10-reviewer.log">R10-reviewer.log</a></li>
+      <li><a href="logs/R11-maker.log">R11-maker.log</a></li>
+      <li><a href="logs/R12-reviewer.log">R12-reviewer.log</a></li>
+      <li><a href="logs/R13-maker.log">R13-maker.log</a></li>
+      <li><a href="logs/R14-reviewer.log">R14-reviewer.log</a></li>
+      <li><a href="logs/R15-maker.log">R15-maker.log</a></li>
+      <li><a href="logs/R16-reviewer.log">R16-reviewer.log</a></li>
+      <li><a href="logs/R17-maker.log">R17-maker.log</a></li>
+      <li><a href="logs/R18-reviewer.log">R18-reviewer.log</a></li>
+      <li><a href="logs/R19-maker.log">R19-maker.log</a></li>
+      <li><a href="logs/R20-reviewer.log">R20-reviewer.log</a></li>
+      <li><a href="logs/R21-maker.log">R21-maker.log</a></li>
+      <li><a href="logs/R22-reviewer.log">R22-reviewer.log</a></li>
+      <li><a href="logs/R23-maker.log">R23-maker.log</a></li>
+      <li><a href="logs/R24-reviewer.log">R24-reviewer.log</a></li>
+      <li><a href="logs/R25-maker.log">R25-maker.log</a></li>
+      <li><a href="logs/R26a-maker.log">R26a-maker.log</a></li>
+      <li><a href="logs/R26b-maker.log">R26b-maker.log</a></li>
+      <li><a href="logs/R32-reviewer.log">R32-reviewer.log</a></li>
+      <li><a href="logs/R33-maker.log">R33-maker.log</a></li>
+      <li><a href="logs/R38-reviewer.log">R38-reviewer.log</a></li>
+      <li><a href="logs/R43-reviewer.log">R43-reviewer.log</a></li>
+      <li><a href="logs/R44-maker.log">R44-maker.log</a></li>
+      <li><a href="logs/R46-reviewer.log">R46-reviewer.log</a></li>
+    </ul>
+  </main>
+</body>
+</html>
+/usr/bin/google-chrome
+
+exec
+/bin/bash -lc "sed -n '1,55p;185,245p' web/css/app.css && ls /tmp && git ls-files process/'*R49*'" in /home/user/lycee-biliard
+ succeeded in 0ms:
+:root {
+  color-scheme: dark;
+  font-family: Inter, system-ui, sans-serif;
+  color: #f5f6ef;
+  background: #111b17;
+  --panel: #1a2923;
+  --line: #3a4a42;
+  --muted: #b9c8bf;
+  --accent: #dbf285;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.wrap { width: min(1520px, calc(100% - 64px)); margin-inline: auto; }
+.site-header { min-height: 51px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); }
+.wordmark { display: inline-flex; align-items: center; gap: 11px; color: inherit; text-decoration: none; font-weight: 750; }
+.mark { width: 21px; height: 21px; border-radius: 50%; display: inline-block; background: radial-gradient(circle at 34% 28%, #f9ffdb, #d7ee75 52%, #899d43); box-shadow: 0 2px 6px #0008; }
+.languages { display: flex; gap: 4px; }
+button, select, input { font: inherit; }
+button, select, input[type=number] { color: inherit; background: #22342b; border: 1px solid var(--line); border-radius: 8px; }
+button { cursor: pointer; padding: 8px 13px; font-weight: 650; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: wait; }
+button[aria-pressed=true], button.primary { color: #172117; background: var(--accent); border-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.intro { margin: 12px 0; }
+.eyebrow { margin: 0; color: var(--accent); text-transform: uppercase; font-size: .73rem; font-weight: 750; letter-spacing: .13em; }
+h1 { font-size: clamp(1.75rem, 3vw, 2.3rem); letter-spacing: -.045em; line-height: 1.05; margin: 4px 0; }
+.intro p:last-child { color: var(--muted); margin: 4px 0 0; line-height: 1.4; font-size: .88rem; }
+h2 { margin: 0; font-size: 1rem; letter-spacing: -.015em; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 12px; align-items: start; }
+.preset-note { grid-column: 1 / -1; }
+.views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.view-header, .results-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; }
+.view-header span, .view-footer, output { color: var(--muted); font-size: .78rem; }
+.view-header span { white-space: nowrap; }
+#table-2d, #table-3d { width: 100%; display: block; background: #111e18; }
+#table-2d { height: auto; aspect-ratio: 2.75 / 1.48; touch-action: pan-y; }
+#table-3d { position: relative; aspect-ratio: 1.63; }
+#table-3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#table-3d p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 16px; }
+.view-footer { margin: 0; min-height: 34px; display: flex; align-items: center; padding: 8px 12px; }
+.camera { padding: 8px 0; gap: 5px; flex-wrap: wrap; }
+.camera button { padding: 5px 7px; }
+.controls { min-width: 0; }
+.controls label { font-size: .82rem; font-weight: 650; }
+.controls select { display: block; width: 100%; padding: 5px; margin: 3px 0 7px; }
+.angle-heading, .field-heading { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
+.angle-value, .speed-value { display: flex; align-items: center; gap: 4px; font-size: .82rem; }
+input[type=range] { display: block; width: 100%; margin: 6px 0 13px; accent-color: var(--accent); cursor: pointer; }
+.results { margin: 12px 0; }
+#solution-families p { color: var(--muted); font-size: .78rem; margin: 4px 0; }
+#family-list { max-height: 100px; overflow-y: auto; margin: 6px 0; padding-inline-start: 24px; }
+#family-list li { padding: 8px 0; border-top: 1px solid var(--line); }
+#family-list li > div { display: inline-grid; gap: 4px; margin: 0 12px 6px 0; vertical-align: middle; }
+  border-radius: 8px;
+  box-shadow: 0 4px 14px #0006;
+}
+.view-tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+@media (width >= 900px) and (orientation: landscape) {
+  .views[data-active="2d"] .view-3d, .views[data-active="3d"] .view-2d { display: none; }
+  .views:not([data-active="both"]) { grid-template-columns: minmax(0, 520px); justify-content: center; }
+}
+@media (width < 900px), (orientation: portrait) {
+  .views { grid-template-columns: minmax(0, 1fr); }
+  .view-tabs { display: none; }
+  #table-3d { aspect-ratio: 3 / 2; min-height: 260px; }
+}
+
+.results-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 12px; padding: 0 12px 9px; }
+.results-grid h3 { margin: 4px 0; font-size: .86rem; }
+.results-grid table { font-size: .76rem; }
+.events-panel { min-width: 0; }
+#events-empty { color: var(--muted); font-size: .8rem; margin: 6px 0; }
+#events tr { cursor: pointer; }
+#events tr:hover { background: #253b30; }
+#events tr[aria-current=true] { background: #37472c; color: var(--accent); }
+#events tr[aria-current=true] td:first-child { box-shadow: inset 3px 0 var(--accent); }
+#events button { padding: 0; color: inherit; text-decoration: underline; background: none; border: 0; border-radius: 0; white-space: nowrap; }
+#verdict, #acceptance-result { font-size: .84rem; }
+#speed-details, #solution-families { padding: 7px 12px; border-top: 1px solid var(--line); font-size: .82rem; }
+.results summary { cursor: pointer; }
+
+@media (max-width: 1100px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .settings-panel { max-height: none; }
+}
+@media (width < 900px) {
+  .action-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .action-buttons { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  .probability-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 650px) {
+  .wrap { width: calc(100% - 24px); }
+  .results-grid { grid-template-columns: minmax(0, 1fr); }
+  .action-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; }
+  .quick-field:has(#timeline) { grid-column: 1 / -1; }
+  .quick-field { font-size: .72rem; }
+  .quick-field input[type=number] { width: 6.5ch; }
+  .speed-bound { max-width: 58%; }
+}
+biliard-r31-browser.cjs
+biliard-r31-engine.log
+biliard-r31-final-tests.log
+biliard-r31-physics
+biliard-r31-solver
+biliard-r31-test2.log
+biliard-r31-test3.log
+biliard-r31-trace
+biliard-r31-verified.log
+cc-socks
+claude-0
+claude-preload.out
+code-sign
+codesign-mcp-config.json
+codex-bwrap-synthetic-mount-targets-0
+codex-daemon-0
+codex1.log
+codexlogin.log
+docs45.py
+env-manager.log
+environment-manager-cse_01GDNQYtkgiHH9RuNh844KBV.lock
+environment-manager.out
+exact45.mjs
+final45.mjs
+find45.mjs
+i18n45.py
+layout45.mjs
+lycee-r27-browser.cjs
+lycee-r27-dom.mjs
+lycee-r27-slides.py
+lycee-r27-tests.log
+lycee-r30-tests.log
+lycee-r39-all.log
+lycee-r39-final.log
+lycee-r39-tests.log
+lycee-r39-verified.log
+lycee-r48-browser.cjs
+lycee-r48-tests.log
+node-compile-cache
+p
+plots45.py
+prompt1.txt
+r2.md
+r22-dom.mjs
+r23-calc.mjs
+r23-numbers
+r23detail
+r23docs.py
+r23other.py
+r23physics.py
+r23slides.py
+r23tests
+r23tests.py
+r26-browser.cjs
+r26-node.log
+r26-views.py
+r26.py
+r26b-chrome
+r26b-chrome-errors
+r26b-deck-check.html
+r35b-browser.cjs
+r35b-deck.py
+r35b-dom.mjs
+r35b-guides.py
+r36-browser.cjs
+r36-deck-dom.mjs
+r36-docs.py
+r36-dom.mjs
+r36-final.log
+r36-html.py
+r36-original-test
+r36-test.log
+r36-verified.log
+r37-final-tests.log
+r37-tests.log
+r3c-numbers.py
+r41-browser.cjs
+r41-i18n.py
+r41-layout.py
+r41-tests.log
+r43-deck.mjs
+r43-numbers
+r43-ui.mjs
+r45-tests-final.log
+r45-tests.log
+r47-candidates.json
+r47-complete.txt
+r47-docs.py
+r47-fallback.mjs
+r47-green.txt
+r47-pool-7.log
+r47-pool-8.log
+r47-pool-9.log
+r47-results.py
+r47-search.mjs
+r47-snooker-12.log
+r47-structured.mjs
+r47-tests-final.txt
+r47-tests-initial.txt
+r47-ui.txt
+r47-verify.mjs
+r47b-pool-7.log
+r47b-pool-8.log
+r47b-pool-9.log
+r47b-snooker-12.log
+r47c-pool-7.log
+r47c-pool-8.log
+r47c-pool-9.log
+r47c-snooker-12.log
+r47final-pool-7.log
+r47final-pool-8.log
+r47final-pool-9.log
+r47v-pool-7.log
+r47v-pool-8.log
+r47v-pool-9.log
+r47v-snooker-12.log
+r49-deck.mjs
+ui45.py
+verify45.mjs
+wt-slides-check.cjs
+wt-ui-check.cjs
+wt-ui-verify.jjmgH0
+process/logs/R49-reviewer.log
+process/prompts/R49-reviewer.md
+process/reviews/R49-review.md
+
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+for file, pairs in {
+    'web/css/app.css': [('touch-action: pan-y;', 'touch-action: none;')],
+    'web/index.html': [('Faites glisser les billes en 2D pour modifier leur position de départ.', 'Faites glisser les billes en 2D pour modifier leur position de départ. Sur mobile, balayez à côté de la vue 2D ou sur son titre pour faire défiler la page.')],
+    'web/js/i18n.js': [('Faites glisser les billes en 2D pour modifier leur position de départ.', 'Faites glisser les billes en 2D pour modifier leur position de départ. Sur mobile, balayez à côté de la vue 2D ou sur son titre pour faire défiler la page.'), ('Drag the balls in 2D to adjust their starting positions.', 'Drag the balls in 2D to adjust their starting positions. On mobile, swipe beside the 2D view or on its heading to scroll the page.')],
+    'process/index.html': [('    <h2 data-en=\"Prompts\">', '    <p data-en=\"R49 found that a vertical touch drag on a ball could scroll the page and interrupt the drag. R50 restored dragging on both axes in the 2D view and added mobile help for scrolling outside the canvas.\">R49 a constaté qu’un geste vertical sur une bille pouvait faire défiler la page et interrompre son déplacement. R50 a rétabli le déplacement des billes sur les deux axes dans la vue 2D et ajouté une aide pour faire défiler la page en dehors du canevas sur mobile.</p>\\n    <h2 data-en=\"Prompts\">'), ('      <li><a href=\"reviews/R46-review.md\">R46-review.md</a></li>', '      <li><a href=\"reviews/R46-review.md\">R46-review.md</a></li>\\n      <li><a href=\"reviews/R49-review.md\">R49-review.md</a></li>')],
+}.items():
+    path = Path(file)
+    content = path.read_text()
+    for before, after in pairs:
+        assert content.count(before) == 1
+        content = content.replace(before, after)
+    path.write_text(content)
+PY
+node --test > /tmp/lycee-r50-tests.log 2>&1" in /home/user/lycee-biliard
+exec
+/bin/bash -lc 'cat /tmp/lycee-r48-browser.cjs && git diff --check && git diff --stat' in /home/user/lycee-biliard
+ succeeded in 0ms:
+const { chromium } = require('/opt/node-tools/node_modules/playwright');
+const http = require('node:http');
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const root = '/home/user/lycee-biliard';
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  let file = root + url.pathname.replace(/^\/lycee-biliard/, '');
+  if (url.pathname.endsWith('/')) file += 'index.html';
+  try {
+    const format = { html: 'text/html', js: 'text/javascript', css: 'text/css' }[file.split('.').at(-1)] || 'text/plain';
+    res.writeHead(200, { 'Content-Type': format + '; charset=utf-8' }).end(fs.readFileSync(file));
+  } catch {
+    res.writeHead(404).end();
+  }
+});
+(async () => {
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  let browser;
+  try {
+    browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader'] });
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, ignoreHTTPSErrors: true });
+    page.on('requestfailed', request => console.error(request.url(), request.failure()));
+    const base = 'http://127.0.0.1:' + server.address().port;
+    await page.goto(base + '/web/');
+    const canvas = page.locator('#table-3d canvas');
+    await canvas.waitFor({ timeout: 15000 });
+    async function checkStack(width, height) {
+      await page.setViewportSize({ width, height });
+      const top = await page.locator('.view-2d').boundingBox();
+      const view = await page.locator('.view-3d').boundingBox();
+      const box = await canvas.boundingBox();
+      assert.equal(top.x, view.x);
+      assert.equal(top.width, view.width);
+      assert.ok(view.y >= top.y + top.height);
+      assert.ok(Math.abs(box.height - Math.max(260, box.width * 2 / 3)) < 1);
+      await page.waitForFunction(() => {
+        const el = document.querySelector('#table-3d canvas');
+        const rect = el.getBoundingClientRect();
+        return el.width === Math.floor(rect.width * 2) && Math.abs(el.height - rect.height * 2) < 1;
+      });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    }
+    await checkStack(320, 740);
+    await checkStack(844, 390);
+    await checkStack(1000, 1200);
+    await checkStack(390, 844);
+    await page.locator('#toolbar-examples summary').click();
+    assert.ok(await page.locator('#toolbar-examples [data-example="guide"]').isVisible());
+    await page.locator('#toolbar-examples summary').click();
+    await canvas.scrollIntoViewIfNeeded();
+    const box = await canvas.boundingBox();
+    const cdp = await page.context().newCDPSession(page);
+    const x = Math.round(box.x + box.width / 2), y = Math.round(box.y + box.height / 2);
+    const touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints});
+    const point = (dx, dy, id) => ({x: x + dx, y: y + dy, id});
+    let before = await canvas.screenshot({scale:'css'});
+    await touch('touchStart', [point(0, 0, 1)]);
+    await touch('touchMove', [point(58, 20, 1)]);
+    await touch('touchEnd', []);
+    let after = await canvas.screenshot({scale:'css'});
+    assert.ok(!before.equals(after), 'one-finger rotation redraws the canvas');
+    for (const [left, right] of [[-65,65], [5,65]]) {
+      before = after;
+      await touch('touchStart', [point(-30, 0, 1), point(30, 0, 2)]);
+      await touch('touchMove', [point(left, 0, 1), point(right, 0, 2)]);
+      await touch('touchEnd', []);
+      after = await canvas.screenshot({scale:'css'});
+      assert.ok(!before.equals(after), 'two-finger pinch or pan redraws the canvas');
+    }
+    await page.goto(base + '/');
+    const hero = page.locator('.hero-visual[data-live] canvas');
+    await hero.waitFor({ timeout: 15000 });
+    const heroSize = await hero.boundingBox();
+    assert.ok(Math.abs(heroSize.width / heroSize.height - 1.5) < .02);
+    assert.equal(await hero.evaluate(el => getComputedStyle(el).touchAction), 'auto');
+    await page.route('**/table-hero.js', route => route.abort());
+    await page.reload();
+    assert.ok(await page.locator('.hero-fallback').isVisible());
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+    console.log('Stacking, resized WebGL, wrapping toolbar, touch orbit, live mobile hero and SVG fallback passed.');
+  } finally {
+    await browser?.close();
+    server.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });
+ process/index.html | 2 ++
+ web/css/app.css    | 2 +-
+ web/index.html     | 2 +-
+ web/js/i18n.js     | 4 ++--
+ 4 files changed, 6 insertions(+), 4 deletions(-)
+
+exec
+/bin/bash -lc "rg -n 'coord|cue-x|cue-y|create.*2D' web/js/ui.js web/index.html
+sed -n '1,70p;228,260p' web/js/view2d.js
+rg -n 'import|3d' web/js/ui.js | head -30
+ls /opt/node-tools/node_modules/playwright" in /home/user/lycee-biliard
+ succeeded in 0ms:
+web/index.html:115:          <fieldset class="coordinates">
+web/index.html:116:            <legend data-i18n="coordinates">Coordonnées initiales</legend>
+web/index.html:117:            <p data-i18n="coordinateHelp">En mètres. Origine en bas à gauche de la surface de jeu, x le long de la grande bande, y vers le haut.</p>
+web/index.html:118:            <div class="coordinate-row" role="group" data-i18n-aria="cue" aria-label="Blanche">
+web/index.html:120:              <label>x <input type="number" step="0.001" inputmode="decimal" data-ball="cue" data-axis="x" aria-describedby="cue-coordinate-error"></label>
+web/index.html:121:              <label>y <input type="number" step="0.001" inputmode="decimal" data-ball="cue" data-axis="y" aria-describedby="cue-coordinate-error"></label>
+web/index.html:123:            <p class="coordinate-error" id="cue-coordinate-error" role="status" hidden></p>
+web/index.html:124:            <div class="coordinate-row" role="group" data-i18n-aria="b1" aria-label="Jaune">
+web/index.html:126:              <label>x <input type="number" step="0.001" inputmode="decimal" data-ball="b1" data-axis="x" aria-describedby="b1-coordinate-error"></label>
+web/index.html:127:              <label>y <input type="number" step="0.001" inputmode="decimal" data-ball="b1" data-axis="y" aria-describedby="b1-coordinate-error"></label>
+web/index.html:129:            <p class="coordinate-error" id="b1-coordinate-error" role="status" hidden></p>
+web/index.html:130:            <div class="coordinate-row" role="group" data-i18n-aria="b2" aria-label="Rouge">
+web/index.html:132:              <label>x <input type="number" step="0.001" inputmode="decimal" data-ball="b2" data-axis="x" aria-describedby="b2-coordinate-error"></label>
+web/index.html:133:              <label>y <input type="number" step="0.001" inputmode="decimal" data-ball="b2" data-axis="y" aria-describedby="b2-coordinate-error"></label>
+web/index.html:135:            <p class="coordinate-error" id="b2-coordinate-error" role="status" hidden></p>
+web/js/ui.js:5:import { coordinateError, difficultPresetTrials, editCoordinate, isValidLayout, randomLayout, shotPresets } from './layout.js';
+web/js/ui.js:42:  const coordinateInputs = [...document.querySelectorAll('[data-axis]')];
+web/js/ui.js:180:    const message = byId(input.dataset.ball + '-coordinate-error');
+web/js/ui.js:181:    const other = coordinateInputs.find(field => field !== input && field.dataset.ball === input.dataset.ball);
+web/js/ui.js:192:    const coordinate = balls.find(item => item.id === ball)[axis];
+web/js/ui.js:193:    const millimetres = coordinate.toFixed(3);
+web/js/ui.js:194:    const onGrid = Number(millimetres) === coordinate;
+web/js/ui.js:196:    input.value = onGrid ? millimetres : String(coordinate);
+web/js/ui.js:201:    for (const input of coordinateInputs) {
+web/js/ui.js:408:    if (coordinateError(point, balls, table)) return;
+web/js/ui.js:670:  for (const input of coordinateInputs) {
+web/js/ui.js:811:    for (const message of document.querySelectorAll('.coordinate-error')) {
+import { TABLE, firstBoundaryDistance } from './physics.js';
+import { getTableGeometry, pocketColor, pocketLinerColor, railDepth } from './table-geometry.js';
+import { getTableGeometry3D } from './table-geometry3d.js';
+import { mouthCrossing } from './acceptance.js';
+
+export const ballColors = { cue: '#f7f4e9', b1: '#f8ca43', b2: '#eb514b' };
+
+export function createTopView(canvas, { onMove, canDrag }) {
+  const ctx = canvas.getContext('2d');
+  let table;
+  let tableGeometry;
+  let railSolids;
+  let frame;
+  let dragged;
+  let geometry;
+
+  function draw(next = frame) {
+    if (!next) return;
+    frame = next;
+    const selected = frame.table ?? TABLE;
+    if (table !== selected) {
+      table = selected;
+      tableGeometry = getTableGeometry(table);
+      railSolids = getTableGeometry3D(table).solids.filter(({ material }) =>
+        material === 'rubber' || material === 'liner');
+      const { padding } = tableGeometry;
+      canvas.style.aspectRatio = `${table.L + 2 * padding} / ${table.W + 2 * padding}`;
+    }
+    const { L, W, R } = table;
+    const { clothOutline, pocketCircles, padding } = tableGeometry;
+    const outerLength = L + 2 * railDepth;
+    const outerWidth = W + 2 * railDepth;
+    const { width, height } = canvas.getBoundingClientRect();
+    if (!width || !height) return;
+    const dpr = window.devicePixelRatio || 1;
+    const pixelWidth = Math.max(1, Math.round(width * dpr));
+    const pixelHeight = Math.max(1, Math.round(height * dpr));
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+    }
+    // Compensate for independent integer rounding in the backing bitmap.
+    ctx.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    const s = .95 * Math.min(width / (L + 2 * padding), height / (W + 2 * padding));
+    const left = (width - L * s) / 2;
+    const bottom = (height + W * s) / 2;
+    geometry = { s, left, bottom };
+    ctx.save();
+    ctx.translate(left, bottom);
+    ctx.scale(s, -s);
+    ctx.fillStyle = '#624631';
+    ctx.beginPath();
+    ctx.roundRect(-railDepth, -railDepth, outerLength, outerWidth, .07);
+    ctx.fill();
+    const cloth = ctx.createLinearGradient(0, 0, L, W);
+    cloth.addColorStop(0, '#197a58');
+    cloth.addColorStop(1, '#248c65');
+    polygon(clothOutline, cloth);
+    for (const pocket of pocketCircles) circle(pocket, pocket.radius, pocketColor);
+    for (const { outline, material } of railSolids) {
+      polygon(outline, material === 'rubber' ? '#133e31' : pocketLinerColor);
+    }
+    if (frame.familyFan) {
+      const { from, intervals } = frame.familyFan;
+      const tip = angle => {
+        const direction = { x: Math.cos(angle), y: Math.sin(angle) };
+        const distance = Math.min(.85, firstBoundaryDistance(from, direction, table));
+        return { x: from.x + distance * direction.x, y: from.y + distance * direction.y };
+      };
+      line(tip, { x: tip.x - head * Math.cos(side), y: tip.y - head * Math.sin(side) }, color, .009);
+    }
+  }
+
+  function point(event) {
+    const rect = canvas.getBoundingClientRect();
+    const { s, left, bottom } = geometry;
+    return { x: (event.clientX - rect.left - left) / s, y: (bottom - event.clientY + rect.top) / s };
+  }
+
+  canvas.addEventListener('pointerdown', event => {
+    if (!geometry || !canDrag() || dragged || event.button !== 0) return;
+    const { x, y } = point(event);
+    let hit;
+    let nearest = Math.max(1.6 * table.R, 9 / geometry.s);
+    for (const ball of frame.balls) {
+      const distance = Math.hypot(ball.x - x, ball.y - y);
+      if (ball.potted || ball.out || distance >= nearest) continue;
+      hit = ball;
+      nearest = distance;
+    }
+    if (!hit) return;
+    dragged = { id: hit.id, pointer: event.pointerId, dx: hit.x - x, dy: hit.y - y };
+    canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (dragged?.pointer !== event.pointerId || !canDrag()) return;
+    const { x, y } = point(event);
+    onMove(dragged.id, x + dragged.dx, y + dragged.dy);
+  });
+  canvas.addEventListener('lostpointercapture', () => { dragged = null; });
+  function watchPixelRatio() {
+    const pixelRatioQuery = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+1:import { bindLanguage } from '../../assets/lang.js';
+2:import { TABLE, tables } from './tables.js';
+3:import { firstBoundaryDistance, createState, isAtRest, shoot, simulate, shotTimeLimit } from './physics.js';
+4:import { t, number, setLanguage } from './i18n.js';
+5:import { coordinateError, difficultPresetTrials, editCoordinate, isValidLayout, randomLayout, shotPresets } from './layout.js';
+6:import { createTopView } from './view2d.js';
+7:import { schedulePocketDrops } from './pocket-replay.js';
+8:import { workedExamples } from './worked-examples.js';
+9:import { normalizeDegrees } from './angle.js';
+10:import { frameIndex, kinematics, replayAt } from './replay.js';
+11:import { drawSpeedPlot } from './speed-plot.js';
+12:import { minimumLaunchSpeed } from './solver.js';
+13:import { setupProbability } from './probability-ui.js';
+14:import { wilsonInterval } from './montecarlo.js';
+15:import { acceptanceRange, minimumApproachAngle } from './acceptance.js';
+20:      const { solve } = await import('./solver.js');
+120:    perspective = perspectiveModule.createPerspectiveView(byId('table-3d'), table);
+122:  import('./view3d.js').then(module => {
+129:    const container = byId('table-3d');
+131:    message.dataset.i18n = 'no3d';
+132:    message.textContent = t('no3d');
+589:      const request = new Worker(import.meta.url, { type: 'module' });
+LICENSE
+NOTICE
+README.md
+ThirdPartyNotices.txt
+cli.js
+index.d.ts
+index.js
+index.mjs
+jsx-runtime.js
+jsx-runtime.mjs
+lib
+package.json
+test.d.ts
+test.js
+test.mjs
+types
+
+exec
+/bin/bash -lc "cat > /tmp/lycee-r50-touch.cjs <<'EOF'
+const { chromium } = require('/opt/node-tools/node_modules/playwright');
+const { readFile } = require('node:fs/promises');
+const assert = require('node:assert/strict');
+(async () => {
+  const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await page.route('**/*', async route => {
+      const url = new URL(route.request().url());
+      if (url.hostname "'!== '"'billiards.test') return route.abort();
+      return route.fulfill({ path: process.cwd() + url.pathname });
+    });
+    await page.goto('http://billiards.test/web/index.html');
+    const canvas = page.locator('#table-2d');
+    const cueX = page.locator('[data-ball=cue][data-axis=x]');
+    const cueY = page.locator('[data-ball=cue][data-axis=y]');
+    await page.waitForFunction(() => document.querySelector('[data-ball=cue][data-axis=y]').value "'!== '"'');
+    const box = await canvas.boundingBox();
+    const startX = Number(await cueX.inputValue());
+    const startY = Number(await cueY.inputValue());
+    const { TABLE } = await import(process.cwd() + '/web/js/tables.js');
+    const { getTableGeometry } = await import(process.cwd() + '/web/js/table-geometry.js');
+    const { padding } = getTableGeometry(TABLE);
+    const scale = .95 * Math.min(box.width / (TABLE.L + 2 * padding), box.height / (TABLE.W + 2 * padding));
+    const x = box.x + (box.width - TABLE.L * scale) / 2 + startX * scale;
+    const y = box.y + (box.height + TABLE.W * scale) / 2 - startY * scale;
+    assert.equal(await canvas.evaluate(el => getComputedStyle(el).touchAction), 'none');
+    const cdp = await page.context().newCDPSession(page);
+    async function swipe(x, y, dy) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      for (let step = 1; step <= 8; step++) {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + dy * step / 8 }] });
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    }
+    await swipe(x, y, -35);
+    assert.ok(Number(await cueY.inputValue()) > startY + .1);
+    assert.equal(await page.evaluate(() => scrollY), 0);
+    const draggedY = await cueY.inputValue();
+    await swipe(box.x / 2, y, -120);
+    await page.waitForFunction(() => scrollY > 30);
+    assert.equal(await cueY.inputValue(), draggedY);
+    console.log('Vertical touch drag moved the cue ball, and a swipe from the mobile margin scrolled the page.');
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });
+EOF
+node /tmp/lycee-r50-touch.cjs" in /home/user/lycee-biliard
+ exited 1 in 208ms:
+browserType.launch: Target page, context or browser has been closed
+Browser logs:
+
+<launching> /usr/bin/google-chrome --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,Translate,AutoDeElevate,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --no-sandbox --user-data-dir=/tmp/playwright_chromiumdev_profile-yUJepj --remote-debugging-pipe --no-startup-window
+<launched> pid=14
+[pid=14][err] [14:14:1206/180104.731707:ERROR:third_party/crashpad/crashpad/util/linux/socket.cc:45] setsockopt: Operation not permitted (1)
+Call log:
+[2m  - <launching> /usr/bin/google-chrome --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,Translate,AutoDeElevate,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --no-sandbox --user-data-dir=/tmp/playwright_chromiumdev_profile-yUJepj --remote-debugging-pipe --no-startup-window[22m
+[2m  - <launched> pid=14[22m
+[2m  - [pid=14][err] [14:14:1206/180104.731707:ERROR:third_party/crashpad/crashpad/util/linux/socket.cc:45] setsockopt: Operation not permitted (1)[22m
+[2m  - [pid=14] <gracefully close start>[22m
+[2m  - [pid=14] <kill>[22m
+[2m  - [pid=14] <will force kill>[22m
+[2m  - [pid=14] <process did exit: exitCode=null, signal=SIGTRAP>[22m
+[2m  - [pid=14] starting temporary directories cleanup[22m
+[2m  - [pid=14] finished temporary directories cleanup[22m
+[2m  - [pid=14] <gracefully close end>[22m
+
+    at /tmp/lycee-r50-touch.cjs:5:34
+    at Object.<anonymous> (/tmp/lycee-r50-touch.cjs:47:3) {
+  log: [
+    '  - <launching> /usr/bin/google-chrome --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,Translate,AutoDeElevate,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --no-sandbox --user-data-dir=/tmp/playwright_chromiumdev_profile-yUJepj --remote-debugging-pipe --no-startup-window',
+    '  - <launched> pid=14',
+    '  - [pid=14][err] [14:14:1206/180104.731707:ERROR:third_party/crashpad/crashpad/util/linux/socket.cc:45] setsockopt: Operation not permitted (1)',
+    '  - [pid=14] <gracefully close start>',
+    '  - [pid=14] <kill>',
+    '  - [pid=14] <will force kill>',
+    '  - [pid=14] <process did exit: exitCode=null, signal=SIGTRAP>',
+    '  - [pid=14] starting temporary directories cleanup',
+    '  - [pid=14] finished temporary directories cleanup',
+    '  - [pid=14] <gracefully close end>'
+  ]
+}
+
+exec
+/bin/bash -lc 'node /tmp/lycee-r50-touch.cjs' in /home/user/lycee-biliard
+2026-12-06T18:01:07.024757Z ERROR codex_app_server::bespoke_event_handling: client approval request failed
+ exited 1:
+2026-12-06T18:01:07.030626Z ERROR codex_core::tools::router: error=exec_command failed: CreateProcess { message: "Rejected(\"approval request failed\")" }
+exec
+/bin/bash -lc 'cat tests/view2d.test.mjs
+git diff --unified=0
+tail -15 /tmp/lycee-r50-tests.log' in /home/user/lycee-biliard
+ succeeded in 0ms:
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { getTableGeometry } from '../web/js/table-geometry.js';
+import { tables } from '../web/js/tables.js';
+import { createTopView } from '../web/js/view2d.js';
+
+test('top view projects balls, pockets and the selected family fan', t => {
+  const arcs = [];
+  const fanRays = [];
+  let from;
+  let to;
+  let backingScale;
+  let tableScale;
+  let width;
+  let height;
+  let dpr;
+  const ctx = new Proxy({
+    setTransform(a, b, c, d) { backingScale = [a, d]; },
+    scale(x, y) { tableScale = [x, y]; },
+    arc(x, y, radius) { arcs.push({ x, y, radius }); },
+    moveTo(x, y) { from = { x, y }; },
+    lineTo(x, y) { to = { x, y }; },
+    stroke() {
+      if (this.strokeStyle === '#82eaff') fanRays.push({ from, to });
+    },
+    createLinearGradient() { return { addColorStop() {} }; },
+  }, { get: (target, key) => target[key] ?? (() => {}) });
+  const canvas = {
+    style: {},
+    getContext: () => ctx,
+    getBoundingClientRect: () => ({ width, height }),
+    addEventListener() {},
+  };
+  const oldWindow = globalThis.window;
+  const oldObserver = globalThis.ResizeObserver;
+  globalThis.window = { get devicePixelRatio() { return dpr; }, matchMedia: () => ({ addEventListener() {} }) };
+  globalThis.ResizeObserver = class { observe() {} };
+  t.after(() => {
+    globalThis.window = oldWindow;
+    globalThis.ResizeObserver = oldObserver;
+  });
+
+  const view = createTopView(canvas, {});
+  for (const table of Object.values(tables)) {
+    const { padding, pocketCircles } = getTableGeometry(table);
+    const expectedRatio = (table.L + 2 * padding) / (table.W + 2 * padding);
+    const ball = { id: 'cue', x: table.L / 2, y: table.W / 2 };
+    for ([width, height, dpr] of [[251.375, 158.71875, 1.25], [637.625, 322.171875, 2.75]]) {
+      arcs.length = 0;
+      view.draw({ table, balls: [ball] });
+      const [length, breadth] = canvas.style.aspectRatio.split(' / ').map(Number);
+      assert.equal(length / breadth, expectedRatio);
+      assert.equal(canvas.width, Math.round(width * dpr));
+      assert.equal(canvas.height, Math.round(height * dpr));
+      const cssX = backingScale[0] * tableScale[0] * width / canvas.width;
+      const cssY = -backingScale[1] * tableScale[1] * height / canvas.height;
+      assert.ok(Math.abs(cssX - cssY) < 1e-10);
+      assert.deepEqual(arcs.slice(0, 6), pocketCircles.map(({ x, y, radius }) => ({ x, y, radius })));
+      assert.ok(arcs.some(({ x, y, radius }) => x === ball.x && y === ball.y && radius === table.R));
+    }
+  }
+
+  const table = tables['pool-9'];
+  const cue = { id: 'cue', x: table.L / 2, y: table.W / 2 };
+  const intervals = [{ start: .5, end: .52 }, { start: 2, end: 2.03 }];
+  view.draw({ table, balls: [cue], familyFan: { from: cue, intervals } });
+  assert.equal(fanRays.length, 4);
+  for (const [index, { from, to }] of fanRays.entries()) {
+    assert.deepEqual(from, { x: cue.x, y: cue.y });
+    const expected = intervals[Math.floor(index / 2)][index % 2 ? 'end' : 'start'];
+    assert.ok(Math.abs(Math.atan2(to.y - from.y, to.x - from.x) - expected) < 1e-10);
+  }
+});
+diff --git a/process/index.html b/process/index.html
+index e8a1878..8546f54 100644
+--- a/process/index.html
++++ b/process/index.html
+@@ -40,0 +41 @@
++    <p data-en="R49 found that a vertical touch drag on a ball could scroll the page and interrupt the drag. R50 restored dragging on both axes in the 2D view and added mobile help for scrolling outside the canvas.">R49 a constaté qu’un geste vertical sur une bille pouvait faire défiler la page et interrompre son déplacement. R50 a rétabli le déplacement des billes sur les deux axes dans la vue 2D et ajouté une aide pour faire défiler la page en dehors du canevas sur mobile.</p>
+@@ -98,0 +100 @@
++      <li><a href="reviews/R49-review.md">R49-review.md</a></li>
+diff --git a/web/css/app.css b/web/css/app.css
+index 5b2a011..43deb11 100644
+--- a/web/css/app.css
++++ b/web/css/app.css
+@@ -38 +38 @@ h2 { margin: 0; font-size: 1rem; letter-spacing: -.015em; }
+-#table-2d { height: auto; aspect-ratio: 2.75 / 1.48; touch-action: pan-y; }
++#table-2d { height: auto; aspect-ratio: 2.75 / 1.48; touch-action: none; }
+diff --git a/web/index.html b/web/index.html
+index 5bfd20d..a55e253 100644
+--- a/web/index.html
++++ b/web/index.html
+@@ -72 +72 @@
+-          <p class="view-footer" data-i18n="drag">Faites glisser les billes en 2D pour modifier leur position de départ.</p>
++          <p class="view-footer" data-i18n="drag">Faites glisser les billes en 2D pour modifier leur position de départ. Sur mobile, balayez à côté de la vue 2D ou sur son titre pour faire défiler la page.</p>
+diff --git a/web/js/i18n.js b/web/js/i18n.js
+index a683507..4fd5b5e 100644
+--- a/web/js/i18n.js
++++ b/web/js/i18n.js
+@@ -76 +76 @@ const fr = {
+-  drag: 'Faites glisser les billes en 2D pour modifier leur position de départ.',
++  drag: 'Faites glisser les billes en 2D pour modifier leur position de départ. Sur mobile, balayez à côté de la vue 2D ou sur son titre pour faire défiler la page.',
+@@ -195 +195 @@ const en = {
+-  drag: 'Drag the balls in 2D to adjust their starting positions.',
++  drag: 'Drag the balls in 2D to adjust their starting positions. On mobile, swipe beside the 2D view or on its heading to scroll the page.',
+  duration_ms: 3667.011557
+  type: 'test'
+  ...
+# Subtest: tests/ui-replay.test.mjs
+ok 10 - tests/ui-replay.test.mjs
+  ---
+  duration_ms: 11432.206851
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 11 - tests/view2d.test.mjs
+  ---
+  duration_ms: 116.700179
+  type: 'test'
+  ...
+
+codex
+The 2D canvas now uses `touch-action: none`, and the French and English help point to the surrounding scroll areas. The full test suite is running. Chrome startup was blocked and the approval request failed, so I’ll also check the gesture configuration and pointer handling directly.
+exec
+/bin/bash -lc "node --input-type=module <<'EOF'
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createTopView } from './web/js/view2d.js';
+import { TABLE } from './web/js/tables.js';
+import { setLanguage, t } from './web/js/i18n.js';
+
+const css = readFileSync('web/css/app.css', 'utf8');
+assert.deepEqual([...css.matchAll(/(["'^{}]+)'"\\{["'^{}]*touch-action:'"\\s*(["'^;]+);[''^{}]*'"\\}/g)].map(match => [match[1].trim(), match[2]]), [
+  ['#table-2d', 'none'],
+  ['#table-3d canvas', 'none'],
+]);
+assert.match(css, /\\.wrap \\{ width: calc\\(100% - 24px\\); \\}/);
+const html = readFileSync('web/index.html', 'utf8');
+setLanguage('fr');
+assert.ok(html.includes(t('drag')));
+setLanguage('en');
+assert.match(t('drag'), /On mobile.*scroll the page/);
+
+const handlers = new Map();
+const moves = [];
+let capture;
+const ctx = new Proxy({ createLinearGradient: () => ({ addColorStop() {} }) }, {
+  get: (target, key) => target[key] ?? (() => {}),
+});
+const canvas = {
+  style: {},
+  getContext: () => ctx,
+  getBoundingClientRect: () => ({ left: 12, top: 200, width: 366, height: 200 }),
+  addEventListener: (event, handler) => handlers.set(event, handler),
+  setPointerCapture: id => { capture = id; },
+};
+globalThis.window = { devicePixelRatio: 1, matchMedia: () => ({ addEventListener() {} }) };
+globalThis.ResizeObserver = class { observe() {} };
+const cue = { id: 'cue', x: TABLE.L / 2, y: TABLE.W / 2 };
+createTopView(canvas, { canDrag: () => true, onMove: (...args) => moves.push(args) }).draw({ table: TABLE, balls: [cue] });
+const event = { pointerType: 'touch', pointerId: 1, button: 0, clientX: 195, clientY: 300 };
+handlers.get('pointerdown')(event);
+assert.equal(capture, 1);
+handlers.get('pointermove')({ ...event, clientY: 265 });
+assert.equal(moves[0][0], 'cue');
+assert.equal(moves[0][1], cue.x);
+assert.ok(moves[0][2] > cue.y);
+handlers.get('lostpointercapture')();
+handlers.get('pointerdown')({ ...event, clientX: 35 });
+handlers.get('pointermove')({ ...event, clientX: 35, clientY: 265 });
+assert.equal(moves.length, 1);
+console.log('Canvas touch policies, mobile margins, bilingual help, and synthetic vertical pointer movement passed.');
+EOF
+git diff --check
+git status --short" in /home/user/lycee-biliard
+ succeeded in 0ms:
+file:///home/user/lycee-biliard/assets/lang.js:29
+  const url = languageURL(location.href, language);
+                          ^
+
+ReferenceError: location is not defined
+    at applyLanguage (file:///home/user/lycee-biliard/assets/lang.js:29:27)
+    at setLanguage (file:///home/user/lycee-biliard/web/js/i18n.js:247:3)
+    at file:///home/user/lycee-biliard/[eval1]:14:1
+    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:282:26)
+    at async ModuleLoader.executeModuleJob (node:internal/modules/esm/loader:278:20)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)
+
+Node.js v22.23.5
+ M process/index.html
+ M web/css/app.css
+ M web/index.html
+ M web/js/i18n.js
+?? process/logs/R50-maker.log
+?? process/prompts/R50-maker.md
+
+exec
+/bin/bash -lc "node --input-type=module <<'EOF'
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createTopView } from './web/js/view2d.js';
+import { TABLE } from './web/js/tables.js';
+
+const css = readFileSync('web/css/app.css', 'utf8');
+assert.deepEqual([...css.matchAll(/(["'^{}]+)'"\\{["'^{}]*touch-action:'"\\s*(["'^;]+);[''^{}]*'"\\}/g)].map(match => [match[1].trim(), match[2]]), [
+  ['#table-2d', 'none'],
+  ['#table-3d canvas', 'none'],
+]);
+assert.match(css, /\\.wrap \\{ width: calc\\(100% - 24px\\); \\}/);
+const html = readFileSync('web/index.html', 'utf8');
+const i18n = readFileSync('web/js/i18n.js', 'utf8');
+assert.ok(i18n.includes(html.match(/data-i18n=\"drag\">(["'^<]+)/)[1]));
+assert.match(i18n, /On mobile.*scroll the page/);
+
+const handlers = new Map();
+const moves = [];
+let capture;
+const ctx = new Proxy({ createLinearGradient: () => ({ addColorStop() {} }) }, {
+  get: (target, key) => target[key] ?? (() => {}),
+});
+const canvas = {
+  style: {},
+  getContext: () => ctx,
+  getBoundingClientRect: () => ({ left: 12, top: 200, width: 366, height: 200 }),
+  addEventListener: (event, handler) => handlers.set(event, handler),
+  setPointerCapture: id => { capture = id; },
+};
+globalThis.window = { devicePixelRatio: 1, matchMedia: () => ({ addEventListener() {} }) };
+globalThis.ResizeObserver = class { observe() {} };
+const cue = { id: '"'cue', x: TABLE.L / 2, y: TABLE.W / 2 };
+createTopView(canvas, { canDrag: () => true, onMove: (...args) => moves.push(args) }).draw({ table: TABLE, balls: [cue] });
+const event = { pointerType: 'touch', pointerId: 1, button: 0, clientX: 195, clientY: 300 };
+handlers.get('pointerdown')(event);
+assert.equal(capture, 1);
+handlers.get('pointermove')({ ...event, clientY: 265 });
+assert.equal(moves[0][0], 'cue');
+assert.equal(moves[0][1], cue.x);
+assert.ok(moves[0][2] > cue.y);
+handlers.get('lostpointercapture')();
+handlers.get('pointerdown')({ ...event, clientX: 35 });
+handlers.get('pointermove')({ ...event, clientX: 35, clientY: 265 });
+assert.equal(moves.length, 1);
+console.log('Canvas touch policies, mobile margins, bilingual help, and synthetic vertical pointer movement passed.');
+EOF" in /home/user/lycee-biliard
+ succeeded in 0ms:
+Canvas touch policies, mobile margins, bilingual help, and synthetic vertical pointer movement passed.
+
+exec
+/bin/bash -lc "tail -12 /tmp/lycee-r50-tests.log
+git diff --check
+if git diff --unified=0 | rg '"'^'"\\+["'^+].*[–—]'"'; then exit 1; fi" in /home/user/lycee-biliard
+ succeeded in 0ms:
+# Subtest: tests/ui-replay.test.mjs
+ok 10 - tests/ui-replay.test.mjs
+  ---
+  duration_ms: 11432.206851
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 11 - tests/view2d.test.mjs
+  ---
+  duration_ms: 116.700179
+  type: 'test'
+  ...
+
+codex
+The focused checks passed for vertical pointer movement, the mobile margins, and both help translations. The full suite is still running its longest test.
+ succeeded in 196312ms:
+exec
+/bin/bash -lc 'tail -10 /tmp/lycee-r50-tests.log && git diff --check' in /home/user/lycee-biliard
+ succeeded in 0ms:
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 196380.487562
+
+codex
+Fixed touchscreen ball dragging on both axes by setting `touch-action: none` on the 2D canvas. Page scrolling remains available from the mobile margins, toolbar, and panels. The 3D touch controls are unchanged.
+
+Added French and English mobile help and recorded R49 and R50 in the [project history](/home/user/lycee-biliard/process/index.html). No commit was made.
+
+`node --test` passed all 12 tests. A synthetic pointer check confirmed vertical ball movement. Live touch dragging and scrolling remain unverified because the sandbox blocked Chrome startup and the escalation request failed.
+tokens used
+53,843
+Fixed touchscreen ball dragging on both axes by setting `touch-action: none` on the 2D canvas. Page scrolling remains available from the mobile margins, toolbar, and panels. The 3D touch controls are unchanged.
+
+Added French and English mobile help and recorded R49 and R50 in the [project history](/home/user/lycee-biliard/process/index.html). No commit was made.
+
+`node --test` passed all 12 tests. A synthetic pointer check confirmed vertical ball movement. Live touch dragging and scrolling remain unverified because the sandbox blocked Chrome startup and the escalation request failed.
