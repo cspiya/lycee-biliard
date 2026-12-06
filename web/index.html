@@ -34,6 +34,19 @@
         <section class="card view view-2d">
           <div class="view-header"><h2 data-i18n="top">Vue de dessus</h2><span data-i18n="dimensions">2,54 × 1,27 m</span></div>
           <canvas id="table-2d" data-i18n-aria="canvas2d" aria-label="Table de billard vue de dessus"></canvas>
+          <div class="acceptance-controls">
+            <button type="button" id="acceptance-toggle" aria-pressed="false" aria-controls="acceptance-options" data-i18n="acceptance">Angles de visée</button>
+            <div id="acceptance-options" hidden>
+              <label for="acceptance-ball" data-i18n="objectBall">Bille objet</label>
+              <select id="acceptance-ball">
+                <option value="" data-i18n="noObjectBall">Aucune</option>
+                <option value="b1" data-i18n="b1">Jaune</option>
+                <option value="b2" data-i18n="b2">Rouge</option>
+              </select>
+              <label for="acceptance-pocket" data-i18n="targetPocket">Poche cible</label>
+              <select id="acceptance-pocket"></select>
+            </div>
+          </div>
           <div class="view-footer" data-i18n="drag">Faites glisser les billes avant le tir ou après la lecture pour modifier leurs positions de départ.</div>
         </section>
         <section class="card view view-3d">
@@ -74,6 +87,7 @@
     <section class="card results" aria-labelledby="results-title">
       <div class="results-header"><h2 id="results-title" data-i18n="results">Résultats</h2><output id="time">0,00 s</output></div>
       <p id="verdict" role="status"></p>
+      <p id="acceptance-result" role="status" hidden></p>
       <div class="event-scroll">
         <table id="event-table" hidden>
           <thead><tr><th scope="col" data-i18n="time">Temps</th><th scope="col" data-i18n="event">Événement</th><th scope="col" data-i18n="details">Détails</th></tr></thead>

@@ -69,6 +69,14 @@ Pour les positions, utilisez les constructions exactes ci-dessous. Les résultat
 
 Avant le premier choc, $b2$ reste à au moins $0{,}773$ du trajet de la blanche. Après ce choc, la blanche et $b1$ s'écartent sur des demi-droites perpendiculaires. Avant le deuxième choc, la blanche approche $b2$ par la gauche et atteint la distance $2R$ pour la première fois en $G_2$. Les trajets des billes objets sont séparés horizontalement d'au moins $0{,}772$ et $b1$ est déjà empochée au deuxième choc. Après celui-ci, la blanche et $b2$ s'écartent sur des demi-droites perpendiculaires. Les deux billes objets traversent leurs ouvertures sans heurter de pointe de bande. La blanche reste entre les droites de contact pendant tout le coup.
 
+## Angles de visée des poches
+
+Activez **Angles de visée**, puis choisissez une poche et une bille objet. Tracez les rayons du centre de la bille vers les deux extrémités de l'ouverture. Pour chaque rayon dans cet éventail, marquez le point de traversée de l'ouverture. Le segment parcouru par le centre doit passer à au moins un rayon $R$ de chaque mâchoire et éviter les bandes. Pour une bille immobile, la distance minimale est de $2R$.
+
+Pour une poche centrale de largeur $w$, notez $\alpha$ l'angle aigu entre la direction du mouvement et la bande. Si le point de traversée est à une distance $s$ de la mâchoire du côté de l'approche, la distance minimale à cette mâchoire est $s\sin\alpha$. L'autre mâchoire est à $w-s$ au point de traversée. Les conditions $s\sin\alpha\ge R$ et $w-s\ge R$ donnent $\alpha_{\min}=\arcsin(R/(w-R))$. Avec $w=128{,}6$ mm et $R=28{,}575$ mm, on obtient environ 16,6°. Choisissez **Aucune** comme bille objet pour visualiser cette limite sous forme de cône.
+
+La vue échantillonne les directions vers l'ouverture et vérifie que le premier événement du moteur est un empochage dans la poche choisie. Les directions acceptées sont en vert et les rayons rejetés en rouge. Pour chaque direction acceptée $\mathbf u$, le centre de la bille fantôme se trouve à $2R$ derrière la bille objet dans la direction $-\mathbf u$. Son arc est vert là où la blanche peut atteindre ce centre en ligne droite sans obstacle et avec un angle de coupe inférieur à 90°. Les intervalles affichés sont approximatifs et la vérification du coup direct porte sur la géométrie.
+
 ## Configurations impossibles et diagnostics du solveur
 
 Un calcul sur papier peut démontrer qu'un trajet donné est impossible. Pour exclure tout coup à partir d'une disposition, il faut aussi considérer les autres poches, les autres ordres de chocs et les rebonds. Ces trois dispositions illustrent l'échec de trois constructions directes.
@@ -134,6 +142,7 @@ Claude (Anthropic) a coordonné le projet et défini l’interface commune. Code
 22. **R22.** Le Reviewer a approuvé la correction des angles signés.
 23. **R23.** À la demande du commanditaire, le Maker a aligné la physique, le solveur et les vues sur les ouvertures WPA, puis vérifié les exemples et les dispositions prédéfinies.
 24. **R24.** La relecture indépendante de la géométrie est en attente.
+25. **R25.** Le Maker a ajouté les angles de visée en 2D, l'arc accessible de la bille fantôme et les tests de cohérence avec le moteur.
 
 Les archives regroupent les prompts exacts, les relectures et le journal qui indique la durée et le nombre de jetons de chaque exécution de Codex. [Archives du projet](../../process/index.html)
 

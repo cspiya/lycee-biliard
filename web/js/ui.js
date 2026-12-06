@@ -3,6 +3,7 @@ import { t, number, initialLanguage, setLanguage } from './i18n.js';
 import { randomLayout, shotPresets } from './layout.js';
 import { createTopView } from './view2d.js';
 import { normalizeDegrees } from './angle.js';
+import { acceptanceRange, minimumApproachAngle } from './acceptance.js';
 
 if (typeof document === 'undefined') {
   self.addEventListener('message', async ({ data }) => {
@@ -32,6 +33,18 @@ function start() {
   const rateRange = byId('rate');
   const shootButton = byId('shoot');
   const solveButton = byId('solve');
+  const acceptanceToggle = byId('acceptance-toggle');
+  const acceptanceBall = byId('acceptance-ball');
+  const acceptancePocket = byId('acceptance-pocket');
+  const acceptanceResult = byId('acceptance-result');
+  let overlayEnabled = false;
+  let acceptance;
+  for (const { name } of TABLE.pockets) {
+    const option = new Option(name, name);
+    option.dataset.i18n = name;
+    acceptancePocket.add(option);
+  }
+  acceptancePocket.value = 'top-middle';
   const cameraButtons = [...document.querySelectorAll('[data-camera]')];
   let home = 'solvable';
   let balls = [];
@@ -72,7 +85,7 @@ function start() {
   }
 
   function draw(frameBalls, aim = null) {
-    current = { balls: frameBalls, aim, angle: toRadians(angle) };
+    current = { balls: frameBalls, aim, angle: toRadians(angle), acceptance: aim && acceptance };
     top.draw(current);
     perspective?.draw(current);
   }
@@ -100,8 +113,42 @@ function start() {
   }
 
   function preview() {
+    updateAcceptance();
     draw(balls, aimLine());
     updateReadouts();
+  }
+
+  function updateAcceptance() {
+    if (!overlayEnabled) {
+      acceptance = null;
+      return;
+    }
+    const pocket = TABLE.pockets.find(item => item.name === acceptancePocket.value);
+    const ball = balls.find(item => item.id === acceptanceBall.value);
+    if (acceptance?.layout !== balls || acceptance?.pocket !== pocket || acceptance?.ball !== ball) {
+      acceptance = { layout: balls, pocket, ball, minimum: minimumApproachAngle(pocket.name),
+        range: ball && acceptanceRange(createState(balls), ball.id, pocket.name) };
+    }
+    const { minimum, range } = acceptance;
+    const degrees = value => number(toDegrees(value), 1) + '°';
+    if (!range) {
+      acceptanceResult.textContent = t(pocket.name) + ' · ' +
+        (minimum === null ? t('selectBallForRange') : t('minimumApproach') + ' ' + degrees(minimum));
+      return;
+    }
+    const intervals = range.intervals.map(({ start, end }) => {
+      const first = normalizeDegrees(toDegrees(start));
+      const last = first + toDegrees(end - start);
+      return number(first, 1) + '° → ' + number(last > 360 ? last - 360 : last, 1) + '°';
+    });
+    const directions = intervals.length ? t('possibleDirections') + ' ' + intervals.join(', ') : t('noDirections');
+    const reasons = [...new Set(range.rejected.map(({ reason }) => t('acceptance_' + reason)))];
+    acceptanceResult.textContent = [
+      ball.id + ' → ' + t(pocket.name) + ' · ' + directions,
+      t('directShot') + ' ' + t(range.direct ? 'yes' : 'no'),
+      reasons.length && t('rejections') + ' ' + reasons.join(', '),
+      intervals.length && t('ghostLegend')
+    ].filter(Boolean).join(' · ');
   }
 
   function showVerdict() {
@@ -345,12 +392,26 @@ function start() {
   shootButton.addEventListener('click', runShot);
   solveButton.addEventListener('click', runSolver);
   byId('reset').addEventListener('click', () => load(home));
+  acceptanceToggle.addEventListener('click', () => {
+    overlayEnabled = !overlayEnabled;
+    acceptanceToggle.setAttribute('aria-pressed', String(overlayEnabled));
+    byId('acceptance-options').hidden = acceptanceResult.hidden = !overlayEnabled;
+    if (animation) updateAcceptance();
+    else preview();
+  });
+  for (const select of [acceptanceBall, acceptancePocket]) {
+    select.addEventListener('change', () => {
+      if (animation) updateAcceptance();
+      else preview();
+    });
+  }
   function showLanguage(language) {
     setLanguage(language);
     byId('home-link').href = '../?lang=' + language;
     updateReadouts();
     showVerdict();
     renderEvents();
+    if (overlayEnabled) updateAcceptance();
   }
   for (const button of document.querySelectorAll('[data-language]')) {
     button.addEventListener('click', () => showLanguage(button.dataset.language));

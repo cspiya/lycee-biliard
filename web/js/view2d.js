@@ -1,5 +1,6 @@
 import { TABLE } from './physics.js';
 import { clothOutline, cushionSpans, pocketOutline, railDepth } from './table-geometry.js';
+import { mouthCrossing } from './acceptance.js';
 
 export const ballColors = { cue: '#f7f4e9', b1: '#f8ca43', b2: '#eb514b' };
 
@@ -48,6 +49,7 @@ export function createTopView(canvas, { onMove, canDrag }) {
       else ctx.fillRect(lo, start, hi - lo, depth);
     }
     for (const pocket of pockets) polygon(pocketOutline(pocket), '#101814');
+    if (frame.acceptance) drawAcceptance(frame.acceptance);
     if (frame.aim) {
       const { from, to, ghost } = frame.aim;
       ctx.setLineDash([.036, .025]);
@@ -63,6 +65,50 @@ export function createTopView(canvas, { onMove, canDrag }) {
       if (Math.hypot(ball.vx ?? 0, ball.vy ?? 0) > .015) {
         arrow(ball, ball.vx, ball.vy, ballColors[ball.id]);
       }
+    }
+    ctx.restore();
+  }
+
+  function drawAcceptance({ pocket, ball, minimum, range }) {
+    const { mouth } = pocket;
+    const green = '#b9ff85';
+    const red = '#ffaaa7';
+    line(mouth.a, mouth.b, green, .009);
+    if (!ball) {
+      if (minimum === null) return;
+      const axis = Math.atan2(-mouth.outward.y, -mouth.outward.x);
+      const spread = Math.PI / 2 - minimum;
+      const tip = angle => ({ x: mouth.midpoint.x + .26 * Math.cos(angle),
+        y: mouth.midpoint.y + .26 * Math.sin(angle) });
+      const start = tip(axis - spread);
+      const end = tip(axis + spread);
+      ctx.beginPath();
+      ctx.moveTo(mouth.midpoint.x, mouth.midpoint.y);
+      ctx.arc(mouth.midpoint.x, mouth.midpoint.y, .26, axis - spread, axis + spread);
+      ctx.closePath();
+      ctx.fillStyle = '#b9ff8555';
+      ctx.fill();
+      line(mouth.midpoint, start, green, .006);
+      line(mouth.midpoint, end, green, .006);
+      return;
+    }
+    ctx.save();
+    ctx.beginPath();
+    clothOutline.forEach(({ x, y }, i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.closePath();
+    ctx.clip();
+    for (const [intervals, fill] of [[range.rejected, '#ff817973'], [range.intervals, '#b9ff8580']]) {
+      for (const { start, end } of intervals) {
+        polygon([ball, mouthCrossing(ball, mouth, start), mouthCrossing(ball, mouth, end)], fill);
+      }
+    }
+    for (const { start, end, direct } of range.ghostIntervals) {
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, 2 * R, start + Math.PI, end + Math.PI);
+      ctx.lineWidth = .012;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = direct ? green : red;
+      ctx.stroke();
     }
     ctx.restore();
   }
