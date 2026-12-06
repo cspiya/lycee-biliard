@@ -31,8 +31,12 @@ svg text{font:600 15px system-ui,sans-serif;fill:var(--ink)}
 .track{fill:none;stroke:var(--mint);stroke-width:2.5;marker-end:url(#arrow)}
 .gold{stroke:var(--gold);marker-end:url(#arrow-gold)}
 .blue{stroke:var(--blue);marker-end:url(#arrow-blue)}
-.felt{fill:#194a39;stroke:#78a18d;stroke-width:2}
-.pocket{fill:#081411;stroke:#9ab3a7;stroke-width:1.5}
+.table-cloth{fill:#194a39}
+.pocket{fill:#081411}
+.cushion{fill:#216047}
+.table-diagram text{font-size:119px}
+.table-diagram .track{stroke-width:20}
+.table-diagram .ghost{stroke-width:8;stroke-dasharray:14 10}
 .cue{fill:var(--ink)}.b1{fill:var(--gold)}.b2{fill:var(--blue)}
 .ghost{fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:4 3}
 nav{position:fixed;bottom:.8rem;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.6rem;padding:.35rem .5rem;border:1px solid var(--line);border-radius:.8rem;background:var(--bg);white-space:nowrap}
@@ -53,7 +57,7 @@ body,main{display:block;margin:0;padding:0;background:#fff}
 #projet{font-size:14pt}
 .slide:last-child{break-after:auto}
 .grid{grid-template-columns:1.1fr 1fr}.cards{grid-template-columns:repeat(2,1fr)}
-svg{max-height:85mm}.felt{fill:#edf7f1;stroke:#496e5b}.card,.formula{background:#fff}.cue{fill:#fff;stroke:#444}
+svg{max-height:85mm}.table-cloth{fill:#edf7f1}.card,.formula{background:#fff}.cue{fill:#fff;stroke:#444}
 nav{display:none}.demo{background:#fff;color:#075639}
 }
 </style>
@@ -61,6 +65,21 @@ nav{display:none}.demo{background:#fff;color:#075639}
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
+    <!-- Table coordinates in mm, with SVG y measured down from the top cushion nose.
+         The circular wells meet the cushion tips at each nominal mouth width. -->
+    <g id="pool-table">
+      <rect x="-105" y="-105" width="2750" height="1480" rx="48" fill="#624631"/>
+      <rect width="2540" height="1270" class="table-cloth"/>
+      <path class="cushion" d="M81.953676 0V-60H1205.7V0Z M1334.3 0V-60H2458.046324V0Z
+        M81.953676 1270V1330H1205.7V1270Z M1334.3 1270V1330H2458.046324V1270Z
+        M0 81.953676H-60V1188.046324H0Z M2540 81.953676H2600V1188.046324H2540Z"/>
+      <circle class="pocket" cx="0" cy="0" r="81.953676"/>
+      <circle class="pocket" cx="1270" cy="-14.2875" r="65.868222"/>
+      <circle class="pocket" cx="2540" cy="0" r="81.953676"/>
+      <circle class="pocket" cx="0" cy="1270" r="81.953676"/>
+      <circle class="pocket" cx="1270" cy="1284.2875" r="65.868222"/>
+      <circle class="pocket" cx="2540" cy="1270" r="81.953676"/>
+    </g>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--mint)"/></marker>
     <marker id="arrow-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--gold)"/></marker>
     <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--blue)"/></marker>
@@ -78,14 +97,11 @@ nav{display:none}.demo{background:#fff;color:#075639}
   <div class="grid">
     <p>Sur une table à six poches, on place trois billes. On choisit <strong>une direction et une vitesse</strong> pour la blanche afin d'empocher les deux autres en un seul coup.</p>
     <figure>
-      <svg viewBox="0 0 360 196" role="img" aria-label="Table à six poches avec une blanche, une bille jaune b1 et une bille bleue b2">
-        <rect x="8" y="6" width="344" height="184" rx="7" fill="#624631"/>
-        <path fill="#081411" d="M20 28.3V8H30.3V18ZM329.7 18V8H340V28.3ZM20 167.7V188H30.3V178ZM329.7 178V188H340V167.7ZM171.9 8H188.1V18H171.9ZM171.9 178H188.1V188H171.9Z"/>
-        <path class="felt" d="M30.3 18H329.7L340 28.3V167.7L329.7 178H30.3L20 167.7V28.3Z" style="stroke:none"/>
-        <path fill="none" stroke="#164f3b" stroke-width="4" d="M30.3 16H171.9M188.1 16H329.7M30.3 180H171.9M188.1 180H329.7M18 28.3V167.7M342 28.3V167.7"/>
-        <circle class="cue" cx="97" cy="110" r="7"/><text x="73" y="96">cue</text>
-        <circle class="b1" cx="180" cy="112" r="7"/><text x="169" y="94">b1</text>
-        <circle class="b2" cx="253" cy="74" r="7"/><text x="243" y="57">b2</text>
+      <svg class="table-diagram" viewBox="-210 -105 2960 1480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Table à six poches avec une blanche, une bille jaune b1 et une bille bleue b2">
+        <use href="#pool-table"/>
+        <circle class="cue" cx="611" cy="730" r="28.575"/><text x="460" y="635">cue</text>
+        <circle class="b1" cx="1270" cy="746" r="28.575"/><text x="1180" y="635">b1</text>
+        <circle class="b2" cx="1849" cy="445" r="28.575"/><text x="1770" y="335">b2</text>
       </svg>
     </figure>
   </div>
@@ -130,13 +146,14 @@ nav{display:none}.demo{background:#fff;color:#075639}
       <p class="formula"><b>v</b> = (<i>v</i><sub>x</sub>, <i>v</i><sub>y</sub>)<br><b>v</b><sub>0</sub> = <i>v</i><sub>0</sub> (cos θ, sin θ)</p>
       <p class="note">Positions en m, vitesses en m/s. θ est mesuré depuis +<i>x</i> dans le sens trigonométrique.</p>
     </div>
-    <svg viewBox="0 0 360 204" role="img" aria-label="Repère avec x vers la droite, y vers le haut et vecteur vitesse oblique">
-      <rect class="felt" x="26" y="18" width="312" height="156"/>
-      <path class="track" d="M26 174H346"/><path class="track" d="M26 174V8"/>
-      <circle class="cue" cx="124" cy="130" r="8"/>
-      <path class="track gold" d="M124 130L229 55"/>
-      <path d="M124 130H229V55" fill="none" stroke="var(--muted)" stroke-dasharray="5 4"/>
-      <text x="10" y="193">O</text><text x="343" y="194">x</text><text x="10" y="17">y</text><text x="184" y="75">v</text><text x="169" y="148">vₓ</text><text x="235" y="97">vᵧ</text>
+    <svg class="table-diagram" viewBox="-210 -105 2960 1480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Repère avec x vers la droite, y vers le haut et vecteur vitesse oblique">
+      <use href="#pool-table"/>
+      <path class="track" d="M0 1270H2500"/><path class="track" d="M0 1270V20"/>
+      <circle class="cue" cx="798" cy="912" r="28.575"/>
+      <path class="track gold" d="M798 912L1653 301"/>
+      <path d="M798 912H1653V301" fill="none" stroke="var(--muted)" stroke-width="8" stroke-dasharray="40 32"/>
+      <text x="-150" y="1350">O</text><text x="2560" y="1270">x</text><text x="-145" y="50">y</text>
+      <text x="1250" y="495">v</text><text x="1170" y="1060">vₓ</text><text x="1700" y="755">vᵧ</text>
     </svg>
   </div>
 </section>
@@ -208,12 +225,14 @@ nav{display:none}.demo{background:#fff;color:#075639}
       <p class="formula"><i>v</i>′<sub>objet</sub> = <i>v</i><sub>cue</sub> cos α</p>
       <p class="note">α est l'angle entre la vitesse entrante et <b>n</b>. La formule suppose une bille objet immobile et cos α &gt; 0.</p>
     </div>
-    <svg viewBox="0 0 360 190" role="img" aria-label="La blanche vise G, centre de la bille fantôme tangente à B sur la ligne prolongée de la poche P">
-      <circle class="cue" cx="42" cy="147" r="8"/><circle class="ghost" cx="137" cy="90" r="20"/><circle class="b1" cx="177" cy="90" r="20"/><circle class="pocket" cx="319" cy="90" r="12"/>
-      <path class="track" d="M55 139L136 90"/><path class="track gold" d="M199 90H302"/>
+    <svg viewBox="0 0 385 190" preserveAspectRatio="xMidYMid meet" role="img" aria-label="La blanche vise G, centre de la bille fantôme tangente à B sur la ligne prolongée de la poche P">
+      <path class="cushion" d="M319 18H349V44.996H319Z M319 135.004H349V172H319Z"/>
+      <circle class="pocket" cx="329" cy="90" r="46.102"/>
+      <circle class="cue" cx="42" cy="147" r="20"/><circle class="ghost" cx="137" cy="90" r="20"/><circle class="b1" cx="177" cy="90" r="20"/>
+      <path class="track" d="M64 133.8L136 90"/><path class="track gold" d="M199 90H319"/>
       <path d="M137 90H188M137 90L185 61" stroke="var(--muted)" fill="none" stroke-dasharray="3 3"/>
       <path d="M162 75Q167 81 167 90" stroke="var(--muted)" fill="none"/>
-      <text x="127" y="62">G</text><text x="176" y="126">B</text><text x="314" y="69">P</text><text x="174" y="77">α</text>
+      <text x="127" y="62">G</text><text x="176" y="126">B</text><text x="314" y="80">P</text><text x="174" y="77">α</text>
     </svg>
   </div>
 </section>
@@ -228,15 +247,16 @@ nav{display:none}.demo{background:#fff;color:#075639}
       <li><strong>Billes fantômes.</strong> On obtient <i>G</i>₁ ≈ (1,27&nbsp;; 0,507). Pour construire un exemple, placer <i>G</i>₂ à la même hauteur avec <i>x</i> = 1,80, puis avancer de 2<i>R</i> vers <i>P</i>₂. Ainsi <i>B</i>₂ ≈ (1,84&nbsp;; 0,548).</li>
     </ol>
     <figure>
-      <svg viewBox="0 0 360 198" role="img" aria-label="Trajet de la blanche vers G1 puis horizontalement vers G2, avec b1 envoyée en bas et b2 en haut à droite">
-        <rect x="8" y="6" width="344" height="184" rx="7" fill="#624631"/>
-        <path fill="#081411" d="M20 28.3V8H30.3V18ZM329.7 18V8H340V28.3ZM20 167.7V188H30.3V178ZM329.7 178V188H340V167.7ZM171.9 8H188.1V18H171.9ZM171.9 178H188.1V188H171.9Z"/>
-        <path class="felt" d="M30.3 18H329.7L340 28.3V167.7L329.7 178H30.3L20 167.7V28.3Z" style="stroke:none"/>
-        <path fill="none" stroke="#164f3b" stroke-width="4" d="M30.3 16H171.9M188.1 16H329.7M30.3 180H171.9M188.1 180H329.7M18 28.3V167.7M342 28.3V167.7"/>
-        <circle class="cue" cx="146" cy="98" r="4"/><circle class="ghost" cx="180" cy="114" r="4"/><circle class="b1" cx="180" cy="121" r="4"/><circle class="ghost" cx="247" cy="114" r="4"/><circle class="b2" cx="252" cy="109" r="4"/>
-        <path class="track" d="M151 100L175 112M184 114H242"/>
-        <path class="track gold" d="M180 127V178"/><path class="track blue" d="M257 104L334.8 23.2"/>
-        <text x="161" y="103">G₁</text><text x="243" y="137">G₂</text>
+      <svg class="table-diagram" viewBox="-210 -105 2960 1480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Trajet de la blanche vers G1 puis horizontalement vers G2, avec b1 envoyée en bas et b2 en haut à droite">
+        <use href="#pool-table"/>
+        <circle class="cue" cx="996.89" cy="638.71" r="28.575"/>
+        <circle class="ghost" cx="1270" cy="762.85" r="28.575"/>
+        <circle class="b1" cx="1270" cy="820" r="28.575"/>
+        <circle class="ghost" cx="1800" cy="762.85" r="28.575"/>
+        <circle class="b2" cx="1839.756" cy="721.794" r="28.575"/>
+        <path class="track" d="M1030 653.76L1244 751.03"/><path class="track" d="M1303 762.85H1770"/>
+        <path class="track gold" d="M1270 855V1270"/><path class="track blue" d="M1864.1 696.65L2499.023 40.977"/>
+        <text x="1200" y="685">G₁</text><text x="1750" y="930">G₂</text>
       </svg>
       <figcaption>Coordonnées en m. Les résultats affichés sont arrondis à trois chiffres significatifs.</figcaption>
     </figure>
