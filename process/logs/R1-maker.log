@@ -1,0 +1,386 @@
+Reading additional input from stdin...
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.174.0
+--------
+workdir: /home/user/lycee-biliard
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a24b92-627f-7451-aa88-4b8dbe4ba4bd
+--------
+user
+You are working in a git repository for a school project: a billiard table simulation designed as a mathematics/physics task for graduating French lycee students (Terminale, specialite mathematiques + physique-chimie level).
+
+Write the DESIGN documentation (no simulation code yet) in two languages:
+- docs/en/design.md (English)
+- docs/fr/conception.md (French, same content, natural French as used in French lycee: "vecteur", "quantite de mouvement", "choc elastique", "repere orthonorme", etc.)
+
+Required content:
+1. Goal and audience; what level of realism is expected from lycee maths/physics and what is deliberately left out (spin/effet, rolling vs sliding, cushion compression, air resistance) and why.
+2. Model: 2D table in an orthonormal frame, ball = disc of radius R and mass m, position and velocity vectors, constant-magnitude friction deceleration (Newton's 2nd law, F = mu*m*g opposed to velocity), kinematic equations and stopping distance/time.
+3. Wall (cushion) reflection: velocity component sign flip, optional restitution coefficient; the mirror-image (symetrie axiale) method for bank shots.
+4. Ball-ball collisions: detection (distance between centres <= 2R, and time of contact by solving a quadratic in t), elastic collision of equal masses with conservation of momentum and kinetic energy; decomposition along the line of centres (normal) and tangent; the 90 degree rule for equal masses.
+5. Scenario A, "three balls on the table": cue ball hits ball 1 which then hits ball 2 (and variants). Worked example with numbers, step by step, as a student exercise with solution.
+6. Scenario B, "classic potting task": table with 6 pockets; given positions of the cue ball and an object ball, compute the "ghost ball" aim point, the cut angle, the required cue ball direction and minimum initial speed so the object ball reaches the pocket despite friction; check obstruction by a third ball; include the rules context (simplified 8-ball rules: call ball and pocket, foul if cue ball is potted or first hit is wrong). Worked numeric example.
+7. Numerical method: event-driven vs fixed time step (Euler), choice and justification, time step value, energy check as validation.
+8. Technical choices: Python 3 with numpy + matplotlib (plots and animation saved as files into results/), project layout (src/, tests/, results/, docs/), how results are reproduced, unit tests with pytest.
+9. Exercise sheet ideas for students (questions graded by difficulty) linked to the lycee curriculum.
+Use LaTeX-style math ($...$) in Markdown. Also update README.md (bilingual EN/FR short overview with links to the docs).
+Do not use em-dashes or en-dashes; use plain hyphens. Do not commit; just write the files.
+warning: Codex could not find bubblewrap on PATH. Install bubblewrap with your OS package manager. See the sandbox prerequisites: https://developers.openai.com/codex/concepts/sandboxing#prerequisites. Codex will use the bundled bubblewrap in the meantime.
+codex
+I’ll inspect the repository, then write both design documents and verify the worked examples so the English and French versions agree.
+exec
+/bin/bash -lc "git status --short && rg --files --hidden -g '"'!.git'"' && pwd" in /home/user/lycee-biliard
+ succeeded in 0ms:
+LICENSE
+README.md
+/home/user/lycee-biliard
+
+exec
+/bin/bash -lc 'cat README.md; ls -a; ls /home/user/AGENTS.md' in /home/user/lycee-biliard
+ exited 2 in 0ms:
+# lycee-biliard.
+..
+.agents
+.aws
+.codex
+.git
+LICENSE
+README.md
+ls: cannot access '/home/user/AGENTS.md': No such file or directory
+
+web search: 
+web search: site:education.gouv.fr programme terminale spécialité mathématiques produit scalaire terminale physique chimie deuxième loi Newton programme 2019
+exec
+/bin/bash -lc "mkdir -p docs/en docs/fr
+python - <<'PY'
+from math import sqrt
+v=.7
+for _ in range(2):
+ w=sqrt(v*v-.4*.54)
+ print(w,(v-w)/.2)
+ v=w
+print(sqrt(.975),sqrt(.432),sqrt(.675),.32*.076)
+PY" in /home/user/lycee-biliard
+ succeeded in 0ms:
+0.5234500931320959 0.8827495343395203
+0.24083189157584556 1.4130910077812515
+0.9874208829065749 0.6572670690061994 0.8215838362577492 0.02432
+
+exec
+/bin/bash -lc "cat > docs/en/design.md <<'EOF'
+# Billiards simulation design
+
+## 1. Goal and level of realism
+
+The project is for students in Terminale générale taking the mathematics and physics-chemistry specialities. Students predict a shot on paper, compare it with a simulation and explain the result using vectors, Newton's second law and conservation laws. The model reproduces straight paths, gradual stopping, rebounds, and transfers of motion between balls.
+
+Spin is omitted because it requires angular velocity and torque and can change the direction after contact. Rolling and sliding are represented by a single effective friction coefficient so students can use one law for the motion between events. Cushions are treated as rigid, which avoids modelling compression and contact duration. Air resistance is neglected because its effect is small compared with ball-table friction at the speeds considered here.
+
+## 2. Table, balls and friction
+
+Use a horizontal rectangular table of dimensions "'$L'"\\times W"'$ and an orthonormal frame with its origin at a corner and axes along the sides. A ball is a rigid disc of radius $R$ and mass $m$, with centre position vector $'"\\mathbf r=(x,y)"'$ and velocity vector $'"\\mathbf v=(v_x,v_y)"'$. Use SI units.
+
+The table'"'s normal reaction balances the weight. While the ball moves, the horizontal force and Newton's second law give
+
+"'$$
+'"\\mathbf F=-\\mu m g\\frac{\\mathbf v}{\\|\\mathbf v\\|},\\qquad
+m\\frac{d\\mathbf v}{dt}=\\mathbf F.
+"'$$
+
+For a segment starting at $'"\\mathbf r_0"'$ with nonzero velocity $'"\\mathbf v_0"'$, let $v_0='"\\|\\mathbf v_0\\|"'$, $'"\\mathbf u=\\mathbf v_0/v_0"'$ and $a='"\\mu g"'$. The acceleration is constant until an event interrupts the segment or the ball stops.
+
+$$
+'"\\mathbf v(t)=(v_0-at)\\mathbf u,\\qquad
+\\mathbf r(t)=\\mathbf r_0+\\left(v_0t-\\tfrac12at"'^2'"\\right)\\mathbf u.
+"'$$
+
+For $a>0$, the stopping time is $t_s=v_0/a$, the stopping distance is $d_s=v_0''^2/(2a)$, and after travelling a distance $d$ the speed satisfies $v''^2=v_0''^2-2ad$. A stopped ball stays still until struck. For $'"\\mu=0"'$, velocity is constant between contacts and there is no frictional stop.
+
+## 3. Cushion rebounds and bank shots
+
+Away from pockets, the lines of contact for ball centres are $x=R$, $x=L-R$, $y=R$ and $y=W-R$. At a vertical cushion, apply $v_x''^+=-e v_x''^-$ and $v_y''^+=v_y''^-$. At a horizontal cushion, apply $v_y''^+=-e v_y''^-$ and $v_x''^+=v_x''^-$. The default $e=1$ gives a specular rebound. The optional normal restitution coefficient $0'"\\le e<1"'$ reduces the normal speed.
+
+For a single bank shot with $e=1$, reflect the desired centre target across the chosen centre-contact line using axial symmetry. Draw the segment from the starting centre to the reflected target. Where it crosses the cushion line is the bounce point. Check that the point lies on a playable section of that cushion, both legs are clear, and the stopping distance covers the total path. For $e<1$ the angles generally differ and the mirror construction no longer gives the outgoing path.
+
+## 4. Ball-ball collisions
+
+The contact threshold is $'"\\|\\mathbf r_2-\\mathbf r_1\\|\\le 2R"'$. Apply an impact at first contact only if the balls are approaching along the line of centres. With constant velocities, write $'"\\mathbf q=\\mathbf r_2-\\mathbf r_1"'$ and $'"\\mathbf w=\\mathbf v_2-\\mathbf v_1"'$ at the start of the segment. Expanding $'"\\|\\mathbf q+t\\mathbf w\\|"'^2=4R''^2$ gives
+
+$$
+('"\\mathbf w\\cdot\\mathbf w)t"'^2+2('"\\mathbf q\\cdot\\mathbf w)t+\\mathbf q\\cdot\\mathbf q-4R"'^2=0.
+$$
+
+Keep the earliest nonnegative approaching root within the current segment. With friction and a stationary target, solve the same geometric quadratic in distance $s$ by replacing $t'"\\mathbf w"'$ with $-s'"\\mathbf u"'$, then solve $s=v_0t-'"\\tfrac12at"'^2$ for the first time in $[0,t_s]$. With two moving balls whose relative acceleration is nonzero, squaring their quadratic relative position generally gives a quartic in time. The constant-velocity quadratic is exact when relative acceleration vanishes.
+
+At contact let $'"\\mathbf n=(\\mathbf r_2-\\mathbf r_1)/(2R)"'$ and let $'"\\boldsymbol\\tau"'$ be a perpendicular unit vector. Decompose each velocity by projecting onto $'"\\mathbf n"'$ and $'"\\boldsymbol\\tau"'$. The impulse acts along $'"\\mathbf n"'$, so each tangential component is unchanged. Conservation of total momentum $m('"\\mathbf v_1+\\mathbf v_2)"'$ and total kinetic energy $'"\\tfrac12m(\\|\\mathbf v_1\\|"'^2+'"\\|\\mathbf v_2\\|"'^2)$ gives two possibilities for the normal components: unchanged or exchanged. Approaching balls exchange them so they can separate. Thus, with $b=('"\\mathbf v_1"'^- -'"\\mathbf v_2"'^-)'"\\cdot\\mathbf n"'$,
+
+$$
+'"\\mathbf v_1"'^+='"\\mathbf v_1"'^- - b'"\\mathbf n,\\qquad
+\\mathbf v_2"'^+='"\\mathbf v_2"'^- + b'"\\mathbf n.
+"'$$
+
+If ball 2 was at rest, it leaves along the normal while ball 1 leaves along the tangent. When both outgoing velocities are nonzero they form a $90''^'"\\circ"'$ angle. In a head-on hit, ball 1 stops. An exact grazing contact transfers no speed.
+
+## 5. Scenario A - Three balls on the table
+
+**Exercise.** On a $2.00'"\\times1.00\\ \\mathrm m"'$ table, take $R=0.030'"\\ \\mathrm m"'$, $m=0.17'"\\ \\mathrm{kg}"'$, $g=10'"\\ \\mathrm{m/s"'^2}$ and $'"\\mu=0.020"'$, so $a=0.20'"\\ \\mathrm{m/s"'^2}$. The cue ball, ball 1 and ball 2 start at $(0.30,0.50)$, $(0.90,0.50)$ and $(1.50,0.50)$ in metres. Only the cue ball moves initially, at $0.70'"\\ \\mathrm{m/s}"'$ along $+x$. Find the order, times and positions of the impacts, then locate the final stop.
+
+**Solution.**
+
+1. The cue ball first contacts ball 1 at $x=0.90-2R=0.84'"\\ \\mathrm m"'$. It travels $0.54'"\\ \\mathrm m"'$ and arrives at $'"\\sqrt{0.70"'^2-2a(0.54)}=0.52345'"\\ \\mathrm{m/s}"'$. It takes $(0.70-0.52345)/a'"\\approx0.883\\ \\mathrm s"'$. The cue ball stops at contact and ball 1 takes its speed.
+2. Ball 1 contacts ball 2 at $x=1.50-2R=1.44'"\\ \\mathrm m"'$ after another $0.54'"\\ \\mathrm m"'$. Its squared speed falls from $0.274$ to $0.058'"\\ \\mathrm{m"'^2/s''^2}$, so it arrives at $0.24083'"\\ \\mathrm{m/s}"'$. The second leg takes about $1.413'"\\ \\mathrm s"'$, placing the impact about $2.296'"\\ \\mathrm s"'$ after launch. Ball 1 stops and ball 2 takes its speed.
+3. Ball 2 travels $0.058/(2a)=0.145'"\\ \\mathrm m"'$ before stopping at $(1.645,0.50)$, without reaching a cushion.
+
+For variants, lower the launch speed to $0.60'"\\ \\mathrm{m/s}"'$ and find where ball 1 stops before reaching ball 2. Move ball 1 to $(0.90,0.53)$ and predict its outgoing direction. Then reposition ball 2 along that direction to restore the two-impact sequence.
+
+## 6. Scenario B - Potting a called ball
+
+On the same table place six pocket centres at $(0,0)$, $(L,0)$, $(0,W)$, $(L,W)$, $(L/2,0)$ and $(L/2,W)$. Each pocket captures a ball when its centre first enters or reaches a capture circle of radius $0.060'"\\ \\mathrm m"'$ about the pocket centre. Use the straight cushions from section 3 elsewhere. A pocket takes priority at a tied capture and cushion event. This approximates the pocket opening without modelling jaws or drop dynamics.
+
+Under the simplified classroom 8-ball rules, call an object ball and a pocket before shooting. The shot succeeds when the called ball goes into the called pocket without a foul. Potting the cue ball or hitting a different ball first is a foul.
+
+For cue centre $C$, object centre $O$ and called pocket centre $P$, aim the object ball along $'"\\mathbf n=(P-O)/\\|P-O\\|"'$. The ghost-ball centre at impact is $G=O-2R'"\\mathbf n"'$. The required cue direction is $'"\\mathbf u=(G-C)/\\|G-C\\|"'$ and the cut angle is $'"\\theta=\\arccos(\\mathbf u\\cdot\\mathbf n)"'$. A direct hit requires $'"\\cos\\theta>0"'$ and clear paths to $G$ and to the capture circle. If the cue travels $d_c$ to $G$ and the object ball travels $d_o$ to capture, the object ball receives the fraction $'"\\cos\\theta"'$ of the cue'"'s impact speed. Working backwards from zero speed at the capture boundary gives the theoretical minimum launch speed
+
+"'$$
+v_{0,'"\\min}=\\sqrt{2ad_c+\\frac{2ad_o}{\\cos"'^2'"\\theta}}.
+"'$$
+
+For arrival with positive speed choose a speed above this threshold and check the resulting cue path for a scratch.
+
+**Worked example.** Use the parameters of scenario A. Let $C=(0.20,0.05)$, $O=(0.86,0.50)$ and $P=(2.00,0)$ be the coordinates in metres, except that the called pocket is the upper right corner $(2.00,1.00)$.
+EOF
+# Remove the provisional example line before appending the verified geometry.
+sed -i '"'"'$d'"' docs/en/design.md
+cat >> docs/en/design.md <<'EOF'
+**Worked example.** Use the parameters of scenario A. Call the lower middle pocket "'$P=(1.00,0)$, with $O=(1.00,0.86)$ and $C=(0.55,1.52)$ in metres on a table of width $W=2.00'"\\ \\mathrm m"'$ and length $L=2.00'"\\ \\mathrm m"'$. Then $'"\\mathbf n=(0,-1)"'$, $G=(1.00,0.92)$ and $G-C=(0.45,-0.60)$. The cue must travel $d_c=0.75'"\\ \\mathrm m"'$ along $'"\\mathbf u=(0.60,-0.80)"'$, giving $'"\\theta=\\arccos(0.80)\\approx36.87"'^'"\\circ"'$.
+
+The object ball reaches the pocket circle at $(1.00,0.060)$ after $d_o=0.80'"\\ \\mathrm m"'$. Its minimum outgoing speed is $'"\\sqrt{2a(0.80)}\\approx0.566\\ \\mathrm{m/s}"'$, so the cue must arrive at about $0.707'"\\ \\mathrm{m/s}"'$. The minimum launch speed is $'"\\sqrt{0.30+0.50}\\approx0.894\\ \\mathrm{m/s}"'$. At this threshold, the cue leaves the impact horizontally to the right at about $0.424'"\\ \\mathrm{m/s}"'$ and stops after $0.45'"\\ \\mathrm m"'$, clear of the pockets.
+
+For a stationary third ball, measure the distance from its centre to each of the two finite path segments. Project the centre onto the segment line, use the nearest endpoint if the projection falls outside, and compare the distance with $2R$. A distance below $2R$ blocks the planned path. Equality is a grazing limit, so a robust shot needs clearance. With the third centre at $(0.70,1.18)$, the distances to the cue and object segments are $0.084'"\\ \\mathrm m"'$ and about $0.439'"\\ \\mathrm m"'$, both above $0.060'"\\ \\mathrm m"'$. It also lies behind the cue'"'s outgoing path. Moving it to "'$(0.775,1.22)$ places it midway along the cue segment and makes it the first ball hit. Moving it instead to $(1.00,0.40)$ blocks the object ball on its way to the pocket.
+
+## 7. Numerical method and validation
+
+Use an event-driven simulation with exact motion between events. Recompute candidate stopping, cushion, ball contact and pocket times after each event. Use only roots in the current motion interval, ending the interval at the earliest stop if necessary. For a quartic, compute real roots numerically, check the original distance and approach condition, and select the earliest valid root. Treat independent simultaneous events together. Flag simultaneous impacts sharing a ball as outside the binary-impact model. Use a numerical tolerance for time and contact comparisons and exclude separating contacts to avoid repeated events at the same instant. With no remaining event, advance to the requested observation horizon if any ball is still moving.
+
+A fixed-step forward Euler comparison can use $'"\\Delta t=1\\ \\mathrm{ms}"'$, with $'"\\mathbf r_{k+1}=\\mathbf r_k+\\mathbf v_k\\Delta t"'$ and $'"\\mathbf v_{k+1}=\\mathbf v_k+\\mathbf a_k\\Delta t"'$, clipping the final moving substep at a stop. End-of-step overlap tests can mistime or miss impacts. Halve the step to study convergence. The event-driven solver has no integration step. Sample its trajectories for plots and animation every $1/50'"\\ \\mathrm s"'$.
+
+With $'"\\mu=0"'$, $e=1$ and no captures, check that total kinetic energy is constant within numerical tolerance. Check vector momentum and kinetic energy across each ball-ball collision. With friction, the kinetic energy loss along a free segment of length $d$ is $'"\\mu mgd"'$ per ball. A cushion with $e<1$ removes $'"\\tfrac12m(1-e"'^2)(v_n''^-)''^2$, where $v_n''^-$ is the incoming normal component. Account separately for the kinetic energy carried out of the table by a captured ball.
+
+## 8. Planned implementation and reproduction
+
+Use Python 3, NumPy for vectors and root calculations, and Matplotlib for plots and animations. The planned layout is `src/` for the model and scenario runner, `tests/` for pytest, `results/` for generated PNG plots and GIF animations, and `docs/` for the two design documents.
+
+Once implemented, install the project'"'s recorded dependency versions, including Pillow for GIF export, and run "'`python -m src.run_scenarios --output results` from the repository root. The runner will use the initial conditions and parameters documented here, and record the run parameters and impact times alongside the figures. Run `python -m pytest` for unit tests. Cover stopping without velocity reversal, cushion reflections with both restitution settings, first contact and missed or grazing contacts, equal-mass momentum and energy conservation, the three-ball sequence, and pocket captures, obstructions and fouls.
+
+## 9. Student exercise sheet
+
+1. **Introductory** - Draw the orthonormal frame, calculate a distance between centres and project a velocity onto the axes. Use the scalar product and trigonometry from the lycée mathematics pathway.
+2. **Intermediate** - Apply Newton'"'s second law to the sliding translation model, derive "'$v(t)$ and the stopping distance, then solve scenario A. Relate the derivatives of position and velocity to the Terminale motion topics.
+3. **Intermediate** - Construct a bank shot by axial symmetry and derive the reflected velocity. Compare departures and arrivals using the scalar product.
+4. **Advanced** - Derive the contact quadratic, justify which root is physical and prove the $90''^'"\\circ"'$ rule for an initially stationary target. Use the lycée quadratic toolkit and extend the mechanics work to momentum and kinetic energy conservation during an impact.
+5. **Challenge** - Solve scenario B, move the obstruction across the grazing limit and compare Euler with event-driven predictions. Use a numerical convergence study and an energy balance to explain discrepancies.
+
+Curriculum references: [Mathematics speciality](https://www.education.gouv.fr/sites/default/files/document/SP8_MENJ_1159506.pdf-232677.pdf#page=455) and [Physics-chemistry speciality](https://www.education.gouv.fr/bo/19/Special8/MENE1921249A.htm).
+EOF
+sed -i "s/to the sliding translation model/to the model for translational motion/" docs/en/design.md' in /home/user/lycee-biliard
+ succeeded in 0ms:
+codex
+Both examples now have calculated impact speeds and positions. The potting example also checks the two approach paths for obstruction and follows the cue ball after impact to verify that it stays out of the pockets.
+exec
+/bin/bash -lc "sed -i 's/On the same table place/On a table of dimensions "'$L'"\\\\times W"'$, place/; s/W=2.00'"\\\\ \\\\mathrm m/W=1.60\\\\ \\\\mathrm m/; s/Curriculum references: /Curriculum references for mathematics and physics-chemistry. /' docs/en/design.md
+cat > docs/fr/conception.md <<'EOF'
+# Conception de la simulation de billard
+
+## 1. Objectif et niveau de réalisme
+
+Le projet s'adresse à des élèves de terminale générale qui suivent les spécialités mathématiques et physique-chimie. Les élèves prévoient un coup sur papier, confrontent leur prévision à une simulation et expliquent le résultat à l'aide des vecteurs, de la deuxième loi de Newton et des lois de conservation. Le modèle reproduit les trajectoires rectilignes, l'arrêt progressif, les rebonds et les transferts de mouvement entre billes.
+
+L'effet donné à une bille est écarté, car il impose d'introduire la vitesse angulaire et le moment des forces et peut modifier la direction après un contact. Un seul coefficient de frottement effectif représente le roulement et le glissement, ce qui permet d'utiliser une même loi du mouvement entre les événements. Les bandes sont supposées rigides, ce qui évite de modéliser leur compression et la durée du contact. La résistance de l'air est négligée, car son effet est faible par rapport au frottement entre la bille et la table aux vitesses considérées.
+
+## 2. Table, billes et frottement
+
+On considère une table horizontale rectangulaire de dimensions "'$L'"\\times W"'$ et un repère orthonormé dont l'"'origine est à un coin et les axes sont parallèles aux bords. Une bille est représentée par un disque rigide de rayon "'$R$ et de masse $m$, dont le centre a pour vecteur position $'"\\mathbf r=(x,y)"'$ et pour vecteur vitesse $'"\\mathbf v=(v_x,v_y)"'$. Les grandeurs sont exprimées en unités SI.
+
+La réaction normale de la table compense le poids. Lorsque la bille se déplace, la force horizontale et la deuxième loi de Newton s'"'écrivent
+
+"'$$
+'"\\mathbf F=-\\mu m g\\frac{\\mathbf v}{\\|\\mathbf v\\|},\\qquad
+m\\frac{d\\mathbf v}{dt}=\\mathbf F.
+"'$$
+
+Pour un trajet qui débute en $'"\\mathbf r_0"'$ avec une vitesse non nulle $'"\\mathbf v_0"'$, on pose $v_0='"\\|\\mathbf v_0\\|"'$, $'"\\mathbf u=\\mathbf v_0/v_0"'$ et $a='"\\mu g"'$. L'"'accélération reste constante jusqu'au prochain événement ou jusqu'à l'arrêt.
+
+"'$$
+'"\\mathbf v(t)=(v_0-at)\\mathbf u,\\qquad
+\\mathbf r(t)=\\mathbf r_0+\\left(v_0t-\\tfrac12at"'^2'"\\right)\\mathbf u.
+"'$$
+
+Pour $a>0$, la durée avant l'"'arrêt vaut "'$t_s=v_0/a$ et la distance d'"'arrêt "'$d_s=v_0''^2/(2a)$. Après une distance parcourue $d$, la norme de la vitesse vérifie $v''^2=v_0''^2-2ad$. Une bille arrêtée reste immobile jusqu'"'à un choc. Pour "'$'"\\mu=0"'$, la vitesse reste constante entre les contacts et il n'"'y a pas d'arrêt par frottement.
+
+## 3. Rebonds sur les bandes et jeu par bande
+
+Hors des poches, les droites sur lesquelles se trouve le centre au contact d'une bande sont "'$x=R$, $x=L-R$, $y=R$ et $y=W-R$. Sur une bande verticale, on applique $v_x''^+=-e v_x''^-$ et $v_y''^+=v_y''^-$. Sur une bande horizontale, on applique $v_y''^+=-e v_y''^-$ et $v_x''^+=v_x''^-$. Par défaut, $e=1$ donne un rebond avec des angles d'"'incidence et de réflexion égaux. Le coefficient de restitution normal facultatif "'$0'"\\le e<1"'$ réduit la norme de la composante normale de la vitesse.
+
+Pour un coup à une bande avec $e=1$, on construit le symétrique du point visé pour le centre de la bille par symétrie axiale par rapport à la droite de contact choisie. On trace le segment du centre initial vers ce point image. Son intersection avec la droite de contact donne le point de rebond. On vérifie que ce point appartient à une partie jouable de la bande, que les deux segments sont dégagés et que la distance d'"'arrêt couvre le trajet entier. Pour "'$e<1$, les angles diffèrent en général et la construction par symétrie ne donne plus le trajet après le rebond.
+
+## 4. Chocs entre billes
+
+Le seuil de contact est $'"\\|\\mathbf r_2-\\mathbf r_1\\|\\le 2R"'$. On applique la loi du choc au premier contact uniquement si les billes se rapprochent suivant la droite des centres. Pour des vitesses constantes, on pose $'"\\mathbf q=\\mathbf r_2-\\mathbf r_1"'$ et $'"\\mathbf w=\\mathbf v_2-\\mathbf v_1"'$ au début du trajet. En développant $'"\\|\\mathbf q+t\\mathbf w\\|"'^2=4R''^2$, on obtient
+
+$$
+('"\\mathbf w\\cdot\\mathbf w)t"'^2+2('"\\mathbf q\\cdot\\mathbf w)t+\\mathbf q\\cdot\\mathbf q-4R"'^2=0.
+$$
+
+On retient la première racine positive ou nulle dans l'"'intervalle étudié pour laquelle les billes se rapprochent. Avec frottement et une bille cible immobile, on résout la même équation géométrique du second degré en fonction de la distance "'$s$, en remplaçant $t'"\\mathbf w"'$ par $-s'"\\mathbf u"'$. On résout ensuite $s=v_0t-'"\\tfrac12at"'^2$ pour trouver le premier instant dans $[0,t_s]$. Si les deux billes bougent et que leur accélération relative est non nulle, le carré de la norme de leur position relative donne en général une équation du quatrième degré en $t$. L'"'équation du second degré obtenue à vitesses constantes reste exacte si l'accélération relative est nulle.
+
+Au contact, on pose "'$'"\\mathbf n=(\\mathbf r_2-\\mathbf r_1)/(2R)"'$ et on choisit un vecteur unitaire $'"\\boldsymbol\\tau"'$ perpendiculaire à $'"\\mathbf n"'$. On décompose chaque vitesse par projection sur $'"\\mathbf n"'$ et $'"\\boldsymbol\\tau"'$. L'"'impulsion du choc est dirigée selon "'$'"\\mathbf n"'$, donc chaque composante tangentielle est conservée. Pour un choc élastique, la conservation de la quantité de mouvement totale $m('"\\mathbf v_1+\\mathbf v_2)"'$ et de l'"'énergie cinétique totale "'$'"\\tfrac12m(\\|\\mathbf v_1\\|"'^2+'"\\|\\mathbf v_2\\|"'^2)$ donne deux possibilités pour les composantes normales. Elles peuvent garder leur valeur ou s'"'échanger. Les billes qui se rapprochent les échangent, ce qui leur permet de s'écarter. En posant "'$b=('"\\mathbf v_1"'^- -'"\\mathbf v_2"'^-)'"\\cdot\\mathbf n"'$, on obtient
+
+$$
+'"\\mathbf v_1"'^+='"\\mathbf v_1"'^- - b'"\\mathbf n,\\qquad
+\\mathbf v_2"'^+='"\\mathbf v_2"'^- + b'"\\mathbf n.
+"'$$
+
+Si la bille 2 était immobile, elle repart suivant la normale et la bille 1 suivant la tangente. Lorsque les deux vitesses après le choc sont non nulles, elles forment un angle de $90''^'"\\circ"'$. Lors d'"'un choc frontal, la bille 1 s'arrête. Un contact exactement rasant ne transmet aucune vitesse.
+
+## 5. Scénario A - Trois billes sur la table
+
+**Énoncé.** Sur une table de "'$2{,}00'"\\times1{,}00\\ \\mathrm m"'$, on prend $R=0{,}030'"\\ \\mathrm m"'$, $m=0{,}17'"\\ \\mathrm{kg}"'$, $g=10'"\\ \\mathrm{m/s"'^2}$ et $'"\\mu=0{,}020"'$, d'"'où "'$a=0{,}20'"\\ \\mathrm{m/s"'^2}$. Les centres de la bille blanche, de la bille 1 et de la bille 2 sont initialement en $(0{,}30'"\\,;\\,0{,}50)"'$, $(0{,}90'"\\,;\\,0{,}50)"'$ et $(1{,}50'"\\,;\\,0{,}50)"'$, en mètres. Seule la blanche se déplace initialement, à $0{,}70'"\\ \\mathrm{m/s}"'$ dans le sens des $x$ croissants. Déterminer l'"'ordre, les dates et les positions des chocs, puis la position d'arrêt de la dernière bille.
+
+**Corrigé.**
+
+1. La blanche touche la bille 1 quand son centre atteint "'$x=0{,}90-2R=0{,}84'"\\ \\mathrm m"'$. Elle parcourt $0{,}54'"\\ \\mathrm m"'$ et arrive à $'"\\sqrt{0{,}70"'^2-2a(0{,}54)}=0{,}52345'"\\ \\mathrm{m/s}"'$. La durée est $(0{,}70-0{,}52345)/a'"\\approx0{,}883\\ \\mathrm s"'$. La blanche s'"'arrête au contact et la bille 1 prend sa vitesse.
+2. La bille 1 touche la bille 2 quand son centre atteint "'$x=1{,}50-2R=1{,}44'"\\ \\mathrm m"'$, après avoir parcouru $0{,}54'"\\ \\mathrm m"'$. Le carré de sa vitesse passe de $0{,}274$ à $0{,}058'"\\ \\mathrm{m"'^2/s''^2}$. Elle arrive donc à $0{,}24083'"\\ \\mathrm{m/s}"'$. Ce deuxième trajet dure environ $1{,}413'"\\ \\mathrm s"'$ et le choc a lieu environ $2{,}296'"\\ \\mathrm s"'$ après le lancement. La bille 1 s'"'arrête et la bille 2 prend sa vitesse.
+3. La bille 2 parcourt "'$0{,}058/(2a)=0{,}145'"\\ \\mathrm m"'$ avant de s'"'arrêter en "'$(1{,}645'"\\,;\\,0{,}50)"'$, sans atteindre de bande.
+
+Pour les variantes, réduire la vitesse de lancement à $0{,}60'"\\ \\mathrm{m/s}"'$ et déterminer où la bille 1 s'"'arrête avant d'atteindre la bille 2. Déplacer la bille 1 en "'$(0{,}90'"\\,;\\,0{,}53)"'$ et prévoir sa direction après le choc. Replacer ensuite la bille 2 dans cette direction pour retrouver la succession des deux chocs.
+
+## 6. Scénario B - Empocher une bille annoncée
+
+Sur une table de dimensions $L'"\\times W"'$, on place les centres des six poches en $(0,0)$, $(L,0)$, $(0,W)$, $(L,W)$, $(L/2,0)$ et $(L/2,W)$. Une bille est empochée dès que son centre atteint ou pénètre dans un disque de capture de rayon $0{,}060'"\\ \\mathrm m"'$ centré sur une poche. Ailleurs, on applique le modèle de bandes rectilignes de la section 3. Si la capture et le rebond sur une bande surviennent au même instant, la capture est prioritaire. Cette approximation représente l'"'ouverture des poches sans modéliser leurs becs ni la chute de la bille.
+
+Dans les règles simplifiées du jeu de la 8 retenues pour l'exercice, on annonce une bille objet et une poche avant de jouer. Le coup est réussi si la bille annoncée entre dans la poche annoncée sans faute. Empocher la blanche ou toucher d'abord une autre bille constitue une faute.
+
+On note "'$C$ le centre de la blanche, $O$ celui de la bille objet et $P$ celui de la poche annoncée. La direction visée pour la bille objet est $'"\\mathbf n=(P-O)/\\|P-O\\|"'$. Au contact, le centre de la bille fantôme est $G=O-2R'"\\mathbf n"'$. La blanche doit suivre la direction $'"\\mathbf u=(G-C)/\\|G-C\\|"'$. L'"'angle de coupe vaut "'$'"\\theta=\\arccos(\\mathbf u\\cdot\\mathbf n)"'$. Un coup direct exige $'"\\cos\\theta>0"'$, un trajet dégagé jusqu'"'à "'$G$ et un trajet dégagé pour la bille objet jusqu'"'au disque de capture. Si la blanche parcourt "'$d_c$ jusqu'"'à "'$G$ et la bille objet $d_o$ jusqu'"'à la capture, la bille objet reçoit une vitesse égale à la vitesse de la blanche au contact multipliée par "'$'"\\cos\\theta"'$. En remontant le calcul depuis une vitesse nulle au seuil de capture, on obtient la vitesse minimale théorique de lancement
+
+$$
+v_{0,'"\\min}=\\sqrt{2ad_c+\\frac{2ad_o}{\\cos"'^2'"\\theta}}.
+"'$$
+
+Pour arriver avec une vitesse strictement positive, on choisit une vitesse supérieure à ce seuil et on vérifie que la trajectoire qui en résulte pour la blanche ne mène pas à une poche.
+
+**Exemple corrigé.** On reprend les paramètres du scénario A sur une table de largeur $W=1{,}60'"\\ \\mathrm m"'$ et de longueur $L=2{,}00'"\\ \\mathrm m"'$. On annonce la poche du milieu de la bande inférieure $P=(1{,}00'"\\,;\\,0)"'$, avec $O=(1{,}00'"\\,;\\,0{,}86)"'$ et $C=(0{,}55'"\\,;\\,1{,}52)"'$, en mètres. On obtient $'"\\mathbf n=(0\\,;\\,-1)"'$, $G=(1{,}00'"\\,;\\,0{,}92)"'$ et $G-C=(0{,}45'"\\,;\\,-0{,}60)"'$. La blanche doit parcourir $d_c=0{,}75'"\\ \\mathrm m"'$ suivant $'"\\mathbf u=(0{,}60\\,;\\,-0{,}80)"'$, ce qui donne $'"\\theta=\\arccos(0{,}80)\\approx36{,}87"'^'"\\circ"'$.
+
+La bille objet atteint le disque de capture en $(1{,}00'"\\,;\\,0{,}060)"'$ après $d_o=0{,}80'"\\ \\mathrm m"'$. Sa vitesse minimale juste après le choc est $'"\\sqrt{2a(0{,}80)}\\approx0{,}566\\ \\mathrm{m/s}"'$. La blanche doit donc arriver à environ $0{,}707'"\\ \\mathrm{m/s}"'$. La vitesse minimale de lancement vaut $'"\\sqrt{0{,}30+0{,}50}\\approx0{,}894\\ \\mathrm{m/s}"'$. À ce seuil, la blanche repart horizontalement vers la droite à environ $0{,}424'"\\ \\mathrm{m/s}"'$ et s'"'arrête après "'$0{,}45'"\\ \\mathrm m"'$, à l'"'écart des poches.
+
+Pour une troisième bille immobile, on mesure la distance de son centre à chacun des deux segments parcourus. On projette le centre sur la droite qui porte le segment et, si le projeté tombe en dehors du segment, on prend l'extrémité la plus proche. On compare ensuite la distance à "'$2R$. Une distance inférieure à $2R$ bloque le trajet prévu. L'"'égalité correspond à un contact rasant, donc on garde une marge pour réussir le coup. Si le troisième centre est en "'$(0{,}70'"\\,;\\,1{,}18)"'$, ses distances au segment de la blanche et à celui de la bille objet valent respectivement $0{,}084'"\\ \\mathrm m"'$ et environ $0{,}439'"\\ \\mathrm m"'$, toutes deux supérieures à $0{,}060'"\\ \\mathrm m"'$. Il se trouve aussi en arrière du trajet de la blanche après le choc. En le déplaçant en $(0{,}775'"\\,;\\,1{,}22)"'$, on le place au milieu du trajet initial de la blanche, qui touche alors cette bille en premier. En le plaçant plutôt en $(1{,}00'"\\,;\\,0{,}40)"'$, on bloque le trajet de la bille objet vers la poche.
+
+## 7. Méthode numérique et validation
+
+On retient une simulation par événements, avec un mouvement calculé exactement entre deux événements. Après chaque événement, on recalcule les instants possibles d'"'arrêt, de rebond, de contact entre billes et de capture. On ne retient que les racines dans l'intervalle de validité du mouvement, borné si nécessaire par le premier arrêt. Pour une équation du quatrième degré, on calcule numériquement les racines réelles, on vérifie la distance et la condition de rapprochement, puis on retient la première racine admissible. On traite ensemble les événements simultanés indépendants. Les chocs simultanés qui impliquent une même bille sont signalés comme hors du modèle de chocs à deux billes. On utilise une tolérance numérique pour les comparaisons de temps et de contact, et on écarte les contacts entre billes qui s'éloignent pour éviter de répéter un événement au même instant. S'il ne reste aucun événement et qu'une bille se déplace encore, on avance jusqu'à la fin de la durée d'observation demandée.
+
+Pour comparer, on peut appliquer la méthode d'Euler explicite avec un pas fixe "'$'"\\Delta t=1\\ \\mathrm{ms}"'$, en posant $'"\\mathbf r_{k+1}=\\mathbf r_k+\\mathbf v_k\\Delta t"'$ et $'"\\mathbf v_{k+1}=\\mathbf v_k+\\mathbf a_k\\Delta t"'$. On raccourcit le dernier pas de mouvement si un arrêt survient pendant ce pas. Un test de recouvrement en fin de pas peut décaler ou manquer un choc. On divise le pas par deux pour étudier la convergence. La simulation par événements n'"'a pas de pas d'intégration. On échantillonne ses trajectoires tous les "'$1/50'"\\ \\mathrm s"'$ pour les tracés et les animations.
+
+Avec $'"\\mu=0"'$, $e=1$ et sans capture, on vérifie que l'"'énergie cinétique totale est constante à la tolérance numérique près. On vérifie la conservation du vecteur quantité de mouvement et de l'énergie cinétique lors de chaque choc entre billes. Avec frottement, pour chaque bille, la perte d'énergie cinétique sur un segment libre de longueur "'$d$ vaut $'"\\mu mgd"'$. Un rebond avec $e<1$ dissipe $'"\\tfrac12m(1-e"'^2)(v_n''^-)''^2$, où $v_n''^-$ est la composante normale de la vitesse avant le rebond. On comptabilise séparément l'"'énergie cinétique qu'une bille empochée emporte en quittant la table.
+
+## 8. Choix techniques et reproduction des résultats
+
+On utilisera Python 3, NumPy pour les vecteurs et le calcul des racines, et Matplotlib pour les tracés et les animations. L'organisation prévue comprend "'`src/` pour le modèle et le lanceur de scénarios, `tests/` pour les tests pytest, `results/` pour les tracés PNG et les animations GIF générés, et `docs/` pour les deux documents de conception.
+
+Une fois le programme réalisé, installer les versions des dépendances indiquées dans le projet, dont Pillow pour l'"'export GIF, puis exécuter "'`python -m src.run_scenarios --output results` à la racine du dépôt. Le lanceur utilisera les conditions initiales et les paramètres définis ici, et enregistrera les paramètres utilisés et les dates des chocs avec les figures. Lancer les tests unitaires avec `python -m pytest`. Ils couvriront l'"'arrêt sans inversion de la vitesse, les rebonds avec et sans perte d'énergie, le premier contact et les contacts manqués ou rasants, les conservations lors d'un choc entre masses égales, la succession des chocs entre trois billes, les captures, les obstacles et les fautes.
+
+## 9. Pistes pour une fiche d'exercices
+
+1. **Initiation** - Tracer le repère orthonormé, calculer une distance entre centres et projeter une vitesse sur les axes. Mobiliser le produit scalaire et la trigonométrie étudiés au lycée.
+2. **Intermédiaire** - Appliquer la deuxième loi de Newton au modèle du mouvement de translation, établir "'$v(t)$ et la distance d'"'arrêt, puis résoudre le scénario A. Relier les dérivées de la position et de la vitesse à l'étude du mouvement en terminale.
+3. **Intermédiaire** - Construire un coup à une bande par symétrie axiale et déterminer la vitesse après le rebond. Comparer les directions d'arrivée et de départ à l'aide du produit scalaire.
+4. **Approfondissement** - Établir l'équation du second degré pour le contact, justifier le choix de la racine et démontrer la règle des "'$90''^'"\\circ"'$ pour une bille cible initialement immobile. Réinvestir le second degré et prolonger l'"'étude de la mécanique par la conservation de la quantité de mouvement et de l'énergie cinétique lors d'un choc.
+5. **Défi** - Résoudre le scénario B, déplacer l'obstacle de part et d'autre de la limite du contact rasant et comparer les résultats d'Euler et de la simulation par événements. Expliquer les écarts à l'aide d'une étude de convergence et d'un bilan énergétique.
+
+Références aux programmes de spécialité. [Mathématiques](https://www.education.gouv.fr/sites/default/files/document/SP8_MENJ_1159506.pdf-232677.pdf#page=455) et [physique-chimie](https://www.education.gouv.fr/bo/19/Special8/MENE1921249A.htm).
+EOF
+cat > README.md <<'EOF'
+# Lycee Billiard
+
+## English
+
+A billiards simulation project for French Terminale students taking the mathematics and physics-chemistry specialities. The design uses friction, rebounds and elastic collisions to work through a three-ball shot and a called pot. The project is at the design stage.
+
+[Read the design in English](docs/en/design.md)
+
+## Français
+
+Un projet de simulation de billard pour les élèves de terminale générale qui suivent les spécialités mathématiques et physique-chimie. La conception s'appuie sur le frottement, les rebonds et les chocs élastiques pour étudier un coup à trois billes et l'empochage d'une bille annoncée. Le projet est au stade de la conception.
+
+[Lire la conception en français](docs/fr/conception.md)
+EOF
+git status --short
+git diff --check
+rg -n '[–—]' README.md docs
+rg -n 'Worked example|On a table' docs/en/design.md" in /home/user/lycee-biliard
+ succeeded in 0ms:
+ M README.md
+?? docs/
+68:On a table of dimensions $L\times W$, place six pocket centres at $(0,0)$, $(L,0)$, $(0,W)$, $(L,W)$, $(L/2,0)$ and $(L/2,W)$. Each pocket captures a ball when its centre first enters or reaches a capture circle of radius $0.060\ \mathrm m$ about the pocket centre. Use the straight cushions from section 3 elsewhere. A pocket takes priority at a tied capture and cushion event. This approximates the pocket opening without modelling jaws or drop dynamics.
+80:**Worked example.** Use the parameters of scenario A. Call the lower middle pocket $P=(1.00,0)$, with $O=(1.00,0.86)$ and $C=(0.55,1.52)$ in metres on a table of width $W=1.60\ \mathrm m$ and length $L=2.00\ \mathrm m$. Then $\mathbf n=(0,-1)$, $G=(1.00,0.92)$ and $G-C=(0.45,-0.60)$. The cue must travel $d_c=0.75\ \mathrm m$ along $\mathbf u=(0.60,-0.80)$, giving $\theta=\arccos(0.80)\approx36.87^\circ$.
+
+exec
+/bin/bash -lc "python - <<'PY'
+from pathlib import Path
+from math import dist, isclose, sqrt
+import re
+files=[Path('README.md'),Path('docs/en/design.md'),Path('docs/fr/conception.md')]
+for path in files:
+    s=path.read_text()
+    assert not set('–—').intersection(s)
+    assert all(line.rstrip()==line for line in s.splitlines())
+    assert s.count('"'$'"') % 2 == 0
+    for link in re.findall(r'\\]\\((docs/["'^)]+)'"\\)',s):
+        assert Path(link).is_file()
+assert all(len(re.findall(r'"'^## [1-9]'"\\.',p.read_text(),re.M))==9 for p in files[1:])
+a=.2
+v1=sqrt(.7**2-2*a*.54)
+v2=sqrt(v1*v1-2*a*.54)
+assert isclose((.7-v2)/a,2.296,abs_tol=.0005)
+assert isclose(1.5+v2*v2/(2*a),1.645)
+c=(.55,1.52)
+g=(1,.92)
+assert isclose(dist(c,g),.75)
+v_impact=sqrt(2*a*.8)/.8
+assert isclose(sqrt(v_impact**2+2*a*.75),.894,abs_tol=.0005)
+assert isclose((.6*v_impact)**2/(2*a),.45)
+def clearance(point,start,end):
+    direction=tuple(b-a for a,b in zip(start,end))
+    fraction=sum((p-a)*d for p,a,d in zip(point,start,direction))/sum(d*d for d in direction)
+    nearest=tuple(a+min(1,max(0,fraction))*d for a,d in zip(start,direction))
+    return dist(point,nearest)
+assert isclose(clearance((.7,1.18),c,g),.084)
+assert isclose(clearance((.7,1.18),(1,.86),(1,.06)),.439,abs_tol=.0005)
+assert clearance((.775,1.22),c,g)<1e-9
+assert clearance((1,.4),(1,.86),(1,.06))<1e-9
+print('Verified both sets of headings, README links, typography, and worked-example calculations.')
+PY
+git diff --check" in /home/user/lycee-biliard
+ succeeded in 0ms:
+Verified both sets of headings, README links, typography, and worked-example calculations.
+
+codex
+Wrote the [English design](/home/user/lycee-biliard/docs/en/design.md) and [French design](/home/user/lycee-biliard/docs/fr/conception.md), and linked both from the [bilingual README](/home/user/lycee-biliard/README.md).
+
+Both versions include the physics model, worked three-ball and potting exercises, the numerical method, the planned Python implementation and tests, and exercises tied to the lycée curriculum. The design uses event-driven motion for the planned simulator and a 1 ms Euler step for classroom comparison.
+
+Verified the worked calculations, README links, and dash formatting. No simulation code was added and no commit was made.
+tokens used
+47,671
+Wrote the [English design](/home/user/lycee-biliard/docs/en/design.md) and [French design](/home/user/lycee-biliard/docs/fr/conception.md), and linked both from the [bilingual README](/home/user/lycee-biliard/README.md).
+
+Both versions include the physics model, worked three-ball and potting exercises, the numerical method, the planned Python implementation and tests, and exercises tied to the lycée curriculum. The design uses event-driven motion for the planned simulator and a 1 ms Euler step for classroom comparison.
+
+Verified the worked calculations, README links, and dash formatting. No simulation code was added and no commit was made.
