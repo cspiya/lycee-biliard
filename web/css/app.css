@@ -33,9 +33,9 @@ h2 { margin: 0; font-size: 1rem; letter-spacing: -.015em; }
 .view-header, .results-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 15px 16px; }
 .view-header span, .view-footer, output { color: var(--muted); font-size: .78rem; }
 .view-header span { white-space: nowrap; }
-#table-2d, #table-3d { width: 100%; aspect-ratio: 1.63; display: block; background: #111e18; }
-#table-2d { touch-action: none; }
-#table-3d { position: relative; }
+#table-2d, #table-3d { width: 100%; display: block; background: #111e18; }
+#table-2d { height: auto; aspect-ratio: 2.75 / 1.48; touch-action: none; }
+#table-3d { position: relative; aspect-ratio: 1.63; }
 #table-3d canvas { display: block; touch-action: none; }
 #table-3d p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 16px; }
 .view-footer { margin: 0; min-height: 53px; display: flex; align-items: center; padding: 8px 12px; }

@@ -3,8 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TABLE } from './physics.js';
 import { getTableGeometry, railDepth } from './table-geometry.js';
 import { ballColors } from './view2d.js';
-
-export const pocketDropDuration = .32;
+import { pocketDropPosition, pocketRestingSlots } from './pocket-replay.js';
 
 export function createPerspectiveView(container, table = TABLE) {
   const { L, W, R, pockets, noseHeight } = table;
@@ -88,23 +87,38 @@ export function createPerspectiveView(container, table = TABLE) {
   const wells = new Map();
   for (const { name, mouth } of pockets) {
     const { a, b, midpoint, outward } = mouth;
+    const slots = pocketRestingSlots(mouth, R);
+    const back = slots[0];
     const radius = mouth.width / 2;
-    const depth = 2.85 * R;
-    const arc = (thickness = 0) => Array.from({ length: 25 }, (_, i) => {
-      const angle = i * Math.PI / 24;
-      const across = (1 + thickness / radius) * Math.cos(angle) / 2;
-      const back = (depth + thickness) * Math.sin(angle);
-      return {
-        x: midpoint.x + (a.x - b.x) * across + outward.x * back,
-        y: midpoint.y + (a.y - b.y) * across + outward.y * back,
-      };
-    });
+    const tangent = { x: (a.x - b.x) / mouth.width, y: (a.y - b.y) / mouth.width };
+    const arc = (thickness = 0) => {
+      const width = radius + thickness;
+      const cap = Array.from({ length: 25 }, (_, i) => {
+        const angle = i * Math.PI / 24;
+        const across = width * Math.cos(angle);
+        const along = width * Math.sin(angle);
+        return {
+          x: back.x + tangent.x * across + outward.x * along,
+          y: back.y + tangent.y * across + outward.y * along,
+        };
+      });
+      return [
+        { x: midpoint.x + tangent.x * width, y: midpoint.y + tangent.y * width },
+        ...cap,
+        { x: midpoint.x - tangent.x * width, y: midpoint.y - tangent.y * width },
+      ];
+    };
     const lining = arc();
     surface(lining, leather, wellFloor);
     surface([...arc(.008), ...lining.slice().reverse()], leather, wellFloor, noseHeight - wellFloor);
     // Round the top of the liner and cap the two cushion ends with facings.
-    const rim = new THREE.CatmullRomCurve3(lining.map(({ x, y }) =>
-      new THREE.Vector3(x, -y, 0)));
+    const rim = new THREE.CurvePath();
+    for (let i = 1; i < lining.length; i++) {
+      const start = lining[i - 1];
+      const end = lining[i];
+      rim.add(new THREE.LineCurve3(new THREE.Vector3(start.x, -start.y, 0),
+        new THREE.Vector3(end.x, -end.y, 0)));
+    }
     const piping = mesh(new THREE.TubeGeometry(rim, 48, .005, 8, false), leather, 0, noseHeight, 0);
     piping.rotation.x = Math.PI / 2;
     for (const [tip, other] of [[a, b], [b, a]]) {
@@ -115,10 +129,7 @@ export function createPerspectiveView(container, table = TABLE) {
       mesh(new THREE.CapsuleGeometry(facing, height - 2 * facing, 5, 12),
         rubber, x, (noseHeight - .045) / 2, y);
     }
-    wells.set(name, {
-      x: midpoint.x + outward.x * depth * .55,
-      y: midpoint.y + outward.y * depth * .55,
-    });
+    wells.set(name, slots);
   }
 
   const sphere = new THREE.SphereGeometry(R, 32, 20);
@@ -136,13 +147,12 @@ export function createPerspectiveView(container, table = TABLE) {
     for (const ball of frame.balls) {
       const object = balls[ball.id];
       const drop = frame.drops?.get(ball.id);
-      const well = drop && wells.get(drop.pocket);
-      object.visible = !ball.out && (!ball.potted || Boolean(well));
-      if (well) {
-        const progress = Math.min(1, (frame.playbackTime - drop.t) / pocketDropDuration);
-        const slide = 1 - (1 - progress) ** 2;
-        object.position.set(worldX(drop.x + (well.x - drop.x) * slide),
-          R + wellFloor * progress ** 2, worldZ(drop.y + (well.y - drop.y) * slide));
+      const slots = drop && wells.get(drop.pocket);
+      object.visible = !ball.out && (!ball.potted || Boolean(slots));
+      if (slots) {
+        const progress = drop.duration ? Math.min(1, (frame.playbackTime - drop.t) / drop.duration) : 1;
+        const { x, y, height } = pocketDropPosition(drop, slots, drop.arrival, progress, R, wellFloor);
+        object.position.set(worldX(x), height, worldZ(y));
       } else {
         object.position.set(worldX(ball.x), R, worldZ(ball.y));
       }
@@ -172,7 +182,7 @@ export function createPerspectiveView(container, table = TABLE) {
   }
 
   function resize() {
-    const { clientWidth: width, clientHeight: height } = container;
+    const { width, height } = container.getBoundingClientRect();
     if (!width || !height) return;
     renderer.setSize(width, height, false);
     renderer.domElement.style.width = width + 'px';

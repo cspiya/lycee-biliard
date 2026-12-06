@@ -1,6 +1,6 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import { TABLE } from '../web/js/tables.js';
-import { getTableGeometry, pocketOutline, railDepth } from '../web/js/table-geometry.js';
+import { getTableGeometry, railDepth } from '../web/js/table-geometry.js';
 
 export function renderHero(visual, canvas, context) {
   const mount = visual.querySelector('.hero-render');
@@ -41,7 +41,10 @@ export function renderHero(visual, canvas, context) {
   box(L + 2 * railDepth, W + 2 * railDepth, .12, trim, L / 2, W / 2, -.117);
   box(L + 2 * railDepth, W + 2 * railDepth, .012, wood, L / 2, W / 2, -.078);
   surface(clothOutline, felt, 0);
-  for (const pocket of pockets) surface(pocketOutline(pocket), leather, -.017);
+  for (const { x, y, rc } of pockets) {
+    const opening = mesh(new THREE.CircleGeometry(rc, 48), leather, x, y, .001);
+    opening.rotation.x = -Math.PI / 2;
+  }
   for (const { axis, edge, outward, lo, hi } of cushionSpans) {
     const placeRail = (start, end, depth, offset, height, finish) => {
       const middle = (start + end) / 2;
@@ -82,7 +85,7 @@ export function renderHero(visual, canvas, context) {
   let previous = 0;
   let frame;
   function resizeView() {
-    const { clientWidth: width, clientHeight: height } = mount;
+    const { width, height } = mount.getBoundingClientRect();
     if (!width || !height) return;
     renderer.setSize(width, height, false);
     const halfWidth = 1.7;

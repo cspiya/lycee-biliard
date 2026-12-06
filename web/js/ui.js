@@ -4,6 +4,7 @@ import { clearsPockets, firstBoundaryDistance, createState, isAtRest, shoot, sim
 import { t, number, setLanguage } from './i18n.js';
 import { randomLayout, shotPresets } from './layout.js';
 import { createTopView } from './view2d.js';
+import { pocketDropDuration } from './pocket-replay.js';
 import { normalizeDegrees } from './angle.js';
 import { acceptanceRange, minimumApproachAngle } from './acceptance.js';
 
@@ -318,12 +319,19 @@ function start() {
       showVerdict();
       renderEvents();
       const drops = new Map();
+      const previousDrops = new Map();
       let end = simulation.frames.at(-1).t;
       for (const event of simulation.events.filter(item => item.type === 'pocket')) {
         const [id] = event.ids;
         const { x, y } = simulation.final.balls.find(ball => ball.id === id);
-        drops.set(id, { t: event.t, pocket: event.pocket, x, y });
-        if (perspectiveModule) end = Math.max(end, event.t + perspectiveModule.pocketDropDuration);
+        const previous = previousDrops.get(event.pocket);
+        // Clear the entrance before the next ball reaches the same mouth.
+        if (previous) previous.duration = Math.min(previous.duration, event.t - previous.t);
+        const drop = { t: event.t, pocket: event.pocket, arrival: previous ? previous.arrival + 1 : 0,
+          duration: pocketDropDuration, x, y };
+        drops.set(id, drop);
+        previousDrops.set(event.pocket, drop);
+        end = Math.max(end, event.t + pocketDropDuration);
       }
       animation = { last: performance.now(), index: 0, time: 0, drops, end, id: requestAnimationFrame(play) };
     } catch {

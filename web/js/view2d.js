@@ -1,13 +1,13 @@
 import { TABLE } from './physics.js';
-import { getTableGeometry, pocketOutline, railDepth } from './table-geometry.js';
+import { getTableGeometry, railDepth } from './table-geometry.js';
 import { mouthCrossing } from './acceptance.js';
 
 export const ballColors = { cue: '#f7f4e9', b1: '#f8ca43', b2: '#eb514b' };
 
 export function createTopView(canvas, { onMove, canDrag }) {
   const ctx = canvas.getContext('2d');
-  let table = TABLE;
-  let tableGeometry = getTableGeometry(table);
+  let table;
+  let tableGeometry;
   let frame;
   let dragged;
   let geometry;
@@ -19,22 +19,25 @@ export function createTopView(canvas, { onMove, canDrag }) {
     if (table !== selected) {
       table = selected;
       tableGeometry = getTableGeometry(table);
+      canvas.style.aspectRatio = `${table.L + 2 * railDepth} / ${table.W + 2 * railDepth}`;
     }
     const { L, W, R, pockets } = table;
     const { clothOutline, cushionSpans } = tableGeometry;
-    const { clientWidth: width, clientHeight: height } = canvas;
+    const outerLength = L + 2 * railDepth;
+    const outerWidth = W + 2 * railDepth;
+    const { width, height } = canvas.getBoundingClientRect();
     if (!width || !height) return;
     const dpr = window.devicePixelRatio || 1;
-    const pixelWidth = Math.round(width * dpr);
-    const pixelHeight = Math.round(height * dpr);
+    const pixelWidth = Math.max(1, Math.round(width * dpr));
+    const pixelHeight = Math.max(1, Math.round(height * dpr));
     if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
       canvas.width = pixelWidth;
       canvas.height = pixelHeight;
     }
+    // Compensate for independent integer rounding in the backing bitmap.
     ctx.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
     ctx.clearRect(0, 0, width, height);
-    const s = Math.min((width - 24) / (L + 2 * railDepth + .01), (height - 24) / (W + 2 * railDepth + .01));
-    if (s <= 0) return;
+    const s = .95 * Math.min(width / outerLength, height / outerWidth);
     const left = (width - L * s) / 2;
     const bottom = (height + W * s) / 2;
     geometry = { s, left, bottom };
@@ -43,7 +46,7 @@ export function createTopView(canvas, { onMove, canDrag }) {
     ctx.scale(s, -s);
     ctx.fillStyle = '#624631';
     ctx.beginPath();
-    ctx.roundRect(-.105, -.105, L + .21, W + .21, .07);
+    ctx.roundRect(-railDepth, -railDepth, outerLength, outerWidth, .07);
     ctx.fill();
     const cloth = ctx.createLinearGradient(0, 0, L, W);
     cloth.addColorStop(0, '#197a58');
@@ -56,7 +59,7 @@ export function createTopView(canvas, { onMove, canDrag }) {
       if (axis === 'x') ctx.fillRect(start, lo, depth, hi - lo);
       else ctx.fillRect(lo, start, hi - lo, depth);
     }
-    for (const pocket of pockets) polygon(pocketOutline(pocket), '#101814');
+    for (const pocket of pockets) circle(pocket, pocket.rc, '#101814');
     if (frame.acceptance) drawAcceptance(frame.acceptance);
     if (frame.aim) {
       const { from, to, ghost } = frame.aim;
@@ -191,6 +194,15 @@ export function createTopView(canvas, { onMove, canDrag }) {
     onMove(dragged.id, x + dragged.dx, y + dragged.dy);
   });
   canvas.addEventListener('lostpointercapture', () => { dragged = null; });
+  function watchPixelRatio() {
+    const pixelRatioQuery = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+    pixelRatioQuery.addEventListener('change', () => {
+      watchPixelRatio();
+      draw();
+    }, { once: true });
+  }
+
+  watchPixelRatio();
   new ResizeObserver(() => draw()).observe(canvas);
   return { draw };
 }

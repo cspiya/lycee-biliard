@@ -1,0 +1,1845 @@
+Reading additional input from stdin...
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.174.0
+--------
+workdir: /home/user/lycee-biliard
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a24bfb-4a50-7d02-8ae5-09e76252edb9
+--------
+user
+ROLE: MAKER (round R29). Fix two issues:
+1) Required fix from process/reviews/R28-review.md (two balls potted in the same pocket overlap in 3D): give each arrival its own resting position in the pocket and a clear drop path; add a test for the pure helper that computes resting slots.
+2) Owner bug: in the simulation's 2D top view (web/js/view2d.js, web/css) the pockets are NOT round. Make the 2D canvas use uniform scaling in x and y (one scale factor; size the canvas to the table aspect ratio including rails, letterbox if needed; account for devicePixelRatio and CSS width/height so the canvas is never stretched non-uniformly), so pockets and balls are perfect circles at every window size and for every table type. Draw pocket holes as circles. Also check the landing page hero and any other drawing for the same problem.
+Update the project history (R29, R30). Run node --test until green. No em-dashes or en-dashes. Do not commit. Do not edit process/ except process/index.html.
+warning: Codex could not find bubblewrap on PATH. Install bubblewrap with your OS package manager. See the sandbox prerequisites: https://developers.openai.com/codex/concepts/sandboxing#prerequisites. Codex will use the bundled bubblewrap in the meantime.
+codex
+I’ll read the R28 review and trace both rendering paths, then update the project history and run `node --test`.
+exec
+/bin/bash -lc "git status --short; rg --files -g 'AGENTS.md' -g '*view*' -g '*test*' -g '*.css' -g 'index.html'; cat process/reviews/R28-review.md; ls" in /home/user/lycee-biliard
+ succeeded in 0ms:
+?? process/logs/R29-maker.log
+?? process/prompts/R29-maker.md
+docs/guide.css
+docs/fr/index.html
+docs/en/index.html
+tests/layout.test.mjs
+tests/tables.test.mjs
+tests/engine.test.mjs
+tests/acceptance.test.mjs
+index.html
+assets/landing.css
+assets/prose.css
+web/js/view2d.js
+web/js/view3d.js
+web/css/app.css
+web/index.html
+process/prompts/R14-reviewer.md
+process/prompts/R22-reviewer.md
+process/prompts/R18-reviewer.md
+process/prompts/R20-reviewer.md
+process/prompts/R16-reviewer.md
+process/prompts/R10-reviewer.md
+process/prompts/R6-reviewer.md
+process/prompts/R12-reviewer.md
+process/prompts/R24-reviewer.md
+process/prompts/R4-reviewer.md
+process/prompts/R28-reviewer.md
+process/prompts/R8-reviewer.md
+process/logs/R4-reviewer.log
+process/logs/R12-reviewer.log
+process/logs/R6-reviewer.log
+process/logs/R10-reviewer.log
+process/logs/R28-reviewer.log
+process/logs/R20-reviewer.log
+process/logs/R14-reviewer.log
+process/logs/R22-reviewer.log
+process/logs/R24-reviewer.log
+process/logs/R8-reviewer.log
+process/logs/R18-reviewer.log
+process/logs/R16-reviewer.log
+process/index.html
+process/reviews/R16-review.md
+process/reviews/R20-review.md
+process/reviews/R10-review.md
+process/reviews/R28-review.md
+process/reviews/R6-review.md
+process/reviews/R22-review.md
+process/reviews/R24-review.md
+process/reviews/R8-review.md
+process/reviews/R12-review.md
+process/reviews/R4-review.md
+process/reviews/R18-review.md
+process/reviews/R14-review.md
+presentation/index.html
+# Verdict: CHANGES REQUESTED
+
+## Required fixes
+
+1. **`web/js/view3d.js:118,134–145`**. Two balls potted in the same pocket finish at exactly the same 3D position. The second ball passes through the first and the two meshes overlap for the rest of the replay. Reproduced in the engine on Pool 9 ft with cue `(1.69510724, 0.28946695)`, b1 `(0.41642726, 0.70574020)`, b2 `(1.29496111, 0.48893817)`, angle `152.03518754°` and speed `2.875 m/s`. Both pot in the top-middle pocket at 2.644 s and 3.947 s, and the cue stays on the table. Give each arrival a separate resting position and a drop path clear of earlier balls. Resize the visual well or add a collection channel if needed, and exercise a two-pot replay into one pocket.
+
+## Verification
+
+- R24 listed zero required fixes. The R24 signed-angle scenario still replays at 1.15 m/s with either −45° or 315°. The current random-placement handler sets a custom layout and restores the 6 m/s cap.
+- `node --test` passed all four files, with 40 cases passing when run individually. I checked the equal-mass normal exchange and conservation of momentum and energy, the analytic friction stop, cushion restitution and its unchanged tangent, swept jaw and mouth events, and contact root isolation for fast moving balls. I used the current mouth-crossing model agreed in the design and R23 for pocket capture.
+- I reran the solver with default search settings on each table and replayed its best shot through the UI's radians-to-degrees conversion. Pool 7, 8 and 9 ft and Snooker 12 ft succeeded at 0.850, 0.925, 0.975 and 1.225 m/s respectively. Both objects were potted and the cue stayed on the table. Each reduced-cap preset returned `speed_limit`.
+- The EN and FR guides cover equivalent material and the French is clear. The worked guide shot has a 1.10547 m/s launch threshold and pots at 0.96125 s and 3.39266 s at 1.15 m/s. The impossible-layout bounds are 0.65287 and 0.80044 m/s. The worked slide shot launches at 1.01128 m/s and −24.44395°, pots at 1.89338 s and 3.68752 s, and stops the cue at (2.46534, 0.262499) m at 4.61444 s after two rebounds. These agree with the displayed precision. The acceptance formula gives 16.6015° for the pool side pocket and 19.4712° on the modelled snooker table. The R16 totals are dated as intended.
+- Local imports match their exports, referenced UI IDs exist, and both dictionaries have the same 83 keys. I checked 126 local HTML references under `/lycee-biliard/`, including translated links and SVG references. A DOM harness exercised all 21 slides, buttons, keyboard, click and hash navigation, and confirmed that `?lang=en` overrides a saved FR preference and that switching back saves FR while preserving the slide. The guides share the preference and redirect to the matching language path. The table drawings use uniform SVG scaling. The guides have a 960 px maximum column, shared styles justify prose with hyphenation disabled, and the complete contact address is absent from all HTML. The pinned Three.js build and OrbitControls paths match r170. [Three.js CDN build directory](https://cdn.jsdelivr.net/npm/three@0.170.0/build/) · [OrbitControls r170](https://github.com/mrdoob/three.js/blob/r170/examples/jsm/controls/OrbitControls.js)
+- The sandbox denied the Python server socket and Chrome startup. Automatic approval review rejected both retries, and the web lookup could not reach the deployed Pages URL. Live rendering, browser console errors and OrbitControls interaction remain unverified.
+
+## Optional suggestions
+
+- Offer the slide example as a preset so students can replay the exact shot and its two cushion rebounds.
+- Label the requested 88 × 44 in table as a standard residential 8 ft model. The cited WPA tournament specification lists 92 × 46 in for its 8 ft playing surface. [WPA equipment specifications, section 5](https://www.wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf)
+LICENSE
+README.md
+assets
+docs
+index.html
+package.json
+presentation
+process
+tests
+web
+
+exec
+/bin/bash -lc "cat web/js/view2d.js web/js/view3d.js
+rg -n 'canvas|viewBox|preserveAspectRatio|ellipse|R28|R29|R30' index.html assets web/css process/index.html README.md presentation docs
+ls web/js
+cat tests/acceptance.test.mjs
+find .. -name AGENTS.md" in /home/user/lycee-biliard
+ succeeded in 0ms:
+import { TABLE } from './physics.js';
+import { getTableGeometry, pocketOutline, railDepth } from './table-geometry.js';
+import { mouthCrossing } from './acceptance.js';
+
+export const ballColors = { cue: '#f7f4e9', b1: '#f8ca43', b2: '#eb514b' };
+
+export function createTopView(canvas, { onMove, canDrag }) {
+  const ctx = canvas.getContext('2d');
+  let table = TABLE;
+  let tableGeometry = getTableGeometry(table);
+  let frame;
+  let dragged;
+  let geometry;
+
+  function draw(next = frame) {
+    if (!next) return;
+    frame = next;
+    const selected = frame.table ?? TABLE;
+    if (table !== selected) {
+      table = selected;
+      tableGeometry = getTableGeometry(table);
+    }
+    const { L, W, R, pockets } = table;
+    const { clothOutline, cushionSpans } = tableGeometry;
+    const { clientWidth: width, clientHeight: height } = canvas;
+    if (!width || !height) return;
+    const dpr = window.devicePixelRatio || 1;
+    const pixelWidth = Math.round(width * dpr);
+    const pixelHeight = Math.round(height * dpr);
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+    }
+    ctx.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    const s = Math.min((width - 24) / (L + 2 * railDepth + .01), (height - 24) / (W + 2 * railDepth + .01));
+    if (s <= 0) return;
+    const left = (width - L * s) / 2;
+    const bottom = (height + W * s) / 2;
+    geometry = { s, left, bottom };
+    ctx.save();
+    ctx.translate(left, bottom);
+    ctx.scale(s, -s);
+    ctx.fillStyle = '#624631';
+    ctx.beginPath();
+    ctx.roundRect(-.105, -.105, L + .21, W + .21, .07);
+    ctx.fill();
+    const cloth = ctx.createLinearGradient(0, 0, L, W);
+    cloth.addColorStop(0, '#197a58');
+    cloth.addColorStop(1, '#248c65');
+    polygon(clothOutline, cloth);
+    for (const { axis, edge, outward, lo, hi } of cushionSpans) {
+      const depth = .033;
+      const start = edge + Math.min(0, outward * depth);
+      ctx.fillStyle = '#133e31';
+      if (axis === 'x') ctx.fillRect(start, lo, depth, hi - lo);
+      else ctx.fillRect(lo, start, hi - lo, depth);
+    }
+    for (const pocket of pockets) polygon(pocketOutline(pocket), '#101814');
+    if (frame.acceptance) drawAcceptance(frame.acceptance);
+    if (frame.aim) {
+      const { from, to, ghost } = frame.aim;
+      ctx.setLineDash([.036, .025]);
+      line(from, to, '#f8ffd8', .009);
+      if (ghost) circle(to, R, null, '#f8ffd8', .007);
+      ctx.setLineDash([]);
+    }
+    for (const ball of frame.balls) {
+      if (ball.potted || ball.out) continue;
+      circle({ x: ball.x + .006, y: ball.y - .008 }, R * 1.1, '#06150e77');
+      circle(ball, R, ballColors[ball.id], '#10241f', .005);
+      circle({ x: ball.x - .008, y: ball.y + .011 }, R * .27, '#ffffff88');
+      if (Math.hypot(ball.vx ?? 0, ball.vy ?? 0) > .015) {
+        arrow(ball, ball.vx, ball.vy, ballColors[ball.id]);
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawAcceptance({ pocket, ball, minimum, range }) {
+    const { mouth } = pocket;
+    const green = '#b9ff85';
+    const red = '#ffaaa7';
+    line(mouth.a, mouth.b, green, .009);
+    if (!ball) {
+      if (minimum === null) return;
+      const axis = Math.atan2(-mouth.outward.y, -mouth.outward.x);
+      const spread = Math.PI / 2 - minimum;
+      const tip = angle => ({ x: mouth.midpoint.x + .26 * Math.cos(angle),
+        y: mouth.midpoint.y + .26 * Math.sin(angle) });
+      const start = tip(axis - spread);
+      const end = tip(axis + spread);
+      ctx.beginPath();
+      ctx.moveTo(mouth.midpoint.x, mouth.midpoint.y);
+      ctx.arc(mouth.midpoint.x, mouth.midpoint.y, .26, axis - spread, axis + spread);
+      ctx.closePath();
+      ctx.fillStyle = '#b9ff8555';
+      ctx.fill();
+      line(mouth.midpoint, start, green, .006);
+      line(mouth.midpoint, end, green, .006);
+      return;
+    }
+    ctx.save();
+    ctx.beginPath();
+    tableGeometry.clothOutline.forEach(({ x, y }, i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.closePath();
+    ctx.clip();
+    for (const [intervals, fill] of [[range.rejected, '#ff817973'], [range.intervals, '#b9ff8580']]) {
+      for (const { start, end } of intervals) {
+        polygon([ball, mouthCrossing(ball, mouth, start), mouthCrossing(ball, mouth, end)], fill);
+      }
+    }
+    for (const { start, end, direct } of range.ghostIntervals) {
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, 2 * table.R, start + Math.PI, end + Math.PI);
+      ctx.lineWidth = .012;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = direct ? green : red;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function polygon([first, ...rest], fill) {
+    ctx.beginPath();
+    ctx.moveTo(first.x, first.y);
+    for (const { x, y } of rest) ctx.lineTo(x, y);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+
+  function circle({ x, y }, radius, fill, stroke, width) {
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke) {
+      ctx.lineWidth = width;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+    }
+  }
+
+  function line(from, to, color, width) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+    ctx.stroke();
+  }
+
+  function arrow(ball, vx, vy, color) {
+    const angle = Math.atan2(vy, vx);
+    const tip = { x: ball.x + vx * .14, y: ball.y + vy * .14 };
+    const head = Math.min(.036, Math.hypot(vx, vy) * .08);
+    line(ball, tip, color, .009);
+    for (const offset of [-.55, .55]) {
+      const side = angle + offset;
+      line(tip, { x: tip.x - head * Math.cos(side), y: tip.y - head * Math.sin(side) }, color, .009);
+    }
+  }
+
+  function point(event) {
+    const rect = canvas.getBoundingClientRect();
+    const { s, left, bottom } = geometry;
+    return { x: (event.clientX - rect.left - left) / s, y: (bottom - event.clientY + rect.top) / s };
+  }
+
+  canvas.addEventListener('pointerdown', event => {
+    if (!geometry || !canDrag() || dragged || event.button !== 0) return;
+    const { x, y } = point(event);
+    let hit;
+    let nearest = Math.max(1.6 * table.R, 9 / geometry.s);
+    for (const ball of frame.balls) {
+      const distance = Math.hypot(ball.x - x, ball.y - y);
+      if (ball.potted || ball.out || distance >= nearest) continue;
+      hit = ball;
+      nearest = distance;
+    }
+    if (!hit) return;
+    dragged = { id: hit.id, pointer: event.pointerId, dx: hit.x - x, dy: hit.y - y };
+    canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (dragged?.pointer !== event.pointerId || !canDrag()) return;
+    const { x, y } = point(event);
+    onMove(dragged.id, x + dragged.dx, y + dragged.dy);
+  });
+  canvas.addEventListener('lostpointercapture', () => { dragged = null; });
+  new ResizeObserver(() => draw()).observe(canvas);
+  return { draw };
+}
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TABLE } from './physics.js';
+import { getTableGeometry, railDepth } from './table-geometry.js';
+import { ballColors } from './view2d.js';
+
+export const pocketDropDuration = .32;
+
+export function createPerspectiveView(container, table = TABLE) {
+  const { L, W, R, pockets, noseHeight } = table;
+  const { clothOutline, cushionSpans } = getTableGeometry(table);
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  container.append(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#111e18');
+  const camera = new THREE.PerspectiveCamera(38, 1, .015, 30);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.minDistance = .055;
+  controls.maxDistance = 8;
+  controls.maxPolarAngle = Math.PI * .49;
+  controls.addEventListener('change', render);
+
+  scene.add(new THREE.HemisphereLight('#fff5e3', '#537667', 2.2));
+  const lamp = new THREE.DirectionalLight('#fff5dd', 2.4);
+  lamp.position.set(-2, 4, 1);
+  lamp.castShadow = true;
+  lamp.shadow.mapSize.set(1024, 1024);
+  lamp.shadow.normalBias = .006;
+  for (const side of ['left', 'bottom']) lamp.shadow.camera[side] = -2;
+  for (const side of ['right', 'top']) lamp.shadow.camera[side] = 2;
+  scene.add(lamp);
+
+  const wood = new THREE.MeshStandardMaterial({ color: '#63462f', roughness: .62 });
+  const rubber = new THREE.MeshStandardMaterial({ color: '#164f3b', roughness: .9 });
+  const cloth = new THREE.MeshStandardMaterial({ color: '#21855f', roughness: 1 });
+  const leather = new THREE.MeshStandardMaterial({ color: '#201a17', roughness: .92 });
+  const worldX = x => x - L / 2;
+  const worldZ = y => W / 2 - y;
+
+  function mesh(geometry, material, x, height, y, cast = true) {
+    const object = new THREE.Mesh(geometry, material);
+    object.position.set(worldX(x), height, worldZ(y));
+    object.castShadow = cast;
+    object.receiveShadow = true;
+    scene.add(object);
+    return object;
+  }
+
+  function box(length, height, width, material, x, z, y, cast) {
+    return mesh(new THREE.BoxGeometry(length, height, width), material, x, z, y, cast);
+  }
+
+  function surface([first, ...rest], material, height, depth = 0) {
+    const shape = new THREE.Shape();
+    shape.moveTo(first.x, first.y);
+    for (const { x, y } of rest) shape.lineTo(x, y);
+    shape.closePath();
+    const geometry = depth
+      ? new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false })
+      : new THREE.ShapeGeometry(shape);
+    const object = mesh(geometry, material, 0, height, 0, false);
+    object.rotation.x = -Math.PI / 2;
+  }
+
+  const wellFloor = -.09;
+  box(L + 2 * railDepth, .075, W + 2 * railDepth, wood, L / 2, wellFloor - .0395, W / 2, false);
+  surface(clothOutline, wood, wellFloor, -.012 - wellFloor);
+  surface(clothOutline, cloth, -.012, .012);
+  for (const { axis, edge, outward, lo, hi } of cushionSpans) {
+    const middle = (lo + hi) / 2;
+    const length = hi - lo;
+    const nose = noseHeight;
+    const rubberDepth = .033;
+    const woodDepth = railDepth - rubberDepth;
+    const rubberCentre = edge + outward * rubberDepth / 2;
+    const woodCentre = edge + outward * (rubberDepth + woodDepth / 2);
+    if (axis === 'x') {
+      box(woodDepth, .095, length, wood, woodCentre, .0025, middle);
+      box(rubberDepth, nose + .045, length, rubber, rubberCentre, (nose - .045) / 2, middle);
+    } else {
+      box(length, .095, woodDepth, wood, middle, .0025, woodCentre);
+      box(length, nose + .045, rubberDepth, rubber, middle, (nose - .045) / 2, rubberCentre);
+    }
+  }
+  const wells = new Map();
+  for (const { name, mouth } of pockets) {
+    const { a, b, midpoint, outward } = mouth;
+    const radius = mouth.width / 2;
+    const depth = 2.85 * R;
+    const arc = (thickness = 0) => Array.from({ length: 25 }, (_, i) => {
+      const angle = i * Math.PI / 24;
+      const across = (1 + thickness / radius) * Math.cos(angle) / 2;
+      const back = (depth + thickness) * Math.sin(angle);
+      return {
+        x: midpoint.x + (a.x - b.x) * across + outward.x * back,
+        y: midpoint.y + (a.y - b.y) * across + outward.y * back,
+      };
+    });
+    const lining = arc();
+    surface(lining, leather, wellFloor);
+    surface([...arc(.008), ...lining.slice().reverse()], leather, wellFloor, noseHeight - wellFloor);
+    // Round the top of the liner and cap the two cushion ends with facings.
+    const rim = new THREE.CatmullRomCurve3(lining.map(({ x, y }) =>
+      new THREE.Vector3(x, -y, 0)));
+    const piping = mesh(new THREE.TubeGeometry(rim, 48, .005, 8, false), leather, 0, noseHeight, 0);
+    piping.rotation.x = Math.PI / 2;
+    for (const [tip, other] of [[a, b], [b, a]]) {
+      const facing = .01;
+      const x = tip.x + facing * (tip.x - other.x) / mouth.width;
+      const y = tip.y + facing * (tip.y - other.y) / mouth.width;
+      const height = noseHeight + .045;
+      mesh(new THREE.CapsuleGeometry(facing, height - 2 * facing, 5, 12),
+        rubber, x, (noseHeight - .045) / 2, y);
+    }
+    wells.set(name, {
+      x: midpoint.x + outward.x * depth * .55,
+      y: midpoint.y + outward.y * depth * .55,
+    });
+  }
+
+  const sphere = new THREE.SphereGeometry(R, 32, 20);
+  const balls = Object.fromEntries(Object.entries(ballColors).map(([id, color]) => [
+    id, mesh(sphere, new THREE.MeshStandardMaterial({ color, roughness: .26 }), 0, R, 0)
+  ]));
+  let frame;
+
+  function render() {
+    renderer.render(scene, camera);
+  }
+
+  function draw(next) {
+    frame = next;
+    for (const ball of frame.balls) {
+      const object = balls[ball.id];
+      const drop = frame.drops?.get(ball.id);
+      const well = drop && wells.get(drop.pocket);
+      object.visible = !ball.out && (!ball.potted || Boolean(well));
+      if (well) {
+        const progress = Math.min(1, (frame.playbackTime - drop.t) / pocketDropDuration);
+        const slide = 1 - (1 - progress) ** 2;
+        object.position.set(worldX(drop.x + (well.x - drop.x) * slide),
+          R + wellFloor * progress ** 2, worldZ(drop.y + (well.y - drop.y) * slide));
+      } else {
+        object.position.set(worldX(ball.x), R, worldZ(ball.y));
+      }
+    }
+    render();
+  }
+
+  function preset(name) {
+    const cue = frame?.balls.find(ball => ball.id === 'cue' && !ball.potted && !ball.out);
+    if (name === 'cue' && cue) {
+      const angle = frame.angle;
+      const dx = Math.cos(angle);
+      const dz = -Math.sin(angle);
+      const x = worldX(cue.x);
+      const z = worldZ(cue.y);
+      controls.target.set(x + .42 * dx, R, z + .42 * dz);
+      camera.position.set(x - .29 * dx, .17, z - .29 * dz);
+    } else {
+      controls.target.set(0, 0, 0);
+      const fit = Math.max(1, 1.45 / camera.aspect) * (L + 2 * railDepth) / (TABLE.L + 2 * railDepth);
+      if (name === 'top') camera.position.set(0, 3.1 * fit, .001);
+      else if (name === 'side') camera.position.set(0, .98 * fit, 3.2 * fit);
+      else camera.position.set(2.36 * fit, 2.05 * fit, 2.48 * fit);
+    }
+    controls.update();
+    render();
+  }
+
+  function resize() {
+    const { clientWidth: width, clientHeight: height } = container;
+    if (!width || !height) return;
+    renderer.setSize(width, height, false);
+    renderer.domElement.style.width = width + 'px';
+    renderer.domElement.style.height = height + 'px';
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    render();
+  }
+
+  const observer = new ResizeObserver(resize);
+  observer.observe(container);
+  resize();
+  preset('perspective');
+  function dispose() {
+    observer.disconnect();
+    controls.dispose();
+    const resources = new Set([wood, rubber, cloth, leather]);
+    scene.traverse(object => {
+      if (object.geometry) resources.add(object.geometry);
+      if (object.material) resources.add(object.material);
+    });
+    for (const resource of resources) resource.dispose();
+    lamp.shadow.dispose();
+    renderer.dispose();
+    renderer.forceContextLoss();
+    renderer.domElement.remove();
+  }
+
+  return { draw, preset, dispose };
+}
+web/css/app.css:39:#table-3d canvas { display: block; touch-action: none; }
+index.html:33:        <svg viewBox="0 0 720 480" xmlns="http://www.w3.org/2000/svg">
+index.html:72:              <ellipse cx="258" cy="228" rx="13" ry="5"/><ellipse cx="375" cy="243" rx="13" ry="5"/><ellipse cx="459" cy="201" rx="13" ry="5"/>
+presentation/index.html:13:.slide{--unit: min(1vw,1.65vh);width:min(96vw,152vh,1440px);aspect-ratio:16/9;display:flex;flex-direction:column;justify-content:center;gap:.65em;padding:5%;padding:3.25cqw;border:1px solid var(--line);border-radius:1rem;background:radial-gradient(ellipse at top right,#183e32,var(--panel) 63%);font-size:clamp(15px,calc(1.75 * var(--unit)),25px);container-type:inline-size}
+presentation/index.html:87:    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--mint)"/></marker>
+presentation/index.html:88:    <marker id="arrow-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--gold)"/></marker>
+presentation/index.html:89:    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--blue)"/></marker>
+presentation/index.html:104:      <svg class="table-diagram" viewBox="-210 -105 2960 1480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Table à six poches avec une blanche, une bille jaune b1 et une bille bleue b2" data-en-label="Six-pocket table with a cue ball, a yellow ball b1 and a blue ball b2">
+presentation/index.html:153:    <svg class="table-diagram" viewBox="-210 -105 2960 1480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Repère avec x vers la droite, y vers le haut et vecteur vitesse oblique" data-en-label="Coordinate axes with x pointing right, y pointing up and a diagonal velocity vector">
+presentation/index.html:180:    <svg viewBox="0 0 350 190" role="img" aria-label="Trajectoire incidente et trajectoires réfléchies pour e égal à 1 et à 0,9" data-en-label="Incoming path and rebound paths for e equal to 1 and 0.9">
+presentation/index.html:196:    <svg viewBox="0 0 360 192" role="img" aria-label="Billes tangentes avec ligne des centres horizontale et projection de la vitesse incidente" data-en-label="Touching balls with a horizontal line of centres and the incoming velocity projection">
+presentation/index.html:214:    <svg viewBox="0 0 350 190" role="img" aria-label="Après un choc oblique, les deux directions sont à angle droit" data-en-label="After an oblique collision, the two outgoing directions are at right angles">
+presentation/index.html:232:    <svg viewBox="0 0 385 190" preserveAspectRatio="xMidYMid meet" role="img" aria-label="La blanche vise G, centre de la bille fantôme tangente à B sur la ligne prolongée de la poche P" data-en-label="The cue ball aims at G, the ghost ball centre, tangent to B along the line to pocket P">
+presentation/index.html:254:      <svg class="table-diagram" viewBox="-210 -105 2960 1480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Trajet de la blanche vers G1 puis horizontalement vers G2, avec b1 envoyée en bas et b2 en haut à droite" data-en-label="Cue ball path to G1, then horizontally to G2, sending b1 downwards and b2 to the top right">
+assets/landing.css:26:.hero-visual { position: relative; aspect-ratio: 3 / 2; overflow: hidden; isolation: isolate; border-radius: 1.4rem; border: 1px solid var(--line); background: radial-gradient(ellipse at 52% 35%, #29483a, #0b1913 80%); }
+assets/landing.css:28:.hero-render canvas { display: block; width: 100%; height: 100%; }
+docs/fr/conception.md:159:28. **R28.** La relecture indépendante de R27 est en attente.
+assets/table-hero.js:5:export function renderHero(visual, canvas, context) {
+assets/table-hero.js:9:  const renderer = new THREE.WebGLRenderer({ canvas, context, alpha: true, antialias: true });
+assets/table-hero.js:61:  const shade = document.createElement('canvas');
+assets/table-hero.js:105:  mount.append(canvas);
+assets/table-hero.js:118:  canvas.addEventListener('webglcontextlost', () => {
+assets/table-hero.js:121:    canvas.remove();
+assets/landing.js:18:const canvas = document.createElement('canvas');
+assets/landing.js:19:const context = canvas.getContext('webgl2', { alpha: true, antialias: true });
+assets/landing.js:22:    .then(({ renderHero }) => renderHero(visual, canvas, context))
+docs/en/design.md:159:28. **R28.** Independent review of R27 is pending.
+acceptance.js
+angle.js
+i18n.js
+layout.js
+physics.js
+solver.js
+table-geometry.js
+tables.js
+ui.js
+view2d.js
+view3d.js
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { acceptanceRange, minimumApproachAngle } from '../web/js/acceptance.js';
+import { TABLE, createState, simulate } from '../web/js/physics.js';
+
+const ball = (id, x, y) => ({ id, x, y });
+const includes = (interval, angle) => interval.start < angle && angle < interval.end;
+const side = 'top-middle';
+
+test('straight-in side pocket has a potting range and a reachable ghost arc', () => {
+  const state = createState([ball('cue', 1.27, .35), ball('b1', 1.27, .8)]);
+  const snapshot = structuredClone(state);
+  const range = acceptanceRange(state, 'b1', side);
+  assert.equal(range.intervals.length, 1);
+  assert.ok(includes(range.intervals[0], Math.PI / 2));
+  assert.ok(range.ghostIntervals.some(interval => interval.direct && includes(interval, Math.PI / 2)));
+  assert.deepEqual(state, snapshot);
+});
+
+test('a flat approach to the side pocket is rejected', () => {
+  const state = createState([ball('b1', .3, 1.15)]);
+  const range = acceptanceRange(state, 'b1', side);
+  assert.equal(range.intervals.length, 0);
+  assert.ok(range.rejected.some(interval => interval.reason === 'flat'));
+  assert.ok(Math.abs(minimumApproachAngle(side) * 180 / Math.PI - 16.6) < .1);
+  const angle = Math.atan2(TABLE.W - 1.15, TABLE.L / 2 - .3);
+  state.balls[0].vx = 2 * Math.cos(angle);
+  state.balls[0].vy = 2 * Math.sin(angle);
+  assert.equal(simulate(state, { recordEvery: 0 }).events[0].type, 'cushion');
+});
+
+test('a nearby corner pocket has a wide range', () => {
+  const state = createState([ball('b1', .13, .13)]);
+  const range = acceptanceRange(state, 'b1', 'bottom-left');
+  assert.equal(range.intervals.length, 1);
+  const [interval] = range.intervals;
+  assert.ok(includes(interval, -3 * Math.PI / 4));
+  assert.ok(interval.end - interval.start > 24 * Math.PI / 180);
+  assert.equal(minimumApproachAngle('bottom-left'), null);
+});
+
+test('ball obstruction limits the range and reported directions agree with simulate', () => {
+  const state = createState([
+    ball('b1', 1.27, .53), ball('b2', 1.319, 1.17), ball('cue', 1.27, .25)
+  ]);
+  const range = acceptanceRange(state, 'b1', side);
+  assert.ok(range.intervals.length > 0);
+  assert.ok(range.rejected.some(interval => interval.reason === 'blocked'));
+  assert.ok(range.rejected.some(interval => interval.reason === 'jaw'));
+  for (const { start, end, reason } of [...range.intervals, ...range.rejected]) {
+    for (const fraction of [.2, .5, .8]) {
+      const angle = start + (end - start) * fraction;
+      const shot = structuredClone(state);
+      shot.balls[0].vx = 2 * Math.cos(angle);
+      shot.balls[0].vy = 2 * Math.sin(angle);
+      const [first] = simulate(shot, { recordEvery: 0 }).events;
+      assert.equal(first.type === 'pocket' && first.pocket === side, !reason);
+      if (reason === 'blocked') assert.equal(first.type, 'ball');
+    }
+  }
+});
+
+test('an intervening ball can block the cue path without blocking the pot', () => {
+  const state = createState([
+    ball('cue', TABLE.L / 2, .2), ball('b2', TABLE.L / 2, .5), ball('b1', TABLE.L / 2, .8)
+  ]);
+  const range = acceptanceRange(state, 'b1', side);
+  assert.ok(includes(range.intervals[0], Math.PI / 2));
+  assert.equal(range.direct, false);
+});
+
+exec
+/bin/bash -lc "cat web/js/table-geometry.js web/js/tables.js
+rg -n 'drops|pocketDrop|table-2d|top-view' web
+cat assets/table-hero.js
+head -85 web/css/app.css
+rg -n 'R2[4-8]|Ronde|Round' process/index.html
+tail -27 docs/en/design.md
+rg -n '<canvas|preserveAspectRatio=\"none\"|ctx\\.ellipse' --glob '"'!process/**'"'" in /home/user/lycee-biliard
+ succeeded in 0ms:
+export const railDepth = 0.105;
+
+// The only cloth cutouts inside the nose rectangle are the corner
+// triangles behind the diagonal mouths.
+export function getTableGeometry({ L, W, rails, pockets }) {
+  const corner = pockets[0].mouth.a.x;
+  const clothOutline = [
+    { x: corner, y: 0 }, { x: L - corner, y: 0 },
+    { x: L, y: corner }, { x: L, y: W - corner },
+    { x: L - corner, y: W }, { x: corner, y: W },
+    { x: 0, y: W - corner }, { x: 0, y: corner },
+  ];
+  const cushionSpans = rails.flatMap(({ axis, edge, outward, spans }) =>
+    spans.map(([lo, hi]) => ({ axis, edge, outward, lo, hi })));
+  return { clothOutline, cushionSpans };
+}
+
+export function pocketOutline({ x, y, mouth: { a, b, outward } }) {
+  const tangent = { x: (b.x - a.x) / 2, y: (b.y - a.y) / 2 };
+  const back = { x: x + 0.065 * outward.x, y: y + 0.065 * outward.y };
+  return [
+    a, b,
+    { x: back.x + tangent.x, y: back.y + tangent.y },
+    { x: back.x + 0.025 * outward.x, y: back.y + 0.025 * outward.y },
+    { x: back.x - tangent.x, y: back.y - tangent.y },
+  ];
+}
+function makeTable(L, W, diameter, m, cornerMouth, sideMouth, noseHeight) {
+  const R = diameter / 2;
+  const cornerInset = cornerMouth / Math.SQRT2;
+
+  // The mouth joins the two cushion noses. The well extends only behind it.
+  const pockets = [0, W].flatMap(y => {
+    const inwardY = y === 0 ? 1 : -1;
+    const name = y === 0 ? 'bottom' : 'top';
+    return [0, L / 2, L].map(x => {
+      const side = x === L / 2;
+      const inwardX = x === 0 ? 1 : -1;
+      const a = side ? { x: x - sideMouth / 2, y } : { x: x + inwardX * cornerInset, y };
+      const b = side ? { x: x + sideMouth / 2, y } : { x, y: y + inwardY * cornerInset };
+      const midpoint = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      return {
+        x, y: side ? y - inwardY * R / 2 : y,
+        rc: (side ? sideMouth : cornerMouth) / 2, // nominal mouth half-width
+        name: name + (side ? '-middle' : x === 0 ? '-left' : '-right'),
+        mouth: { a, b, midpoint, width: side ? sideMouth : cornerMouth,
+          outward: side ? { x: 0, y: -inwardY } : { x: -inwardX / Math.SQRT2, y: -inwardY / Math.SQRT2 } },
+      };
+    });
+  });
+
+  const rails = [
+    { axis: 'x', edge: 0, outward: -1, name: 'left', spans: [[cornerInset, W - cornerInset]] },
+    { axis: 'x', edge: L, outward: 1, name: 'right', spans: [[cornerInset, W - cornerInset]] },
+    ...[0, W].map(edge => ({
+      axis: 'y', edge, outward: edge === 0 ? -1 : 1, name: edge === 0 ? 'bottom' : 'top',
+      spans: [[cornerInset, L / 2 - sideMouth / 2], [L / 2 + sideMouth / 2, L - cornerInset]],
+    })),
+  ].map(rail => ({ ...rail, line: rail.edge - rail.outward * R, along: rail.axis === 'x' ? 'y' : 'x' }));
+
+  return { L, W, R, m, cornerMouth, sideMouth, noseHeight, mu: .015, g: 9.81, e: .9, pockets, rails };
+}
+
+const inch = .0254;
+
+// WPA equipment specifications: https://wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf
+// Pool uses the midpoint of the WPA mouth ranges, nominal nose height, and
+// 170 g balls (approximately 6 oz). The 7 ft bar-box footprint is 78 x 39 in.
+function pool(length, width) {
+  const diameter = 2.25 * inch;
+  return makeTable(length * inch, width * inch, diameter, .170,
+    4.5625 * inch, 5.0625 * inch, .635 * diameter);
+}
+
+// WPBSA rulebook: https://www.wpbsa.com/rules/
+// WPBSA specifies playing dimensions and ball diameter, and refers to templates
+// for pockets. Mouths (86/105 mm), mass (142 g), and nose height (37 mm)
+// are nominal modelling values for this simulator. For the ball mass, see
+// https://thesnookershop.com.au/products/aramith-cue-ball-2-1-16-tournament-champion
+export const tables = {
+  'pool-7': { ...pool(78, 39), label: 'Pool 7 ft' },
+  'pool-8': { ...pool(88, 44), label: 'Pool 8 ft' },
+  'pool-9': { ...pool(100, 50), label: 'Pool 9 ft' },
+  'snooker-12': { ...makeTable(3.569, 1.778, .0525, .142, .086, .105, .037), label: 'Snooker 12 ft' },
+};
+
+export const TABLE = tables['pool-9'];
+web/js/view3d.js:7:export const pocketDropDuration = .32;
+web/js/view3d.js:138:      const drop = frame.drops?.get(ball.id);
+web/js/view3d.js:142:        const progress = Math.min(1, (frame.playbackTime - drop.t) / pocketDropDuration);
+web/index.html:37:          <canvas id="table-2d" data-i18n-aria="canvas2d" aria-label="Table de billard vue de dessus"></canvas>
+web/js/ui.js:69:  const top = createTopView(byId('table-2d'), { onMove: moveBall, canDrag: () => !animation && !worker });
+web/js/ui.js:283:    const { end, drops } = animation;
+web/js/ui.js:292:    const activeDrops = new Map([...drops].filter(([, drop]) => drop.t <= time));
+web/js/ui.js:301:    }), null, { drops: activeDrops, playbackTime });
+web/js/ui.js:308:      preview(drops.size > 0);
+web/js/ui.js:320:      const drops = new Map();
+web/js/ui.js:325:        drops.set(id, { t: event.t, pocket: event.pocket, x, y });
+web/js/ui.js:326:        if (perspectiveModule) end = Math.max(end, event.t + perspectiveModule.pocketDropDuration);
+web/js/ui.js:328:      animation = { last: performance.now(), index: 0, time: 0, drops, end, id: requestAnimationFrame(play) };
+web/css/app.css:36:#table-2d, #table-3d { width: 100%; aspect-ratio: 1.63; display: block; background: #111e18; }
+web/css/app.css:37:#table-2d { touch-action: none; }
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { TABLE } from '../web/js/tables.js';
+import { getTableGeometry, pocketOutline, railDepth } from '../web/js/table-geometry.js';
+
+export function renderHero(visual, canvas, context) {
+  const mount = visual.querySelector('.hero-render');
+  const { L, W, R, pockets } = TABLE;
+  const { clothOutline, cushionSpans } = getTableGeometry(TABLE);
+  const renderer = new THREE.WebGLRenderer({ canvas, context, alpha: true, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+  const scene = new THREE.Scene();
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 30);
+  scene.add(new THREE.HemisphereLight('#ffedcf', '#365e51', 2.2));
+  const lamp = new THREE.DirectionalLight('#fff1db', 2.9);
+  lamp.position.set(-3, 5, 2);
+  scene.add(lamp);
+
+  const material = (color, roughness = .85) => new THREE.MeshStandardMaterial({ color, roughness });
+  const wood = material('#765035', .49);
+  const trim = material('#3c261b', .48);
+  const felt = material('#17644b');
+  const rubber = material('#123f30');
+  const leather = material('#151813');
+  const sights = material('#caaa77', .42);
+
+  function mesh(geometry, finish, x, y, height) {
+    const object = new THREE.Mesh(geometry, finish);
+    object.position.set(x - L / 2, height, W / 2 - y);
+    scene.add(object);
+    return object;
+  }
+  function box(length, width, depth, finish, x, y, height) {
+    return mesh(new THREE.BoxGeometry(length, depth, width), finish, x, y, height);
+  }
+  function surface(points, finish, height) {
+    const shape = new THREE.Shape(points.map(({ x, y }) => new THREE.Vector2(x, y)));
+    const object = mesh(new THREE.ShapeGeometry(shape), finish, 0, 0, height);
+    object.rotation.x = -Math.PI / 2;
+  }
+
+  box(L + 2 * railDepth, W + 2 * railDepth, .12, trim, L / 2, W / 2, -.117);
+  box(L + 2 * railDepth, W + 2 * railDepth, .012, wood, L / 2, W / 2, -.078);
+  surface(clothOutline, felt, 0);
+  for (const pocket of pockets) surface(pocketOutline(pocket), leather, -.017);
+  for (const { axis, edge, outward, lo, hi } of cushionSpans) {
+    const placeRail = (start, end, depth, offset, height, finish) => {
+      const middle = (start + end) / 2;
+      const across = edge + outward * offset;
+      const top = height / 2 - .052;
+      if (axis === 'x') box(depth, end - start, height, finish, across, middle, top);
+      else box(end - start, depth, height, finish, middle, across, top);
+    };
+    placeRail(lo, hi, .071, .0695, .106, wood);
+    placeRail(lo, hi, .034, .017, .086, rubber);
+    for (const fraction of [.25, .5, .75]) {
+      const center = lo + (hi - lo) * fraction;
+      placeRail(center - .007, center + .007, .013, .071, .107, sights);
+    }
+  }
+
+  const shade = document.createElement('canvas');
+  shade.width = shade.height = 32;
+  const pen = shade.getContext('2d');
+  const fade = pen.createRadialGradient(16, 16, 1, 16, 16, 16);
+  fade.addColorStop(0, '#00150dc0');
+  fade.addColorStop(1, '#00150d00');
+  pen.fillStyle = fade;
+  pen.fillRect(0, 0, 32, 32);
+  const texture = new THREE.CanvasTexture(shade);
+  const ballShadow = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false });
+  const shadowPlane = new THREE.PlaneGeometry(R * 3.4, R * 3.4);
+  const sphere = new THREE.SphereGeometry(R, 24, 16);
+  for (const [x, y, color] of [[.63, .48, '#f4efde'], [1.36, .57, '#f6bf35'], [1.78, .91, '#df4635']]) {
+    const shadow = mesh(shadowPlane, ballShadow, x + .012, y + .008, .001);
+    shadow.rotation.x = -Math.PI / 2;
+    mesh(sphere, material(color, .19), x, y, R);
+  }
+
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const duration = 4200;
+  const start = performance.now();
+  let previous = 0;
+  let frame;
+  function resizeView() {
+    const { clientWidth: width, clientHeight: height } = mount;
+    if (!width || !height) return;
+    renderer.setSize(width, height, false);
+    const halfWidth = 1.7;
+    camera.left = -halfWidth;
+    camera.right = halfWidth;
+    camera.top = halfWidth * height / width;
+    camera.bottom = -camera.top;
+    camera.updateProjectionMatrix();
+    render(performance.now());
+  }
+
+  function render(now) {
+    const phase = reducedMotion.matches ? 0 : Math.min((now - start) / duration, 1);
+    const angle = .42 - .18 * (1 - Math.cos(Math.PI * phase)) / 2;
+    camera.position.set(Math.sin(angle) * 4.4, 3.2, Math.cos(angle) * 4.4);
+    camera.lookAt(0, -.045, 0);
+    renderer.render(scene, camera);
+  }
+
+  mount.append(canvas);
+  resizeView();
+  visual.dataset.live = '';
+  const resize = new ResizeObserver(resizeView);
+  resize.observe(mount);
+  function animate(now) {
+    if (now - previous >= 32 || now - start >= duration) {
+      render(now);
+      previous = now;
+    }
+    if (now - start < duration && !reducedMotion.matches) frame = requestAnimationFrame(animate);
+  }
+  if (!reducedMotion.matches) frame = requestAnimationFrame(animate);
+  canvas.addEventListener('webglcontextlost', () => {
+    cancelAnimationFrame(frame);
+    resize.disconnect();
+    canvas.remove();
+    delete visual.dataset.live;
+  }, { once: true });
+}
+:root {
+  color-scheme: dark;
+  font-family: Inter, system-ui, sans-serif;
+  color: #f5f6ef;
+  background: #111b17;
+  --panel: #1a2923;
+  --line: #3a4a42;
+  --muted: #b9c8bf;
+  --accent: #dbf285;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.wrap { width: min(1520px, calc(100% - 64px)); margin-inline: auto; }
+.site-header { min-height: 74px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); }
+.wordmark { display: inline-flex; align-items: center; gap: 11px; color: inherit; text-decoration: none; font-weight: 750; }
+.mark { width: 21px; height: 21px; border-radius: 50%; display: inline-block; background: radial-gradient(circle at 34% 28%, #f9ffdb, #d7ee75 52%, #899d43); box-shadow: 0 2px 6px #0008; }
+.languages { display: flex; gap: 4px; }
+button, select, input { font: inherit; }
+button, select, input[type=number] { color: inherit; background: #22342b; border: 1px solid var(--line); border-radius: 8px; }
+button { cursor: pointer; padding: 8px 13px; font-weight: 650; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: wait; }
+button[aria-pressed=true], button.primary { color: #172117; background: var(--accent); border-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.intro { margin: 34px 0 27px; }
+.eyebrow { color: var(--accent); text-transform: uppercase; font-size: .73rem; font-weight: 750; letter-spacing: .13em; }
+h1 { font-size: clamp(2.35rem, 5vw, 4.25rem); letter-spacing: -.065em; line-height: 1; margin: 12px 0; }
+.intro p:last-child { color: var(--muted); margin-bottom: 0; line-height: 1.5; }
+h2 { margin: 0; font-size: 1rem; letter-spacing: -.015em; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr) 255px; gap: 16px; align-items: start; }
+.views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.view-header, .results-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 15px 16px; }
+.view-header span, .view-footer, output { color: var(--muted); font-size: .78rem; }
+.view-header span { white-space: nowrap; }
+#table-2d, #table-3d { width: 100%; aspect-ratio: 1.63; display: block; background: #111e18; }
+#table-2d { touch-action: none; }
+#table-3d { position: relative; }
+#table-3d canvas { display: block; touch-action: none; }
+#table-3d p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 16px; }
+.view-footer { margin: 0; min-height: 53px; display: flex; align-items: center; padding: 8px 12px; }
+.camera { gap: 5px; flex-wrap: wrap; }
+.camera button { padding: 5px 7px; }
+.controls { padding: 16px; }
+.controls h2 { margin-bottom: 15px; }
+.controls label { font-size: .82rem; font-weight: 650; }
+.controls select { display: block; width: 100%; padding: 8px; margin: 6px 0 13px; }
+#random-layout { width: 100%; margin-bottom: 13px; font-size: .82rem; }
+.angle-heading, .field-heading { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
+.angle-value { display: flex; align-items: center; gap: 4px; font-size: .82rem; }
+.angle-value input { width: 71px; padding: 4px; }
+input[type=range] { display: block; width: 100%; margin: 6px 0 13px; accent-color: var(--accent); cursor: pointer; }
+.actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.actions button { flex: 1; font-size: .82rem; }
+.results { margin: 16px 0 32px; }
+.results-header { border-bottom: 1px solid var(--line); }
+#verdict { margin: 14px 16px; color: var(--muted); line-height: 1.45; }
+#verdict[data-success=true] { color: var(--accent); }
+.event-scroll { overflow: auto; max-height: 23rem; }
+table { width: 100%; border-collapse: collapse; text-align: left; font-size: .86rem; }
+th, td { padding: 9px 16px; border-top: 1px solid var(--line); }
+th { color: var(--muted); }
+td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 1120px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .controls { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(120px, 2fr); align-items: center; gap: 9px 14px; }
+  .controls h2, .actions, #random-layout { grid-column: 1 / -1; margin: 0; }
+  .controls select, .controls input[type=range] { margin: 0; }
+}
+@media (max-width: 650px) {
+  .wrap { width: calc(100% - 28px); }
+  .site-header { min-height: 58px; }
+  .intro { margin: 24px 0 20px; }
+  .views { grid-template-columns: minmax(0, 1fr); }
+  th, td { padding-inline: 10px; }
+}
+.landing-links { list-style: none; display: grid; gap: 10px; max-width: 460px; padding: 0; }
+.landing-links a { display: block; padding: 14px 16px; color: var(--accent); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; text-decoration: none; }
+.landing-links a:hover { border-color: var(--accent); }
+#verdict span { display: block; }
+.acceptance-controls { padding: 8px 12px 0; font-size: .82rem; }
+#acceptance-options:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; margin-top: 8px; }
+#acceptance-options select { width: 100%; padding: 5px; }
+#acceptance-result { margin: 14px 16px; line-height: 1.45; }
+.view-tabs { display: none; }
+24:    <p data-en="R23 updated the table to WPA dimensions, replayed the examples and verified the presets. R24 approved the changes after independent review.">R23 a mis la table aux dimensions WPA, rejoué les exemples et vérifié les placements prédéfinis. R24 a validé ces changements après une relecture indépendante.</p>
+25:    <p data-en="R25 added the 2D acceptance overlay, ghost-ball reachability and engine consistency tests. R26 added table sizes, 3D pocket animations and corrected the presentation diagrams.">R25 a ajouté les angles de visée en 2D, l’arc accessible de la bille fantôme et des tests de cohérence avec le moteur. R26 a ajouté des tailles de table et des animations de chute en 3D, puis corrigé les schémas du diaporama.</p>
+26:    <p data-en="R27 redesigned the home page, added a shared language preference across the site and improved the layout of explanatory text.">R27 a refait l’accueil, harmonisé le choix de langue sur tout le site et amélioré la mise en page des explications.</p>
+55:      <li><a href="prompts/R24-reviewer.md">R24-reviewer.md</a></li>
+56:      <li><a href="prompts/R25-maker.md">R25-maker.md</a></li>
+57:      <li><a href="prompts/R26a-maker.md">R26a-maker.md</a></li>
+58:      <li><a href="prompts/R26b-maker.md">R26b-maker.md</a></li>
+72:      <li><a href="reviews/R24-review.md">R24-review.md</a></li>
+104:      <li><a href="logs/R24-reviewer.log">R24-reviewer.log</a></li>
+105:      <li><a href="logs/R25-maker.log">R25-maker.log</a></li>
+106:      <li><a href="logs/R26a-maker.log">R26a-maker.log</a></li>
+107:      <li><a href="logs/R26b-maker.log">R26b-maker.log</a></li>
+28. **R28.** Independent review of R27 is pending.
+
+The project records include the exact prompts, reviews and the run log with elapsed time and Codex token counts. [Project records](../../process/index.html)
+
+**Totals as of round R16.** Later runs are listed in [process/runs.md](../../process/runs.md).
+
+| Project total | Value |
+| --- | --- |
+| Wall-clock time | About 70 minutes on 2026-12-06. Work began at 13:31 UTC with Codex CLI installation and login. The first full working version was merged at 13:59 UTC after R3. The R16 review ended at 14:40 UTC. |
+| Codex runs and rounds | 19 completed runs and one aborted run (R2 waited on stdin). Nine maker rounds including R2 (R1, R2, R3 with four parallel makers, R5 with two, R7, R9, R11, R13, R15). Seven reviewer rounds (R4, R6, R8, R10, R12, R14, R16). |
+| Reviewer requests | 18 total. R4 (6), R6 (2), R8 (2), R10 (3, one obsolete after the repository rename), R12 (1), R14 (3), R16 (1). |
+| Codex tokens and run time | 1,218,939 tokens (sum of the “tokens used” lines in the run log) and 3,414 s of agent time (about 57 min across completed runs). Parallel runs reduced the elapsed time needed for that work. |
+| Claude (coordinator) | Token use was not measured precisely. Claude only wrote prompts, merged branches and ran Git. Codex wrote all code and project text. |
+
+Every maker prompt includes the shared interface contract and specifies the role, the files it owns and the changes to make. Each reviewer prompt asks for an independent review with a verdict and numbered required fixes in `process/reviews/`. The next maker prompt points to that review file.
+
+- Maker excerpt: “You own: web/js/physics.js, web/js/solver.js, tests/*.test.mjs, package.json” [R3-engine-maker.md](../../process/prompts/R3-engine-maker.md)
+- Reviewer excerpt: “then a numbered list of required fixes, each with file, problem, and concrete fix” [R4-reviewer.md](../../process/prompts/R4-reviewer.md)
+
+## Student exercise sheet
+
+1. **Introductory.** Draw the table, place all six pockets, and indicate the cushion contact lines. Find the contact point between balls whose centres are $2R$ apart.
+2. **Introductory.** A ball starts at $0.600\ \mathrm{m/s}$. Calculate its stopping time and distance. Will it reach a pocket entry $1.50\ \mathrm m$ away?
+3. **Intermediate.** Prove the normal exchange using the sum and product of the two normal components. Draw the two outgoing vectors at the first collision in the worked example.
+4. **Intermediate.** Recalculate the minimum launch speed for the worked example without rounding intermediate results. Check why a launch at $1.15\ \mathrm{m/s}$ keeps the cue on the table.
+5. **Advanced.** For the blocked layout, slide $b2$ perpendicular to $CG_1$. Find the offset that makes the approach exactly grazing, then check the result in the simulator.
+6. **Challenge.** Design a shot involving a cushion. Predict the rebound with $e=0.9$, trace the expected potting order, and compare the events with `dt` set to $0.001\ \mathrm s$ and $0.00005\ \mathrm s$. Use the energy balance to interpret the results.
+web/index.html:37:          <canvas id="table-2d" data-i18n-aria="canvas2d" aria-label="Table de billard vue de dessus"></canvas>
+
+exec
+/bin/bash -lc "cat process/prompts/R29-maker.md; sed -n '280,335p' web/js/ui.js; sed -n '25,46p' web/index.html; tail -25 web/css/app.css; sed -n '25,90p' index.html; rg -n 'export function|pocket' web/js/physics.js | tail -30; rg -n 'svg' assets/landing.css" in /home/user/lycee-biliard
+ succeeded in 0ms:
+ROLE: MAKER (round R29). Fix two issues:
+1) Required fix from process/reviews/R28-review.md (two balls potted in the same pocket overlap in 3D): give each arrival its own resting position in the pocket and a clear drop path; add a test for the pure helper that computes resting slots.
+2) Owner bug: in the simulation's 2D top view (web/js/view2d.js, web/css) the pockets are NOT round. Make the 2D canvas use uniform scaling in x and y (one scale factor; size the canvas to the table aspect ratio including rails, letterbox if needed; account for devicePixelRatio and CSS width/height so the canvas is never stretched non-uniformly), so pockets and balls are perfect circles at every window size and for every table type. Draw pocket holes as circles. Also check the landing page hero and any other drawing for the same problem.
+Update the project history (R29, R30). Run node --test until green. No em-dashes or en-dashes. Do not commit. Do not edit process/ except process/index.html.
+  function play(now) {
+    const frames = simulation.frames;
+    const physicsEnd = frames.at(-1).t;
+    const { end, drops } = animation;
+    const playbackTime = Math.min(end, animation.time + (now - animation.last) / 1000 * Number(rateRange.value));
+    animation.time = playbackTime;
+    time = Math.min(physicsEnd, playbackTime);
+    animation.last = now;
+    while (animation.index + 1 < frames.length && frames[animation.index + 1].t <= time) animation.index++;
+    const a = frames[animation.index];
+    const b = frames[animation.index + 1];
+    const fraction = b ? (time - a.t) / (b.t - a.t) : 0;
+    const activeDrops = new Map([...drops].filter(([, drop]) => drop.t <= time));
+    draw(a.balls.map(ball => {
+      const drop = activeDrops.get(ball.id);
+      if (drop) return { ...ball, potted: true, x: drop.x, y: drop.y };
+      const next = b?.balls.find(item => item.id === ball.id);
+      if (!next || ball.potted || ball.out || next.potted || next.out) return ball;
+      const vx = (next.x - ball.x) / (b.t - a.t);
+      const vy = (next.y - ball.y) / (b.t - a.t);
+      return { ...ball, x: ball.x + (next.x - ball.x) * fraction, y: ball.y + (next.y - ball.y) * fraction, vx, vy };
+    }), null, { drops: activeDrops, playbackTime });
+    updateReadouts();
+    if (playbackTime < end) animation.id = requestAnimationFrame(play);
+    else {
+      animation = null;
+      finishShot();
+      time = 0;
+      preview(drops.size > 0);
+    }
+  }
+
+  function runShot() {
+    clearRun();
+    const initial = shoot(createState(balls, table), toRadians(angle), speed);
+    try {
+      simulation = simulate(initial, { recordEvery: .01 });
+      verdict = { key: 'running' };
+      showVerdict();
+      renderEvents();
+      const drops = new Map();
+      let end = simulation.frames.at(-1).t;
+      for (const event of simulation.events.filter(item => item.type === 'pocket')) {
+        const [id] = event.ids;
+        const { x, y } = simulation.final.balls.find(ball => ball.id === id);
+        drops.set(id, { t: event.t, pocket: event.pocket, x, y });
+        if (perspectiveModule) end = Math.max(end, event.t + perspectiveModule.pocketDropDuration);
+      }
+      animation = { last: performance.now(), index: 0, time: 0, drops, end, id: requestAnimationFrame(play) };
+    } catch {
+      verdict = { key: 'error' };
+      showVerdict();
+    }
+  }
+
+  function runSolver() {
+      <p class="eyebrow" data-i18n="course">Mathématiques et physique · Terminale</p>
+      <h1 data-i18n="title">Deux billes, un coup.</h1>
+      <p data-i18n="goal">Touchez d'abord une bille objet, puis empochez la jaune et la rouge sans empocher la blanche.</p>
+    </div>
+    <div class="workspace">
+      <div class="views" data-active="2d">
+        <div class="view-tabs" role="group" data-i18n-aria="views" aria-label="Vues de la table">
+          <button type="button" data-view="2d" aria-pressed="true">2D</button>
+          <button type="button" data-view="3d" aria-pressed="false">3D</button>
+        </div>
+        <section class="card view view-2d">
+          <div class="view-header"><h2 data-i18n="top">Vue de dessus</h2><span id="table-dimensions">2,54 × 1,27 m</span></div>
+          <canvas id="table-2d" data-i18n-aria="canvas2d" aria-label="Table de billard vue de dessus"></canvas>
+          <div class="acceptance-controls">
+            <button type="button" id="acceptance-toggle" aria-pressed="false" aria-controls="acceptance-options" data-i18n="acceptance">Angles de visée</button>
+            <div id="acceptance-options" hidden>
+              <label for="acceptance-ball" data-i18n="objectBall">Bille objet</label>
+              <select id="acceptance-ball">
+                <option value="" data-i18n="noObjectBall">Aucune</option>
+                <option value="b1" data-i18n="b1">Jaune</option>
+                <option value="b2" data-i18n="b2">Rouge</option>
+              </select>
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .controls { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(120px, 2fr); align-items: center; gap: 9px 14px; }
+  .controls h2, .actions, #random-layout { grid-column: 1 / -1; margin: 0; }
+  .controls select, .controls input[type=range] { margin: 0; }
+}
+@media (max-width: 650px) {
+  .wrap { width: calc(100% - 28px); }
+  .site-header { min-height: 58px; }
+  .intro { margin: 24px 0 20px; }
+  .views { grid-template-columns: minmax(0, 1fr); }
+  th, td { padding-inline: 10px; }
+}
+.landing-links { list-style: none; display: grid; gap: 10px; max-width: 460px; padding: 0; }
+.landing-links a { display: block; padding: 14px 16px; color: var(--accent); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; text-decoration: none; }
+.landing-links a:hover { border-color: var(--accent); }
+#verdict span { display: block; }
+.acceptance-controls { padding: 8px 12px 0; font-size: .82rem; }
+#acceptance-options:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; margin-top: 8px; }
+#acceptance-options select { width: 100%; padding: 5px; }
+#acceptance-result { margin: 14px 16px; line-height: 1.45; }
+.view-tabs { display: none; }
+@media (max-width: 650px) {
+  .view-tabs { display: flex; gap: 5px; }
+  .views[data-active="2d"] .view-3d, .views[data-active="3d"] .view-2d { display: none; }
+}
+        <p data-en="Can you pot two balls in one shot? Work out the trajectories, then put them to the test on a virtual pool table.">Peut-on empocher deux billes en un coup ? Calculez leurs trajectoires, puis vérifiez-les sur une table virtuelle.</p>
+        <div class="actions">
+          <a class="button primary" href="web/index.html" data-local-link="web/index.html" data-en="Launch the simulation">Lancer la simulation</a>
+          <a class="button" href="presentation/index.html" data-local-link="presentation/index.html" data-en="Presentation">Présentation</a>
+          <a class="button" href="docs/fr/index.html" data-local-link="docs/{lang}/index.html" data-en="Documentation">Documentation</a>
+        </div>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <svg viewBox="0 0 720 480" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="felt" x2=".8" y2="1">
+              <stop stop-color="#268663"/><stop offset="1" stop-color="#124632"/>
+            </linearGradient>
+            <linearGradient id="oak" x2=".8" y2="1">
+              <stop stop-color="#ac7951"/><stop offset="1" stop-color="#5d3927"/>
+            </linearGradient>
+            <linearGradient id="apron" x2="0" y2="1">
+              <stop stop-color="#51321f"/><stop offset=".42" stop-color="#301f17"/><stop offset="1" stop-color="#1b1510"/>
+            </linearGradient>
+            <radialGradient id="ivory" cx=".32" cy=".25" r=".76">
+              <stop stop-color="#fffef5"/><stop offset=".62" stop-color="#e5dfca"/><stop offset="1" stop-color="#888272"/>
+            </radialGradient>
+            <radialGradient id="gold" cx=".32" cy=".25" r=".76">
+              <stop stop-color="#fff49d"/><stop offset=".62" stop-color="#f4c242"/><stop offset="1" stop-color="#9e5a17"/>
+            </radialGradient>
+            <radialGradient id="red" cx=".32" cy=".25" r=".76">
+              <stop stop-color="#ffb18d"/><stop offset=".62" stop-color="#dd5642"/><stop offset="1" stop-color="#792717"/>
+            </radialGradient>
+            <filter id="soft-shadow" x="-.35" y="-.7" width="1.7" height="2.4"><feGaussianBlur stdDeviation="19"/></filter>
+          </defs>
+          <path d="M224 112 659 216 514 395 63 277Z" fill="#020805" opacity=".8" filter="url(#soft-shadow)" transform="translate(0 21)"/>
+          <g stroke-linejoin="round">
+            <path d="M59 251 511 355 664 182V221L513 393 59 288Z" fill="url(#apron)" stroke="#191614" stroke-width="3"/>
+            <path d="M72 274 513 376 652 217" fill="none" stroke="#9b6941" stroke-opacity=".42" stroke-width="2"/>
+            <path d="M59 251 217 79 664 182 511 355Z" fill="url(#oak)" stroke="#c19162" stroke-width="2"/>
+            <g transform="matrix(1 .23 -.78 .85 226 96)">
+              <rect width="416" height="174" rx="7" fill="url(#felt)" stroke="#173929" stroke-width="9"/>
+              <path d="M12 10H194M222 10H404M12 164H194M222 164H404M10 19V155M406 19V155" fill="none" stroke="#389175" stroke-width="5"/>
+              <g fill="#09110e" stroke="#422c1f" stroke-width="3">
+                <circle cx="3" cy="3" r="12"/><circle cx="208" cy="2" r="11"/><circle cx="413" cy="3" r="12"/>
+                <circle cx="3" cy="171" r="12"/><circle cx="208" cy="172" r="11"/><circle cx="413" cy="171" r="12"/>
+              </g>
+              <g fill="#dfb991">
+                <path d="M100 -12l4 3-4 3-4-3zm214 0 4 3-4 3-4-3zM100 181l4 3-4 3-4-3zm214 0 4 3-4 3-4-3z"/>
+              </g>
+            </g>
+            <g fill="#06271b" opacity=".7">
+              <ellipse cx="258" cy="228" rx="13" ry="5"/><ellipse cx="375" cy="243" rx="13" ry="5"/><ellipse cx="459" cy="201" rx="13" ry="5"/>
+            </g>
+            <circle cx="254" cy="219" r="10" fill="url(#ivory)"/>
+            <circle cx="371" cy="234" r="10" fill="url(#gold)"/>
+            <circle cx="455" cy="192" r="10" fill="url(#red)"/>
+          </g>
+        </svg>
+        <div class="hero-render"></div>
+      </div>
+    </section>
+
+    <section class="section about" aria-labelledby="about-title">
+      <h2 id="about-title" data-en="Why this project">Pourquoi ce projet</h2>
+      <p data-en="This project brings together the French Terminale specialities in mathematics and physics-chemistry. Vectors, Newton’s laws, oblique elastic collisions and friction let us model a real pool shot. Start with the pockets and work backwards by hand to find the cue ball’s starting direction and speed. Then replay the shot in the simulation to check your calculation.">Ce projet réunit les spécialités mathématiques et physique-chimie de terminale. Les vecteurs, les lois de Newton, les chocs obliques élastiques et le frottement permettent de modéliser un vrai coup de billard. Partez des poches et remontez le tir à la main pour retrouver la direction et la vitesse initiales de la blanche. Rejouez ensuite le coup dans la simulation pour vérifier le calcul.</p>
+    </section>
+
+    <section class="section" aria-labelledby="features-title">
+      <h2 id="features-title" data-en="What you can do">Ce que vous pouvez faire</h2>
+      <div class="features">
+7:export function distanceToMouth(point, { a, b, width }) {
+13:export function createState(balls, table = TABLE) {
+16:    balls: balls.map(({ id, x, y }) => ({ id, x, y, vx: 0, vy: 0, potted: false, out: false, pocket: null })),
+24:export function isAtRest(state) {
+28:export function shoot(state, angleRad, speed) {
+139:export function clearsPockets(point, clearance = 0, { pockets, R } = TABLE) {
+140:  return pockets.every(({ mouth }) => mouthSide(point, mouth) < 0 &&
+144:function* boundaries(ball, move, { pockets, rails, R }) {
+145:  for (const pocket of pockets) {
+146:    const { mouth } = pocket;
+153:      yield { length, type: 'pocket', pocket };
+169:      if (!pockets.some(({ mouth }) => mouth.outward[axis] === outward && distanceToMouth(point, mouth) <= EPS)) {
+194:export function firstBoundaryDistance(ball, move, table = TABLE) {
+221:  const { type, ball, other, pocket, rail } = event;
+260:    if (type === 'pocket') {
+262:      const { a, b } = pocket.mouth;
+265:      result.pocket = ball.pocket = pocket.name;
+278:export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = {}) {
+328:        const priority = boundary.type === 'pocket' ? 0 : boundary.type === 'out' ? 1 : 2;
+27:.hero-visual svg, .hero-render { position: absolute; inset: 0; width: 100%; height: 100%; }
+29:.hero-visual[data-live] svg { visibility: hidden; }
+
+exec
+/bin/bash -lc "sed -n '244,278p' web/js/physics.js; rg -n 'preview|lastFrame|perspectiveModule|function draw' web/js/ui.js; rg -n 'histor|R27' README.md docs/{en,fr}/index.html; rg -n 'svg|circle' presentation/index.html | head -18; which chromium google-chrome" in /home/user/lycee-biliard
+ exited 1 in 0ms:
+      const projection = (incoming.vx * x + incoming.vy * y) * (striker === 0 ? 1 : -1);
+      result.data.cutAngle = Math.acos(Math.max(-1, Math.min(1, projection / incoming.speed)));
+    }
+  } else if (type === 'cushion') {
+    const before = velocity(ball);
+    if (event.normal) {
+      const { x, y } = event.normal;
+      const impulse = (1 + table.e) * (ball.vx * x + ball.vy * y);
+      ball.vx -= impulse * x;
+      ball.vy -= impulse * y;
+    } else {
+      ball[rail.axis] = rail.line;
+      ball['v' + rail.axis] *= -table.e;
+    }
+    result.data = { rail: rail.name, before, after: velocity(ball) };
+  } else {
+    if (type === 'pocket') {
+      const move = velocity(ball);
+      const { a, b } = pocket.mouth;
+      const clearance = Math.min(Math.hypot(ball.x - a.x, ball.y - a.y),
+        Math.hypot(ball.x - b.x, ball.y - b.y)) - table.R;
+      result.pocket = ball.pocket = pocket.name;
+      result.data = { margin: Math.max(0, clearance), speed: move.speed };
+      ball.potted = true;
+    } else if (type === 'out') {
+      ball[rail.axis] = rail.edge;
+      ball.out = true;
+      result.data = { rail: rail.name, speed: Math.hypot(ball.vx, ball.vy) };
+    }
+    ball.vx = ball.vy = 0;
+  }
+  return result;
+}
+
+export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = {}) {
+59:  let perspectiveModule;
+76:    if (!perspectiveModule) return;
+78:    perspective = perspectiveModule.createPerspectiveView(byId('table-3d'), table);
+81:    perspectiveModule = module;
+86:    perspectiveModule = null;
+104:  function draw(frameBalls, aim, playback = {}) {
+133:  function preview(keepPerspective = false) {
+222:    preview();
+245:    preview();
+259:    preview();
+308:      preview(drops.size > 0);
+326:        if (perspectiveModule) end = Math.max(end, event.t + perspectiveModule.pocketDropDuration);
+337:    preview();
+367:      preview();
+445:    else preview();
+450:      else preview();
+30:svg{display:block;width:100%;max-height:46vh}
+31:svg text{font:600 15px system-ui,sans-serif;fill:var(--ink)}
+55:@media (max-width:740px){main{display:block;padding:.5rem .5rem 4.4rem}.slide{width:100%;min-height:calc(100svh - 5rem);aspect-ratio:auto;padding:1.2rem;gap:.85em}.grid,.cards{grid-template-columns:1fr}#projet{font-size:1rem}svg{max-height:32vh}h1{font-size:3em}}
+64:svg{max-height:85mm}.table-cloth{fill:#edf7f1}.card,.formula{background:#fff}.cue{fill:#fff;stroke:#444}
+70:<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+80:      <circle class="pocket" cx="0" cy="0" r="81.953676"/>
+81:      <circle class="pocket" cx="1270" cy="-14.2875" r="65.868222"/>
+82:      <circle class="pocket" cx="2540" cy="0" r="81.953676"/>
+83:      <circle class="pocket" cx="0" cy="1270" r="81.953676"/>
+84:      <circle class="pocket" cx="1270" cy="1284.2875" r="65.868222"/>
+85:      <circle class="pocket" cx="2540" cy="1270" r="81.953676"/>
+91:</svg>
+104:      <svg class="table-diagram" viewBox="-210 -105 2960 1480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Table à six poches avec une blanche, une bille jaune b1 et une bille bleue b2" data-en-label="Six-pocket table with a cue ball, a yellow ball b1 and a blue ball b2">
+106:        <circle class="cue" cx="611" cy="730" r="28.575"/><text x="460" y="635">cue</text>
+107:        <circle class="b1" cx="1270" cy="746" r="28.575"/><text x="1180" y="635">b1</text>
+108:        <circle class="b2" cx="1849" cy="445" r="28.575"/><text x="1770" y="335">b2</text>
+109:      </svg>
+153:    <svg class="table-diagram" viewBox="-210 -105 2960 1480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Repère avec x vers la droite, y vers le haut et vecteur vitesse oblique" data-en-label="Coordinate axes with x pointing right, y pointing up and a diagonal velocity vector">
+/usr/bin/google-chrome
+
+codex
+The 2D renderer already uses one scale for table coordinates. The pocket shape itself is a polygon. I’ll replace it with a circle and account for fractional CSS dimensions when sizing the canvas. The 3D replay currently sends every arrival to the same point, so I’ll add a collection channel that fills from the far end.
+exec
+/bin/bash -lc "sed -n '100,145p' web/js/ui.js; sed -n '16,29p' process/index.html; rg -n 'pocketOutline'" in /home/user/lycee-biliard
+ succeeded in 0ms:
+    byId('rate-value').textContent = number(Number(rateRange.value)) + '×';
+    byId('time').textContent = number(time, 3) + ' s';
+  }
+
+  function draw(frameBalls, aim, playback = {}) {
+    current = { table, balls: frameBalls, aim, angle: toRadians(angle), acceptance: aim && acceptance, ...playback };
+    top.draw(current);
+    perspective?.draw(current);
+  }
+
+  function aimLine() {
+    const { R } = table;
+    const cue = balls.find(ball => ball.id === 'cue');
+    const dx = Math.cos(toRadians(angle));
+    const dy = Math.sin(toRadians(angle));
+    const stoppingDistance = speed ** 2 / (2 * table.mu * table.g);
+    let distance = Math.min(firstBoundaryDistance(cue, { x: dx, y: dy }, table), stoppingDistance);
+    let ghost = false;
+    for (const object of balls.filter(ball => ball.id !== 'cue')) {
+      const x = object.x - cue.x;
+      const y = object.y - cue.y;
+      const axial = x * dx + y * dy;
+      const discriminant = (2 * R) ** 2 - (x * dy - y * dx) ** 2;
+      if (axial <= 0 || discriminant < 0) continue;
+      const hit = Math.max(0, axial - Math.sqrt(discriminant));
+      if (hit <= distance) {
+        distance = hit;
+        ghost = true;
+      }
+    }
+    return { from: cue, to: { x: cue.x + distance * dx, y: cue.y + distance * dy }, ghost };
+  }
+
+  function preview(keepPerspective = false) {
+    updateAcceptance();
+    if (keepPerspective) {
+      top.draw({ table, balls, aim: aimLine(), acceptance });
+    } else {
+      draw(balls, aimLine());
+    }
+    updateReadouts();
+  }
+
+  function updateAcceptance() {
+    if (!overlayEnabled) {
+      acceptance = null;
+    <a href="../index.html" data-local-link="../index.html" data-en="Home">Accueil</a>
+    <div role="group" data-language-group aria-label="Langue">
+      <button type="button" data-language="fr" aria-pressed="true" aria-label="Français" lang="fr">FR</button>
+      <button type="button" data-language="en" aria-pressed="false" aria-label="English" lang="en">EN</button>
+    </div>
+  </nav>
+  <main>
+    <h1 data-en="Project records">Archives du projet</h1>
+    <p data-en="R23 updated the table to WPA dimensions, replayed the examples and verified the presets. R24 approved the changes after independent review.">R23 a mis la table aux dimensions WPA, rejoué les exemples et vérifié les placements prédéfinis. R24 a validé ces changements après une relecture indépendante.</p>
+    <p data-en="R25 added the 2D acceptance overlay, ghost-ball reachability and engine consistency tests. R26 added table sizes, 3D pocket animations and corrected the presentation diagrams.">R25 a ajouté les angles de visée en 2D, l’arc accessible de la bille fantôme et des tests de cohérence avec le moteur. R26 a ajouté des tailles de table et des animations de chute en 3D, puis corrigé les schémas du diaporama.</p>
+    <p data-en="R27 redesigned the home page, added a shared language preference across the site and improved the layout of explanatory text.">R27 a refait l’accueil, harmonisé le choix de langue sur tout le site et amélioré la mise en page des explications.</p>
+    <h2 data-en="Prompts">Consignes</h2>
+    <ul>
+      <li><a href="prompts/R1-maker.md">R1-maker.md</a></li>
+tests/tables.test.mjs:7:import { getTableGeometry, pocketOutline } from '../web/js/table-geometry.js';
+tests/tables.test.mjs:42:      assert.ok(pocketOutline(pocket).every(point => signed(point) >= -1e-9));
+tests/engine.test.mjs:6:import { getTableGeometry, pocketOutline } from '../web/js/table-geometry.js';
+tests/engine.test.mjs:116:    assert.ok(pocketOutline(pocket).every(point => signed(point) >= -1e-8));
+web/js/view2d.js:2:import { getTableGeometry, pocketOutline, railDepth } from './table-geometry.js';
+web/js/view2d.js:59:    for (const pocket of pockets) polygon(pocketOutline(pocket), '#101814');
+web/js/table-geometry.js:18:export function pocketOutline({ x, y, mouth: { a, b, outward } }) {
+assets/table-hero.js:3:import { getTableGeometry, pocketOutline, railDepth } from '../web/js/table-geometry.js';
+assets/table-hero.js:44:  for (const pocket of pockets) surface(pocketOutline(pocket), leather, -.017);
+process/logs/R28-reviewer.log:1809:export function pocketOutline({ x, y, mouth: { a, b, outward } }) {
+process/logs/R28-reviewer.log:1877:import { getTableGeometry, pocketOutline } from '../web/js/table-geometry.js';
+process/logs/R28-reviewer.log:1912:      assert.ok(pocketOutline(pocket).every(point => signed(point) >= -1e-9));
+process/logs/R28-reviewer.log:2274:import { getTableGeometry, pocketOutline, railDepth } from '../web/js/table-geometry.js';
+process/logs/R28-reviewer.log:2315:  for (const pocket of pockets) surface(pocketOutline(pocket), leather, -.017);
+process/logs/R28-reviewer.log:2407:import { getTableGeometry, pocketOutline, railDepth } from './table-geometry.js';
+process/logs/R28-reviewer.log:2464:    for (const pocket of pockets) polygon(pocketOutline(pocket), '#101814');
+process/logs/R28-reviewer.log:4034:web/js/view2d.js:2:import { getTableGeometry, pocketOutline, railDepth } from './table-geometry.js';
+process/logs/R28-reviewer.log:4066:web/js/table-geometry.js:18:export function pocketOutline({ x, y, mouth: { a, b, outward } }) {
+process/logs/R28-reviewer.log:4080:assets/table-hero.js:3:import { getTableGeometry, pocketOutline, railDepth } from '../web/js/table-geometry.js';
+process/logs/R23-maker.log:1873:export function pocketOutline({ x, y, mouth: { a, b, outward } }) {
+process/logs/R23-maker.log:1886:p=Path('web/js/view2d.js');s=p.read_text().replace(\"import { TABLE } from './physics.js';\",\"import { TABLE } from './physics.js';\\nimport { clothOutline, cushionSpans, pocketOutline, railDepth } from './table-geometry.js';\")
+process/logs/R23-maker.log:1897:    for (const pocket of pockets) polygon(pocketOutline(pocket), '#101814');
+process/logs/R23-maker.log:1908:p=Path('web/js/view3d.js');s=p.read_text().replace(\"import { TABLE } from './physics.js';\",\"import { TABLE } from './physics.js';\\nimport { clothOutline, cushionSpans, pocketOutline, railDepth } from './table-geometry.js';\");a=s.index('  box(L +');b=s.index('  const sphere',a);s=s[:a]+'''  function surface([first, ...rest], material, height, depth = 0) {
+process/logs/R23-maker.log:1938:  for (const pocket of pockets) surface(pocketOutline(pocket), hole, -.044);
+process/logs/R23-maker.log:3513:p=Path('tests/engine.test.mjs');s=p.read_text().replace(\"import { normalizeDegrees }\", \"import { shotPresets } from '../web/js/layout.js';\\nimport { clothOutline, cushionSpans, pocketOutline } from '../web/js/table-geometry.js';\\nimport { normalizeDegrees }\")
+process/logs/R23-maker.log:3553:    assert.ok(pocketOutline(pocket).every(point => signed(point) >= -1e-8));
+process/logs/R26b-maker.log:333:export function pocketOutline({ x, y, mouth: { a, b, outward } }) {
+process/logs/R26b-maker.log:516:web/js/view3d.js:4:import { clothOutline, cushionSpans, pocketOutline, railDepth } from './table-geometry.js';
+process/logs/R26b-maker.log:518:web/js/view3d.js:83:  for (const pocket of pockets) surface(pocketOutline(pocket), hole, -.044);
+process/logs/R26b-maker.log:519:web/js/view2d.js:2:import { clothOutline, cushionSpans, pocketOutline, railDepth } from './table-geometry.js';
+process/logs/R26b-maker.log:521:web/js/view2d.js:51:    for (const pocket of pockets) polygon(pocketOutline(pocket), '#101814');
+process/logs/R27-maker.log:329:export function pocketOutline({ x, y, mouth: { a, b, outward } }) {
+process/logs/R27-maker.log:1411:import { getTableGeometry, pocketOutline, railDepth } from './table-geometry.js';
+process/logs/R27-maker.log:1783:import { getTableGeometry, pocketOutline, railDepth } from '../web/js/table-geometry.js';
+process/logs/R27-maker.log:1824:  for (const pocket of pockets) surface(pocketOutline(pocket), leather, -.017);
+process/logs/R26a-maker.log:92:export function pocketOutline({ x, y, mouth: { a, b, outward } }) {
+process/logs/R26a-maker.log:119:web/js/view3d.js:4:import { clothOutline, cushionSpans, pocketOutline, railDepth } from './table-geometry.js';
+process/logs/R26a-maker.log:125:web/js/view2d.js:2:import { clothOutline, cushionSpans, pocketOutline, railDepth } from './table-geometry.js';
+process/logs/R26a-maker.log:832:import { clothOutline, cushionSpans, pocketOutline, railDepth } from './table-geometry.js';
+process/logs/R26a-maker.log:911:  for (const pocket of pockets) surface(pocketOutline(pocket), hole, -.044);
+process/logs/R26a-maker.log:1630:import { clothOutline, cushionSpans, pocketOutline, railDepth } from './table-geometry.js';
+process/logs/R26a-maker.log:1709:  for (const pocket of pockets) surface(pocketOutline(pocket), hole, -.044);
+process/logs/R26a-maker.log:1769:import { clothOutline, cushionSpans, pocketOutline, railDepth } from './table-geometry.js';
+process/logs/R26a-maker.log:1818:    for (const pocket of pockets) polygon(pocketOutline(pocket), '#101814');
+process/logs/R26a-maker.log:2105:edit('view2d',lambda s:s.replace('clothOutline, cushionSpans, pocketOutline','getTableGeometry, pocketOutline').replace('  const { L, W, R, pockets } = TABLE;', '  let table = TABLE;\\n  let tableGeometry = getTableGeometry(table);').replace('    frame = next;','    frame = next;\\n    const selected = frame.table ?? TABLE;\\n    if (table "'!== selected) {'"\\n      table = selected;\\n      tableGeometry = getTableGeometry(table);\\n    }\\n    const { L, W, R, pockets } = table;\\n    const { clothOutline, cushionSpans } = tableGeometry;').replace('    clothOutline.forEach', '    tableGeometry.clothOutline.forEach').replace('ctx.arc(ball.x, ball.y, 2 * R','ctx.arc(ball.x, ball.y, 2 * table.R').replace('1.6 * R','1.6 * table.R'))
+process/logs/R26a-maker.log:2128:# import { clothOutline, cushionSpans, pocketOutline } from '../web/js/table-geometry.js';
+process/logs/R26a-maker.log:2183:export function pocketOutline({ x, y, mouth: { a, b, outward } }) {
+process/logs/R26a-maker.log:2210:import { clothOutline, cushionSpans, pocketOutline } from '../web/js/table-geometry.js';
+process/logs/R26a-maker.log:2538:    assert.ok(pocketOutline(pocket).every(point => signed(point) >= -1e-8));
+process/logs/R26a-maker.log:2601:sed -i 's/clothOutline, cushionSpans, pocketOutline/getTableGeometry, pocketOutline/; /const acceleration/a const { clothOutline, cushionSpans } = getTableGeometry(TABLE);' tests/engine.test.mjs
+process/logs/R26a-maker.log:2610: s=s.replace('clothOutline, cushionSpans, pocketOutline','getTableGeometry').replace('export function createPerspectiveView(container) {','export const pocketDropDuration = .32;\\n\\nexport function createPerspectiveView(container, table = TABLE) {').replace('  const { L, W, R, pockets } = TABLE;', '  const { L, W, R, pockets, noseHeight } = table;\\n  const { clothOutline, cushionSpans } = getTableGeometry(table);').replace('  const hole = ', '  const leather = ').replace(\"color: '#101714', roughness: 1\", \"color: '#201a17', roughness: .92\")
+process/logs/R26a-maker.log:2612: s=s.replace('  for (const pocket of pockets) surface(pocketOutline(pocket), hole, -.044);','''  const wellFloor = -.09;
+process/logs/R26a-maker.log:2981:import { getTableGeometry, pocketOutline } from '../web/js/table-geometry.js';
+process/logs/R26a-maker.log:3016:      assert.ok(pocketOutline(pocket).every(point => signed(point) >= -1e-9));
+process/logs/R25-maker.log:94:export function pocketOutline({ x, y, mouth: { a, b, outward } }) {
+process/logs/R25-maker.log:419:import { clothOutline, cushionSpans, pocketOutline, railDepth } from './table-geometry.js';
+process/logs/R25-maker.log:467:    for (const pocket of pockets) polygon(pocketOutline(pocket), '#101814');
+process/logs/R25-maker.log:2063: import { clothOutline, cushionSpans, pocketOutline, railDepth } from './table-geometry.js';
+process/logs/R25-maker.log:2071:     for (const pocket of pockets) polygon(pocketOutline(pocket), '#101814');
+process/logs/R25-maker.log:2569: import { clothOutline, cushionSpans, pocketOutline, railDepth } from './table-geometry.js';
+process/logs/R25-maker.log:2577:     for (const pocket of pockets) polygon(pocketOutline(pocket), '#101814');
+process/logs/R25-maker.log:2900: import { clothOutline, cushionSpans, pocketOutline, railDepth } from './table-geometry.js';
+process/logs/R25-maker.log:2908:     for (const pocket of pockets) polygon(pocketOutline(pocket), '#101814');
+process/logs/R25-maker.log:3306: import { clothOutline, cushionSpans, pocketOutline, railDepth } from './table-geometry.js';
+process/logs/R25-maker.log:3314:     for (const pocket of pockets) polygon(pocketOutline(pocket), '#101814');
+process/logs/R25-maker.log:3919: import { clothOutline, cushionSpans, pocketOutline, railDepth } from './table-geometry.js';
+process/logs/R25-maker.log:3927:     for (const pocket of pockets) polygon(pocketOutline(pocket), '#101814');
+process/logs/R24-reviewer.log:353:export function pocketOutline({ x, y, mouth: { a, b, outward } }) {
+process/logs/R24-reviewer.log:1135:export function pocketOutline({ x, y, mouth: { a, b, outward } }) {
+process/logs/R24-reviewer.log:1499:import { clothOutline, cushionSpans, pocketOutline, railDepth } from './table-geometry.js';
+process/logs/R24-reviewer.log:1578:  for (const pocket of pockets) surface(pocketOutline(pocket), hole, -.044);
+process/logs/R24-reviewer.log:1638:import { clothOutline, cushionSpans, pocketOutline, railDepth } from './table-geometry.js';
+process/logs/R24-reviewer.log:1686:    for (const pocket of pockets) polygon(pocketOutline(pocket), '#101814');
+process/logs/R24-reviewer.log:3773:import { clothOutline, cushionSpans, pocketOutline } from '../web/js/table-geometry.js';
+process/logs/R29-maker.log:120:import { getTableGeometry, pocketOutline, railDepth } from './table-geometry.js';
+process/logs/R29-maker.log:177:    for (const pocket of pockets) polygon(pocketOutline(pocket), '#101814');
+process/logs/R29-maker.log:655:export function pocketOutline({ x, y, mouth: { a, b, outward } }) {
+process/logs/R29-maker.log:742:import { getTableGeometry, pocketOutline, railDepth } from '../web/js/table-geometry.js';
+process/logs/R29-maker.log:783:  for (const pocket of pockets) surface(pocketOutline(pocket), leather, -.017);
+
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+p=Path('web/js/view2d.js')
+s=p.read_text().replace('getTableGeometry, pocketOutline, railDepth', 'getTableGeometry, railDepth')
+s=s.replace('  let geometry;','  let geometry;\\n  let pixelRatioQuery;')
+s=s.replace('    const { clientWidth: width, clientHeight: height } = canvas;','''    const outerLength = L + 2 * railDepth;
+    const outerWidth = W + 2 * railDepth;
+    const aspectRatio = String(outerLength / outerWidth);
+    if (canvas.style.aspectRatio "'!== aspectRatio) canvas.style.aspectRatio = aspectRatio;
+    const { width, height } = canvas.getBoundingClientRect();'"''')
+s=s.replace('Math.round(width * dpr)', 'Math.max(1, Math.round(width * dpr))').replace('Math.round(height * dpr)', 'Math.max(1, Math.round(height * dpr))')
+s=s.replace('    ctx.setTransform(pixelWidth / width', '    // Compensate for independent integer rounding in the backing bitmap.\\n    ctx.setTransform(pixelWidth / width')
+s=s.replace('    const s = Math.min((width - 24) / (L + 2 * railDepth + .01), (height - 24) / (W + 2 * railDepth + .01));\\n    if (s <= 0) return;', '    const s = .95 * Math.min(width / outerLength, height / outerWidth);')
+s=s.replace('ctx.roundRect(-.105, -.105, L + .21, W + .21, .07);','ctx.roundRect(-railDepth, -railDepth, outerLength, outerWidth, .07);')
+s=s.replace(\"polygon(pocketOutline(pocket), '#101814')\", \"circle(pocket, pocket.rc, '#101814')\")
+s=s.replace('  new ResizeObserver', '''  function watchPixelRatio() {
+    pixelRatioQuery = window.matchMedia("'`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+    pixelRatioQuery.addEventListener('"'change', () => {
+      watchPixelRatio();
+      draw();
+    }, { once: true });
+  }
+
+  watchPixelRatio();
+  new ResizeObserver''')
+p.write_text(s)
+p=Path('web/css/app.css')
+s=p.read_text().replace('#table-2d, #table-3d { width: 100%; aspect-ratio: 1.63;', '#table-2d, #table-3d { width: 100%;').replace('#table-2d { touch-action: none; }','#table-2d { height: auto; aspect-ratio: 2.75 / 1.48; touch-action: none; }').replace('#table-3d { position: relative; }','#table-3d { position: relative; aspect-ratio: 1.63; }')
+p.write_text(s)
+p=Path('assets/table-hero.js')
+s=p.read_text().replace('getTableGeometry, pocketOutline, railDepth', 'getTableGeometry, railDepth').replace('  for (const pocket of pockets) surface(pocketOutline(pocket), leather, -.017);','''  for (const { x, y, rc } of pockets) {
+    const opening = mesh(new THREE.CircleGeometry(rc, 48), leather, x, y, .001);
+    opening.rotation.x = -Math.PI / 2;
+  }''').replace('const { clientWidth: width, clientHeight: height } = mount;', 'const { width, height } = mount.getBoundingClientRect();')
+p.write_text(s)
+p=Path('index.html')
+s=p.read_text().replace('<svg viewBox=\"0 0 720 480\"', '<svg viewBox=\"0 0 720 480\" preserveAspectRatio=\"xMidYMid meet\"')
+p.write_text(s)
+PY
+cat > web/js/pocket-replay.js <<'EOF'
+const entranceDepth = 1.25;
+const slotSpacing = 2.15;
+const capacity = 3; // The cue ball and both object balls can all be potted.
+
+export const pocketDropDuration = .32;
+
+function alongPocket({ midpoint, outward }, distance) {
+  return { x: midpoint.x + outward.x * distance, y: midpoint.y + outward.y * distance };
+}
+
+export function pocketRestingSlots(mouth, radius) {
+  // Fill from the back so each later ball stops before the occupied slots.
+  return Array.from({ length: capacity }, (_, arrival) =>
+    alongPocket(mouth, radius * (entranceDepth + (capacity - 1 - arrival) * slotSpacing)));
+}
+
+export function pocketDropPosition(from, slots, arrival, progress, radius, floor) {
+  const entrance = slots.at(-1);
+  const rest = slots[arrival];
+  const approach = Math.min(1, progress / .35);
+  const descent = Math.max(0, (progress - .35) / .65);
+  return {
+    x: from.x + (entrance.x - from.x) * approach + (rest.x - entrance.x) * descent,
+    y: from.y + (entrance.y - from.y) * approach + (rest.y - entrance.y) * descent,
+    height: radius + floor * descent ** 2,
+  };
+}
+EOF
+python3 - <<'PY'
+from pathlib import Path
+p=Path('web/js/view3d.js')
+s=p.read_text().replace('export const pocketDropDuration = .32;', \"\"\"import { pocketDropDuration, pocketDropPosition, pocketRestingSlots } from './pocket-replay.js';\"\"\").replace(\"from './view2d.js';\\n\\nimport\", \"from './view2d.js';\\nimport\")
+a=s.index('    const radius = mouth.width / 2;')
+b=s.index('    const lining = arc();',a)
+s=s[:a]+'''    const slots = pocketRestingSlots(mouth, R);
+    const back = slots[0];
+    const radius = mouth.width / 2;
+    const tangent = { x: (a.x - b.x) / mouth.width, y: (a.y - b.y) / mouth.width };
+    const arc = (thickness = 0) => {
+      const width = radius + thickness;
+      const cap = Array.from({ length: 25 }, (_, i) => {
+        const angle = i * Math.PI / 24;
+        const across = width * Math.cos(angle);
+        const along = width * Math.sin(angle);
+        return {
+          x: back.x + tangent.x * across + outward.x * along,
+          y: back.y + tangent.y * across + outward.y * along,
+        };
+      });
+      return [
+        { x: midpoint.x + tangent.x * width, y: midpoint.y + tangent.y * width },
+        ...cap,
+        { x: midpoint.x - tangent.x * width, y: midpoint.y - tangent.y * width },
+      ];
+    };
+'''+s[b:]
+a=s.index('    wells.set(name, {')
+b=s.index('\\n  }',a)
+s=s[:a]+'    wells.set(name, slots);'+s[b:]
+s=s.replace('      const well = drop && wells.get(drop.pocket);','      const slots = drop && wells.get(drop.pocket);').replace('Boolean(well)', 'Boolean(slots)')
+a=s.index('      if (well) {')
+b=s.index('      } else {',a)
+s=s[:a]+'''      if (slots) {
+        const progress = Math.min(1, (frame.playbackTime - drop.t) / pocketDropDuration);
+        const { x, y, height } = pocketDropPosition(drop, slots, drop.arrival, progress, R, wellFloor);
+        object.position.set(worldX(x), height, worldZ(y));
+'''+s[b:]
+s=s.replace('const { clientWidth: width, clientHeight: height } = container;', 'const { width, height } = container.getBoundingClientRect();')
+# Straight sides should remain straight to match the liner.
+s=s.replace('const rim = new THREE.CatmullRomCurve3(lining.map(({ x, y }) =>\\n      new THREE.Vector3(x, -y, 0)));','''const rim = new THREE.CurvePath();
+    for (let i = 1; i < lining.length; i++) {
+      const start = lining[i - 1];
+      const end = lining[i];
+      rim.add(new THREE.LineCurve3(new THREE.Vector3(start.x, -start.y, 0),
+        new THREE.Vector3(end.x, -end.y, 0)));
+    }''')
+p.write_text(s)
+p=Path('web/js/ui.js')
+s=p.read_text()
+s=\"import { pocketDropDuration } from './pocket-replay.js';\\n\"+s
+s=s.replace('      const drops = new Map();\\n      let end', '      const drops = new Map();\\n      const arrivals = new Map();\\n      let end')
+s=s.replace('        drops.set(id, { t: event.t, pocket: event.pocket, x, y });\\n        if (perspectiveModule) end = Math.max(end, event.t + perspectiveModule.pocketDropDuration);','''        const arrival = arrivals.get(event.pocket) ?? 0;
+        arrivals.set(event.pocket, arrival + 1);
+        drops.set(id, { t: event.t, pocket: event.pocket, arrival, x, y });
+        end = Math.max(end, event.t + pocketDropDuration);''')
+p.write_text(s)
+PY" in /home/user/lycee-biliard
+ succeeded in 0ms:
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+p=Path('web/js/view2d.js')
+s=p.read_text().replace('  let table = TABLE;\\n  let tableGeometry = getTableGeometry(table);','  let table;\\n  let tableGeometry;').replace('  let pixelRatioQuery;\\n','')
+s=s.replace('      tableGeometry = getTableGeometry(table);','      tableGeometry = getTableGeometry(table);\\n      canvas.style.aspectRatio = "'`${table.L + 2 * railDepth} / ${table.W + 2 * railDepth}`;'"')
+s=s.replace('    const aspectRatio = String(outerLength / outerWidth);\\n    if (canvas.style.aspectRatio "'!== aspectRatio) canvas.style.aspectRatio = aspectRatio;'"\\n','').replace('    pixelRatioQuery = window.matchMedia','    const pixelRatioQuery = window.matchMedia')
+p.write_text(s)
+p=Path('docs/en/design.md')
+s=p.read_text().replace('28. **R28.** Independent review of R27 is pending.', '''28. **R28.** The independent review reproduced two balls overlapping after entering the same pocket in the 3D replay.
+29. **R29.** The 3D replay gives each ball a separate resting slot. The 2D view preserves the table proportions including the rails, draws circular pockets and accounts for device pixel ratio. The landing page uses circular pocket geometry.
+30. **R30.** Independent review of R29 is pending.''')
+p.write_text(s)
+p=Path('docs/fr/conception.md')
+s=p.read_text().replace('28. **R28.** La relecture indépendante de R27 est en attente.', '''28. **R28.** La relecture indépendante a reproduit le chevauchement de deux billes empochées dans la même poche en 3D.
+29. **R29.** Chaque bille empochée en 3D a sa propre place. La vue 2D conserve les proportions de la table, bandes comprises, dessine des poches circulaires et tient compte de la densité de pixels. La page d’accueil utilise une géométrie circulaire pour les poches.
+30. **R30.** La relecture indépendante de R29 est en attente.''')
+p.write_text(s)
+p=Path('process/index.html')
+s=p.read_text()
+i=s.index('    <h2 data-en=\"Prompts\">')
+s=s[:i]+'''    <p data-en=\"R28 reproduced overlapping balls in the 3D replay. R29 added separate resting slots and circular pockets in the 2D view and on the home page. The R30 independent review is pending.\">R28 a reproduit le chevauchement de billes en 3D. R29 a ajouté des places distinctes pour les billes empochées et des poches circulaires dans la vue 2D et sur l’accueil. La relecture indépendante R30 est en attente.</p>
+'''+s[i:]
+i=s.index('      <li><a href=\"reviews/R24-review.md\">R24-review.md</a></li>')+len('      <li><a href=\"reviews/R24-review.md\">R24-review.md</a></li>')
+s=s[:i]+'\\n      <li><a href=\"reviews/R28-review.md\">R28-review.md</a></li>'+s[i:]
+p.write_text(s)
+PY
+cat > tests/pocket-replay.test.mjs <<'EOF'
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createState, shoot, simulate } from '../web/js/physics.js';
+import { TABLE, tables } from '../web/js/tables.js';
+import { pocketDropDuration, pocketDropPosition, pocketRestingSlots } from '../web/js/pocket-replay.js';
+
+test('resting slots fill each pocket from the back with room for three balls', () => {
+  for (const { R, pockets } of Object.values(tables)) {
+    for (const { mouth } of pockets) {
+      const slots = pocketRestingSlots(mouth, R);
+      assert.equal(slots.length, 3);
+      let previous = Infinity;
+      for (const slot of slots) {
+        const dx = slot.x - mouth.midpoint.x;
+        const dy = slot.y - mouth.midpoint.y;
+        const depth = dx * mouth.outward.x + dy * mouth.outward.y;
+        assert.ok(Math.abs(dx * mouth.outward.y - dy * mouth.outward.x) < 1e-12);
+        assert.ok(depth > R);
+        assert.ok(previous - depth > 2 * R);
+        previous = depth;
+      }
+    }
+  }
+});
+
+test('the R28 replay pots two balls into one pocket along paths clear of the occupied slots', () => {
+  const initial = createState([
+    { id: 'cue', x: 1.69510724, y: .28946695 },
+    { id: 'b1', x: .41642726, y: .70574020 },
+    { id: 'b2', x: 1.29496111, y: .48893817 },
+  ]);
+  const { events, final } = simulate(shoot(initial, 152.03518754 * Math.PI / 180, 2.875));
+  const pots = events.filter(event => event.type === 'pocket');
+  assert.equal(pots.length, 2);
+  assert.deepEqual(pots.map(pot => pot.pocket), ['top-middle', 'top-middle']);
+  assert.deepEqual(pots.map(pot => pot.ids[0]).sort(), ['b1', 'b2']);
+  assert.ok(pots[1].t - pots[0].t > pocketDropDuration);
+
+  const { R, pockets } = TABLE;
+  const { mouth } = pockets.find(pocket => pocket.name === pots[0].pocket);
+  const slots = pocketRestingSlots(mouth, R);
+  const floor = -.09;
+  const starts = pots.map(pot => final.balls.find(ball => ball.id === pot.ids[0]));
+  const first = pocketDropPosition(starts[0], slots, 0, 1, R, floor);
+  for (let i = 0; i <= 100; i++) {
+    const next = pocketDropPosition(starts[1], slots, 1, i / 100, R, floor);
+    assert.ok(Math.hypot(next.x - first.x, next.y - first.y, next.height - first.height) > 2 * R);
+  }
+  const second = pocketDropPosition(starts[1], slots, 1, 1, R, floor);
+  assert.ok(Math.hypot(second.x - slots[1].x, second.y - slots[1].y) < 1e-12);
+  assert.equal(second.height, R + floor);
+});
+EOF
+node --test
+git diff --check" in /home/user/lycee-biliard
+ succeeded in 2775ms:
+TAP version 13
+# Subtest: tests/acceptance.test.mjs
+ok 1 - tests/acceptance.test.mjs
+  ---
+  duration_ms: 107.496081
+  type: 'test'
+  ...
+# Subtest: tests/engine.test.mjs
+ok 2 - tests/engine.test.mjs
+  ---
+  duration_ms: 2794.436737
+  type: 'test'
+  ...
+# Subtest: tests/layout.test.mjs
+ok 3 - tests/layout.test.mjs
+  ---
+  duration_ms: 69.119883
+  type: 'test'
+  ...
+# Subtest: tests/pocket-replay.test.mjs
+ok 4 - tests/pocket-replay.test.mjs
+  ---
+  duration_ms: 64.398095
+  type: 'test'
+  ...
+# Subtest: tests/tables.test.mjs
+ok 5 - tests/tables.test.mjs
+  ---
+  duration_ms: 1237.832791
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2827.162269
+
+exec
+/bin/bash -lc 'head -18 web/js/ui.js; git status --short; git diff --stat; cat package.json' in /home/user/lycee-biliard
+ succeeded in 0ms:
+import { pocketDropDuration } from './pocket-replay.js';
+import { bindLanguage } from '../../assets/lang.js';
+import { TABLE, tables } from './tables.js';
+import { clearsPockets, firstBoundaryDistance, createState, isAtRest, shoot, simulate } from './physics.js';
+import { t, number, setLanguage } from './i18n.js';
+import { randomLayout, shotPresets } from './layout.js';
+import { createTopView } from './view2d.js';
+import { normalizeDegrees } from './angle.js';
+import { acceptanceRange, minimumApproachAngle } from './acceptance.js';
+
+if (typeof document === 'undefined') {
+  self.addEventListener('message', async ({ data }) => {
+    try {
+      const { solve } = await import('./solver.js');
+      const { state, maxSpeed } = data;
+      self.postMessage({ result: solve(state, { maxSpeed }) });
+    } catch (error) {
+      self.postMessage({ error: error.message });
+ M assets/table-hero.js
+ M docs/en/design.md
+ M docs/fr/conception.md
+ M index.html
+ M process/index.html
+ M web/css/app.css
+ M web/js/ui.js
+ M web/js/view2d.js
+ M web/js/view3d.js
+?? process/logs/R29-maker.log
+?? process/prompts/R29-maker.md
+?? tests/pocket-replay.test.mjs
+?? web/js/pocket-replay.js
+ assets/table-hero.js  |  9 +++++---
+ docs/en/design.md     |  4 +++-
+ docs/fr/conception.md |  4 +++-
+ index.html            |  2 +-
+ process/index.html    |  2 ++
+ web/css/app.css       |  6 +++---
+ web/js/ui.js          |  8 +++++--
+ web/js/view2d.js      | 32 ++++++++++++++++++---------
+ web/js/view3d.js      | 60 ++++++++++++++++++++++++++++++---------------------
+ 9 files changed, 81 insertions(+), 46 deletions(-)
+{"type":"module","scripts":{"test":"node --test"}}
+
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+p=Path('web/js/ui.js')
+s=p.read_text().replace(\"import { pocketDropDuration } from './pocket-replay.js';\\n\",'').replace(\"import { createTopView } from './view2d.js';\",\"import { createTopView } from './view2d.js';\\nimport { pocketDropDuration } from './pocket-replay.js';\")
+s=s.replace('const arrivals = new Map();','const previousDrops = new Map();').replace('''        const arrival = arrivals.get(event.pocket) ?? 0;
+        arrivals.set(event.pocket, arrival + 1);
+        drops.set(id, { t: event.t, pocket: event.pocket, arrival, x, y });''','''        const previous = previousDrops.get(event.pocket);
+        // Clear the entrance before the next ball reaches the same mouth.
+        if (previous) previous.duration = Math.min(previous.duration, event.t - previous.t);
+        const drop = { t: event.t, pocket: event.pocket, arrival: previous ? previous.arrival + 1 : 0,
+          duration: pocketDropDuration, x, y };
+        drops.set(id, drop);
+        previousDrops.set(event.pocket, drop);''')
+p.write_text(s)
+p=Path('web/js/view3d.js')
+s=p.read_text().replace('pocketDropDuration, pocketDropPosition','pocketDropPosition').replace('const progress = Math.min(1, (frame.playbackTime - drop.t) / pocketDropDuration);','const progress = drop.duration ? Math.min(1, (frame.playbackTime - drop.t) / drop.duration) : 1;')
+p.write_text(s)
+PY
+cat > tests/view2d.test.mjs <<'EOF'
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { railDepth } from '../web/js/table-geometry.js';
+import { tables } from '../web/js/tables.js';
+import { createTopView } from '../web/js/view2d.js';
+
+test('top view projects balls and circular pockets uniformly at fractional CSS sizes and DPRs', t => {
+  const arcs = [];
+  let backingScale;
+  let tableScale;
+  let width;
+  let height;
+  let dpr;
+  const ctx = new Proxy({
+    setTransform(a, b, c, d) { backingScale = [a, d]; },
+    scale(x, y) { tableScale = [x, y]; },
+    arc(x, y, radius) { arcs.push({ x, y, radius }); },
+    createLinearGradient() { return { addColorStop() {} }; },
+  }, { get: (target, key) => target[key] ?? (() => {}) });
+  const canvas = {
+    style: {},
+    getContext: () => ctx,
+    getBoundingClientRect: () => ({ width, height }),
+    addEventListener() {},
+  };
+  t.mock.method(globalThis, 'hasOwnProperty'); // Restore test globals through the test lifecycle.
+  const oldWindow = globalThis.window;
+  const oldObserver = globalThis.ResizeObserver;
+  globalThis.window = { get devicePixelRatio() { return dpr; }, matchMedia: () => ({ addEventListener() {} }) };
+  globalThis.ResizeObserver = class { observe() {} };
+  t.after(() => {
+    globalThis.window = oldWindow;
+    globalThis.ResizeObserver = oldObserver;
+  });
+
+  const view = createTopView(canvas, {});
+  for (const table of Object.values(tables)) {
+    const expectedRatio = (table.L + 2 * railDepth) / (table.W + 2 * railDepth);
+    const ball = { id: 'cue', x: table.L / 2, y: table.W / 2 };
+    for ([width, height, dpr] of [[251.375, 158.71875, 1.25], [637.625, 322.171875, 2.75]]) {
+      arcs.length = 0;
+      view.draw({ table, balls: [ball] });
+      const [length, breadth] = canvas.style.aspectRatio.split(' / ').map(Number);
+      assert.equal(length / breadth, expectedRatio);
+      assert.equal(canvas.width, Math.round(width * dpr));
+      assert.equal(canvas.height, Math.round(height * dpr));
+      const cssX = backingScale[0] * tableScale[0] * width / canvas.width;
+      const cssY = -backingScale[1] * tableScale[1] * height / canvas.height;
+      assert.ok(Math.abs(cssX - cssY) < 1e-10);
+      assert.deepEqual(arcs.slice(0, 6), table.pockets.map(({ x, y, rc }) => ({ x, y, radius: rc })));
+      assert.ok(arcs.some(({ x, y, radius }) => x === ball.x && y === ball.y && radius === table.R));
+    }
+  }
+});
+EOF
+sed -i '/t.mock.method(globalThis/d' tests/view2d.test.mjs
+node --test
+git diff --check" in /home/user/lycee-biliard
+ succeeded in 2951ms:
+TAP version 13
+# Subtest: tests/acceptance.test.mjs
+ok 1 - tests/acceptance.test.mjs
+  ---
+  duration_ms: 101.041725
+  type: 'test'
+  ...
+# Subtest: tests/engine.test.mjs
+ok 2 - tests/engine.test.mjs
+  ---
+  duration_ms: 2986.984889
+  type: 'test'
+  ...
+# Subtest: tests/layout.test.mjs
+ok 3 - tests/layout.test.mjs
+  ---
+  duration_ms: 57.148583
+  type: 'test'
+  ...
+# Subtest: tests/pocket-replay.test.mjs
+ok 4 - tests/pocket-replay.test.mjs
+  ---
+  duration_ms: 44.341709
+  type: 'test'
+  ...
+# Subtest: tests/tables.test.mjs
+ok 5 - tests/tables.test.mjs
+  ---
+  duration_ms: 1154.013325
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 6 - tests/view2d.test.mjs
+  ---
+  duration_ms: 51.706264
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3011.020958
+
+codex
+Fixed both R29 issues. The 3D replay assigns each arrival a separate resting slot and fills the pocket from the far end, keeping later drops clear of settled balls. The regression test reproduces the R28 two-pot shot and checks clearance throughout the second drop.
+
+The 2D canvas now follows the table’s aspect ratio including rails, uses one scale in both axes, and accounts for device pixel ratio. Pockets are drawn as circles. I also updated the landing hero’s pocket geometry and checked the presentation diagrams for stretching.
+
+Updated the English and French project histories and process index. R30 is recorded as pending. `node --test` passed all six test files. Live browser rendering remains unverified. No commit was made.
+tokens used
+49,560
+Fixed both R29 issues. The 3D replay assigns each arrival a separate resting slot and fills the pocket from the far end, keeping later drops clear of settled balls. The regression test reproduces the R28 two-pot shot and checks clearance throughout the second drop.
+
+The 2D canvas now follows the table’s aspect ratio including rails, uses one scale in both axes, and accounts for device pixel ratio. Pockets are drawn as circles. I also updated the landing hero’s pocket geometry and checked the presentation diagrams for stretching.
+
+Updated the English and French project histories and process index. R30 is recorded as pending. `node --test` passed all six test files. Live browser rendering remains unverified. No commit was made.
