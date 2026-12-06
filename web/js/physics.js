@@ -275,6 +275,12 @@ function resolve(event, t, table) {
   return result;
 }
 
+// The norm of all ball velocities drops at least as fast as one rolling
+// ball and cannot increase at impact. Leave one second of margin.
+export function shotTimeLimit(speed, table = TABLE) {
+  return speed / (table.mu * table.g) + 1;
+}
+
 export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01, captureTransitions = false } = {}) {
   const final = cloneState(state);
   const { balls, table = TABLE } = final;

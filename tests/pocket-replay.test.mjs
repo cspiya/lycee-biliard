@@ -4,7 +4,7 @@ import { createState, shoot, simulate } from '../web/js/physics.js';
 import { getTableGeometry } from '../web/js/table-geometry.js';
 import { getTableGeometry3D } from '../web/js/table-geometry3d.js';
 import { tables } from '../web/js/tables.js';
-import { pocketDropDuration, pocketDropPosition } from '../web/js/pocket-replay.js';
+import { pocketDropPosition, schedulePocketDrops, visiblePocketDrop } from '../web/js/pocket-replay.js';
 
 function contains(point, polygon) {
   return polygon.every((a, i) => {
@@ -45,11 +45,11 @@ test('the three-dimensional drop fits the true-size opening for both extreme ent
       for (const [a, b] of [[mouth.a, mouth.b], [mouth.b, mouth.a]]) {
         const fraction = R / mouth.width;
         const start = { x: a.x + (b.x - a.x) * fraction, y: a.y + (b.y - a.y) * fraction };
-        for (let i = 0; i <= 40; i++) {
-          const point = pocketDropPosition(start, well, i / 40, R);
-          if (point.height >= well.floor + R) assertClear(point, R, solids);
+        for (let i = 0; i <= 200; i++) {
+          const point = pocketDropPosition(start, well, i / 200, R);
+          assertClear(point, R, solids);
         }
-        assert.ok(pocketDropPosition(start, well, 1, R).height + R <= well.floor);
+        assert.equal(pocketDropPosition(start, well, 1, R).height, well.floor + R);
       }
     }
   }
@@ -79,19 +79,34 @@ test('every pocket perimeter is vertically visible down to the well floor', () =
   }
 });
 
-test('the R28 replay has time to clear the first drop before the second ball arrives', () => {
+test('the two pots in the R28 same-pocket replay reach the floor without overlapping', () => {
   const initial = createState([
     { id: 'cue', x: 1.69510724, y: .28946695 },
     { id: 'b1', x: .41642726, y: .70574020 },
     { id: 'b2', x: 1.29496111, y: .48893817 },
   ]);
-  const { events } = simulate(shoot(initial, 152.03518754 * Math.PI / 180, 2.875));
-  const pots = events.filter(event => event.type === 'pocket');
-  assert.equal(pots.length, 2);
-  assert.deepEqual(pots.map(pot => pot.pocket), ['top-middle', 'top-middle']);
-  assert.deepEqual(pots.map(pot => pot.ids[0]).sort(), ['b1', 'b2']);
-  assert.ok(pots[1].t - pots[0].t > pocketDropDuration);
+  const result = simulate(shoot(initial, 152.03518754 * Math.PI / 180, 2.875));
+  const { R } = initial.table;
+  const { solids, wells } = getTableGeometry3D(initial.table);
+  const { drops } = schedulePocketDrops(result);
+  assert.deepEqual([...drops.keys()].sort(), ['b1', 'b2']);
+  const [first, second] = drops.values();
+  assert.equal(first.pocket, 'top-middle');
+  assert.equal(second.pocket, first.pocket);
 
+  const well = wells.get(first.pocket);
+  for (const [drop, other] of [[first, second], [second, first]]) {
+    const landing = drop.t + drop.duration;
+    for (let i = 0; i <= 200; i++) {
+      const time = i === 200 ? landing : drop.t + drop.duration * i / 200;
+      assertClear(visiblePocketDrop(drop, well, time, R), R, solids);
+      assert.equal(visiblePocketDrop(other, well, time, R), undefined);
+    }
+    assert.ok(Math.abs(visiblePocketDrop(drop, well, landing, R).height - well.floor - R) < 1e-12);
+    assert.deepEqual(visiblePocketDrop(drop, well, (landing + drop.removeAt) / 2, R),
+      visiblePocketDrop(drop, well, landing, R));
+    assert.equal(visiblePocketDrop(drop, well, drop.removeAt, R), undefined);
+  }
 });
 
 test('every pocket has a raised liner confined to the outer half of its mouth', () => {

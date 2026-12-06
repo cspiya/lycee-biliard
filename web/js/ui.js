@@ -1,10 +1,11 @@
 import { bindLanguage } from '../../assets/lang.js';
 import { TABLE, tables } from './tables.js';
-import { firstBoundaryDistance, createState, isAtRest, shoot, simulate } from './physics.js';
+import { firstBoundaryDistance, createState, isAtRest, shoot, simulate, shotTimeLimit } from './physics.js';
 import { impossiblePresetLabel, t, number, setLanguage } from './i18n.js';
 import { coordinateError, editCoordinate, isValidLayout, randomLayout, shotPresets } from './layout.js';
 import { createTopView } from './view2d.js';
-import { pocketDropDuration } from './pocket-replay.js';
+import { schedulePocketDrops } from './pocket-replay.js';
+import { workedExamples } from './worked-examples.js';
 import { normalizeDegrees } from './angle.js';
 import { frameIndex, kinematics, replayAt } from './replay.js';
 import { drawSpeedPlot } from './speed-plot.js';
@@ -57,6 +58,7 @@ function start() {
   const angleRange = byId('angle');
   const angleNumber = byId('angle-number');
   const speedRange = byId('speed');
+  const speedNumber = byId('speed-number');
   const rateRange = byId('rate');
   const shootButton = byId('shoot');
   const solveButton = byId('solve');
@@ -138,7 +140,6 @@ function start() {
   }
 
   function updateReadouts() {
-    byId('speed-value').textContent = number(speed, 3) + ' m/s';
     byId('rate-value').textContent = number(Number(rateRange.value)) + '×';
     byId('time').textContent = number(time, 3, true) + ' s';
     byId('mu-value').textContent = number(table.mu, 3, true);
@@ -346,21 +347,22 @@ function start() {
     angle = nextAngle;
     speed = nextSpeed;
     angleRange.value = angleNumber.value = angle;
-    speedRange.value = speed;
+    speedRange.value = speedNumber.value = speed;
   }
 
   function load(name) {
     clearRun();
     clearFamilies();
     home = name;
-    const layout = presets[name];
-    preset.value = name;
-    preset.querySelector('[value="custom"]').hidden = true;
+    const example = workedExamples.get(name);
+    const layout = example ?? presets[name];
+    preset.querySelector('[value="custom"]').hidden = !example;
+    preset.value = example ? 'custom' : name;
     balls = isValidLayout(layout.balls, table)
       ? layout.balls.map(ball => ({ ...ball })) : randomLayout(Math.random, table);
     probability.reset();
     syncCoordinates();
-    speedRange.max = layout.maxSpeed ?? defaultSpeedCap;
+    speedRange.max = speedNumber.max = layout.maxSpeed ?? defaultSpeedCap;
     applySettings(layout.angle, layout.speed);
     solverVerdict = null;
     solverEvents = [];
@@ -388,7 +390,7 @@ function start() {
     syncCoordinates(activeInput);
     preset.querySelector('[value="custom"]').hidden = false;
     preset.value = 'custom';
-    speedRange.max = defaultSpeedCap;
+    speedRange.max = speedNumber.max = defaultSpeedCap;
     solverVerdict = null;
     solverEvents = [];
     renderEvents();
@@ -397,13 +399,14 @@ function start() {
     preview();
   }
 
-  function changeShot(nextAngle, nextSpeed) {
+  function changeShot(nextAngle, nextSpeed, activeInput) {
     clearRun();
     selectFamily(null);
     angle = nextAngle;
     speed = nextSpeed;
     angleRange.value = angle;
     speedRange.value = speed;
+    if (activeInput !== speedNumber) speedNumber.value = speed;
     solverVerdict = null;
     solverEvents = [];
     renderEvents();
@@ -453,6 +456,12 @@ function start() {
     replay.cursor(playbackTime);
     updateReadouts();
     updateReplayControls();
+    if (time >= replay.end) {
+      if (verdict.key === 'running') finishShot();
+    } else if (verdict.key !== 'running') {
+      verdict = { key: 'running' };
+      showVerdict();
+    }
   }
 
   function pauseReplay() {
@@ -466,17 +475,11 @@ function start() {
     animation.last = now;
     renderReplay(playbackTime);
     if (playbackTime < replay.end) animation.id = requestAnimationFrame(play);
-    else {
-      pauseReplay();
-      finishShot();
-    }
+    else pauseReplay();
   }
 
   function startPlayback() {
-    if (!replay.end) {
-      finishShot();
-      return;
-    }
+    if (!replay.end) return;
     if (replay.time >= replay.end) renderReplay(0);
     animation = { last: performance.now(), id: requestAnimationFrame(play) };
     updateReplayControls();
@@ -491,25 +494,11 @@ function start() {
     const launchAngle = selectedFamily?.representative.angle ?? toRadians(angle);
     const initial = shoot(createState(balls, table), launchAngle, speed);
     try {
-      simulation = simulate(initial, { recordEvery: .01, captureTransitions: true });
+      simulation = simulate(initial, { tMax: shotTimeLimit(speed, table), recordEvery: .01, captureTransitions: true });
       verdict = { key: 'running' };
       showVerdict();
       renderEvents();
-      const drops = new Map();
-      const previousDrops = new Map();
-      let end = simulation.frames.at(-1).t;
-      for (const event of simulation.events.filter(item => item.type === 'pocket')) {
-        const [id] = event.ids;
-        const { x, y } = simulation.final.balls.find(ball => ball.id === id);
-        const previous = previousDrops.get(event.pocket);
-        // Clear the entrance before the next ball reaches the same mouth.
-        if (previous) previous.duration = Math.min(previous.duration, event.t - previous.t);
-        const drop = { t: event.t, pocket: event.pocket,
-          duration: pocketDropDuration, x, y };
-        drops.set(id, drop);
-        previousDrops.set(event.pocket, drop);
-        end = Math.max(end, event.t + pocketDropDuration);
-      }
+      const { drops, end } = schedulePocketDrops(simulation);
       const { frames, events } = simulation;
       const markers = events.filter(({ type }) => ['ball', 'cushion', 'pocket'].includes(type))
         .flatMap(({ t, ids, type }) => frames[frameIndex(frames, t)].balls
@@ -623,6 +612,7 @@ function start() {
     input.addEventListener('blur', () => {
       const { ball, axis } = input.dataset;
       input.value = balls.find(item => item.id === ball)[axis].toFixed(3);
+      showCoordinateError(input);
     });
   }
 
@@ -668,13 +658,29 @@ function start() {
     toggle.addEventListener('change', () => { if (replay) renderReplay(replay.time); });
   }
 
-  tableSelect.addEventListener('change', () => {
-    table = { ...tables[tableSelect.value], mu: table.mu, e: table.e };
+  function selectTable(definition, { mu, e } = table) {
+    table = { ...definition, mu, e };
     presets = shotPresets(table);
+    muInput.value = mu;
+    restitutionInput.value = e;
     updatePresetLabel();
     rebuildPerspective();
     updateDimensions();
-    load(home);
+  }
+
+  function loadExample(name) {
+    tableSelect.value = 'pool-9';
+    selectTable(TABLE, TABLE);
+    load(name);
+  }
+
+  for (const button of document.querySelectorAll('[data-example]')) {
+    button.addEventListener('click', () => loadExample(button.dataset.example));
+  }
+
+  tableSelect.addEventListener('change', () => {
+    selectTable(tables[tableSelect.value]);
+    load(workedExamples.has(home) ? 'solvable' : home);
   });
   preset.addEventListener('change', () => {
     if (preset.value !== 'custom') load(preset.value);
@@ -690,6 +696,12 @@ function start() {
   });
   angleNumber.addEventListener('change', () => { angleNumber.value = angle; });
   speedRange.addEventListener('input', () => changeShot(angle, Number(speedRange.value)));
+  speedNumber.addEventListener('input', () => {
+    if (speedNumber.validity.valid && Number.isFinite(speedNumber.valueAsNumber)) {
+      changeShot(angle, speedNumber.valueAsNumber, speedNumber);
+    }
+  });
+  speedNumber.addEventListener('blur', () => { speedNumber.value = speed; });
   rateRange.addEventListener('input', updateReadouts);
   shootButton.addEventListener('click', runShot);
   solveButton.addEventListener('click', runSolver);
@@ -734,5 +746,7 @@ function start() {
     });
   }
   bindLanguage(showLanguage);
-  load(home);
+  const example = new URLSearchParams(location.search).get('example');
+  if (workedExamples.has(example)) loadExample(example);
+  else load(home);
 }

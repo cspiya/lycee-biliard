@@ -1,6 +1,8 @@
 import { applyLanguage } from '../../assets/lang.js';
 
 const fr = {
+  guideExample: "Charger le tir du guide",
+  slidesExample: "Charger le tir du diaporama",
   probability: "Probabilité",
   probabilityHelp: "Ajustez les vitesses et lancez des tirs aléatoires sur le placement initial actuel.",
   probabilityShots: "Nombre de tirs",
@@ -97,6 +99,8 @@ const fr = {
 };
 
 const en = {
+  guideExample: "Load the guide shot",
+  slidesExample: "Load the slide shot",
   probability: "Probability",
   probabilityHelp: "Set the speed range and sample random shots from the current starting layout.",
   probabilityShots: "Number of shots",

@@ -4,7 +4,7 @@ import { TABLE } from './tables.js';
 import { pocketColor, pocketLinerColor, railDepth } from './table-geometry.js';
 import { getTableGeometry3D } from './table-geometry3d.js';
 import { ballColors } from './view2d.js';
-import { pocketDropPosition } from './pocket-replay.js';
+import { visiblePocketDrop } from './pocket-replay.js';
 
 export function createPerspectiveView(container, table = TABLE, { canvas, context, interactive = true } = {}) {
   const { L, W, R } = table;
@@ -85,10 +85,9 @@ export function createPerspectiveView(container, table = TABLE, { canvas, contex
       const well = drop && wells.get(drop.pocket);
       object.visible = !ball.out && !ball.potted;
       if (well) {
-        const progress = drop.duration ? Math.min(1, (frame.playbackTime - drop.t) / drop.duration) : 1;
-        object.visible = progress < 1;
-        const { x, y, height } = pocketDropPosition(drop, well, progress, R);
-        object.position.set(worldX(x), height, worldZ(y));
+        const position = visiblePocketDrop(drop, well, frame.playbackTime, R);
+        object.visible = Boolean(position);
+        if (position) object.position.set(worldX(position.x), position.height, worldZ(position.y));
       } else {
         object.position.set(worldX(ball.x), R, worldZ(ball.y));
       }

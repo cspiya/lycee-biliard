@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { shotPresets } from '../web/js/layout.js';
-import { createState, isAtRest, shoot, simulate } from '../web/js/physics.js';
+import { TABLE, createState, isAtRest, shoot, shotTimeLimit, simulate } from '../web/js/physics.js';
 import { solve, traceSampledSlice } from '../web/js/solver.js';
 
 const turn = 2 * Math.PI;
@@ -92,4 +92,22 @@ test('the reviewer’s scratch splits the speed slice on the default layout', ()
   assert.ok(min > scratchSpeed);
   assert.ok(min < speed && max > speed);
   assert.ok(matches(min) && matches(max));
+});
+
+test('the solver includes the direct low-friction family through the review shot speed', () => {
+  const table = { ...TABLE, mu: .005, e: 1 };
+  const state = createState(shotPresets().solvable.balls, table);
+  const maxSpeed = 2.65;
+  const options = { maxSpeed, angleStep: degree, speedStep: .65 };
+  const directAtCap = ({ families }) => families.some(({ signature, speedInterval }) =>
+    signature.firstHit === 'b1' && signature.pockets.b1 === 'top-middle' &&
+    signature.pockets.b2 === 'top-right' && Object.values(signature.cushions).every(count => count === 0) &&
+    speedInterval.max === maxSpeed);
+  assert.equal(directAtCap(solve(state, options)), true);
+  assert.equal(directAtCap(solve(state, { ...options, tMax: 20 })), false);
+
+  const shot = shoot(state, 44.960 * degree, maxSpeed);
+  const { final } = simulate(shot, { tMax: shotTimeLimit(maxSpeed, table) });
+  assert.ok(isAtRest(final));
+  assert.ok(Math.abs(final.t - 20.315585) < .000001);
 });

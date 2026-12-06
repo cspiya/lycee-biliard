@@ -1,4 +1,4 @@
-import { createState, isAtRest, shoot, simulate } from './physics.js';
+import { createState, isAtRest, shoot, simulate, shotTimeLimit } from './physics.js';
 
 export function wilsonInterval(successes, count) {
   const z = 1.959963984540054;
@@ -31,9 +31,7 @@ export function* sampleShots(balls, table, { count, seed, minSpeed, maxSpeed }) 
   for (let i = 0; i < count; i++) {
     const direction = uniform() * 360;
     const speed = minSpeed + uniform() * (maxSpeed - minSpeed);
-    // The norm of the velocities decreases at least as fast as one
-    // rolling ball, and never increases at an impact.
-    const tMax = speed / (table.mu * table.g) + 1;
+    const tMax = shotTimeLimit(speed, table);
     const result = simulate(shoot(initial, direction * Math.PI / 180, speed), { recordEvery: 0, tMax });
     yield { direction, speed, success: isLegalSuccess(result) };
   }

@@ -77,6 +77,10 @@
           <option hidden value="custom" data-i18n="custom">Personnalisé</option>
         </select>
         <button type="button" id="random-layout" data-i18n="random">Placement aléatoire</button>
+        <div class="example-actions">
+          <button type="button" data-example="guide" data-i18n="guideExample">Charger le tir du guide</button>
+          <button type="button" data-example="slides" data-i18n="slidesExample">Charger le tir du diaporama</button>
+        </div>
         <fieldset class="coordinates">
           <legend data-i18n="coordinates">Coordonnées initiales</legend>
           <p data-i18n="coordinateHelp">En mètres. Origine en bas à gauche de la surface de jeu, x le long de la grande bande, y vers le haut.</p>
@@ -104,7 +108,7 @@
           <div class="angle-value"><input id="angle-number" type="number" value="45" step="any" data-i18n-aria="angle" aria-label="Angle de tir"><span>°</span></div>
         </div>
         <input id="angle" type="range" min="0" max="360" value="45" step="any">
-        <div class="field-heading"><label for="speed" data-i18n="speed">Vitesse initiale</label><output id="speed-value" for="speed">1,15 m/s</output></div>
+        <div class="field-heading speed-heading"><label for="speed" data-i18n="speed">Vitesse initiale</label><div class="speed-value"><input id="speed-number" type="number" min="0" max="6" step="any" value="1.15" data-i18n-aria="speed" aria-label="Vitesse initiale"><span>m/s</span></div></div>
         <input id="speed" type="range" min="0" max="6" value="1.15" step="any">
         <div class="field-heading"><label for="rate" data-i18n="rate">Lecture</label><output id="rate-value" for="rate">1×</output></div>
         <input id="rate" type="range" min="0.25" max="2" value="1" step="0.25">

@@ -94,6 +94,8 @@ Formules à vérifier, avec $\ell$ la longueur du trajet du centre et $d$ le dé
 
 Pour les positions, utilisez les constructions exactes ci-dessous. Les résultats sont affichés avec trois chiffres significatifs. Les longueurs sont en mètres, les vitesses en $\mathrm{m/s}$ et les temps en secondes. Dans les couples de coordonnées, le point-virgule sépare les deux composantes.
 
+[Charger le tir exact du guide](../../web/index.html?example=guide&lang=fr), puis cliquer sur **Tirer**. Pour la saisie manuelle au millimètre, partir de l’exemple standard sur la table de pool de 9 pieds avec les paramètres physiques par défaut (μ = 0,015 et e = 0,90). Saisir blanche (0,987 ; 0,783), b1 (1,270 ; 0,443) et b2 (2,042 ; 0,461). Régler l’angle à 315,020° et la vitesse initiale à 1,150 m/s. Les deux billes sont empochées et la blanche s’immobilise sur la table.
+
 1. **Choix de la disposition et de l'ordre.** On pose $G_1=(1{,}27;0{,}500)$ et $G_2=(2{,}00;0{,}500)$, avec les milieux des ouvertures $P_1=(L/2;0)$ et $P_2=(L-c;c)$, où $c=0{,}1159/(2\sqrt2)$. On place $b1$ en $O_1=G_1+(0;-2R)\approx(1{,}27;0{,}443)$. Pour $b2$, $P_2-G_2\approx(0{,}499;-0{,}459)$ a une norme de $0{,}678$. On pose $\mathbf n_2=(P_2-G_2)/\|P_2-G_2\|\approx(0{,}736;-0{,}677)$ et $O_2=G_2+2R\mathbf n_2\approx(2{,}04;0{,}461)$. La blanche part de $C=G_1-0{,}400(1;-1)/\sqrt2\approx(0{,}987;0{,}783)$. Elle frappe $b1$, puis $b2$. On prévoit que $b1$ tombe la première.
 2. **Remontée depuis la poche de coin.** La direction nécessaire pour $b2$ est $\mathbf n_2$. Le centre fantôme $O_2-2R\mathbf n_2$ est $G_2$. Le point d'entrée est $P_2\approx(2{,}50;0{,}0410)$ et la distance à parcourir vaut $\|P_2-G_2\|-2R\approx0{,}621$. La vitesse minimale au départ de $b2$ est $\sqrt{2a(0{,}621)}\approx0{,}427$.
 3. **Remontée jusqu'au premier choc.** De $G_1$ à $G_2$, la blanche parcourt $0{,}730$ suivant $(1;0)$. En $G_2$, l'angle de coupe vaut $42{,}6^\circ$, le décalage $0{,}0387$, le cosinus $0{,}736$ et le sinus $0{,}677$. La blanche doit arriver à au moins $0{,}581$ et quitter $G_1$ à au moins $\sqrt{0{,}581^2+2a(0{,}730)}\approx0{,}743$.
@@ -220,6 +222,8 @@ lycee-biliard/
 └── package.json             Modules ES et commande de test
 ```
 
+<a id="statistics-r34"></a>
+
 ### Chronologie et chiffres à la fin de R34
 
 | Mesure | À la fin de R34 |
@@ -270,7 +274,8 @@ lycee-biliard/
 35. **R35b.** Le Maker a précisé l’angle minimal des poches centrales et les unités des marges, puis décrit la construction de l’application.
 36. **R36.** Le Maker a ajouté le placement au millimètre, les ouvertures de poche à l’échelle, la cinématique du replay et les réglages de frottement et de restitution.
 37. **R37.** Ouverture des poches côté tapis, validation de la position initiale des billes et ajout de l’expérience de Monte-Carlo avec graine.
-38. **R38.** La relecture des changements de R37 est à venir.
+38. **R38.** La relecture a relevé des problèmes de durée des tirs, de lecture des exemples, de chute en poche, d’état de lecture, de validation des coordonnées et de liens vers les statistiques.
+39. **R39.** Durée calculée commune, chargement des exemples exacts et essais au millimètre, correction des chutes et des messages de lecture et de saisie, et liens vers le bilan de R34.
 
 Les archives regroupent les prompts exacts, les relectures et le journal qui indique la durée et le nombre de jetons de chaque exécution de Codex. [Archives du projet](../../process/index.html)
 

@@ -1,4 +1,4 @@
-import { TABLE, distanceToMouth, isAtRest, shoot, simulate } from './physics.js';
+import { TABLE, distanceToMouth, isAtRest, shoot, simulate, shotTimeLimit } from './physics.js';
 
 const TURN = 2 * Math.PI;
 const DEG = Math.PI / 180;
@@ -167,7 +167,7 @@ export function solve(state, opts = {}) {
     seen.set(key, undefined);
     stats.evaluated++;
     const { events, final } = simulate(shoot(state, angle, speed), {
-      tMax: opts.tMax ?? 20, recordEvery: 0,
+      tMax: opts.tMax ?? shotTimeLimit(speed, table), recordEvery: 0,
     });
     if (events.at(-1)?.type === 'simultaneous') {
       stats.simultaneous++;

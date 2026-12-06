@@ -35,3 +35,17 @@ test('a successful trial requires two pots, a legal first contact and a safe cue
   first.ids = ['b1', 'b2'];
   assert.equal(isLegalSuccess(result), false);
 });
+
+test('Monte Carlo counts the low-friction review shot only once the cue comes to rest', () => {
+  const { balls } = shotPresets().solvable;
+  const table = { ...TABLE, mu: .005, e: 1 };
+  // This seed makes the first direction 44.960 degrees to within 1e-7.
+  const [trial] = sampleShots(balls, table, { count: 1, seed: 1724876022, minSpeed: 2.65, maxSpeed: 2.65 });
+  assert.ok(Math.abs(trial.direction - 44.960) < 1e-7);
+  const shot = shoot(createState(balls, table), trial.direction * Math.PI / 180, trial.speed);
+  const truncated = simulate(shot);
+  assert.equal(truncated.final.t, 20);
+  assert.equal(truncated.events.filter(event => event.type === 'pocket').length, 2);
+  assert.equal(isLegalSuccess(truncated), false);
+  assert.equal(trial.success, true);
+});

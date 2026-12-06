@@ -6,7 +6,7 @@ A browser-based six-pocket billiards simulation for French Terminale students ta
 
 [Play Lycee Billiard](https://cspiya.github.io/lycee-biliard/) · [English design and exercises](docs/en/index.html)
 
-Project totals as of round R16 are in the [English guide](docs/en/design.md#how-this-project-was-made). Later runs are listed in [process/runs.md](process/runs.md).
+The [R34 statistics snapshot](docs/en/design.md#statistics-r34) covers work through round R34. The [run log](process/runs.md) lists individual runs.
 
 ## Français
 
@@ -14,4 +14,4 @@ Une simulation de billard à six poches pour les élèves de terminale qui suive
 
 [Jouer à Lycee Billiard](https://cspiya.github.io/lycee-biliard/) · [Conception et exercices en français](docs/fr/index.html)
 
-Le bilan à la fin du tour R16 figure dans le [guide français](docs/fr/conception.md). Les exécutions ultérieures figurent dans [process/runs.md](process/runs.md).
+Le [bilan statistique de R34](docs/fr/conception.md#statistics-r34) couvre les travaux jusqu’à la fin du tour R34. Le [journal des exécutions](process/runs.md) détaille les exécutions.
