@@ -175,16 +175,13 @@ test('a centre already behind a corner mouth can leave through the table edge', 
   near(final.balls[0].x, 0);
 });
 
-test('the UI presets replay a double pot and certify the capped layout', () => {
-  const { solvable, impossible } = shotPresets();
+test('the successful-shot UI preset replays a double pot', () => {
+  const { solvable } = shotPresets();
   const state = createState(solvable.balls);
   const replay = simulate(shoot(state, solvable.angle * Math.PI / 180, solvable.speed));
   assert.deepEqual(replay.final.balls.map(ball => ball.potted), [false, true, true]);
   assertOnTable(replay.final.balls[0]);
   assert.equal(solve(state).success, true);
-  const certified = solve(createState(impossible.balls), { maxSpeed: impossible.maxSpeed });
-  assert.equal(certified.reason, 'speed_limit');
-  assert.equal(certified.stats.evaluated, 0);
 });
 
 test('two moving balls collide at finite-radius contact even with a large dt', () => {

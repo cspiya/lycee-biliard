@@ -11,58 +11,96 @@ export function setupProbability(getLayout) {
   const convergence = document.querySelector('#probability-convergence');
   let run;
 
-  function drawPlot(svg, points, maximum, limit, ticks, histogram = false) {
-    const color = 'currentColor';
-    const x = value => 48 + value / limit * 448;
-    const y = value => 138 - value / (maximum || 1) * 118;
-    svg.replaceChildren(svgElement('path', { d: 'M48 20V138H496', fill: 'none', stroke: color }));
-    const label = (atX, atY, value, anchor = 'middle') => {
-      const text = svgElement('text', { x: atX, y: atY, 'text-anchor': anchor, fill: color, 'font-size': 13 });
-      text.textContent = value;
-      svg.append(text);
-    };
-    for (const [value, text] of ticks) label(x(value), 158, text);
-    label(42, 143, '0', 'end');
-    if (maximum) label(42, 25, histogram ? number(maximum, 0) : number(100 * maximum, 2) + '%', 'end');
-    if (histogram) {
-      const width = (x(limit) - x(0)) / points.length;
-      points.forEach((value, index) => svg.append(svgElement('rect', {
-        x: x(index * limit / points.length), y: y(value), width: width - 1,
-        height: y(0) - y(value), fill: 'var(--probability-ink)',
-      })));
-    } else {
-      svg.append(svgElement('polyline', {
-        points: points.map((value, index) => `${x(index + 1)},${y(value)}`).join(' '),
-        fill: 'none', stroke: 'var(--probability-ink)', 'stroke-width': 2,
+  const estimate = document.querySelector('#probability-estimate');
+  const interval = document.querySelector('#probability-ci');
+  const idle = document.querySelector('#probability-idle');
+  const button = document.querySelector('#probability-run');
+  const percent = value => t('probabilityPercent').replace('{value}', number(100 * value, 3));
+
+  function label(svg, x, y, value, anchor = 'middle') {
+    const text = svgElement('text', { x, y, 'text-anchor': anchor, fill: 'currentColor', 'font-size': 15 });
+    text.textContent = value;
+    svg.append(text);
+  }
+
+  function drawConvergence(frequencies, bounds) {
+    const n = frequencies.length;
+    const maximum = bounds.reduce((max, [, high]) => Math.max(max, high), 0);
+    const x = shots => 78 + shots / n * 418;
+    const y = value => 148 - value / maximum * 128;
+    const point = (value, index) => `${x(index + 1)},${y(value)}`;
+    const upper = bounds.map(([, high], index) => point(high, index));
+    const lower = bounds.map(([low], index) => point(low, index)).reverse();
+    convergence.replaceChildren(
+      svgElement('path', { d: 'M78 20V148H496', fill: 'none', stroke: 'currentColor' }),
+      svgElement('polygon', { points: upper.concat(lower).join(' '), fill: 'var(--probability-ink)', opacity: .24 }),
+      svgElement('polyline', { points: frequencies.map(point).join(' '),
+        fill: 'none', stroke: 'var(--probability-ink)', 'stroke-width': 2 }),
+    );
+    for (const shots of [0, Math.floor(n / 2), n]) label(convergence, x(shots), 170, number(shots, 0));
+    label(convergence, 70, 153, percent(0), 'end');
+    label(convergence, 70, 25, percent(maximum), 'end');
+  }
+
+  function drawDirections(bins) {
+    const cx = 180;
+    const cy = 95;
+    const radius = 65;
+    const maximum = Math.max(...bins);
+    directions.replaceChildren(
+      svgElement('circle', { cx, cy, r: radius, fill: 'none', stroke: 'currentColor', opacity: .5 }),
+      svgElement('circle', { cx, cy, r: radius / 2, fill: 'none', stroke: 'currentColor', opacity: .25 }),
+      svgElement('path', { d: 'M115 95H245 M180 30V160', stroke: 'currentColor', opacity: .25 }),
+    );
+    bins.forEach((value, index) => {
+      if (!value) return;
+      const r = radius * value / maximum;
+      const at = degrees => {
+        const radians = degrees * Math.PI / 180;
+        return `${cx + r * Math.cos(radians)} ${cy - r * Math.sin(radians)}`;
+      };
+      directions.append(svgElement('path', {
+        d: `M${cx} ${cy} L${at(index * 10)} A${r} ${r} 0 0 0 ${at((index + 1) * 10)} Z`,
+        fill: 'var(--probability-ink)', stroke: 'var(--panel)', 'stroke-width': .6,
       }));
-    }
+    });
+    label(directions, 267, 100, '0°');
+    label(directions, 180, 22, '90°');
+    label(directions, 91, 100, '180°');
+    label(directions, 180, 181, '270°');
+    if (maximum) label(directions, 247, 43, number(maximum, 0), 'start');
   }
 
   function render() {
-    progress.hidden = !run || run.done || Boolean(run.error);
-    plots.hidden = !run?.done || Boolean(run.error);
+    const finished = Boolean(run?.done && !run.error);
+    const running = Boolean(run && !run.done && !run.error);
+    button.disabled = running;
+    progress.hidden = !running;
+    plots.hidden = estimate.hidden = interval.hidden = !finished;
+    idle.hidden = Boolean(run);
     status.textContent = '';
     if (!run) return;
     if (run.error) {
       status.textContent = t(run.error);
       return;
     }
-    const { count, seed, frequencies, successes, bins, done } = run;
+    const { count, frequencies, successes, bins } = run;
     const n = frequencies.length;
     progress.max = count;
     progress.value = n;
-    const seedLabel = `${t('probabilitySeed')} ${seed}`;
-    if (!done) {
-      status.textContent = `${number(n, 0)} / ${number(count, 0)} · ${seedLabel}`;
+    if (!finished) {
+      status.textContent = `${number(n, 0)} / ${number(count, 0)}`;
       return;
     }
-    const percent = value => number(value * 100, 3) + '%';
-    const interval = wilsonInterval(successes, n).map(percent).join(', ');
-    status.textContent = `N = ${number(n, 0)} · ${t('probabilitySuccesses')} = ${number(successes, 0)} · ${t('probabilityFrequency')} = ${percent(successes / n)} · ${t('probabilityCI')} [${interval}] · ${seedLabel}`;
-    drawPlot(directions, bins, Math.max(...bins), 360,
-      [0, 90, 180, 270, 360].map(degrees => [degrees, degrees + '°']), true);
-    drawPlot(convergence, frequencies, Math.max(...frequencies), n,
-      [0, n / 2, n].map(shots => [shots, number(shots, 0)]));
+    const [low, high] = run.bounds.at(-1).map(percent);
+    const values = { count: number(n, 0), successes: number(successes, 0),
+      frequency: percent(successes / n), low, high };
+    const format = key => t(key).replace(/\{(\w+)\}/g, (_, name) => values[name]);
+    estimate.textContent = values.frequency;
+    interval.textContent = format('probabilityCI');
+    status.textContent = format('probabilitySummary');
+    drawConvergence(frequencies, run.bounds);
+    drawDirections(bins);
   }
 
   form.addEventListener('submit', event => {
@@ -76,7 +114,7 @@ export function setupProbability(getLayout) {
     }
     const { balls, table } = getLayout();
     const trials = sampleShots(balls, table, options);
-    const current = run = { ...options, frequencies: [], successes: 0, bins: Array(36).fill(0) };
+    const current = run = { ...options, frequencies: [], bounds: [], successes: 0, bins: Array(36).fill(0) };
     function batch() {
       if (run !== current) return;
       const deadline = performance.now() + 8;
@@ -91,7 +129,9 @@ export function setupProbability(getLayout) {
             current.successes++;
             current.bins[Math.floor(value.direction / 10)]++;
           }
-          current.frequencies.push(current.successes / (current.frequencies.length + 1));
+          const n = current.frequencies.length + 1;
+          current.frequencies.push(current.successes / n);
+          current.bounds.push(wilsonInterval(current.successes, n));
         } while (performance.now() < deadline);
       } catch (error) {
         console.error(error);

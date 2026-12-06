@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { impossiblePresetLabel, setLanguage } from '../web/js/i18n.js';
+import { setLanguage, t as translate } from '../web/js/i18n.js';
 import { coordinateError, editCoordinate, isValidLayout, randomLayout, shotPresets } from '../web/js/layout.js';
 import { TABLE, createState, distanceToMouth, shoot, simulate } from '../web/js/physics.js';
 import { tables } from '../web/js/tables.js';
@@ -36,22 +36,18 @@ test('random placement is reproducible from a seed and varies between seeds', ()
   assert.notDeepEqual(layout, randomLayout(seededRng(20)));
 });
 
-test('impossible preset labels use each table cap in both languages', t => {
+test('the no-solution preset reports a search result in both languages', t => {
   const { document, location } = globalThis;
   globalThis.document = { documentElement: {}, querySelectorAll: () => [] };
-  globalThis.location = { href: 'https://example.test/?lang=fr' };
+  globalThis.location = { href: 'https://example.test/?lang=en' };
   t.after(() => { Object.assign(globalThis, { document, location }); });
 
-  const caps = { 'pool-7': '0.662', 'pool-8': '0.704', 'pool-9': '0.75', 'snooker-12': '0.889' };
-  for (const [id, table] of Object.entries(tables)) {
-    const { maxSpeed } = shotPresets(table).impossible;
-    globalThis.location.href = 'https://example.test/?lang=en';
-    setLanguage('en');
-    assert.equal(impossiblePresetLabel(maxSpeed), `Impossible layout at ${caps[id]} m/s max`);
-    globalThis.location.href = 'https://example.test/?lang=fr';
-    setLanguage('fr');
-    assert.equal(impossiblePresetLabel(maxSpeed), `Placement impossible à ${caps[id].replace('.', ',')} m/s max.`);
-  }
+  setLanguage('en');
+  assert.equal(translate('impossible'), 'No solution found');
+  assert.match(translate('impossibleHelp'), /6 m\/s.*20,000 random shots.*mathematical proof/);
+  globalThis.location.href = 'https://example.test/?lang=fr';
+  setLanguage('fr');
+  assert.equal(translate('impossible'), 'Aucune solution trouvée');
 });
 
 test('coordinate edits update one axis and preserve the last valid layout on errors', () => {
@@ -74,7 +70,7 @@ test('coordinate edits update one axis and preserve the last valid layout on err
 test('preset and random coordinates round-trip through the millimetre fields', () => {
   for (const table of Object.values(tables)) {
     const presets = shotPresets(table);
-    for (const balls of [presets.solvable.balls, presets.impossible.balls, randomLayout(seededRng(19), table)]) {
+    for (const balls of [presets.solvable.balls, randomLayout(seededRng(19), table)]) {
       for (const ball of balls) {
         assert.equal(Number(ball.x.toFixed(3)), ball.x);
         assert.equal(Number(ball.y.toFixed(3)), ball.y);

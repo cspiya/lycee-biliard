@@ -89,14 +89,37 @@ td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
 #speed-plot text { fill: var(--muted); font-size: 11px; }
 #speed-legend { margin-top: 6px; }
 
-.probability { --probability-ink: #ebc765; }
-#probability-form { display: flex; flex-wrap: wrap; align-items: end; gap: 6px 10px; }
-#probability-form label { display: grid; gap: 4px; }
-#probability-form input { width: 10ch; padding: 3px; }
-#probability-progress { width: 100%; }
-.probability-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.probability {
+  --probability-ink: #ebc765;
+  margin: 12px 0;
+  padding: clamp(14px, 2vw, 24px);
+  scroll-margin-top: 150px;
+}
+.probability header h2 { font-size: 1.2rem; }
+.probability p, .probability figcaption, #probability-form small {
+  color: var(--muted);
+  font-size: .86rem;
+  line-height: 1.45;
+  margin: 6px 0;
+}
+.probability-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1.65fr);
+  gap: clamp(16px, 3vw, 36px);
+  margin-top: 18px;
+}
+#probability-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-content: start; }
+#probability-form label { display: grid; gap: 4px; font-size: .84rem; }
+#probability-form input { width: 100%; padding: 7px; }
+#probability-form :is(small, button, progress) { grid-column: 1 / -1; }
+#probability-progress { width: 100%; accent-color: var(--accent); }
+.probability-result { background: #111e18; padding: 14px; border-radius: 10px; align-self: start; }
+#probability-estimate { color: var(--accent); font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1; font-weight: 750; }
+#probability-ci, #probability-status { color: inherit; }
+#probability-status:empty { display: none; }
+.probability-charts { display: grid; gap: 14px; }
 .probability-charts figure { margin: 0; }
-.probability-charts svg { display: block; width: 100%; }
+.probability-charts svg { display: block; width: 100%; max-height: 185px; background: #111e18; border-radius: 8px; }
 
 [hidden] { display: none !important; }
 
@@ -182,10 +205,6 @@ td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
 #speed-details, #solution-families { padding: 7px 12px; border-top: 1px solid var(--line); font-size: .82rem; }
 .results summary { cursor: pointer; }
 
-.probability p, .probability figcaption { font-size: .8rem; margin: 6px 0; text-align: start; }
-.probability p:not(#probability-status) { color: var(--muted); }
-#probability-status:empty { display: none; }
-
 @media (max-width: 1100px) {
   .workspace { grid-template-columns: minmax(0, 1fr); }
   .settings-panel { max-height: none; }
@@ -193,6 +212,9 @@ td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
 @media (max-width: 880px) {
   .action-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .action-buttons { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  .probability-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 650px) {
   .wrap { width: calc(100% - 24px); }

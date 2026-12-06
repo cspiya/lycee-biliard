@@ -45,7 +45,12 @@ test('simulation preserves pre- and post-impact speeds while replay uses the con
 });
 
 test('solver uses configured friction for certification and configured restitution for bank shots', () => {
-  const { balls, maxSpeed } = shotPresets().impossible;
+  const balls = [
+    { id: 'cue', x: .30, y: TABLE.W / 2 },
+    { id: 'b1', x: TABLE.L / 2, y: TABLE.W / 2 },
+    { id: 'b2', x: TABLE.L - .30, y: TABLE.W / 2 },
+  ];
+  const maxSpeed = .75;
   const low = { ...TABLE, mu: .005, e: .8 };
   const high = { ...TABLE, mu: .05, e: .8 };
   const bound = table => minimumLaunchSpeed(balls[0], balls.slice(1), table);

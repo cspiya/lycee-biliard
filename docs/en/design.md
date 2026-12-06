@@ -6,11 +6,11 @@ This six-pocket billiards simulation is designed for French Terminale mathematic
 
 ## Simulator controls
 
-The sticky toolbar groups shooting, playback, reset, random placement, the solver and the Monte Carlo run. Use the adjacent angle and speed sliders to set up a shot. The Table, Physics, Positions, Display and Probability tabs hold the remaining settings.
+The sticky toolbar groups shooting, playback, reset, random placement, the solver and a shortcut to the Monte Carlo experiment. Use the adjacent angle and speed sliders to set up a shot. The Table, Physics, Positions and Display tabs hold the remaining settings.
 
 ### Exact starting positions
 
-Enter each ball centre as x and y in metres, to the nearest millimetre. In the 2D view, the origin is the bottom-left corner of the playing surface. The x-axis runs to the right along the long side and y points up. Dragging, random placement, presets and table changes refresh the fields. The centre must stay at least one radius from each edge, clear the full pocket cutouts and avoid overlapping another ball. The last valid position stays in use if an entry fails.
+Enter each ball centre as x and y in metres, to the nearest millimetre. In the 2D view, the origin is the bottom-left corner of the playing surface. The x-axis runs to the right along the long side and y points up. Dragging, random placement, presets and table changes refresh the fields. The centre must stay at least one radius from each edge, clear the full pocket cutouts and avoid overlapping another ball. The last valid position stays in use if an entry fails. Presets with exact contacts show the extra decimal places needed to preserve those contacts.
 
 ### Reading the replay
 
@@ -22,9 +22,9 @@ The rolling resistance coefficient μ sets the deceleration μg. Its default is 
 
 ### Estimating the probability of a successful shot
 
-Set up the experiment in **Probability**, then start it from the toolbar. The tab shows the results and explains the frequency, confidence interval and charts. Choose 100 to 5,000 shots and a speed range (3 to 6 m/s by default). Each shot draws a direction uniformly from $[0°,360°)$ and a speed uniformly from the selected range. The seed reproduces the draws with the same settings. A success pots both object balls, keeps the cue ball on the table and hits an object ball at the first ball contact.
+Open **Probability (Monte Carlo)** below the table views, or jump there with the toolbar icon. Choose 100 to 20,000 shots and a speed range (0.5 to 6 m/s by default), then select **Run** in that section. Each shot draws a direction uniformly from $[0°,360°)$ and a speed uniformly from the selected range. The seed reproduces the draws with the same settings. A success pots both object balls, keeps the cue ball on the table and hits an object ball at the first ball contact.
 
-If $k$ of $N$ shots succeed, the observed frequency $k/N$ estimates the model probability $p$ under these sampling rules. The law of large numbers says that this frequency approaches $p$ as the sample grows. The running frequency plot shows the evolution of the estimate, and the histogram counts successes in 10° direction bins.
+If $k$ of $N$ shots succeed, the observed frequency $k/N$ estimates the model probability $p$ under these sampling rules. The law of large numbers says that this frequency approaches $p$ as the sample grows. The running frequency plot shows how the estimate changes, with a shaded 95% Wilson interval at each sample size. The polar plot counts successes in 10° sectors, with the count represented by the length of each sector.
 
 The 95% Wilson confidence interval estimates the uncertainty from sampling and remains informative when no shots succeed. Across repeated experiments, this method covers $p$ about 95% of the time. Coverage is approximate and can vary for rare successes.
 
@@ -123,6 +123,14 @@ A paper check can prove that a specified route is impossible. To exclude all rou
 3. **Speed limit.** Keep $b1$ from the worked example and put the cue at $(0.870,0.504)$. On the direct route to the bottom side pocket via $G_1$, $G_1-C=(0.400,-0.00400)\ \mathrm m$. Here $\theta=89.4^\circ$ and $\cos\theta=0.0100$. To give $b1$ the required $0.361\ \mathrm{m/s}$, the cue needs $36.1\ \mathrm{m/s}$ at impact and thus more than $6\ \mathrm{m/s}$ at launch. This route fails the `speed_limit`.
 
 A required ghost centre beyond a solid cushion contact line can rule out a direct approach to a rail-frozen object (`cushion_frozen`). The pocket mouths are exceptions to the solid boundary. These geometric diagnoses describe specific routes and require a verified constraint. The solver can certify `speed_limit` for the whole layout with the energy bound below. If it finds no successful shot and has no certified cause, it reports “no shot found by the search” (`not_found`).
+
+### No solution found at 6 m/s
+
+Choose **No solution found** in the simulator’s examples. The three balls touch the bottom cushion, with the cue ball frozen between the two object balls near one-quarter of the table length. At a single initial contact in the idealised geometry, the line of centres lies along the cushion. With default elastic ball collisions, the struck object receives the velocity component along the cushion and the cue retains the perpendicular component. This restricts the simplest routes. Later rebounds or additional contacts can change the directions.
+
+On each of the three pool tables and the snooker table, the solver sampled direct and one-bank first-contact routes with angular steps of at most 0.05° and speed steps of 0.05 m/s, including the 6 m/s cap, using default physics. The simulator then followed the subsequent events of each sampled shot. An independent Monte Carlo run of 20,000 shots per table with seed 37, uniform directions, and speeds uniform from 0.5 to 6 m/s also gave zero legal double pots on all four tables. These finite searches provide a numerical result. A mathematical proof would need to rule out the unsampled angles, speeds and routes.
+
+### Theory example with a lower speed cap
 
 A lower launch cap also gives examples where every shot is impossible. Before the first impact, the cue must travel at least the distance to the nearest object centre minus $2R$. Each object must travel at least its distance to the nearest mouth segment. Let $D$ be the sum of these three minimum distances. Friction dissipates at least $\mu mgD$, so any launch speed below $\sqrt{2\mu gD}$ is insufficient, regardless of pocket choice or rebounds.
 
@@ -282,6 +290,8 @@ lycee-biliard/
 42. **R42.** Grouped the worked examples and presets in the Table tab and toolbar, and wrapped the shared 3D wooden frame around all six pockets.
 43. **R43.** The review requested fixes to family selection results, the successful-shot preset and the elastic derivation and energy balance.
 44. **R44.** Cleared replay results on family selection, restored default physics for the successful-shot preset and corrected the guides and slides.
+45. **R45.** Replaced the reduced-speed preset with a frozen layout on all four table types and checked it with a dense solver search and seeded Monte Carlo sampling at the normal cap.
+46. **R46.** Moved Monte Carlo below the table views and added a large result, confidence band and polar plot. The toolbar icon now takes students to the experiment.
 
 The project records include the exact prompts, reviews and the run log with elapsed time and Codex token counts. [Project records](../../process/index.html)
 

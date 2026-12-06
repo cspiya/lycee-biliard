@@ -6,11 +6,11 @@ Ce simulateur de billard à six poches s'adresse aux élèves de terminale qui s
 
 ## Commandes du simulateur
 
-La barre d’outils fixe regroupe le tir, la lecture, la réinitialisation, le placement aléatoire, le solveur et le lancement de Monte-Carlo. Réglez l’angle et la vitesse juste à côté. Les onglets Table, Physique, Positions, Affichage et Probabilité regroupent les autres réglages.
+La barre d’outils fixe regroupe le tir, la lecture, la réinitialisation, le placement aléatoire, le solveur et un raccourci vers l’expérience de Monte-Carlo. Réglez l’angle et la vitesse juste à côté. Les onglets Table, Physique, Positions et Affichage regroupent les autres réglages.
 
 ### Positions initiales au millimètre
 
-Saisissez les coordonnées x et y du centre de chaque bille en mètres, au millimètre près. En 2D, l’origine est au coin inférieur gauche de la surface de jeu. L’axe x suit la grande bande vers la droite et l’axe y monte. Les champs se mettent à jour après un glisser-déposer, un placement aléatoire, le choix d’un préréglage ou un changement de table. Le centre doit rester à au moins un rayon de chaque bord. La bille doit dégager les poches et les autres billes. La dernière position valide est conservée si la saisie est refusée.
+Saisissez les coordonnées x et y du centre de chaque bille en mètres, au millimètre près. En 2D, l’origine est au coin inférieur gauche de la surface de jeu. L’axe x suit la grande bande vers la droite et l’axe y monte. Les champs se mettent à jour après un glisser-déposer, un placement aléatoire, le choix d’un préréglage ou un changement de table. Le centre doit rester à au moins un rayon de chaque bord. La bille doit dégager les poches et les autres billes. La dernière position valide est conservée si la saisie est refusée. Les placements avec des contacts exacts affichent les décimales nécessaires pour les conserver.
 
 ### Lire le replay
 
@@ -22,9 +22,9 @@ Le coefficient de résistance au roulement μ fixe la décélération μg. Sa va
 
 ### Estimer la probabilité de réussir un tir
 
-Préparez l’expérience dans **Probabilité**, puis lancez-la depuis la barre d’outils. L’onglet affiche les résultats et explique la fréquence, l’intervalle de confiance et les graphiques. Choisissez de 100 à 5 000 tirs et une plage de vitesses (3 à 6 m/s par défaut). Chaque tir utilise une direction uniforme dans $[0°,360°[$ et une vitesse uniforme dans la plage choisie. La graine reproduit les tirages avec les mêmes réglages. Un tir réussi empoche les deux billes objets, garde la blanche sur la table et touche une bille objet au premier choc entre billes.
+Ouvrez **Probabilité (Monte-Carlo)** sous les vues de la table, ou utilisez l’icône de la barre d’outils pour vous y rendre. Choisissez de 100 à 20 000 tirs et une plage de vitesses (0,5 à 6 m/s par défaut), puis cliquez sur **Lancer** dans ce bloc. Chaque tir utilise une direction uniforme dans $[0°,360°[$ et une vitesse uniforme dans la plage choisie. La graine reproduit les tirages avec les mêmes réglages. Un tir réussi empoche les deux billes objets, garde la blanche sur la table et touche une bille objet au premier choc entre billes.
 
-Si $k$ tirs sur $N$ réussissent, la fréquence observée $k/N$ estime la probabilité $p$ du modèle pour ces règles de tirage. D’après la loi des grands nombres, cette fréquence se rapproche de $p$ quand l’échantillon grandit. Le graphique de fréquence cumulée suit cette évolution et l’histogramme compte les réussites par tranche de 10°.
+Si $k$ tirs sur $N$ réussissent, la fréquence observée $k/N$ estime la probabilité $p$ du modèle pour ces règles de tirage. D’après la loi des grands nombres, cette fréquence se rapproche de $p$ quand l’échantillon grandit. Le graphique suit la fréquence cumulée et affiche une bande ombrée pour l’intervalle de Wilson à 95 % à chaque étape. Le diagramme polaire compte les réussites par secteurs de 10°, dont la longueur indique l’effectif.
 
 L’intervalle de confiance de Wilson à 95 % estime l’incertitude liée à l’échantillonnage, même si aucun tir ne réussit. Sur des expériences répétées, cette méthode couvre $p$ dans environ 95 % des cas. La couverture est approximative et peut varier si les réussites sont rares.
 
@@ -123,6 +123,14 @@ Un calcul sur papier peut démontrer qu'un trajet donné est impossible. Pour ex
 3. **Vitesse limite.** Conservez $b1$ de l'exemple résolu et placez la blanche en $(0{,}870;0{,}504)$. Sur le trajet direct vers la poche du milieu en bas en passant par $G_1$, on a $G_1-C=(0{,}400;-0{,}00400)\ \mathrm m$. L'angle vaut $89{,}4^\circ$ et $\cos\theta=0{,}0100$. Pour communiquer à $b1$ la vitesse requise de $0{,}361\ \mathrm{m/s}$, la blanche doit arriver à $36{,}1\ \mathrm{m/s}$ au choc. Il lui faut donc plus de $6\ \mathrm{m/s}$ au lancer. Ce trajet dépasse la limite (`speed_limit`).
 
 Lorsqu'une bille objet est collée à une bande, un centre fantôme situé au-delà de la droite de contact avec la bande peut rendre le trajet direct impossible (`cushion_frozen`). Les ouvertures des poches font exception à la limite imposée par la bande. Ces diagnostics géométriques concernent des trajets précis et exigent une contrainte vérifiée. La borne énergétique ci-dessous peut certifier `speed_limit` pour toute la disposition. Si la recherche échoue sans cause certifiée, le solveur indique « Aucun tir trouvé par la recherche » (`not_found`).
+
+### Aucune solution trouvée à 6 m/s
+
+Choisissez **Aucune solution trouvée** parmi les exemples du simulateur. Les trois billes sont collées à la bande du bas, près du quart de la longueur de la table, avec la blanche au milieu. Lors d’un premier choc simple dans cette géométrie idéale, la droite des centres suit la bande. Avec les chocs élastiques du réglage par défaut, la bille objet reçoit la composante de vitesse parallèle à la bande et la blanche garde la composante perpendiculaire. Cela restreint les trajets les plus simples. Des rebonds ou des contacts ultérieurs peuvent modifier les directions.
+
+Sur chacune des trois tables de pool et sur la table de snooker, le solveur a échantillonné les premiers contacts directs et après une bande par pas angulaires d’au plus 0,05° et par pas de vitesse de 0,05 m/s, jusqu’à la limite de 6 m/s incluse, avec les paramètres physiques par défaut. Le simulateur a suivi les événements ultérieurs de chaque tir testé. Une expérience indépendante de Monte-Carlo a donné zéro double empochage légal sur chacune des quatre tables, avec 20 000 tirs par table, la graine 37, des directions uniformes et des vitesses uniformes de 0,5 à 6 m/s. Ces recherches finies donnent un résultat numérique. Une preuve mathématique devrait exclure les angles, les vitesses et les trajets non échantillonnés.
+
+### Exemple théorique avec une limite de vitesse plus basse
 
 On peut aussi prouver l'impossibilité d'une disposition entière pour un coup joué à vitesse réduite. Avant le premier choc, la blanche doit parcourir au moins la distance au centre de la bille objet la plus proche diminuée de $2R$. Chaque bille objet doit parcourir au moins la distance au segment d'ouverture le plus proche. Si $D$ est la somme de ces trois distances minimales, le frottement dissipe au moins $\mu mgD$. Toute vitesse initiale inférieure à $\sqrt{2\mu gD}$ est donc insuffisante, quels que soient les poches et les rebonds choisis.
 
@@ -282,6 +290,8 @@ lycee-biliard/
 42. **R42.** Regroupement des exemples et des préréglages dans l’onglet Table et la barre d’outils. Le cadre en bois du rendu 3D commun entoure les six poches.
 43. **R43.** La relecture a demandé de corriger les résultats lors du changement de famille, le placement avec un coup réussi, la dérivation élastique et le bilan d’énergie.
 44. **R44.** Réinitialisation des résultats de lecture au changement de famille, restauration des paramètres physiques par défaut pour le placement avec un coup réussi et correction des guides et du diaporama.
+45. **R45.** Remplacement du placement à vitesse réduite par trois billes collées à la bande sur les quatre tables, avec une recherche fine et une simulation de Monte-Carlo avec graine à la limite habituelle.
+46. **R46.** Déplacement de Monte-Carlo sous les vues de la table, avec un résultat en grand, une bande de confiance et un diagramme polaire. L’icône de la barre d’outils mène à l’expérience.
 
 Les archives regroupent les prompts exacts, les relectures et le journal qui indique la durée et le nombre de jetons de chaque exécution de Codex. [Archives du projet](../../process/index.html)
 

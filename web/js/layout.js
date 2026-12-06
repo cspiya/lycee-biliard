@@ -48,16 +48,16 @@ export function shotPresets(table = TABLE) {
       { id: 'b2', x: L - endOffset + 2 * R * Math.cos(secondDirection), y: contact.y + 2 * R * Math.sin(secondDirection) }
     ]),
   };
+  const frozenX = millimetre(L / 4);
+  // Keep the rail and ball contacts exact rather than snapping them to the millimetre grid.
+  const frozenBall = (id, offset) => ({ id, x: Number((frozenX + offset).toFixed(6)), y: R });
   return {
     solvable,
     impossible: {
-      angle: 0, speed: .75 * Math.sqrt(scale), maxSpeed: .75 * Math.sqrt(scale),
-      balls: exactLayout([
-        { id: 'cue', x: endOffset, y: W / 2 },
-        { id: 'b1', x: L / 2, y: W / 2 },
-        { id: 'b2', x: L - endOffset, y: W / 2 }
-      ]),
-    }
+      angle: 25,
+      speed: 6,
+      balls: [frozenBall('cue', 0), frozenBall('b1', -2 * R), frozenBall('b2', 2 * R)],
+    },
   };
 }
 
@@ -67,7 +67,8 @@ export function coordinateError(point, balls, table = TABLE, clearance = 0) {
   if (!Number.isFinite(x) || !Number.isFinite(y)) return 'coordinateNumber';
   if (x < R || x > L - R || y < R || y > W - R) return 'coordinateBounds';
   if (!clearsPockets(point, clearance, table)) return 'coordinatePocket';
-  if (balls.some(ball => ball.id !== id && Math.hypot(x - ball.x, y - ball.y) < 2 * R + clearance)) {
+  // Subtraction can round a touching pair slightly below one diameter.
+  if (balls.some(ball => ball.id !== id && Math.hypot(x - ball.x, y - ball.y) < 2 * R + clearance - 1e-12)) {
     return 'coordinateOverlap';
   }
 }

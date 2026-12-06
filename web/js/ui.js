@@ -1,7 +1,7 @@
 import { bindLanguage } from '../../assets/lang.js';
 import { TABLE, tables } from './tables.js';
 import { firstBoundaryDistance, createState, isAtRest, shoot, simulate, shotTimeLimit } from './physics.js';
-import { impossiblePresetLabel, t, number, setLanguage } from './i18n.js';
+import { t, number, setLanguage } from './i18n.js';
 import { coordinateError, editCoordinate, isValidLayout, randomLayout, shotPresets } from './layout.js';
 import { createTopView } from './view2d.js';
 import { schedulePocketDrops } from './pocket-replay.js';
@@ -52,10 +52,9 @@ function start() {
   tableSelect.value = 'pool-9';
   const toRadians = degrees => degrees * Math.PI / 180;
   const toDegrees = radians => radians * 180 / Math.PI;
-  const defaultSpeedCap = Number(byId('speed').max);
   let presets = shotPresets(table);
   const exampleMenus = [byId('table-examples'), byId('toolbar-examples')];
-  const impossibleButtons = document.querySelectorAll('[data-example="impossible"]');
+  const noSolutionNote = byId('no-solution-note');
   const angleRange = byId('angle');
   const angleNumber = byId('angle-number');
   const speedRange = byId('speed');
@@ -133,11 +132,11 @@ function start() {
     container.replaceChildren(message);
   });
 
-  function updatePresetLabel() {
-    const { balls, maxSpeed } = presets.impossible;
-    const label = impossiblePresetLabel(maxSpeed,
-      maxSpeed < minimumLaunchSpeed(balls[0], balls.slice(1), table));
-    for (const button of impossibleButtons) button.textContent = label;
+  function updatePresetNote() {
+    noSolutionNote.hidden = home !== 'impossible' || table.mu !== TABLE.mu ||
+      table.e !== TABLE.e || table.ballRestitution !== TABLE.ballRestitution ||
+      balls.some((ball, index) => ball.x !== presets.impossible.balls[index].x ||
+        ball.y !== presets.impossible.balls[index].y);
   }
 
   function updateDimensions() {
@@ -175,12 +174,20 @@ function start() {
     message.textContent = error ? t(error) : '';
   }
 
+  function syncCoordinate(input) {
+    const { ball, axis } = input.dataset;
+    const coordinate = balls.find(item => item.id === ball)[axis];
+    const millimetres = coordinate.toFixed(3);
+    const onGrid = Number(millimetres) === coordinate;
+    input.step = onGrid ? '0.001' : 'any';
+    input.value = onGrid ? millimetres : String(coordinate);
+    showCoordinateError(input);
+  }
+
   function syncCoordinates(activeInput) {
     for (const input of coordinateInputs) {
       if (input === activeInput) continue;
-      const { ball, axis } = input.dataset;
-      input.value = balls.find(item => item.id === ball)[axis].toFixed(3);
-      showCoordinateError(input);
+      syncCoordinate(input);
     }
   }
 
@@ -370,7 +377,7 @@ function start() {
       ? layout.balls.map(ball => ({ ...ball })) : randomLayout(Math.random, table);
     probability.reset();
     syncCoordinates();
-    speedRange.max = speedNumber.max = layout.maxSpeed ?? defaultSpeedCap;
+    updatePresetNote();
     applySettings(layout.angle, layout.speed);
     solverVerdict = null;
     solverEvents = [];
@@ -396,7 +403,7 @@ function start() {
     clearFamilies();
     balls = layout;
     syncCoordinates(activeInput);
-    speedRange.max = speedNumber.max = defaultSpeedCap;
+    noSolutionNote.hidden = true;
     solverVerdict = null;
     solverEvents = [];
     renderEvents();
@@ -656,11 +663,7 @@ function start() {
       showCoordinateError(input, error);
       if (!error) setCustomLayout(layout, input);
     });
-    input.addEventListener('blur', () => {
-      const { ball, axis } = input.dataset;
-      input.value = balls.find(item => item.id === ball)[axis].toFixed(3);
-      showCoordinateError(input);
-    });
+    input.addEventListener('blur', () => syncCoordinate(input));
   }
 
   function updateParameters() {
@@ -668,7 +671,7 @@ function start() {
     table = { ...table, mu: Number(muInput.value), e: Number(restitutionInput.value),
       ballRestitution: Number(ballRestitutionInput.value) };
     clearFamilies();
-    updatePresetLabel();
+    updatePresetNote();
     changeShot(angle, speed);
   }
   muInput.addEventListener('input', updateParameters);
@@ -714,7 +717,6 @@ function start() {
     muInput.value = mu;
     restitutionInput.value = e;
     ballRestitutionInput.value = ballRestitution;
-    updatePresetLabel();
     rebuildPerspective();
     updateDimensions();
   }
@@ -731,7 +733,7 @@ function start() {
         const { example } = button.dataset;
         if (workedExamples.has(example)) loadExample(example);
         else {
-          if (example === 'solvable') selectTable(tables[tableSelect.value], TABLE);
+          if (example === 'solvable' || example === 'impossible') selectTable(tables[tableSelect.value], TABLE);
           load(example);
         }
         menu.open = false;
@@ -786,7 +788,6 @@ function start() {
   function showLanguage(language) {
     setLanguage(language);
     probability.render();
-    updatePresetLabel();
     updateDimensions();
     updateReadouts();
     showVerdict();
@@ -843,9 +844,9 @@ function start() {
       settingTabs[next].focus();
     });
   }
-  byId('probability-run').addEventListener('click', () => {
-    showSettings(byId('tab-probability'));
-    byId('panel-probability').scrollIntoView({ block: 'nearest' });
+  byId('probability-link').addEventListener('click', () => {
+    byId('probability-title').focus({ preventScroll: true });
+    byId('probability').scrollIntoView({ block: 'start' });
   });
 
   bindLanguage(showLanguage);

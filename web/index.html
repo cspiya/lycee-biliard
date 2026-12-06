@@ -36,14 +36,14 @@
           <button type="button" id="edit-layout" data-i18n-aria="editLayout" data-i18n-title="editLayout" aria-label="Revenir au placement" title="Revenir au placement" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5 3 12l7 7 M3 12h18"/></svg></button>
           <button type="button" id="random-layout" data-i18n-aria="random" data-i18n-title="random" aria-label="Placement aléatoire" title="Placement aléatoire" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4Z M8 8h.1 M12 12h.1 M16 16h.1"/></svg></button>
           <button type="button" id="solve" data-i18n-aria="solve" data-i18n-title="solve" aria-label="Résoudre" title="Résoudre" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6 M10 21h4 M8 14a6 6 0 1 1 8 0l-1 2H9Z"/></svg></button>
-          <button type="submit" form="probability-form" id="probability-run" data-i18n-aria="probabilityRun" data-i18n-title="probabilityRun" aria-label="Simuler les tirs" title="Simuler les tirs" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18 M8 17v-4 M13 17V8 M18 17V5"/></svg></button>
+          <button type="button" id="probability-link" data-i18n-aria="probabilityLink" data-i18n-title="probabilityLink" aria-label="Aller à Monte-Carlo" title="Aller à Monte-Carlo" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18 M8 17v-4 M13 17V8 M18 17V5"/></svg></button>
           <details id="toolbar-examples" class="examples">
             <summary data-i18n="examples">Exemples</summary>
             <div class="examples-list">
               <button type="button" data-example="guide" data-i18n="guideExample" data-i18n-title="workedExampleHelp">Exemple résolu de la documentation</button>
               <button type="button" data-example="slides" data-i18n="slidesExample" data-i18n-title="workedExampleHelp">Exemple de la présentation</button>
               <button type="button" data-example="solvable" data-i18n="solvable" data-i18n-title="solvableHelp">Placement avec un coup réussi</button>
-              <button type="button" data-example="impossible" data-i18n-title="impossibleHelp">Placement avec vitesse limitée</button>
+              <button type="button" data-example="impossible" data-i18n="impossible" data-i18n-title="impossibleHelp">Aucune solution trouvée</button>
             </div>
           </details>
       </div>
@@ -67,6 +67,7 @@
       <div class="views" data-active="both">
         <section class="card view view-2d">
           <div class="view-header"><h2 data-i18n="top">Vue de dessus</h2><span id="table-dimensions">2,54 × 1,27 m</span></div>
+          <p id="no-solution-note" class="view-footer" data-i18n="impossibleHelp" hidden></p>
           <canvas id="table-2d" data-i18n-aria="canvas2d" aria-label="Table de billard vue de dessus"></canvas>
           <p class="view-footer" data-i18n="drag">Faites glisser les billes en 2D pour modifier leur position de départ.</p>
         </section>
@@ -81,7 +82,6 @@
           <button type="button" role="tab" id="tab-physics" aria-controls="panel-physics" aria-selected="false" tabindex="-1" data-setting="physics" data-i18n="physicsTab">Physique</button>
           <button type="button" role="tab" id="tab-positions" aria-controls="panel-positions" aria-selected="false" tabindex="-1" data-setting="positions" data-i18n="positionsTab">Positions</button>
           <button type="button" role="tab" id="tab-display" aria-controls="panel-display" aria-selected="false" tabindex="-1" data-setting="display" data-i18n="displayTab">Affichage</button>
-          <button type="button" role="tab" id="tab-probability" aria-controls="panel-probability" aria-selected="false" tabindex="-1" data-setting="probability" data-i18n="probability">Probabilité</button>
         </div>
         <section class="settings-panel" role="tabpanel" id="panel-table" aria-labelledby="tab-table" tabindex="0">
           <label for="table-type" data-i18n="tableType">Type de table</label>
@@ -92,7 +92,7 @@
               <button type="button" data-example="guide" data-i18n="guideExample" data-i18n-title="workedExampleHelp">Exemple résolu de la documentation</button>
               <button type="button" data-example="slides" data-i18n="slidesExample" data-i18n-title="workedExampleHelp">Exemple de la présentation</button>
               <button type="button" data-example="solvable" data-i18n="solvable" data-i18n-title="solvableHelp">Placement avec un coup réussi</button>
-              <button type="button" data-example="impossible" data-i18n-title="impossibleHelp">Placement avec vitesse limitée</button>
+              <button type="button" data-example="impossible" data-i18n="impossible" data-i18n-title="impossibleHelp">Aucune solution trouvée</button>
             </div>
           </details>
         </section>
@@ -168,36 +168,41 @@
           <div class="field-heading"><label for="rate" data-i18n="rate">Lecture</label><output id="rate-value" for="rate">1×</output></div>
           <input id="rate" type="range" min="0.25" max="2" value="1" step="0.25">
         </section>
-        <section class="settings-panel probability" role="tabpanel" id="panel-probability" aria-labelledby="tab-probability" tabindex="0" hidden>
-          <p data-i18n="probabilityHelp">Sur ce placement, on lance N tirs de direction et de vitesse aléatoires dans la plage choisie pour la vitesse. Un tir réussit si la blanche touche d’abord une bille objet, que la jaune et la rouge sont empochées et que la blanche reste en jeu.</p>
-          <form id="probability-form">
-            <label><span data-i18n="probabilityShots">Nombre de tirs N</span><input name="count" type="number" min="100" max="5000" step="1" value="1000" required></label>
-            <label><span data-i18n="probabilityMin">Vitesse min. (m/s)</span><input name="minSpeed" type="number" min="0" max="6" step="any" value="3" required></label>
-            <label><span data-i18n="probabilityMax">Vitesse max. (m/s)</span><input name="maxSpeed" type="number" min="0" max="6" step="any" value="6" required></label>
-            <label><span data-i18n="probabilitySeed">Graine</span><input name="seed" type="number" min="0" max="4294967295" step="1" value="37" required></label>
-          </form>
-          <p data-i18n="probabilitySeedHelp"></p>
-          <progress id="probability-progress" max="1000" value="0" data-i18n-aria="probabilityProgress" aria-label="Progression des tirs" hidden></progress>
-          <p id="probability-status" role="status"></p>
-          <div id="probability-plots" hidden>
-            <p data-i18n="probabilityNumbers"></p>
-            <p data-i18n="probabilityIntervalHelp">Sur des séries répétées, l’intervalle de Wilson à 95 % contient la probabilité réelle dans environ 95 % des cas.</p>
-            <div class="probability-charts">
-              <figure>
-                <figcaption id="probability-direction-label" data-i18n="probabilityDirections">Nombre de réussites par tranche de 10°</figcaption>
-                <svg id="probability-directions" viewBox="0 0 520 166" role="img" aria-labelledby="probability-direction-label"></svg>
-                <p data-i18n="probabilityDirectionsHelp"></p>
-              </figure>
-              <figure>
-                <figcaption id="probability-convergence-label" data-i18n="probabilityConvergence">Fréquence cumulée selon le nombre de tirs</figcaption>
-                <svg id="probability-convergence" viewBox="0 0 520 166" role="img" aria-labelledby="probability-convergence-label"></svg>
-                <p data-i18n="probabilityConvergenceHelp"></p>
-              </figure>
-            </div>
-          </div>
-        </section>
       </aside>
     </div>
+    <section class="card probability" id="probability" aria-labelledby="probability-title">
+      <header>
+        <h2 id="probability-title" tabindex="-1" data-i18n="probability">Probabilité (Monte-Carlo)</h2>
+        <p data-i18n="probabilityHelp">Estimez la chance d’empocher légalement les deux billes depuis ce placement en tirant au hasard la direction et la vitesse de chaque coup.</p>
+      </header>
+      <div class="probability-grid">
+        <form id="probability-form">
+          <label><span data-i18n="probabilityShots">Nombre de tirs N</span><input name="count" type="number" min="100" max="20000" step="1" value="2000" required></label>
+          <label><span data-i18n="probabilityMin">Vitesse min. (m/s)</span><input name="minSpeed" type="number" min="0" max="6" step="any" value="0.5" required></label>
+          <label><span data-i18n="probabilityMax">Vitesse max. (m/s)</span><input name="maxSpeed" type="number" min="0" max="6" step="any" value="6" required></label>
+          <label><span data-i18n="probabilitySeed">Graine</span><input name="seed" type="number" min="0" max="4294967295" step="1" value="37" required></label>
+          <small data-i18n="probabilitySeedHelp">La même graine reproduit les mêmes tirs à réglages identiques.</small>
+          <button type="submit" id="probability-run" class="primary" data-i18n="probabilityRun">Lancer</button>
+          <progress id="probability-progress" max="2000" value="0" data-i18n-aria="probabilityProgress" aria-label="Progression des tirs" hidden></progress>
+        </form>
+        <div class="probability-result" role="status">
+          <p id="probability-estimate" hidden></p>
+          <p id="probability-ci" hidden></p>
+          <p id="probability-idle" data-i18n="probabilityIdle">Lancez une série pour estimer la probabilité.</p>
+          <p id="probability-status"></p>
+        </div>
+        <div id="probability-plots" class="probability-charts" hidden>
+          <figure>
+            <svg id="probability-convergence" viewBox="0 0 520 180" role="img" aria-labelledby="probability-convergence-label"></svg>
+            <figcaption id="probability-convergence-label" data-i18n="probabilityConvergenceHelp"></figcaption>
+          </figure>
+          <figure>
+            <svg id="probability-directions" viewBox="0 0 360 190" role="img" aria-labelledby="probability-direction-label"></svg>
+            <figcaption id="probability-direction-label" data-i18n="probabilityDirectionsHelp"></figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
     <section class="card results" aria-labelledby="results-title">
       <div class="results-header"><h2 id="results-title" data-i18n="results">Résultats</h2><p class="speed-bound"><span data-i18n="speedBound">Borne inférieure certifiée</span> <output id="speed-bound"></output></p></div>
       <p id="verdict" role="status"></p>

@@ -61,7 +61,12 @@ test('the default layout yields distinct ranked families with replayable represe
 });
 
 test('a certified speed-limit failure has no solution families', () => {
-  const { balls, maxSpeed } = shotPresets().impossible;
+  const balls = [
+    { id: 'cue', x: .30, y: TABLE.W / 2 },
+    { id: 'b1', x: TABLE.L / 2, y: TABLE.W / 2 },
+    { id: 'b2', x: TABLE.L - .30, y: TABLE.W / 2 },
+  ];
+  const maxSpeed = .75;
   const result = solve(createState(balls), { maxSpeed });
   assert.equal(result.reason, 'speed_limit');
   assert.deepEqual(result.families, []);

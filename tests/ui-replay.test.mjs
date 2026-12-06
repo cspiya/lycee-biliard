@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { solve } from '../web/js/solver.js';
 
 class Element extends EventTarget {
@@ -30,6 +31,7 @@ class Element extends EventTarget {
   }
   insertRow() { const row = new Element(); this.append(row); return row; }
   insertCell() { const cell = new Element(); this.append(cell); return cell; }
+  scrollIntoView() { this.scrolled = true; }
   getContext() { return {}; }
   getBoundingClientRect() { return { width: 0, height: 0 }; }
 }
@@ -113,7 +115,7 @@ test('simulator controls synchronize replay, solver families, coordinates and ex
     assert.equal(summary.textContent, 'Examples');
     assert.equal(buttons.get('guide').textContent, 'Worked example from the documentation');
     assert.equal(buttons.get('slides').textContent, 'Example from the presentation');
-    assert.match(buttons.get('impossible').textContent, /Impossible layout at 0.75 m\/s max/);
+    assert.match(buttons.get('impossible').textContent, /No solution found/);
     for (const name of ['guide', 'slides']) {
       assert.match(buttons.get(name).title, /exact coordinates.*computed angle and speed.*Press Shoot/);
     }
@@ -182,9 +184,36 @@ test('simulator controls synchronize replay, solver families, coordinates and ex
   assert.equal(document.activeElement, toolbarExamples.summary);
   assert.equal(+get('speed-number').value, 1.0112813653973853);
   send(toolbarExamples.buttons.get('impossible'), 'click');
-  assert.equal(+get('speed-number').max, .75);
+  assert.equal(+get('speed-number').max, 6);
+  assert.equal(get('no-solution-note').hidden, false);
+  assert.equal(coordinates.find(input => input.dataset.ball === 'cue' && input.dataset.axis === 'y').value, '0.028575');
+  assert.equal(get('tab-probability'), undefined);
+  assert.equal(get('probability-progress').hidden, true);
+  send('probability-link', 'click');
+  assert.equal(document.activeElement, get('probability-title'));
+  assert.equal(get('probability').scrolled, true);
+  assert.equal(get('probability-progress').hidden, true);
+  const probabilityInputs = { count: 100, minSpeed: .5, maxSpeed: 6, seed: 37 };
+  get('probability-form').elements = {
+    namedItem: name => ({ valueAsNumber: probabilityInputs[name] }),
+  };
+  send('probability-form', 'submit');
+  assert.equal(get('probability-progress').hidden, false);
+  assert.equal(get('probability-run').disabled, true);
+  for (let attempt = 0; get('probability-run').disabled && attempt < 100; attempt++) {
+    await delay(20);
+  }
+  assert.equal(get('probability-run').disabled, false);
+  assert.equal(get('probability-progress').value, 100);
+  assert.equal(get('probability-estimate').textContent, '0%');
+  assert.match(get('probability-ci').textContent, /95% Wilson CI · 0% to 3.699%/);
+  assert.match(get('probability-status').textContent, /Out of 100 random shots, 0 legally potted both balls/);
+  assert.ok(get('probability-convergence').children[1].getAttribute('points'));
+  assert.equal(get('probability-plots').hidden, false);
   send('random-layout', 'click');
   assert.equal(+get('speed-number').max, 6);
+  assert.equal(get('no-solution-note').hidden, true);
+  assert.equal(get('probability-plots').hidden, true);
 
   for (const { buttons } of menus) {
     send('mu', 'input', .02);
