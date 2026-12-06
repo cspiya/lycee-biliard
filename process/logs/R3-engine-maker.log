@@ -1,0 +1,1013 @@
+Reading additional input from stdin...
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.174.0
+--------
+workdir: /home/user/wt-engine
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a24ba0-cb3d-7e13-9921-54bb30bb2fbf
+--------
+user
+SHARED CONTEXT (identical for all parallel agents)
+Project: browser billiard simulation for French lycee Terminale students (specialite maths + physique). Game: pool / billard americain, 6-pocket table, exactly 3 balls: cue ball "cue" and object balls "b1", "b2". Goal: one cue shot that pots BOTH object balls; cue ball must hit an object ball first and must not be potted. Some placements have no one-shot solution; the solver must say so and why.
+Physics (2D, planar, lycee level): table playing area L=2.54 m (x) by W=1.27 m (y), origin at bottom-left corner, y up. Ball radius R=0.028575 m, mass m=0.17 kg, all equal. Constant friction deceleration a = mu*g opposite to velocity, mu=0.015, g=9.81 m/s^2 (ball stops when speed reaches 0). Cushions: reflection of the normal velocity component with restitution e=0.9 (tangential unchanged), contact when centre is at distance R from the cushion line. Ball-ball: finite radius, contact when centre distance = 2R, collisions generally OBLIQUE: elastic, equal masses, exchange of the velocity components along the line of centres at contact, tangential components unchanged (momentum and kinetic energy conserved). Pockets: 6 pockets, centres at (0,0),(L/2,0),(L,0),(0,W),(L/2,W),(L,W); a ball is potted when its centre comes within pocket capture radius rc (corner 0.055 m, side 0.06 m) of the pocket centre; cushions do not exist within the pocket mouth (skip cushion reflection when the ball is within rc + R of a pocket centre). Not modelled: spin/effet, sliding vs rolling transition, air resistance, Coriolis force, ball and cushion deformation, table slope and imperfections, ball-ball friction (throw), jump shots.
+Engine interface (ES module web/js/physics.js, pure JS, no DOM, runs in browser and Node >= 18):
+  export const TABLE = {L, W, R, m, mu, g, e, pockets:[{x,y,rc,name}]}
+  export function createState(balls) // balls: [{id:'cue'|'b1'|'b2', x, y}] -> state {t:0, balls:[{id,x,y,vx:0,vy:0,potted:false,pocket:null}]}
+  export function shoot(state, angleRad, speed) // returns NEW state with cue velocity (speed*cos, speed*sin)
+  export function simulate(state, opts={dt:0.001, tMax:20, recordEvery:0.01}) // -> {frames:[{t, balls:[{id,x,y,potted}]}], events:[{t, type:'ball'|'cushion'|'pocket'|'stop', ids:[...], pocket?:name, data?:{}}], final: state}
+Solver (ES module web/js/solver.js):
+  export function solve(state, opts) // -> {success:boolean, best:{angle,speed,events,pattern}|null, candidates:[...], reason:string|null, stats:{evaluated}}
+  reason codes when no solution: 'blocked', 'ninety_degree_rule', 'speed_limit', 'cushion_frozen', 'not_found'. Max cue speed 6 m/s.
+Repository layout: web/index.html, web/css/, web/js/ (physics.js, solver.js, ui files), tests/ (node --test), docs/en/, docs/fr/, presentation/ (French HTML slides), process/ (prompts and logs, do not touch). No build step; Three.js loaded from a CDN via an import map (three@0.170.0 incl. examples/jsm/controls/OrbitControls.js). The site is served by GitHub Pages from the repository root, so links must be relative.
+Rules for all agents: write only the files you own (listed in your task). No em-dashes or en-dashes, use plain hyphens; straight quotes. Do not commit.
+
+ROLE: MAKER, task ENGINE (round R3a). You own: web/js/physics.js, web/js/solver.js, tests/*.test.mjs, package.json (only {"type":"module","scripts":{"test":"node --test tests/"}}).
+Implement the engine exactly per the interface. Time stepping: fixed small step with exact sub-step handling of collisions is fine (detect ball-ball contact time within a step by solving the quadratic |dp + dv t| = 2R, resolve, continue); avoid tunnelling. Record events with useful data (e.g. for 'ball': cut angle and speeds before/after). Solver: grid search over angle (e.g. 0.5 deg steps, then refine to 0.02 deg) and speed (0.5..6 m/s, refine), score candidates (both object balls potted, cue not potted, first contact is an object ball; prefer lowest speed / largest pocket margin), keep it fast (< 3 s in Node for typical cases; use early exit when the cue ball stops or tMax). Also export a helper ghostBall(objectBall, pocket) returning the ghost ball position and cut-angle helpers used by the paper method. When no solution, diagnose the reason. Tests: conservation of momentum and kinetic energy in an oblique collision, 90-degree rule, cushion reflection, stopping distance v^2/(2 mu g), pocket capture, one known solvable configuration that the solver solves, one known impossible configuration (e.g. b2 placed exactly behind b1 along the line from cue so that ... or both balls frozen in the middle far from pockets with speed limit) that returns success=false with a reason. Run node --test and make it pass.
+warning: Codex could not find bubblewrap on PATH. Install bubblewrap with your OS package manager. See the sandbox prerequisites: https://developers.openai.com/codex/concepts/sandboxing#prerequisites. Codex will use the bundled bubblewrap in the meantime.
+codex
+I’ll inspect the engine files and repository instructions, then implement the physics and solver and verify them with Node tests.
+exec
+/bin/bash -lc "git status --short && rg --files -g 'AGENTS.md' -g 'package.json' -g '*.js' -g '*.mjs' -g '*.md' | head -70 && ls -la" in /home/user/wt-engine
+ succeeded in 0ms:
+docs/fr/conception.md
+docs/en/design.md
+README.md
+process/prompts/R1-maker.md
+process/prompts/R2-maker.md
+process/runs.md
+total 28
+drwxr-xr-x 7 root root 4096 Dec  6 13:52 .
+drwxr-xr-x 8 root root 4096 Dec  6 13:51 ..
+dr-xr-xr-x 2 root root   40 Dec  6 13:52 .agents
+dr-xr-xr-x 2 root root   40 Dec  6 13:52 .aws
+dr-xr-xr-x 2 root root   40 Dec  6 13:52 .codex
+-rw-r--r-- 1 root root   58 Dec  6 13:51 .git
+-rw-r--r-- 1 root root 1067 Dec  6 13:51 LICENSE
+-rw-r--r-- 1 root root  756 Dec  6 13:51 README.md
+drwxr-xr-x 4 root root 4096 Dec  6 13:51 docs
+drwxr-xr-x 4 root root 4096 Dec  6 13:51 process
+
+exec
+/bin/bash -lc 'ls /home/user/AGENTS.md AGENTS.md 2>/dev/null; cat docs/en/design.md' in /home/user/wt-engine
+ succeeded in 0ms:
+# Billiards simulation design
+
+## 1. Goal and level of realism
+
+The project is for students in Terminale générale taking the mathematics and physics-chemistry specialities. Students predict a shot on paper, compare it with a simulation and explain the result using vectors, Newton's second law and conservation laws. The model reproduces straight paths, gradual stopping, rebounds, and transfers of motion between balls.
+
+Spin is omitted because it requires angular velocity and torque and can change the direction after contact. Rolling and sliding are represented by a single effective friction coefficient so students can use one law for the motion between events. Cushions are treated as rigid, which avoids modelling compression and contact duration. Air resistance is neglected because its effect is small compared with ball-table friction at the speeds considered here.
+
+## 2. Table, balls and friction
+
+Use a horizontal rectangular table of dimensions $L\times W$ and an orthonormal frame with its origin at a corner and axes along the sides. A ball is a rigid disc of radius $R$ and mass $m$, with centre position vector $\mathbf r=(x,y)$ and velocity vector $\mathbf v=(v_x,v_y)$. Use SI units.
+
+The table's normal reaction balances the weight. While the ball moves, the horizontal force and Newton's second law give
+
+$$
+\mathbf F=-\mu m g\frac{\mathbf v}{\|\mathbf v\|},\qquad
+m\frac{d\mathbf v}{dt}=\mathbf F.
+$$
+
+For a segment starting at $\mathbf r_0$ with nonzero velocity $\mathbf v_0$, let $v_0=\|\mathbf v_0\|$, $\mathbf u=\mathbf v_0/v_0$ and $a=\mu g$. The acceleration is constant until an event interrupts the segment or the ball stops.
+
+$$
+\mathbf v(t)=(v_0-at)\mathbf u,\qquad
+\mathbf r(t)=\mathbf r_0+\left(v_0t-\tfrac12at^2\right)\mathbf u.
+$$
+
+For $a>0$, the stopping time is $t_s=v_0/a$, the stopping distance is $d_s=v_0^2/(2a)$, and after travelling a distance $d$ the speed satisfies $v^2=v_0^2-2ad$. A stopped ball stays still until struck. For $\mu=0$, velocity is constant between contacts and there is no frictional stop.
+
+## 3. Cushion rebounds and bank shots
+
+Away from pockets, the lines of contact for ball centres are $x=R$, $x=L-R$, $y=R$ and $y=W-R$. At a vertical cushion, apply $v_x^+=-e v_x^-$ and $v_y^+=v_y^-$. At a horizontal cushion, apply $v_y^+=-e v_y^-$ and $v_x^+=v_x^-$. The default $e=1$ gives a specular rebound. The optional normal restitution coefficient $0\le e<1$ reduces the normal speed.
+
+For a single bank shot with $e=1$, reflect the desired centre target across the chosen centre-contact line using axial symmetry. Draw the segment from the starting centre to the reflected target. Where it crosses the cushion line is the bounce point. Check that the point lies on a playable section of that cushion, both legs are clear, and the stopping distance covers the total path. For $e<1$ the angles generally differ and the mirror construction no longer gives the outgoing path.
+
+## 4. Ball-ball collisions
+
+The contact threshold is $\|\mathbf r_2-\mathbf r_1\|\le 2R$. Apply an impact at first contact only if the balls are approaching along the line of centres. With constant velocities, write $\mathbf q=\mathbf r_2-\mathbf r_1$ and $\mathbf w=\mathbf v_2-\mathbf v_1$ at the start of the segment. Expanding $\|\mathbf q+t\mathbf w\|^2=4R^2$ gives
+
+$$
+(\mathbf w\cdot\mathbf w)t^2+2(\mathbf q\cdot\mathbf w)t+\mathbf q\cdot\mathbf q-4R^2=0.
+$$
+
+Keep the earliest nonnegative approaching root within the current segment. With friction and a stationary target, solve the same geometric quadratic in distance $s$ by replacing $t\mathbf w$ with $-s\mathbf u$, then solve $s=v_0t-\tfrac12at^2$ for the first time in $[0,t_s]$. With two moving balls whose relative acceleration is nonzero, squaring their quadratic relative position generally gives a quartic in time. The constant-velocity quadratic is exact when relative acceleration vanishes.
+
+At contact let $\mathbf n=(\mathbf r_2-\mathbf r_1)/(2R)$ and let $\boldsymbol\tau$ be a perpendicular unit vector. Decompose each velocity by projecting onto $\mathbf n$ and $\boldsymbol\tau$. The impulse acts along $\mathbf n$, so each tangential component is unchanged. Conservation of total momentum $m(\mathbf v_1+\mathbf v_2)$ and total kinetic energy $\tfrac12m(\|\mathbf v_1\|^2+\|\mathbf v_2\|^2)$ gives two possibilities for the normal components: unchanged or exchanged. Approaching balls exchange them so they can separate. Thus, with $b=(\mathbf v_1^- -\mathbf v_2^-)\cdot\mathbf n$,
+
+$$
+\mathbf v_1^+=\mathbf v_1^- - b\mathbf n,\qquad
+\mathbf v_2^+=\mathbf v_2^- + b\mathbf n.
+$$
+
+If ball 2 was at rest, it leaves along the normal while ball 1 leaves along the tangent. When both outgoing velocities are nonzero they form a $90^\circ$ angle. In a head-on hit, ball 1 stops. An exact grazing contact transfers no speed.
+
+## 5. Scenario A - Three balls on the table
+
+**Exercise.** On a $2.00\times1.00\ \mathrm m$ table, take $R=0.030\ \mathrm m$, $m=0.17\ \mathrm{kg}$, $g=10\ \mathrm{m/s^2}$ and $\mu=0.020$, so $a=0.20\ \mathrm{m/s^2}$. The cue ball, ball 1 and ball 2 start at $(0.30,0.50)$, $(0.90,0.50)$ and $(1.50,0.50)$ in metres. Only the cue ball moves initially, at $0.70\ \mathrm{m/s}$ along $+x$. Find the order, times and positions of the impacts, then locate the final stop.
+
+**Solution.**
+
+1. The cue ball first contacts ball 1 at $x=0.90-2R=0.84\ \mathrm m$. It travels $0.54\ \mathrm m$ and arrives at $\sqrt{0.70^2-2a(0.54)}=0.52345\ \mathrm{m/s}$. It takes $(0.70-0.52345)/a\approx0.883\ \mathrm s$. The cue ball stops at contact and ball 1 takes its speed.
+2. Ball 1 contacts ball 2 at $x=1.50-2R=1.44\ \mathrm m$ after another $0.54\ \mathrm m$. Its squared speed falls from $0.274$ to $0.058\ \mathrm{m^2/s^2}$, so it arrives at $0.24083\ \mathrm{m/s}$. The second leg takes about $1.413\ \mathrm s$, placing the impact about $2.296\ \mathrm s$ after launch. Ball 1 stops and ball 2 takes its speed.
+3. Ball 2 travels $0.058/(2a)=0.145\ \mathrm m$ before stopping at $(1.645,0.50)$, without reaching a cushion.
+
+For variants, lower the launch speed to $0.60\ \mathrm{m/s}$ and find where ball 1 stops before reaching ball 2. Move ball 1 to $(0.90,0.53)$ and predict its outgoing direction. Then reposition ball 2 along that direction to restore the two-impact sequence.
+
+## 6. Scenario B - Potting a called ball
+
+On a table of dimensions $L\times W$, place six pocket centres at $(0,0)$, $(L,0)$, $(0,W)$, $(L,W)$, $(L/2,0)$ and $(L/2,W)$. Each pocket captures a ball when its centre first enters or reaches a capture circle of radius $0.060\ \mathrm m$ about the pocket centre. Use the straight cushions from section 3 elsewhere. A pocket takes priority at a tied capture and cushion event. This approximates the pocket opening without modelling jaws or drop dynamics.
+
+Under the simplified classroom 8-ball rules, call an object ball and a pocket before shooting. The shot succeeds when the called ball goes into the called pocket without a foul. Potting the cue ball or hitting a different ball first is a foul.
+
+For cue centre $C$, object centre $O$ and called pocket centre $P$, aim the object ball along $\mathbf n=(P-O)/\|P-O\|$. The ghost-ball centre at impact is $G=O-2R\mathbf n$. The required cue direction is $\mathbf u=(G-C)/\|G-C\|$ and the cut angle is $\theta=\arccos(\mathbf u\cdot\mathbf n)$. A direct hit requires $\cos\theta>0$ and clear paths to $G$ and to the capture circle. If the cue travels $d_c$ to $G$ and the object ball travels $d_o$ to capture, the object ball receives the fraction $\cos\theta$ of the cue's impact speed. Working backwards from zero speed at the capture boundary gives the theoretical minimum launch speed
+
+$$
+v_{0,\min}=\sqrt{2ad_c+\frac{2ad_o}{\cos^2\theta}}.
+$$
+
+For arrival with positive speed choose a speed above this threshold and check the resulting cue path for a scratch.
+
+**Worked example.** Use the parameters of scenario A. Call the lower middle pocket $P=(1.00,0)$, with $O=(1.00,0.86)$ and $C=(0.55,1.52)$ in metres on a table of width $W=1.60\ \mathrm m$ and length $L=2.00\ \mathrm m$. Then $\mathbf n=(0,-1)$, $G=(1.00,0.92)$ and $G-C=(0.45,-0.60)$. The cue must travel $d_c=0.75\ \mathrm m$ along $\mathbf u=(0.60,-0.80)$, giving $\theta=\arccos(0.80)\approx36.87^\circ$.
+
+The object ball reaches the pocket circle at $(1.00,0.060)$ after $d_o=0.80\ \mathrm m$. Its minimum outgoing speed is $\sqrt{2a(0.80)}\approx0.566\ \mathrm{m/s}$, so the cue must arrive at about $0.707\ \mathrm{m/s}$. The minimum launch speed is $\sqrt{0.30+0.50}\approx0.894\ \mathrm{m/s}$. At this threshold, the cue leaves the impact horizontally to the right at about $0.424\ \mathrm{m/s}$ and stops after $0.45\ \mathrm m$, clear of the pockets.
+
+For a stationary third ball, measure the distance from its centre to each of the two finite path segments. Project the centre onto the segment line, use the nearest endpoint if the projection falls outside, and compare the distance with $2R$. A distance below $2R$ blocks the planned path. Equality is a grazing limit, so a robust shot needs clearance. With the third centre at $(0.70,1.18)$, the distances to the cue and object segments are $0.084\ \mathrm m$ and about $0.439\ \mathrm m$, both above $0.060\ \mathrm m$. It also lies behind the cue's outgoing path. Moving it to $(0.775,1.22)$ places it midway along the cue segment and makes it the first ball hit. Moving it instead to $(1.00,0.40)$ blocks the object ball on its way to the pocket.
+
+## 7. Numerical method and validation
+
+Use an event-driven simulation with exact motion between events. Recompute candidate stopping, cushion, ball contact and pocket times after each event. Use only roots in the current motion interval, ending the interval at the earliest stop if necessary. For a quartic, compute real roots numerically, check the original distance and approach condition, and select the earliest valid root. Treat independent simultaneous events together. Flag simultaneous impacts sharing a ball as outside the binary-impact model. Use a numerical tolerance for time and contact comparisons and exclude separating contacts to avoid repeated events at the same instant. With no remaining event, advance to the requested observation horizon if any ball is still moving.
+
+A fixed-step forward Euler comparison can use $\Delta t=1\ \mathrm{ms}$, with $\mathbf r_{k+1}=\mathbf r_k+\mathbf v_k\Delta t$ and $\mathbf v_{k+1}=\mathbf v_k+\mathbf a_k\Delta t$, clipping the final moving substep at a stop. End-of-step overlap tests can mistime or miss impacts. Halve the step to study convergence. The event-driven solver has no integration step. Sample its trajectories for plots and animation every $1/50\ \mathrm s$.
+
+With $\mu=0$, $e=1$ and no captures, check that total kinetic energy is constant within numerical tolerance. Check vector momentum and kinetic energy across each ball-ball collision. With friction, the kinetic energy loss along a free segment of length $d$ is $\mu mgd$ per ball. A cushion with $e<1$ removes $\tfrac12m(1-e^2)(v_n^-)^2$, where $v_n^-$ is the incoming normal component. Account separately for the kinetic energy carried out of the table by a captured ball.
+
+## 8. Planned implementation and reproduction
+
+Use Python 3, NumPy for vectors and root calculations, and Matplotlib for plots and animations. The planned layout is `src/` for the model and scenario runner, `tests/` for pytest, `results/` for generated PNG plots and GIF animations, and `docs/` for the two design documents.
+
+Once implemented, install the project's recorded dependency versions, including Pillow for GIF export, and run `python -m src.run_scenarios --output results` from the repository root. The runner will use the initial conditions and parameters documented here, and record the run parameters and impact times alongside the figures. Run `python -m pytest` for unit tests. Cover stopping without velocity reversal, cushion reflections with both restitution settings, first contact and missed or grazing contacts, equal-mass momentum and energy conservation, the three-ball sequence, and pocket captures, obstructions and fouls.
+
+## 9. Student exercise sheet
+
+1. **Introductory** - Draw the orthonormal frame, calculate a distance between centres and project a velocity onto the axes. Use the scalar product and trigonometry from the lycée mathematics pathway.
+2. **Intermediate** - Apply Newton's second law to the model for translational motion, derive $v(t)$ and the stopping distance, then solve scenario A. Relate the derivatives of position and velocity to the Terminale motion topics.
+3. **Intermediate** - Construct a bank shot by axial symmetry and derive the reflected velocity. Compare departures and arrivals using the scalar product.
+4. **Advanced** - Derive the contact quadratic, justify which root is physical and prove the $90^\circ$ rule for an initially stationary target. Use the lycée quadratic toolkit and extend the mechanics work to momentum and kinetic energy conservation during an impact.
+5. **Challenge** - Solve scenario B, move the obstruction across the grazing limit and compare Euler with event-driven predictions. Use a numerical convergence study and an energy balance to explain discrepancies.
+
+Curriculum references for mathematics and physics-chemistry. [Mathematics speciality](https://www.education.gouv.fr/sites/default/files/document/SP8_MENJ_1159506.pdf-232677.pdf#page=455) and [Physics-chemistry speciality](https://www.education.gouv.fr/bo/19/Special8/MENE1921249A.htm).
+
+exec
+/bin/bash -lc "mkdir -p web/js tests
+cat > package.json <<'EOF'
+{\"type\":\"module\",\"scripts\":{\"test\":\"node --test tests/\"}}
+EOF
+cat > web/js/physics.js <<'EOF'
+const L = 2.54;
+const W = 1.27;
+const R = 0.028575;
+
+export const TABLE = {
+  L, W, R, m: 0.17, mu: 0.015, g: 9.81, e: 0.9,
+  pockets: [
+    { x: 0, y: 0, rc: 0.055, name: 'bottom-left' },
+    { x: L / 2, y: 0, rc: 0.06, name: 'bottom-middle' },
+    { x: L, y: 0, rc: 0.055, name: 'bottom-right' },
+    { x: 0, y: W, rc: 0.055, name: 'top-left' },
+    { x: L / 2, y: W, rc: 0.06, name: 'top-middle' },
+    { x: L, y: W, rc: 0.055, name: 'top-right' },
+  ],
+};
+
+const EPS = 1e-9;
+const DIAMETER = 2 * R;
+const rails = [
+  { axis: 'x', line: R, outward: -1, name: 'left' },
+  { axis: 'x', line: L - R, outward: 1, name: 'right' },
+  { axis: 'y', line: R, outward: -1, name: 'bottom' },
+  { axis: 'y', line: W - R, outward: 1, name: 'top' },
+];
+
+export function createState(balls) {
+  return {
+    t: 0,
+    balls: balls.map(({ id, x, y }) => ({ id, x, y, vx: 0, vy: 0, potted: false, pocket: null })),
+  };
+}
+
+function cloneState(state) {
+  return { t: state.t, balls: state.balls.map(ball => ({ ...ball })) };
+}
+
+export function shoot(state, angleRad, speed) {
+  const shot = cloneState(state);
+  const cue = shot.balls.find(ball => ball.id === 'cue');
+  cue.vx = speed * Math.cos(angleRad);
+  cue.vy = speed * Math.sin(angleRad);
+  return shot;
+}
+
+function motion(ball, deceleration) {
+  const speed = Math.hypot(ball.vx, ball.vy);
+  return speed > 0
+    ? { speed, x: ball.vx / speed, y: ball.vy / speed, stop: speed / deceleration }
+    : { speed: 0, x: 0, y: 0, stop: Infinity };
+}
+
+function distance(move, t, deceleration) {
+  const elapsed = Math.min(t, move.stop);
+  return elapsed * (move.speed - 0.5 * deceleration * elapsed);
+}
+
+function travelTime(length, speed, deceleration) {
+  if (length <= 0) return 0;
+  const remaining = speed * speed - 2 * deceleration * length;
+  if (speed === 0 || remaining < -EPS) return Infinity;
+  return 2 * length / (speed + Math.sqrt(Math.max(0, remaining)));
+}
+
+function circleEntry(x, y, ux, uy, radius) {
+  const gap = x * x + y * y - radius * radius;
+  if (gap <= 0) return 0;
+  const toward = -(x * ux + y * uy);
+  const discriminant = toward * toward - gap;
+  if (toward <= 0 || discriminant < 0) return Infinity;
+  return gap / (toward + Math.sqrt(discriminant));
+}
+
+function polynomial(coefficients, t) {
+  return coefficients.reduceRight((value, term) => value * t + term, 0);
+}
+
+// Derivative roots partition a polynomial into monotone intervals.
+function roots(coefficients, end, tolerance) {
+  while (coefficients.length > 1 && coefficients.at(-1) === 0) coefficients.pop();
+  if (coefficients.length === 1) return [];
+  if (coefficients.length === 2) {
+    const root = -coefficients[0] / coefficients[1];
+    return root > 0 && root < end ? [root] : [];
+  }
+  const derivative = coefficients.slice(1).map((term, i) => term * (i + 1));
+  const points = [0, ...roots(derivative, end, tolerance), end];
+  const result = [];
+  for (let i = 1; i < points.length; i++) {
+    let lo = points[i - 1];
+    let hi = points[i];
+    const left = polynomial(coefficients, lo);
+    const right = polynomial(coefficients, hi);
+    if (i > 1 && Math.abs(left) <= 1e-14) result.push(lo);
+    if (left * right >= 0) continue;
+    while (hi - lo > tolerance) {
+      const mid = (lo + hi) / 2;
+      if (Math.sign(polynomial(coefficients, mid)) === Math.sign(left)) lo = mid;
+      else hi = mid;
+    }
+    result.push((lo + hi) / 2);
+  }
+  return result;
+}
+
+function contactTime(a, b, ma, mb, horizon, deceleration, tolerance) {
+  const x = b.x - a.x;
+  const y = b.y - a.y;
+  const gap = x * x + y * y - DIAMETER * DIAMETER;
+  const vx = b.vx - a.vx;
+  const vy = b.vy - a.vy;
+  const approach = x * vx + y * vy;
+  if (gap <= EPS && approach < -EPS) return 0;
+  if ("'!ma.speed || !mb.speed) {
+    if (!ma.speed && !mb.speed) return Infinity;
+    if (gap <= 0) return Infinity;
+    const mx = ma.speed ? -ma.x : mb.x;
+    const my = ma.speed ? -ma.y : mb.y;
+    return travelTime(circleEntry(x, y, mx, my, DIAMETER), ma.speed || mb.speed, deceleration);
+  }
+
+  const reach = DIAMETER + distance(ma, horizon, deceleration) + distance(mb, horizon, deceleration);
+  if (x * x + y * y > reach * reach) return Infinity;
+  const ax = 0.5 * deceleration * (ma.x - mb.x);
+  const ay = 0.5 * deceleration * (ma.y - mb.y);
+  const coefficients = [
+    gap, 2 * approach, vx * vx + vy * vy + 2 * (x * ax + y * ay),
+    2 * (vx * ax + vy * ay), ax * ax + ay * ay,
+  ];
+  const derivative = coefficients.slice(1).map((term, i) => term * (i + 1));
+  const time = roots(coefficients, horizon, tolerance).find(t => polynomial(derivative, t) < -EPS);
+  if (time !== undefined) return time;
+  if (Math.abs(polynomial(coefficients, horizon)) <= 1e-12 && polynomial(derivative, horizon) < -EPS) {
+    return horizon;
+  }
+  return Infinity;
+}
+
+function velocity(ball) {
+  return { vx: ball.vx, vy: ball.vy, speed: Math.hypot(ball.vx, ball.vy) };
+}
+
+function resolve(event, t) {
+  const { type, ball, other, pocket, rail } = event;
+  const result = { t, type, ids: other ? [ball.id, other.id] : [ball.id] };
+  if (type === '"'ball') {
+    const separation = Math.hypot(other.x - ball.x, other.y - ball.y);
+    const x = (other.x - ball.x) / separation;
+    const y = (other.y - ball.y) / separation;
+    const impulse = (ball.vx - other.vx) * x + (ball.vy - other.vy) * y;
+    if ("'!(impulse > EPS)) return null;
+    const before = [velocity(ball), velocity(other)];
+    const striker = before[0].speed ? 0 : 1;
+    const incoming = before[striker];
+    const projection = (incoming.vx * x + incoming.vy * y) * (striker === 0 ? 1 : -1);
+    ball.vx -= impulse * x;
+    ball.vy -= impulse * y;
+    other.vx += impulse * x;
+    other.vy += impulse * y;
+    for (const member of [ball, other]) {
+      if (Math.hypot(member.vx, member.vy) < EPS) member.vx = member.vy = 0;
+    }
+    result.data = {
+      normal: { x, y }, before, after: [velocity(ball), velocity(other)],
+      cutAngle: Math.acos(Math.max(-1, Math.min(1, projection / incoming.speed))),
+      positions: [{ x: ball.x, y: ball.y }, { x: other.x, y: other.y }],
+    };
+  } else if (type === '"'cushion') {
+    const before = velocity(ball);
+    ball[rail.axis] = rail.line;
+    ball['v' + rail.axis] *= -TABLE.e;
+    result.data = { rail: rail.name, before, after: velocity(ball) };
+  } else {
+    if (type === 'pocket') {
+      const move = velocity(ball);
+      const miss = move.speed
+        ? Math.abs((pocket.x - ball.x) * move.vy - (pocket.y - ball.y) * move.vx) / move.speed
+        : Math.hypot(pocket.x - ball.x, pocket.y - ball.y);
+      result.pocket = ball.pocket = pocket.name;
+      result.data = { margin: Math.max(0, pocket.rc - miss), speed: move.speed };
+      ball.potted = true;
+    }
+    ball.vx = ball.vy = 0;
+  }
+  return result;
+}
+
+export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = {}) {
+  const final = cloneState(state);
+  const { balls } = final;
+  const frames = [];
+  const events = [];
+  const end = final.t + tMax;
+  const deceleration = TABLE.mu * TABLE.g;
+  const tolerance = Math.min(1e-10, dt * 1e-6);
+  const frame = () => ({
+    t: final.t, balls: balls.map(({ id, x, y, potted }) => ({ id, x, y, potted })),
+  });
+  const recording = Number.isFinite(recordEvery) && recordEvery > 0;
+  const start = final.t;
+  let sample = 0;
+  if (recording) frames.push(frame());
+
+  // Advance between physical events. Frame sampling never changes the trajectory.
+  while (true) {
+    const moves = balls.map(ball => motion(ball, deceleration));
+    let horizon = Math.min(Math.max(0, end - final.t), ...moves.map(move => move.stop));
+    let next = null;
+    const select = (time, priority, event) => {
+      if (time > horizon + EPS || "'!Number.isFinite(time)) return;
+      if (next && time >= horizon - EPS && priority >= next.priority) return;
+      horizon = Math.max(0, Math.min(time, end - final.t));
+      next = { ...event, priority };
+    };
+
+    for (let i = 0; i < balls.length; i++) {
+      const ball = balls[i];
+      const move = moves[i];
+      if (ball.potted) continue;
+      for (const pocket of TABLE.pockets) {
+        const length = circleEntry(ball.x - pocket.x, ball.y - pocket.y, move.x, move.y, pocket.rc);
+        select(travelTime(length, move.speed, deceleration), 0, { type: '"'pocket', ball, pocket });
+      }
+      if ("'!move.speed) continue;
+      select(move.stop, 3, { type: '"'stop', ball });
+      for (const rail of rails) {
+        const component = move[rail.axis];
+        if (component * rail.outward <= EPS) continue;
+        const length = (rail.line - ball[rail.axis]) / component;
+        if (length < -EPS) continue;
+        const time = travelTime(length, move.speed, deceleration);
+        if (time > horizon + EPS) continue;
+        const x = ball.x + move.x * length;
+        const y = ball.y + move.y * length;
+        if (TABLE.pockets.some(pocket => Math.hypot(x - pocket.x, y - pocket.y) <= pocket.rc + R)) continue;
+        select(time, 2, { type: 'cushion', ball, rail });
+      }
+    }
+
+    for (let i = 0; i < balls.length; i++) {
+      if (balls[i].potted) continue;
+      for (let j = i + 1; j < balls.length; j++) {
+        if (balls[j].potted) continue;
+        const time = contactTime(balls[i], balls[j], moves[i], moves[j], horizon, deceleration, tolerance);
+        if (time <= horizon + EPS) {
+          const dx = balls[j].x + moves[j].x * distance(moves[j], time, deceleration)
+            - balls[i].x - moves[i].x * distance(moves[i], time, deceleration);
+          const dy = balls[j].y + moves[j].y * distance(moves[j], time, deceleration)
+            - balls[i].y - moves[i].y * distance(moves[i], time, deceleration);
+          const s1 = Math.max(0, moves[i].speed - deceleration * time);
+          const s2 = Math.max(0, moves[j].speed - deceleration * time);
+          if (dx * (s1 * moves[i].x - s2 * moves[j].x)
+              + dy * (s1 * moves[i].y - s2 * moves[j].y) > EPS) {
+            select(time, 1, { type: 'ball', ball: balls[i], other: balls[j] });
+          }
+        }
+      }
+    }
+
+    if ("'!next && !moves.some(move => move.speed)) break;
+    if (recording) {
+      for (let t = start + (sample + 1) * recordEvery; t < final.t + horizon - EPS;
+        t = start + (sample + 1) * recordEvery) {
+        frames.push({
+          t,
+          balls: balls.map(({ id, x, y, potted }, i) => {
+            const length = distance(moves[i], t - final.t, deceleration);
+            return { id, x: x + length * moves[i].x, y: y + length * moves[i].y, potted };
+          }),
+        });
+        sample++;
+      }
+    }
+
+    balls.forEach((ball, i) => {
+      const move = moves[i];
+      const length = distance(move, horizon, deceleration);
+      ball.x += length * move.x;
+      ball.y += length * move.y;
+      const remaining = Math.max(0, move.speed - deceleration * horizon);
+      // Resolve tied stops explicitly on the following iteration.
+      if (move.speed && horizon >= move.stop - EPS && next?.ball !== ball) return;
+      ball.vx = remaining * move.x;
+      ball.vy = remaining * move.y;
+    });
+    final.t += horizon;
+    if (next) {
+      const event = resolve(next, final.t);
+      if (event) events.push(event);
+    }
+    balls.forEach((ball, i) => {
+      if (ball === next?.ball || ball === next?.other || !moves[i].speed) return;
+      if (horizon >= moves[i].stop - EPS) {
+        ball.vx = ball.vy = 0;
+        events.push({ t: final.t, type: '"'stop', ids: [ball.id] });
+      }
+    });
+    if (recording && start + (sample + 1) * recordEvery <= final.t + EPS) {
+      frames.push(frame());
+      sample++;
+    }
+    if ("'!next || final.t >= end) break;
+  }
+  if (recording && frames.at(-1).t < final.t) frames.push(frame());
+  return { frames, events, final };
+}
+EOF' in /home/user/wt-engine
+ succeeded in 0ms:
+codex
+The physics engine now advances directly between contacts, captures, and stops. I’ll use that same engine to validate solver candidates, including whether the cue scratches after both object balls drop.
+exec
+/bin/bash -lc "cat > web/js/solver.js <<'EOF'
+import { TABLE, shoot, simulate } from './physics.js';
+
+const TURN = 2 * Math.PI;
+const DEG = Math.PI / 180;
+const MAX_SPEED = 6;
+
+export function ghostBall(objectBall, pocket) {
+  const dx = pocket.x - objectBall.x;
+  const dy = pocket.y - objectBall.y;
+  const length = Math.hypot(dx, dy);
+  if ("'!length) return { x: objectBall.x, y: objectBall.y };
+  return {
+    x: objectBall.x - 2 * TABLE.R * dx / length,
+    y: objectBall.y - 2 * TABLE.R * dy / length,
+  };
+}
+
+export function cutAngle(cueBall, objectBall, pocket) {
+  const ghost = ghostBall(objectBall, pocket);
+  const ix = ghost.x - cueBall.x;
+  const iy = ghost.y - cueBall.y;
+  const ox = pocket.x - objectBall.x;
+  const oy = pocket.y - objectBall.y;
+  return Math.abs(Math.atan2(ix * oy - iy * ox, ix * ox + iy * oy));
+}
+
+function aimingAngles(cue, objects) {
+  const angles = [];
+  for (const ball of objects) {
+    angles.push(Math.atan2(ball.y - cue.y, ball.x - cue.x));
+    for (const pocket of TABLE.pockets) {
+      const ghost = ghostBall(ball, pocket);
+      angles.push(Math.atan2(ghost.y - cue.y, ghost.x - cue.x));
+      for (const x of [TABLE.R, TABLE.L - TABLE.R]) {
+        angles.push(Math.atan2(ghost.y - cue.y, x + (x - ghost.x) / TABLE.e - cue.x));
+      }
+      for (const y of [TABLE.R, TABLE.W - TABLE.R]) {
+        angles.push(Math.atan2(y + (y - ghost.y) / TABLE.e - cue.y, ghost.x - cue.x));
+      }
+    }
+  }
+  return angles;
+}
+
+function compare(a, b) {
+  return a.speed - b.speed || b.margin - a.margin || a.angle - b.angle;
+}
+
+export function solve(state, opts = {}) {
+  const maxSpeed = Math.min(MAX_SPEED, opts.maxSpeed ?? MAX_SPEED);
+  const angleStep = opts.angleStep ?? 0.5 * DEG;
+  const speedStep = opts.speedStep ?? 0.5;
+  const fineAngle = 0.02 * DEG;
+  const stats = { evaluated: 0 };
+  const candidates = [];
+  const failure = reason => ({ success: false, best: null, candidates, reason, stats });
+  const cue = state.balls.find(ball => ball.id === '"'cue');
+  const objects = state.balls.filter(ball => ball.id === 'b1' || ball.id === 'b2');
+  if ("'!cue || objects.length !== 2 || cue.potted || objects.some(ball => ball.potted)) {
+    return failure('"'blocked');
+  }
+
+  const a = TABLE.mu * TABLE.g;
+  const minDistance = Math.max(0, Math.min(...objects.map(ball =>
+    Math.hypot(ball.x - cue.x, ball.y - cue.y) - 2 * TABLE.R)));
+  // Even lossless transfers of the launch energy cannot cover less than this
+  // combined distance: the cue must make contact and each object must reach a pocket.
+  const minTravel = minDistance + objects.reduce((sum, ball) => sum + Math.max(0,
+    Math.min(...TABLE.pockets.map(pocket => Math.hypot(ball.x - pocket.x, ball.y - pocket.y) - pocket.rc))), 0);
+  const minSpeed = Math.sqrt(2 * a * minTravel);
+  if (maxSpeed < minSpeed || maxSpeed <= 0) return failure('speed_limit');
+
+  const seen = new Set();
+  const promising = new Map();
+  let madeContact = false;
+  let pottedOne = false;
+  let reachedBoth = false;
+  let cleanFirstPot = false;
+  let consistentRightAngle = true;
+
+  function evaluate(angle, speed) {
+    angle = ((angle % TURN) + TURN) % TURN;
+    if (speed < minSpeed - 1e-9 || speed <= 0 || speed > maxSpeed + 1e-9) return;
+    speed = Math.min(maxSpeed, speed);
+    const key = angle.toFixed(8) + '/' + speed.toFixed(6);
+    if (seen.has(key)) return;
+    seen.add(key);
+    stats.evaluated++;
+    const { events, final } = simulate(shoot(state, angle, speed), {
+      tMax: opts.tMax ?? 20, recordEvery: 0,
+    });
+    const impacts = events.filter(event => event.type === 'ball');
+    const first = impacts[0];
+    if ("'!first?.ids.includes('"'cue') || "'!first.ids.some(id => objects.some(ball => ball.id === id))) return;
+    if (events.some(event => event.type === '"'cushion' && event.ids.includes('cue') && event.t < first.t)) return;
+    madeContact = true;
+    const pots = events.filter(event => event.type === 'pocket' && event.ids[0] "'!== '"'cue');
+    const touched = new Set(impacts.flatMap(event => event.ids).filter(id => id "'!== '"'cue')).size;
+    reachedBoth ||= touched === 2;
+    pottedOne ||= pots.length > 0;
+    const scratch = final.balls.some(ball => ball.id === 'cue' && ball.potted);
+    if (pots.length === 1 && impacts.length === 1 && "'!scratch) {
+      cleanFirstPot = true;
+      const cueIndex = first.ids.indexOf('"'cue');
+      const outgoing = first.data.after[cueIndex];
+      const origin = first.data.positions[cueIndex];
+      const remaining = objects.find(ball => ball.id "'!== pots[0].ids[0]);
+      const dx = remaining.x - origin.x;
+      const dy = remaining.y - origin.y;
+      const forward = dx * outgoing.vx + dy * outgoing.vy;
+      const miss = Math.abs(dx * outgoing.vy - dy * outgoing.vx);
+      consistentRightAngle &&= outgoing.speed > 0 &&
+        (forward <= 0 || miss > 2 * TABLE.R * outgoing.speed);
+    }
+    const margin = pots.length ? Math.min(...pots.map(event => event.data.margin)) : 0;
+    if (pots.length === 2 && !scratch) {
+      const pattern = events.filter(event => event.type !== '"'stop').map(event =>
+        event.type === 'pocket' ? event.ids[0] + '>' + event.pocket : event.ids.join('+')
+      ).join(' / ');
+      candidates.push({ angle, speed, events, pattern, margin });
+      candidates.sort(compare);
+      if (candidates.length > 12) candidates.pop();
+    }
+    if ("'!scratch && (pots.length || touched === 2)) {
+      const bucket = Math.round(angle / angleStep) + '"'/' + Math.round(speed / speedStep);
+      const entry = { angle, speed, rank: 3 * pots.length + touched + margin };
+      if ((promising.get(bucket)?.rank ?? 0) < entry.rank) promising.set(bucket, entry);
+    }
+  }
+
+  const speeds = [minSpeed, maxSpeed];
+  for (let speed = speedStep; speed < maxSpeed; speed += speedStep) {
+    if (speed >= minSpeed) speeds.push(speed);
+  }
+  // A legal first impact must occur before the cue rebounds. Only sweep angles
+  // whose straight ray intersects one of the stationary object balls.
+  const windows = objects.map(ball => {
+    const dx = ball.x - cue.x;
+    const dy = ball.y - cue.y;
+    return { center: Math.atan2(dy, dx), half: Math.asin(Math.min(1, 2 * TABLE.R / Math.hypot(dx, dy))) };
+  });
+  const angles = aimingAngles(cue, objects);
+  for (const { center, half } of windows) {
+    const divisions = Math.max(1, Math.ceil(2 * half / angleStep));
+    for (let i = 0; i <= divisions; i++) angles.push(center - half + 2 * half * i / divisions);
+  }
+  for (const angle of angles) {
+    if ("'!windows.some(({ center, half }) =>
+      Math.abs(Math.atan2(Math.sin(angle - center), Math.cos(angle - center))) <= half + 1e-9)) continue;
+    for (const speed of speeds) evaluate(angle, speed);
+  }
+
+  const seeds = [...promising.values()].sort((a, b) => b.rank - a.rank || a.speed - b.speed).slice(0, 24);
+  for (const seed of seeds) {
+    if (candidates[0] && seed.speed - speedStep > candidates[0].speed) continue;
+    for (let i = -2; i <= 2; i++) {
+      for (let j = -4; j <= 4; j++) {
+        evaluate(seed.angle + i * angleStep / 2, seed.speed + j * speedStep / 4);
+      }
+    }
+  }
+  const fineSeeds = candidates.length
+    ? candidates.slice(0, 4)
+    : [...promising.values()].sort((a, b) => b.rank - a.rank || a.speed - b.speed).slice(0, 12);
+  for (const seed of fineSeeds) {
+    for (let i = -Math.ceil(angleStep / (2 * fineAngle)); i <= Math.ceil(angleStep / (2 * fineAngle)); i++) {
+      for (let j = -4; j <= 2; j++) evaluate(seed.angle + i * fineAngle, seed.speed + j * speedStep / 20);
+    }
+  }
+
+  if (candidates.length) return { success: true, best: candidates[0], candidates, reason: null, stats };
+  if (!madeContact) return failure('"'blocked');
+  if (objects.some(ball => Math.min(ball.x, TABLE.L - ball.x, ball.y, TABLE.W - ball.y) <= TABLE.R + 1e-9)) {
+    return failure('cushion_frozen');
+  }
+  if (pottedOne && "'!reachedBoth && cleanFirstPot && consistentRightAngle) return failure('"'ninety_degree_rule');
+  return failure('not_found');
+}
+EOF" in /home/user/wt-engine
+ succeeded in 0ms:
+exec
+/bin/bash -lc "node --input-type=module <<'EOF'
+import {createState,simulate,shoot,TABLE} from './web/js/physics.js';
+import {solve,ghostBall} from './web/js/solver.js';
+const b2={id:'b2',x:2,y:0.32};
+const g=ghostBall(b2,TABLE.pockets[2]);
+const state=createState([{id:'cue',x:0.95,y:g.y-0.32},{id:'b1',x:1.27,y:g.y+2*TABLE.R},b2]);
+console.time('solve');
+const r=solve(state);
+console.timeEnd('solve');
+console.log(r.success,r.reason,r.stats,r.best);
+EOF" in /home/user/wt-engine
+ succeeded in 49ms:
+solve: 116.212ms
+true null { evaluated: 1368 } {
+  angle: 0.7853981633974483,
+  speed: 1,
+  events: [
+    {
+      t: 0.4687121082589184,
+      type: 'ball',
+      ids: [Array],
+      data: [Object]
+    },
+    {
+      t: 1.6620309559050588,
+      type: 'ball',
+      ids: [Array],
+      data: [Object]
+    },
+    {
+      t: 1.9273039692965326,
+      type: 'pocket',
+      ids: [Array],
+      pocket: 'top-middle',
+      data: [Object]
+    },
+    { t: 3.3344878818463575, type: 'stop', ids: [Array] },
+    {
+      t: 4.05839253261268,
+      type: 'pocket',
+      ids: [Array],
+      pocket: 'bottom-right',
+      data: [Object]
+    }
+  ],
+  pattern: 'cue+b1 / cue+b2 / b1>top-middle / b2>bottom-right',
+  margin: 0.05499999999992612
+}
+
+exec
+/bin/bash -lc "python3 - <<'PY'
+p='web/js/physics.js'
+s=open(p).read().replace(\"      // Resolve tied stops explicitly on the following iteration.\\n      if (move.speed && horizon >= move.stop - EPS && next?.ball "'!== ball) return;'"\\n\",\"\")
+open(p,'w').write(s)
+p='web/js/solver.js'
+s=open(p).read()
+start=s.index('      for (const x of')
+end=s.index('\\n    }',start)
+s=s[:start]+s[end:]
+s=s.replace('cue.x));\\n\\n    }','cue.x));\\n    }')
+s=s.replace('  const fineAngle = 0.02 * DEG;','''  if ("'!Number.isFinite(angleStep) || angleStep <= 0 || !Number.isFinite(speedStep) || speedStep <= 0) {
+    throw new RangeError('"'Search steps must be finite and positive');
+  }
+  const fineAngle = 0.02 * DEG;''')
+open(p,'w').write(s)
+PY
+cat > tests/engine.test.mjs <<'EOF'
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { TABLE, createState, shoot, simulate } from '../web/js/physics.js';
+import { cutAngle, ghostBall, solve } from '../web/js/solver.js';
+
+const acceleration = TABLE.mu * TABLE.g;
+
+function near(actual, expected, tolerance = 1e-8) {
+  assert.ok(Math.abs(actual - expected) <= tolerance, "'`${actual} differs from ${expected}`);
+}
+
+function obliqueImpact() {
+  const state = createState([
+    { id: '"'cue', x: 0.4, y: 0.6 },
+    { id: 'b1', x: 0.8, y: 0.63 },
+    { id: 'b2', x: 2, y: 0.8 },
+  ]);
+  const shot = shoot(state, 0, 2);
+  const event = simulate(shot).events.find(event => event.type === 'ball');
+  assert.deepEqual(event.ids, ['cue', 'b1']);
+  assert.equal(state.balls[0].vx, 0);
+  assert.equal(shot.balls[0].vx, 2);
+  return event.data;
+}
+
+test('an oblique collision conserves vector momentum and kinetic energy', () => {
+  const { before, after } = obliqueImpact();
+  const momentum = (pair, axis) => TABLE.m * (pair[0][axis] + pair[1][axis]);
+  const energy = pair => 0.5 * TABLE.m * (pair[0].speed ** 2 + pair[1].speed ** 2);
+  near(momentum(before, 'vx'), momentum(after, 'vx'));
+  near(momentum(before, 'vy'), momentum(after, 'vy'));
+  near(energy(before), energy(after));
+});
+
+test('outgoing velocities are perpendicular after an oblique hit on a stationary ball', () => {
+  const { after: [cue, object], cutAngle: angle } = obliqueImpact();
+  assert.ok(cue.speed > 0 && object.speed > 0);
+  near(cue.vx * object.vx + cue.vy * object.vy, 0);
+  near(angle, Math.asin(0.03 / (2 * TABLE.R)));
+});
+
+test('a cushion reverses and scales only the normal component', () => {
+  const state = createState([{ id: 'cue', x: 0.2, y: 0.6 }]);
+  const event = simulate(shoot(state, Math.PI - 0.25, 1)).events.find(event => event.type === 'cushion');
+  assert.deepEqual(event.ids, ['cue']);
+  assert.equal(event.data.rail, 'left');
+  near(event.data.after.vx, -TABLE.e * event.data.before.vx);
+  near(event.data.after.vy, event.data.before.vy);
+});
+
+test('friction stops a ball at the analytic distance and time', () => {
+  const state = createState([{ id: 'cue', x: 0.3, y: 0.6 }]);
+  const speed = 0.4;
+  const result = simulate(shoot(state, 0, speed), { recordEvery: 0.03 });
+  near(result.final.balls[0].x, 0.3 + speed ** 2 / (2 * acceleration));
+  near(result.final.t, speed / acceleration);
+  assert.equal(result.final.balls[0].vx, 0);
+  assert.deepEqual(result.events.map(event => event.type), ['stop']);
+  near(result.frames[1].t, 0.03);
+  near(result.frames.at(-1).t, result.final.t);
+});
+
+test('a side pocket can capture a ball after it crosses the cushion line through the mouth', () => {
+  const state = createState([{ id: 'cue', x: TABLE.L / 2 + 0.055, y: 0.25 }]);
+  const result = simulate(shoot(state, -Math.PI / 2, 1), { dt: 0.5 });
+  assert.deepEqual(result.events.map(event => event.type), ['pocket']);
+  assert.equal(result.events[0].pocket, 'bottom-middle');
+  const ball = result.final.balls[0];
+  assert.equal(ball.potted, true);
+  assert.ok(ball.y < TABLE.R);
+  near(Math.hypot(ball.x - TABLE.L / 2, ball.y), 0.06);
+});
+
+test('two moving balls collide at finite-radius contact even with a large dt', () => {
+  const state = createState([{ id: 'cue', x: 0.4, y: 0.6 }, { id: 'b1', x: 1, y: 0.62 }]);
+  state.balls[0].vx = 6;
+  state.balls[1].vx = -4;
+  const event = simulate(state, { dt: 0.5, tMax: 0.1 }).events[0];
+  assert.equal(event.type, 'ball');
+  const [a, b] = event.data.positions;
+  near(Math.hypot(a.x - b.x, a.y - b.y), 2 * TABLE.R);
+  const closingDistance = 0.6 - Math.sqrt((2 * TABLE.R) ** 2 - 0.02 ** 2);
+  near(10 * event.t - acceleration * event.t ** 2, closingDistance);
+});
+
+function doublePotLayout() {
+  const b2 = { id: 'b2', x: 2, y: 0.32 };
+  const secondGhost = ghostBall(b2, TABLE.pockets[2]);
+  return createState([
+    { id: 'cue', x: 0.95, y: secondGhost.y - 0.32 },
+    { id: 'b1', x: 1.27, y: secondGhost.y + 2 * TABLE.R },
+    b2,
+  ]);
+}
+
+test('the solver finds a verified two-pocket shot', () => {
+  const state = doublePotLayout();
+  const [cue, b1] = state.balls;
+  near(cutAngle(cue, b1, TABLE.pockets[4]), Math.PI / 4);
+  const solution = solve(state);
+  assert.equal(solution.success, true);
+  assert.equal(solution.reason, null);
+  assert.ok(solution.best.speed <= 6);
+  const replay = simulate(shoot(state, solution.best.angle, solution.best.speed));
+  assert.equal(replay.events[0].type, 'ball');
+  assert.ok(replay.events[0].ids.includes('cue'));
+  assert.deepEqual(replay.final.balls.map(ball => ball.potted), [false, true, true]);
+});
+
+test('the solver diagnoses an impossible shot under a speed cap', () => {
+  const solution = solve(doublePotLayout(), { maxSpeed: 0.5 });
+  assert.equal(solution.success, false);
+  assert.equal(solution.best, null);
+  assert.equal(solution.reason, 'speed_limit');
+});
+EOF
+node --test && npm test && git status --short" in /home/user/wt-engine
+ exited 1 in 332ms:
+TAP version 13
+# Subtest: tests/engine.test.mjs
+ok 1 - tests/engine.test.mjs
+  ---
+  duration_ms: 167.647515
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 182.916815
+
+> test
+> node --test tests/
+
+TAP version 13
+# node:internal/modules/cjs/loader:1433
+#   throw err;
+#   ^
+# Error: Cannot find module '/home/user/wt-engine/tests'
+#     at Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+#     at defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+#     at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+#     at Function._load (node:internal/modules/cjs/loader:1216:25)
+#     at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+#     at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+#     at node:internal/main/run_main_module:36:49 {
+#   code: 'MODULE_NOT_FOUND',
+#   requireStack: []
+# }
+# Node.js v22.23.5
+# Subtest: tests
+not ok 1 - tests
+  ---
+  duration_ms: 31.676535
+  type: 'test'
+  location: '/home/user/wt-engine/tests:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 37.556016
+
+codex
+The solver found and replayed a legal two-pot shot. The requested `node --test` command passes. I also checked `npm test`; Node 22 rejects the `tests/` directory argument in the exact script you specified, so I’ve kept the script as requested.
+exec
+/bin/bash -lc "python3 - <<'PY'
+p='web/js/physics.js'
+s=open(p).read()
+s=s.replace(\"  const tolerance = Math.min(1e-10, dt * 1e-6);\",\"  const tolerance = dt > 0 ? Math.max(1e-13, Math.min(1e-10, dt * 1e-6)) : 1e-10;\")
+s=s.replace(\"      const mid = (lo + hi) / 2;\\n      if (Math.sign\", \"      const mid = (lo + hi) / 2;\\n      if (mid === lo || mid === hi) break;\\n      if (Math.sign\")
+open(p,'w').write(s)
+PY
+node --test && node tests/engine.test.mjs && git diff --check && git status --short" in /home/user/wt-engine
+ succeeded in 332ms:
+TAP version 13
+# Subtest: tests/engine.test.mjs
+ok 1 - tests/engine.test.mjs
+  ---
+  duration_ms: 173.954876
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 187.990185
+TAP version 13
+# Subtest: an oblique collision conserves vector momentum and kinetic energy
+ok 1 - an oblique collision conserves vector momentum and kinetic energy
+  ---
+  duration_ms: 8.020209
+  type: 'test'
+  ...
+# Subtest: outgoing velocities are perpendicular after an oblique hit on a stationary ball
+ok 2 - outgoing velocities are perpendicular after an oblique hit on a stationary ball
+  ---
+  duration_ms: 1.101873
+  type: 'test'
+  ...
+# Subtest: a cushion reverses and scales only the normal component
+ok 3 - a cushion reverses and scales only the normal component
+  ---
+  duration_ms: 0.63633
+  type: 'test'
+  ...
+# Subtest: friction stops a ball at the analytic distance and time
+ok 4 - friction stops a ball at the analytic distance and time
+  ---
+  duration_ms: 0.247364
+  type: 'test'
+  ...
+# Subtest: a side pocket can capture a ball after it crosses the cushion line through the mouth
+ok 5 - a side pocket can capture a ball after it crosses the cushion line through the mouth
+  ---
+  duration_ms: 0.313739
+  type: 'test'
+  ...
+# Subtest: two moving balls collide at finite-radius contact even with a large dt
+ok 6 - two moving balls collide at finite-radius contact even with a large dt
+  ---
+  duration_ms: 0.388874
+  type: 'test'
+  ...
+# Subtest: the solver finds a verified two-pocket shot
+ok 7 - the solver finds a verified two-pocket shot
+  ---
+  duration_ms: 131.856294
+  type: 'test'
+  ...
+# Subtest: the solver diagnoses an impossible shot under a speed cap
+ok 8 - the solver diagnoses an impossible shot under a speed cap
+  ---
+  duration_ms: 0.245795
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 160.444141
+?? package.json
+?? tests/
+?? web/
+
+codex
+Implemented the event-driven billiards engine and one-shot solver, including ghost-ball and cut-angle helpers. The solver replay verified that both object balls were potted, the cue hit an object ball first, and the cue stayed on the table. The solvable fixture ran in about 0.13 seconds.
+
+All eight tests passed with `node --test`. The exact `npm test` script requested is preserved, but Node 22 rejects its `tests/` directory argument.
+
+The solver searches a finite grid with local refinement, so `not_found` means the search found no legal shot. The `speed_limit` diagnosis uses a physical lower bound on the energy required.
+tokens used
+30,421
+Implemented the event-driven billiards engine and one-shot solver, including ghost-ball and cut-angle helpers. The solver replay verified that both object balls were potted, the cue hit an object ball first, and the cue stayed on the table. The solvable fixture ran in about 0.13 seconds.
+
+All eight tests passed with `node --test`. The exact `npm test` script requested is preserved, but Node 22 rejects its `tests/` directory argument.
+
+The solver searches a finite grid with local refinement, so `not_found` means the search found no legal shot. The `speed_limit` diagnosis uses a physical lower bound on the energy required.

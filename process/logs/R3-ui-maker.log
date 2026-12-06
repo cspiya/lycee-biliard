@@ -1,0 +1,2081 @@
+Reading additional input from stdin...
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.174.0
+--------
+workdir: /home/user/wt-ui
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a24ba0-cb5e-7f63-8ee8-0be40eb339cd
+--------
+user
+SHARED CONTEXT (identical for all parallel agents)
+Project: browser billiard simulation for French lycee Terminale students (specialite maths + physique). Game: pool / billard americain, 6-pocket table, exactly 3 balls: cue ball "cue" and object balls "b1", "b2". Goal: one cue shot that pots BOTH object balls; cue ball must hit an object ball first and must not be potted. Some placements have no one-shot solution; the solver must say so and why.
+Physics (2D, planar, lycee level): table playing area L=2.54 m (x) by W=1.27 m (y), origin at bottom-left corner, y up. Ball radius R=0.028575 m, mass m=0.17 kg, all equal. Constant friction deceleration a = mu*g opposite to velocity, mu=0.015, g=9.81 m/s^2 (ball stops when speed reaches 0). Cushions: reflection of the normal velocity component with restitution e=0.9 (tangential unchanged), contact when centre is at distance R from the cushion line. Ball-ball: finite radius, contact when centre distance = 2R, collisions generally OBLIQUE: elastic, equal masses, exchange of the velocity components along the line of centres at contact, tangential components unchanged (momentum and kinetic energy conserved). Pockets: 6 pockets, centres at (0,0),(L/2,0),(L,0),(0,W),(L/2,W),(L,W); a ball is potted when its centre comes within pocket capture radius rc (corner 0.055 m, side 0.06 m) of the pocket centre; cushions do not exist within the pocket mouth (skip cushion reflection when the ball is within rc + R of a pocket centre). Not modelled: spin/effet, sliding vs rolling transition, air resistance, Coriolis force, ball and cushion deformation, table slope and imperfections, ball-ball friction (throw), jump shots.
+Engine interface (ES module web/js/physics.js, pure JS, no DOM, runs in browser and Node >= 18):
+  export const TABLE = {L, W, R, m, mu, g, e, pockets:[{x,y,rc,name}]}
+  export function createState(balls) // balls: [{id:'cue'|'b1'|'b2', x, y}] -> state {t:0, balls:[{id,x,y,vx:0,vy:0,potted:false,pocket:null}]}
+  export function shoot(state, angleRad, speed) // returns NEW state with cue velocity (speed*cos, speed*sin)
+  export function simulate(state, opts={dt:0.001, tMax:20, recordEvery:0.01}) // -> {frames:[{t, balls:[{id,x,y,potted}]}], events:[{t, type:'ball'|'cushion'|'pocket'|'stop', ids:[...], pocket?:name, data?:{}}], final: state}
+Solver (ES module web/js/solver.js):
+  export function solve(state, opts) // -> {success:boolean, best:{angle,speed,events,pattern}|null, candidates:[...], reason:string|null, stats:{evaluated}}
+  reason codes when no solution: 'blocked', 'ninety_degree_rule', 'speed_limit', 'cushion_frozen', 'not_found'. Max cue speed 6 m/s.
+Repository layout: web/index.html, web/css/, web/js/ (physics.js, solver.js, ui files), tests/ (node --test), docs/en/, docs/fr/, presentation/ (French HTML slides), process/ (prompts and logs, do not touch). No build step; Three.js loaded from a CDN via an import map (three@0.170.0 incl. examples/jsm/controls/OrbitControls.js). The site is served by GitHub Pages from the repository root, so links must be relative.
+Rules for all agents: write only the files you own (listed in your task). No em-dashes or en-dashes, use plain hyphens; straight quotes. Do not commit.
+
+ROLE: MAKER, task UI (round R3b). You own: web/index.html, web/css/*, web/js/ui.js, web/js/view2d.js, web/js/view3d.js, web/js/i18n.js, and index.html at the repository root (a small landing page in French with links to web/index.html, presentation/index.html, docs). Another agent writes physics.js and solver.js in parallel: code ONLY against the interface above. If those files do not exist in your workspace, create a temporary stub at web/js/physics.stub.js only for your own manual check and delete it before you finish; your imports must point at ./physics.js and ./solver.js.
+Features: two views side by side (or tabs on narrow screens): 2D top view on Canvas 2D (table, pockets, balls, aim line, velocity vectors, ghost ball) and a 3D view with Three.js (green cloth table, cushions, pockets, spheres with distinct colours: white cue, yellow b1, red b2, soft lighting, shadows), camera freely movable with OrbitControls plus preset buttons (top, side, cue-ball view). Both views animate the same simulate() frames. Controls: drag balls in the 2D view to place them; angle slider/number (deg) and speed slider (m/s); buttons: Shoot / Tirer, Solve / Resoudre (calls solve, shows result and reason in plain language), Reset, preset configurations (a solvable one, an impossible one), animation speed. A results panel lists events with numbers (collision cut angle, speeds before/after, pocket entries) and the solver verdict. Language switch FR/EN (default FR). Clean, modern, responsive look. Plain ES modules, no build.
+warning: Codex could not find bubblewrap on PATH. Install bubblewrap with your OS package manager. See the sandbox prerequisites: https://developers.openai.com/codex/concepts/sandboxing#prerequisites. Codex will use the bundled bubblewrap in the meantime.
+codex
+Je vais examiner le dépôt, puis réaliser les deux vues et les commandes en suivant l’interface prévue pour le moteur et le solveur.
+exec
+/bin/bash -lc "pwd; git status --short; rg --files -g '"'!process/**'"' -g 'AGENTS.md' -g '"'!*lock*'"' -g '*.js' -g '*.html' -g '*.md' -g '*.css' | head -100; ls -a" in /home/user/wt-ui
+ succeeded in 0ms:
+/home/user/wt-ui
+README.md
+docs/fr/conception.md
+docs/en/design.md
+process/runs.md
+.
+..
+.agents
+.aws
+.codex
+.git
+LICENSE
+README.md
+docs
+process
+
+exec
+/bin/bash -lc 'ls -la .agents; cat README.md; cat docs/fr/conception.md | head -90; ls /home/user/AGENTS.md /AGENTS.md 2>/dev/null; ls /tmp | head' in /home/user/wt-ui
+ succeeded in 0ms:
+total 4
+dr-xr-xr-x 2 root root   40 Dec  6 13:52 .
+drwxr-xr-x 7 root root 4096 Dec  6 13:52 ..
+# Lycee Billiard
+
+## English
+
+A billiards simulation project for French Terminale students taking the mathematics and physics-chemistry specialities. The design uses friction, rebounds and elastic collisions to work through a three-ball shot and a called pot. The project is at the design stage.
+
+[Read the design in English](docs/en/design.md)
+
+## Français
+
+Un projet de simulation de billard pour les élèves de terminale générale qui suivent les spécialités mathématiques et physique-chimie. La conception s'appuie sur le frottement, les rebonds et les chocs élastiques pour étudier un coup à trois billes et l'empochage d'une bille annoncée. Le projet est au stade de la conception.
+
+[Lire la conception en français](docs/fr/conception.md)
+# Conception de la simulation de billard
+
+## 1. Objectif et niveau de réalisme
+
+Le projet s'adresse à des élèves de terminale générale qui suivent les spécialités mathématiques et physique-chimie. Les élèves prévoient un coup sur papier, confrontent leur prévision à une simulation et expliquent le résultat à l'aide des vecteurs, de la deuxième loi de Newton et des lois de conservation. Le modèle reproduit les trajectoires rectilignes, l'arrêt progressif, les rebonds et les transferts de mouvement entre billes.
+
+L'effet donné à une bille est écarté, car il impose d'introduire la vitesse angulaire et le moment des forces et peut modifier la direction après un contact. Un seul coefficient de frottement effectif représente le roulement et le glissement, ce qui permet d'utiliser une même loi du mouvement entre les événements. Les bandes sont supposées rigides, ce qui évite de modéliser leur compression et la durée du contact. La résistance de l'air est négligée, car son effet est faible par rapport au frottement entre la bille et la table aux vitesses considérées.
+
+## 2. Table, billes et frottement
+
+On considère une table horizontale rectangulaire de dimensions $L\times W$ et un repère orthonormé dont l'origine est à un coin et les axes sont parallèles aux bords. Une bille est représentée par un disque rigide de rayon $R$ et de masse $m$, dont le centre a pour vecteur position $\mathbf r=(x,y)$ et pour vecteur vitesse $\mathbf v=(v_x,v_y)$. Les grandeurs sont exprimées en unités SI.
+
+La réaction normale de la table compense le poids. Lorsque la bille se déplace, la force horizontale et la deuxième loi de Newton s'écrivent
+
+$$
+\mathbf F=-\mu m g\frac{\mathbf v}{\|\mathbf v\|},\qquad
+m\frac{d\mathbf v}{dt}=\mathbf F.
+$$
+
+Pour un trajet qui débute en $\mathbf r_0$ avec une vitesse non nulle $\mathbf v_0$, on pose $v_0=\|\mathbf v_0\|$, $\mathbf u=\mathbf v_0/v_0$ et $a=\mu g$. L'accélération reste constante jusqu'au prochain événement ou jusqu'à l'arrêt.
+
+$$
+\mathbf v(t)=(v_0-at)\mathbf u,\qquad
+\mathbf r(t)=\mathbf r_0+\left(v_0t-\tfrac12at^2\right)\mathbf u.
+$$
+
+Pour $a>0$, la durée avant l'arrêt vaut $t_s=v_0/a$ et la distance d'arrêt $d_s=v_0^2/(2a)$. Après une distance parcourue $d$, la norme de la vitesse vérifie $v^2=v_0^2-2ad$. Une bille arrêtée reste immobile jusqu'à un choc. Pour $\mu=0$, la vitesse reste constante entre les contacts et il n'y a pas d'arrêt par frottement.
+
+## 3. Rebonds sur les bandes et jeu par bande
+
+Hors des poches, les droites sur lesquelles se trouve le centre au contact d'une bande sont $x=R$, $x=L-R$, $y=R$ et $y=W-R$. Sur une bande verticale, on applique $v_x^+=-e v_x^-$ et $v_y^+=v_y^-$. Sur une bande horizontale, on applique $v_y^+=-e v_y^-$ et $v_x^+=v_x^-$. Par défaut, $e=1$ donne un rebond avec des angles d'incidence et de réflexion égaux. Le coefficient de restitution normal facultatif $0\le e<1$ réduit la norme de la composante normale de la vitesse.
+
+Pour un coup à une bande avec $e=1$, on construit le symétrique du point visé pour le centre de la bille par symétrie axiale par rapport à la droite de contact choisie. On trace le segment du centre initial vers ce point image. Son intersection avec la droite de contact donne le point de rebond. On vérifie que ce point appartient à une partie jouable de la bande, que les deux segments sont dégagés et que la distance d'arrêt couvre le trajet entier. Pour $e<1$, les angles diffèrent en général et la construction par symétrie ne donne plus le trajet après le rebond.
+
+## 4. Chocs entre billes
+
+Le seuil de contact est $\|\mathbf r_2-\mathbf r_1\|\le 2R$. On applique la loi du choc au premier contact uniquement si les billes se rapprochent suivant la droite des centres. Pour des vitesses constantes, on pose $\mathbf q=\mathbf r_2-\mathbf r_1$ et $\mathbf w=\mathbf v_2-\mathbf v_1$ au début du trajet. En développant $\|\mathbf q+t\mathbf w\|^2=4R^2$, on obtient
+
+$$
+(\mathbf w\cdot\mathbf w)t^2+2(\mathbf q\cdot\mathbf w)t+\mathbf q\cdot\mathbf q-4R^2=0.
+$$
+
+On retient la première racine positive ou nulle dans l'intervalle étudié pour laquelle les billes se rapprochent. Avec frottement et une bille cible immobile, on résout la même équation géométrique du second degré en fonction de la distance $s$, en remplaçant $t\mathbf w$ par $-s\mathbf u$. On résout ensuite $s=v_0t-\tfrac12at^2$ pour trouver le premier instant dans $[0,t_s]$. Si les deux billes bougent et que leur accélération relative est non nulle, le carré de la norme de leur position relative donne en général une équation du quatrième degré en $t$. L'équation du second degré obtenue à vitesses constantes reste exacte si l'accélération relative est nulle.
+
+Au contact, on pose $\mathbf n=(\mathbf r_2-\mathbf r_1)/(2R)$ et on choisit un vecteur unitaire $\boldsymbol\tau$ perpendiculaire à $\mathbf n$. On décompose chaque vitesse par projection sur $\mathbf n$ et $\boldsymbol\tau$. L'impulsion du choc est dirigée selon $\mathbf n$, donc chaque composante tangentielle est conservée. Pour un choc élastique, la conservation de la quantité de mouvement totale $m(\mathbf v_1+\mathbf v_2)$ et de l'énergie cinétique totale $\tfrac12m(\|\mathbf v_1\|^2+\|\mathbf v_2\|^2)$ donne deux possibilités pour les composantes normales. Elles peuvent garder leur valeur ou s'échanger. Les billes qui se rapprochent les échangent, ce qui leur permet de s'écarter. En posant $b=(\mathbf v_1^- -\mathbf v_2^-)\cdot\mathbf n$, on obtient
+
+$$
+\mathbf v_1^+=\mathbf v_1^- - b\mathbf n,\qquad
+\mathbf v_2^+=\mathbf v_2^- + b\mathbf n.
+$$
+
+Si la bille 2 était immobile, elle repart suivant la normale et la bille 1 suivant la tangente. Lorsque les deux vitesses après le choc sont non nulles, elles forment un angle de $90^\circ$. Lors d'un choc frontal, la bille 1 s'arrête. Un contact exactement rasant ne transmet aucune vitesse.
+
+## 5. Scénario A - Trois billes sur la table
+
+**Énoncé.** Sur une table de $2{,}00\times1{,}00\ \mathrm m$, on prend $R=0{,}030\ \mathrm m$, $m=0{,}17\ \mathrm{kg}$, $g=10\ \mathrm{m/s^2}$ et $\mu=0{,}020$, d'où $a=0{,}20\ \mathrm{m/s^2}$. Les centres de la bille blanche, de la bille 1 et de la bille 2 sont initialement en $(0{,}30\,;\,0{,}50)$, $(0{,}90\,;\,0{,}50)$ et $(1{,}50\,;\,0{,}50)$, en mètres. Seule la blanche se déplace initialement, à $0{,}70\ \mathrm{m/s}$ dans le sens des $x$ croissants. Déterminer l'ordre, les dates et les positions des chocs, puis la position d'arrêt de la dernière bille.
+
+**Corrigé.**
+
+1. La blanche touche la bille 1 quand son centre atteint $x=0{,}90-2R=0{,}84\ \mathrm m$. Elle parcourt $0{,}54\ \mathrm m$ et arrive à $\sqrt{0{,}70^2-2a(0{,}54)}=0{,}52345\ \mathrm{m/s}$. La durée est $(0{,}70-0{,}52345)/a\approx0{,}883\ \mathrm s$. La blanche s'arrête au contact et la bille 1 prend sa vitesse.
+2. La bille 1 touche la bille 2 quand son centre atteint $x=1{,}50-2R=1{,}44\ \mathrm m$, après avoir parcouru $0{,}54\ \mathrm m$. Le carré de sa vitesse passe de $0{,}274$ à $0{,}058\ \mathrm{m^2/s^2}$. Elle arrive donc à $0{,}24083\ \mathrm{m/s}$. Ce deuxième trajet dure environ $1{,}413\ \mathrm s$ et le choc a lieu environ $2{,}296\ \mathrm s$ après le lancement. La bille 1 s'arrête et la bille 2 prend sa vitesse.
+3. La bille 2 parcourt $0{,}058/(2a)=0{,}145\ \mathrm m$ avant de s'arrêter en $(1{,}645\,;\,0{,}50)$, sans atteindre de bande.
+
+Pour les variantes, réduire la vitesse de lancement à $0{,}60\ \mathrm{m/s}$ et déterminer où la bille 1 s'arrête avant d'atteindre la bille 2. Déplacer la bille 1 en $(0{,}90\,;\,0{,}53)$ et prévoir sa direction après le choc. Replacer ensuite la bille 2 dans cette direction pour retrouver la succession des deux chocs.
+
+## 6. Scénario B - Empocher une bille annoncée
+
+Sur une table de dimensions $L\times W$, on place les centres des six poches en $(0,0)$, $(L,0)$, $(0,W)$, $(L,W)$, $(L/2,0)$ et $(L/2,W)$. Une bille est empochée dès que son centre atteint ou pénètre dans un disque de capture de rayon $0{,}060\ \mathrm m$ centré sur une poche. Ailleurs, on applique le modèle de bandes rectilignes de la section 3. Si la capture et le rebond sur une bande surviennent au même instant, la capture est prioritaire. Cette approximation représente l'ouverture des poches sans modéliser leurs becs ni la chute de la bille.
+
+Dans les règles simplifiées du jeu de la 8 retenues pour l'exercice, on annonce une bille objet et une poche avant de jouer. Le coup est réussi si la bille annoncée entre dans la poche annoncée sans faute. Empocher la blanche ou toucher d'abord une autre bille constitue une faute.
+
+On note $C$ le centre de la blanche, $O$ celui de la bille objet et $P$ celui de la poche annoncée. La direction visée pour la bille objet est $\mathbf n=(P-O)/\|P-O\|$. Au contact, le centre de la bille fantôme est $G=O-2R\mathbf n$. La blanche doit suivre la direction $\mathbf u=(G-C)/\|G-C\|$. L'angle de coupe vaut $\theta=\arccos(\mathbf u\cdot\mathbf n)$. Un coup direct exige $\cos\theta>0$, un trajet dégagé jusqu'à $G$ et un trajet dégagé pour la bille objet jusqu'au disque de capture. Si la blanche parcourt $d_c$ jusqu'à $G$ et la bille objet $d_o$ jusqu'à la capture, la bille objet reçoit une vitesse égale à la vitesse de la blanche au contact multipliée par $\cos\theta$. En remontant le calcul depuis une vitesse nulle au seuil de capture, on obtient la vitesse minimale théorique de lancement
+
+$$
+v_{0,\min}=\sqrt{2ad_c+\frac{2ad_o}{\cos^2\theta}}.
+$$
+
+Pour arriver avec une vitesse strictement positive, on choisit une vitesse supérieure à ce seuil et on vérifie que la trajectoire qui en résulte pour la blanche ne mène pas à une poche.
+
+**Exemple corrigé.** On reprend les paramètres du scénario A sur une table de largeur $W=1{,}60\ \mathrm m$ et de longueur $L=2{,}00\ \mathrm m$. On annonce la poche du milieu de la bande inférieure $P=(1{,}00\,;\,0)$, avec $O=(1{,}00\,;\,0{,}86)$ et $C=(0{,}55\,;\,1{,}52)$, en mètres. On obtient $\mathbf n=(0\,;\,-1)$, $G=(1{,}00\,;\,0{,}92)$ et $G-C=(0{,}45\,;\,-0{,}60)$. La blanche doit parcourir $d_c=0{,}75\ \mathrm m$ suivant $\mathbf u=(0{,}60\,;\,-0{,}80)$, ce qui donne $\theta=\arccos(0{,}80)\approx36{,}87^\circ$.
+
+La bille objet atteint le disque de capture en $(1{,}00\,;\,0{,}060)$ après $d_o=0{,}80\ \mathrm m$. Sa vitesse minimale juste après le choc est $\sqrt{2a(0{,}80)}\approx0{,}566\ \mathrm{m/s}$. La blanche doit donc arriver à environ $0{,}707\ \mathrm{m/s}$. La vitesse minimale de lancement vaut $\sqrt{0{,}30+0{,}50}\approx0{,}894\ \mathrm{m/s}$. À ce seuil, la blanche repart horizontalement vers la droite à environ $0{,}424\ \mathrm{m/s}$ et s'arrête après $0{,}45\ \mathrm m$, à l'écart des poches.
+
+Pour une troisième bille immobile, on mesure la distance de son centre à chacun des deux segments parcourus. On projette le centre sur la droite qui porte le segment et, si le projeté tombe en dehors du segment, on prend l'extrémité la plus proche. On compare ensuite la distance à $2R$. Une distance inférieure à $2R$ bloque le trajet prévu. L'égalité correspond à un contact rasant, donc on garde une marge pour réussir le coup. Si le troisième centre est en $(0{,}70\,;\,1{,}18)$, ses distances au segment de la blanche et à celui de la bille objet valent respectivement $0{,}084\ \mathrm m$ et environ $0{,}439\ \mathrm m$, toutes deux supérieures à $0{,}060\ \mathrm m$. Il se trouve aussi en arrière du trajet de la blanche après le choc. En le déplaçant en $(0{,}775\,;\,1{,}22)$, on le place au milieu du trajet initial de la blanche, qui touche alors cette bille en premier. En le plaçant plutôt en $(1{,}00\,;\,0{,}40)$, on bloque le trajet de la bille objet vers la poche.
+
+## 7. Méthode numérique et validation
+
+On retient une simulation par événements, avec un mouvement calculé exactement entre deux événements. Après chaque événement, on recalcule les instants possibles d'arrêt, de rebond, de contact entre billes et de capture. On ne retient que les racines dans l'intervalle de validité du mouvement, borné si nécessaire par le premier arrêt. Pour une équation du quatrième degré, on calcule numériquement les racines réelles, on vérifie la distance et la condition de rapprochement, puis on retient la première racine admissible. On traite ensemble les événements simultanés indépendants. Les chocs simultanés qui impliquent une même bille sont signalés comme hors du modèle de chocs à deux billes. On utilise une tolérance numérique pour les comparaisons de temps et de contact, et on écarte les contacts entre billes qui s'éloignent pour éviter de répéter un événement au même instant. S'il ne reste aucun événement et qu'une bille se déplace encore, on avance jusqu'à la fin de la durée d'observation demandée.
+
+Pour comparer, on peut appliquer la méthode d'Euler explicite avec un pas fixe $\Delta t=1\ \mathrm{ms}$, en posant $\mathbf r_{k+1}=\mathbf r_k+\mathbf v_k\Delta t$ et $\mathbf v_{k+1}=\mathbf v_k+\mathbf a_k\Delta t$. On raccourcit le dernier pas de mouvement si un arrêt survient pendant ce pas. Un test de recouvrement en fin de pas peut décaler ou manquer un choc. On divise le pas par deux pour étudier la convergence. La simulation par événements n'a pas de pas d'intégration. On échantillonne ses trajectoires tous les $1/50\ \mathrm s$ pour les tracés et les animations.
+cc-socks
+claude-0
+claude-preload.out
+code-sign
+codesign-mcp-config.json
+codex-bwrap-synthetic-mount-targets-0
+codex-daemon-0
+codex1.log
+codexlogin.log
+env-manager.log
+
+exec
+/bin/bash -lc "ls -a /tmp | rg 'playwright|browser'; command -v chromium; node -v; mkdir -p web/js web/css; ls web/js" in /home/user/wt-ui
+ succeeded in 0ms:
+v22.23.5
+
+exec
+/bin/bash -lc "cat > web/index.html <<'EOF'
+<"'!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111b17">
+  <title>Lycee Billard</title>
+  <link rel="stylesheet" href="css/app.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+  </script>
+  <script type="module" src="js/ui.js"></script>
+</head>
+<body>
+  <header class="site-header wrap">
+    <a class="wordmark" href="../"><span class="mark" aria-hidden="true"></span>Lycee Billard</a>
+    <div class="languages" role="group" aria-label="Langue / Language">
+      <button type="button" data-language="fr" aria-pressed="true">FR</button>
+      <button type="button" data-language="en" aria-pressed="false">EN</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <p class="eyebrow" data-i18n="course">Mathématiques et physique · Terminale</p>
+      <h1 data-i18n="title">Deux billes, un coup.</h1>
+      <p data-i18n="goal">Touchez d'"'abord une bille objet, puis empochez la jaune et la rouge sans empocher la blanche.</p>
+    </div>
+    <div class=\"workspace\">
+      <div class=\"views\">
+        <section class=\"card view\">
+          <div class=\"view-header\"><h2 data-i18n=\"top\">Vue de dessus</h2><span>2,54 × 1,27 m</span></div>
+          <canvas id=\"table-2d\" data-i18n-aria=\"canvas2d\" aria-label=\"Table de billard vue de dessus\"></canvas>
+          <div class=\"view-footer\" data-i18n=\"drag\">Faites glisser les billes pour modifier leur position.</div>
+        </section>
+        <section class=\"card view\">
+          <div class=\"view-header\"><h2 data-i18n=\"three\">Vue en perspective</h2><span>3D</span></div>
+          <div id=\"table-3d\" data-i18n-aria=\"canvas3d\" aria-label=\"Table de billard en trois dimensions\"></div>
+          <div class=\"view-footer camera\" role=\"group\" data-i18n-aria=\"camera\" aria-label=\"Caméra\">
+            <button type=\"button\" data-camera=\"top\" data-i18n=\"cameraTop\">Dessus</button>
+            <button type=\"button\" data-camera=\"side\" data-i18n=\"cameraSide\">Côté</button>
+            <button type=\"button\" data-camera=\"cue\" data-i18n=\"cameraCue\">Bille blanche</button>
+          </div>
+        </section>
+      </div>
+      <aside class=\"card controls\">
+        <h2 data-i18n=\"settings\">Réglages du tir</h2>
+        <label for=\"preset\" data-i18n=\"layout\">Placement</label>
+        <select id=\"preset\">
+          <option value=\"solvable\" data-i18n=\"solvable\">Coup réalisable</option>
+          <option value=\"impossible\" data-i18n=\"impossible\">Placement difficile</option>
+          <option value=\"custom\" data-i18n=\"custom\">Personnalisé</option>
+        </select>
+        <div class=\"angle-heading\">
+          <label for=\"angle\" data-i18n=\"angle\">Angle de tir</label>
+          <div class=\"angle-value\"><input id=\"angle-number\" type=\"number\" value=\"45\" min=\"0\" max=\"360\" step=\"any\" data-i18n-aria=\"angle\" aria-label=\"Angle de tir\"><span>°</span></div>
+        </div>
+        <input id=\"angle\" type=\"range\" min=\"0\" max=\"360\" value=\"45\" step=\"any\">
+        <div class=\"field-heading\"><label for=\"speed\" data-i18n=\"speed\">Vitesse initiale</label><output id=\"speed-value\" for=\"speed\">1,15 m/s</output></div>
+        <input id=\"speed\" type=\"range\" min=\"0\" max=\"6\" value=\"1.15\" step=\"any\">
+        <div class=\"field-heading\"><label for=\"rate\" data-i18n=\"rate\">Lecture</label><output id=\"rate-value\" for=\"rate\">1×</output></div>
+        <input id=\"rate\" type=\"range\" min=\"0.25\" max=\"2\" value=\"1\" step=\"0.25\">
+        <div class=\"actions\">
+          <button type=\"button\" id=\"shoot\" class=\"primary\" data-i18n=\"shoot\">Tirer</button>
+          <button type=\"button\" id=\"solve\" data-i18n=\"solve\">Résoudre</button>
+          <button type=\"button\" id=\"reset\" data-i18n=\"reset\">Réinitialiser</button>
+        </div>
+      </aside>
+    </div>
+    <section class=\"card results\" aria-labelledby=\"results-title\">
+      <div class=\"results-header\"><h2 id=\"results-title\" data-i18n=\"results\">Résultats</h2><output id=\"time\">0,00 s</output></div>
+      <p id=\"verdict\" role=\"status\"></p>
+      <div class=\"event-scroll\">
+        <table id=\"event-table\" hidden>
+          <thead><tr><th scope=\"col\" data-i18n=\"time\">Temps</th><th scope=\"col\" data-i18n=\"event\">Événement</th><th scope=\"col\" data-i18n=\"details\">Détails</th></tr></thead>
+          <tbody id=\"events\"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
+EOF
+cat > web/css/app.css <<'EOF'
+:root {
+  color-scheme: dark;
+  font-family: Inter, system-ui, sans-serif;
+  color: #f5f6ef;
+  background: #111b17;
+  --panel: #1a2923;
+  --line: #3a4a42;
+  --muted: #b9c8bf;
+  --accent: #dbf285;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.wrap { width: min(1520px, calc(100% - 64px)); margin-inline: auto; }
+.site-header { min-height: 74px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); }
+.wordmark { display: inline-flex; align-items: center; gap: 11px; color: inherit; text-decoration: none; font-weight: 750; }
+.mark { width: 21px; height: 21px; border-radius: 50%; display: inline-block; background: radial-gradient(circle at 34% 28%, #f9ffdb, #d7ee75 52%, #899d43); box-shadow: 0 2px 6px #0008; }
+.languages { display: flex; gap: 4px; }
+button, select, input { font: inherit; }
+button, select, input[type=number] { color: inherit; background: #22342b; border: 1px solid var(--line); border-radius: 8px; }
+button { cursor: pointer; padding: 8px 13px; font-weight: 650; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: wait; }
+button[aria-pressed=true], button.primary { color: #172117; background: var(--accent); border-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.intro { margin: 34px 0 27px; }
+.eyebrow { color: var(--accent); text-transform: uppercase; font-size: .73rem; font-weight: 750; letter-spacing: .13em; }
+h1 { font-size: clamp(2.35rem, 5vw, 4.25rem); letter-spacing: -.065em; line-height: 1; margin: 12px 0; }
+.intro p:last-child { color: var(--muted); margin-bottom: 0; line-height: 1.5; }
+h2 { margin: 0; font-size: 1rem; letter-spacing: -.015em; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr) 255px; gap: 16px; align-items: start; }
+.views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.view-header, .results-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 15px 16px; }
+.view-header span, .view-footer, output { color: var(--muted); font-size: .78rem; }
+.view-header span { white-space: nowrap; }
+#table-2d, #table-3d { width: 100%; aspect-ratio: 1.63; display: block; background: #111e18; }
+#table-2d { touch-action: none; }
+#table-3d { position: relative; }
+#table-3d canvas { display: block; touch-action: none; }
+#table-3d p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 16px; text-align: center; }
+.view-footer { min-height: 53px; display: flex; align-items: center; padding: 8px 12px; }
+.camera { gap: 5px; flex-wrap: wrap; }
+.camera button { padding: 5px 7px; }
+.controls { padding: 16px; }
+.controls h2 { margin-bottom: 15px; }
+.controls label { font-size: .82rem; font-weight: 650; }
+.controls select { display: block; width: 100%; padding: 8px; margin: 6px 0 13px; }
+.angle-heading, .field-heading { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
+.angle-value { display: flex; align-items: center; gap: 4px; font-size: .82rem; }
+.angle-value input { width: 71px; padding: 4px; }
+input[type=range] { display: block; width: 100%; margin: 6px 0 13px; accent-color: var(--accent); cursor: pointer; }
+.actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.actions button { flex: 1; font-size: .82rem; }
+.results { margin: 16px 0 32px; }
+.results-header { border-bottom: 1px solid var(--line); }
+#verdict { margin: 14px 16px; color: var(--muted); line-height: 1.45; }
+#verdict[data-success=true] { color: var(--accent); }
+.event-scroll { overflow: auto; max-height: 23rem; }
+table { width: 100%; border-collapse: collapse; text-align: left; font-size: .86rem; }
+th, td { padding: 9px 16px; border-top: 1px solid var(--line); }
+th { color: var(--muted); }
+td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 1120px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .controls { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(120px, 2fr); align-items: center; gap: 9px 14px; }
+  .controls h2, .actions { grid-column: 1 / -1; margin: 0; }
+  .controls select, .controls input[type=range] { margin: 0; }
+}
+@media (max-width: 650px) {
+  .wrap { width: calc(100% - 28px); }
+  .site-header { min-height: 58px; }
+  .intro { margin: 24px 0 20px; }
+  .views { grid-template-columns: minmax(0, 1fr); }
+  th, td { padding-inline: 10px; }
+}
+EOF
+cat > index.html <<'EOF'
+<"'!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111b17">
+  <title>Lycee Billard</title>
+  <link rel="stylesheet" href="web/css/app.css">
+</head>
+<body>
+  <header class="site-header wrap"><span class="wordmark"><span class="mark" aria-hidden="true"></span>Lycee Billard</span></header>
+  <main class="wrap">
+    <div class="intro">
+      <p class="eyebrow">Mathématiques et physique · Terminale</p>
+      <h1>Deux billes, un coup.</h1>
+      <p>Explorez le billard américain et les lois du mouvement avec une simulation à trois billes.</p>
+    </div>
+    <nav aria-label="Ressources">
+      <ul class="landing-links">
+        <li><a href="web/index.html">Ouvrir la simulation</a></li>
+        <li><a href="presentation/index.html">Voir la présentation</a></li>
+        <li><a href="docs/fr/conception.md">Lire la documentation</a></li>
+        <li><a href="docs/en/design.md" lang="en">Read the documentation in English</a></li>
+      </ul>
+    </nav>
+  </main>
+</body>
+</html>
+EOF
+cat >> web/css/app.css <<'"'EOF'
+.landing-links { list-style: none; display: grid; gap: 10px; max-width: 460px; padding: 0; }
+.landing-links a { display: block; padding: 14px 16px; color: var(--accent); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; text-decoration: none; }
+.landing-links a:hover { border-color: var(--accent); }
+EOF" in /home/user/wt-ui
+ succeeded in 0ms:
+exec
+/bin/bash -lc "cat > web/js/view2d.js <<'EOF'
+import { TABLE } from './physics.js';
+
+export const ballColors = { cue: '#f7f4e9', b1: '#f8ca43', b2: '#eb514b' };
+
+export function createTopView(canvas, { onMove, canDrag }) {
+  const ctx = canvas.getContext('2d');
+  const { L, W, R, pockets } = TABLE;
+  let frame;
+  let dragged;
+  let geometry;
+
+  function draw(next = frame) {
+    if ("'!next) return;
+    frame = next;
+    const { clientWidth: width, clientHeight: height } = canvas;
+    if (!width || !height) return;
+    const dpr = window.devicePixelRatio || 1;
+    const pixelWidth = Math.round(width * dpr);
+    const pixelHeight = Math.round(height * dpr);
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+    }
+    ctx.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    const s = Math.min((width - 24) / (L + .22), (height - 24) / (W + .22));
+    if (s <= 0) return;
+    const left = (width - L * s) / 2;
+    const bottom = (height + W * s) / 2;
+    geometry = { s, left, bottom };
+    ctx.save();
+    ctx.translate(left, bottom);
+    ctx.scale(s, -s);
+    ctx.fillStyle = '"'#624631';
+    ctx.beginPath();
+    ctx.roundRect(-.105, -.105, L + .21, W + .21, .07);
+    ctx.fill();
+    ctx.fillStyle = '#133e31';
+    ctx.fillRect(-.049, -.049, L + .098, W + .098);
+    const cloth = ctx.createLinearGradient(0, 0, L, W);
+    cloth.addColorStop(0, '#197a58');
+    cloth.addColorStop(1, '#248c65');
+    ctx.fillStyle = cloth;
+    ctx.fillRect(0, 0, L, W);
+    for (const pocket of pockets) {
+      circle(pocket, pocket.rc, '#101814', '#946f50', .007);
+    }
+    if (frame.aim) {
+      const { from, to, ghost } = frame.aim;
+      ctx.setLineDash([.036, .025]);
+      line(from, to, '#f8ffd8', .009);
+      if (ghost) circle(to, R, null, '#f8ffd8', .007);
+      ctx.setLineDash([]);
+    }
+    for (const ball of frame.balls) {
+      if (ball.potted) continue;
+      circle({ x: ball.x + .006, y: ball.y - .008 }, R * 1.1, '#06150e77');
+      circle(ball, R, ballColors[ball.id], '#10241f', .005);
+      circle({ x: ball.x - .008, y: ball.y + .011 }, R * .27, '#ffffff88');
+      if (Math.hypot(ball.vx ?? 0, ball.vy ?? 0) > .015) {
+        arrow(ball, ball.vx, ball.vy, ballColors[ball.id]);
+      }
+    }
+    ctx.restore();
+  }
+
+  function circle({ x, y }, radius, fill, stroke, width) {
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke) {
+      ctx.lineWidth = width;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+    }
+  }
+
+  function line(from, to, color, width) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+    ctx.stroke();
+  }
+
+  function arrow(ball, vx, vy, color) {
+    const angle = Math.atan2(vy, vx);
+    const tip = { x: ball.x + vx * .14, y: ball.y + vy * .14 };
+    const head = Math.min(.036, Math.hypot(vx, vy) * .08);
+    line(ball, tip, color, .009);
+    for (const offset of [-.55, .55]) {
+      const side = angle + offset;
+      line(tip, { x: tip.x - head * Math.cos(side), y: tip.y - head * Math.sin(side) }, color, .009);
+    }
+  }
+
+  function point(event) {
+    const rect = canvas.getBoundingClientRect();
+    const { s, left, bottom } = geometry;
+    return { x: (event.clientX - rect.left - left) / s, y: (bottom - event.clientY + rect.top) / s };
+  }
+
+  canvas.addEventListener('pointerdown', event => {
+    if ("'!geometry || !canDrag() || dragged || event.button !== 0) return;
+    const { x, y } = point(event);
+    const distance = ball => Math.hypot(ball.x - x, ball.y - y);
+    const hit = frame.balls.reduce((closest, ball) => !ball.potted && distance(ball) < Math.min(Math.max(1.6 * R, 9 / geometry.s), closest ? distance(closest) : Infinity) ? ball : closest, null);
+    if (!hit) return;
+    dragged = { id: hit.id, pointer: event.pointerId, dx: hit.x - x, dy: hit.y - y };
+    canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener('"'pointermove', event => {
+    if (dragged?.pointer "'!== event.pointerId || !canDrag()) return;
+    const { x, y } = point(event);
+    onMove(dragged.id, x + dragged.dx, y + dragged.dy);
+  });
+  canvas.addEventListener('"'lostpointercapture', () => { dragged = null; });
+  new ResizeObserver(() => draw()).observe(canvas);
+  return { draw };
+}
+EOF
+cat > web/js/view3d.js <<'EOF'
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TABLE } from './physics.js';
+import { ballColors } from './view2d.js';
+
+export function createPerspectiveView(container) {
+  const { L, W, R, pockets } = TABLE;
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  container.append(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#111e18');
+  const camera = new THREE.PerspectiveCamera(38, 1, .015, 30);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.minDistance = .055;
+  controls.maxDistance = 8;
+  controls.maxPolarAngle = Math.PI * .49;
+  controls.addEventListener('change', render);
+
+  scene.add(new THREE.HemisphereLight('#fff5e3', '#537667', 2.2));
+  const lamp = new THREE.DirectionalLight('#fff5dd', 2.4);
+  lamp.position.set(-2, 4, 1);
+  lamp.castShadow = true;
+  lamp.shadow.mapSize.set(1024, 1024);
+  lamp.shadow.normalBias = .006;
+  for (const side of ['left', 'bottom']) lamp.shadow.camera[side] = -2;
+  for (const side of ['right', 'top']) lamp.shadow.camera[side] = 2;
+  scene.add(lamp);
+
+  const wood = new THREE.MeshStandardMaterial({ color: '#63462f', roughness: .62 });
+  const rubber = new THREE.MeshStandardMaterial({ color: '#164f3b', roughness: .9 });
+  const cloth = new THREE.MeshStandardMaterial({ color: '#21855f', roughness: 1 });
+  const hole = new THREE.MeshStandardMaterial({ color: '#101714', roughness: 1 });
+  const worldX = x => x - L / 2;
+  const worldZ = y => W / 2 - y;
+
+  function mesh(geometry, material, x, height, y, cast = true) {
+    const object = new THREE.Mesh(geometry, material);
+    object.position.set(worldX(x), height, worldZ(y));
+    object.castShadow = cast;
+    object.receiveShadow = true;
+    scene.add(object);
+    return object;
+  }
+
+  function box(length, height, width, material, x, z, y, cast) {
+    return mesh(new THREE.BoxGeometry(length, height, width), material, x, z, y, cast);
+  }
+
+  box(L + .21, .15, W + .21, wood, L / 2, -.088, W / 2, false);
+  box(L, .012, W, cloth, L / 2, -.006, W / 2, false);
+  for (const y of [0, W]) {
+    for (const x of [L / 4, 3 * L / 4]) {
+      box(L / 2 - .23, .066, .089, wood, x, .028, y + (y ? .055 : -.055));
+      box(L / 2 - .20, .038, .029, rubber, x, .019, y + (y ? .015 : -.015));
+    }
+  }
+  for (const x of [0, L]) {
+    box(.089, .066, W - .23, wood, x + (x ? .055 : -.055), .028, W / 2);
+    box(.029, .038, W - .20, rubber, x + (x ? .015 : -.015), .019, W / 2);
+  }
+  for (const { x, y, rc } of pockets) {
+    const pocket = mesh(new THREE.CircleGeometry(rc, 40), hole, x, .001, y, false);
+    pocket.rotation.x = -Math.PI / 2;
+  }
+
+  const sphere = new THREE.SphereGeometry(R, 32, 20);
+  const balls = Object.fromEntries(Object.entries(ballColors).map(([id, color]) => [
+    id, mesh(sphere, new THREE.MeshStandardMaterial({ color, roughness: .26 }), 0, R, 0)
+  ]));
+  let frame;
+
+  function render() {
+    renderer.render(scene, camera);
+  }
+
+  function draw(next) {
+    frame = next;
+    for (const ball of frame.balls) {
+      const object = balls[ball.id];
+      object.visible = "'!ball.potted;
+      object.position.set(worldX(ball.x), R, worldZ(ball.y));
+    }
+    render();
+  }
+
+  function preset(name) {
+    const cue = frame?.balls.find(ball => ball.id === '"'cue' && "'!ball.potted);
+    if (name === '"'cue' && cue) {
+      const angle = frame.angle;
+      const dx = Math.cos(angle);
+      const dz = -Math.sin(angle);
+      const x = worldX(cue.x);
+      const z = worldZ(cue.y);
+      controls.target.set(x + .42 * dx, R, z + .42 * dz);
+      camera.position.set(x - .29 * dx, .17, z - .29 * dz);
+    } else {
+      controls.target.set(0, 0, 0);
+      const fit = Math.max(1, 1.45 / camera.aspect);
+      if (name === 'top') camera.position.set(0, 3.1 * fit, .001);
+      else if (name === 'side') camera.position.set(0, .98 * fit, 3.2 * fit);
+      else camera.position.set(2.36 * fit, 2.05 * fit, 2.48 * fit);
+    }
+    controls.update();
+    render();
+  }
+
+  function resize() {
+    const { clientWidth: width, clientHeight: height } = container;
+    if ("'!width || !height) return;
+    renderer.setSize(width, height, false);
+    renderer.domElement.style.width = width + '"'px';
+    renderer.domElement.style.height = height + 'px';
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    render();
+  }
+
+  new ResizeObserver(resize).observe(container);
+  resize();
+  preset('perspective');
+  return { draw, preset };
+}
+EOF" in /home/user/wt-ui
+ succeeded in 0ms:
+exec
+/bin/bash -lc "ls web/js; git branch -a; ls /home/user; cat > web/js/i18n.js <<'EOF'
+const fr = {
+  course: 'Mathématiques et physique · Terminale',
+  title: 'Deux billes, un coup.',
+  goal: \"Touchez d'abord une bille objet, puis empochez la jaune et la rouge sans empocher la blanche.\",
+  top: 'Vue de dessus', three: 'Vue en perspective', dimensions: '2,54 × 1,27 m',
+  drag: 'Faites glisser les billes pour modifier leur position.',
+  canvas2d: 'Table de billard vue de dessus', canvas3d: 'Table de billard en trois dimensions',
+  camera: 'Caméra', cameraTop: 'Dessus', cameraSide: 'Côté', cameraCue: 'Bille blanche',
+  settings: 'Réglages du tir', layout: 'Placement', solvable: 'Coup réalisable',
+  impossible: 'Cas sans solution trouvée', custom: 'Personnalisé',
+  angle: 'Angle de tir', speed: 'Vitesse initiale', rate: 'Lecture',
+  shoot: 'Tirer', solve: 'Résoudre', reset: 'Réinitialiser',
+  results: 'Résultats', time: 'Temps', event: 'Événement', details: 'Détails',
+  cue: 'Blanche', b1: 'Jaune', b2: 'Rouge',
+  ball: 'Choc entre billes', cushion: 'Rebond sur une bande', pocket: 'Empochage', stop: 'Arrêt',
+  cut: 'Angle de coupe', before: 'Avant', after: 'Après',
+  ready: 'Tirez pour observer les chocs, ou lancez le solveur.',
+  running: 'Tir en cours…', searching: 'Recherche en cours…',
+  won: 'Coup réussi. Les deux billes objet sont empochées et la blanche reste en jeu.',
+  scratched: 'Faute. La bille blanche est empochée.',
+  firstContact: \"Faute. La blanche doit toucher une bille objet avant tout rebond ou empochage.\",
+  missed: 'Coup manqué. Les deux billes objet doivent être empochées.',
+  found: 'Solution trouvée. Les réglages ont été appliqués.',
+  blocked: 'Une bille ou une bande bloque une trajectoire nécessaire dans les coups examinés.',
+  ninety_degree_rule: \"À ce choc, la bille frappée repart suivant la droite des centres et la blanche suivant la tangente. L'angle droit empêche les trajectoires directes visées.\",
+  speed_limit: 'La vitesse nécessaire aux coups examinés dépasse la limite de 6 m/s.',
+  cushion_frozen: 'Une bille collée à une bande ne peut pas partir dans la direction nécessaire au coup examiné.',
+  not_found: \"Aucun coup valide trouvé dans les trajectoires examinées. D'autres trajectoires peuvent exister.\",
+  noSolution: 'Aucune solution trouvée.',
+  evaluated: 'Tirs évalués', error: 'Le calcul a échoué.',
+  no3d: 'La vue 3D est indisponible. La vue de dessus reste utilisable.',
+  bottomLeft: 'Bas gauche', bottomMiddle: 'Bas milieu', bottomRight: 'Bas droite',
+  topLeft: 'Haut gauche', topMiddle: 'Haut milieu', topRight: 'Haut droite'
+};
+
+const en = {
+  course: 'Mathematics and physics · Terminale',
+  title: 'Two balls, one shot.',
+  goal: 'Hit an object ball first, then pot the yellow and red balls without potting the cue ball.',
+  top: 'Top view', three: 'Perspective view', dimensions: '2.54 × 1.27 m',
+  drag: 'Drag the balls to change their positions.',
+  canvas2d: 'Top view of the billiard table', canvas3d: 'Three-dimensional billiard table',
+  camera: 'Camera', cameraTop: 'Top', cameraSide: 'Side', cameraCue: 'Cue ball',
+  settings: 'Shot settings', layout: 'Layout', solvable: 'Solvable shot',
+  impossible: 'Case with no solution found', custom: 'Custom',
+  angle: 'Shot angle', speed: 'Initial speed', rate: 'Playback',
+  shoot: 'Shoot', solve: 'Solve', reset: 'Reset',
+  results: 'Results', time: 'Time', event: 'Event', details: 'Details',
+  cue: 'Cue ball', b1: 'Yellow', b2: 'Red',
+  ball: 'Ball collision', cushion: 'Cushion rebound', pocket: 'Pot', stop: 'Stop',
+  cut: 'Cut angle', before: 'Before', after: 'After',
+  ready: 'Shoot to observe the collisions, or run the solver.',
+  running: 'Shot in progress…', searching: 'Searching…',
+  won: 'Successful shot. Both object balls were potted and the cue ball stayed in play.',
+  scratched: 'Foul. The cue ball was potted.',
+  firstContact: 'Foul. The cue ball must hit an object ball before any rebound or pot.',
+  missed: 'Missed shot. Both object balls must be potted.',
+  found: 'Solution found. The shot settings have been applied.',
+  blocked: 'A ball or cushion blocks a necessary path in the shots examined.',
+  ninety_degree_rule: 'At this collision, the object ball leaves along the line of centres and the cue ball along the tangent. The right angle prevents the intended direct paths.',
+  speed_limit: 'The speed required for the shots examined exceeds the 6 m/s limit.',
+  cushion_frozen: 'A ball touching a cushion cannot leave in the direction required for the shot examined.',
+  not_found: 'No valid shot was found among the paths searched. Other paths may exist.',
+  noSolution: 'No solution found.',
+  evaluated: 'Shots evaluated', error: 'The calculation failed.',
+  no3d: 'The 3D view is unavailable. You can still use the top view.',
+  bottomLeft: 'Bottom left', bottomMiddle: 'Bottom middle', bottomRight: 'Bottom right',
+  topLeft: 'Top left', topMiddle: 'Top middle', topRight: 'Top right'
+};
+
+const dictionaries = { fr, en };
+let language = 'fr';
+const formatters = {};
+
+export function setLanguage(next) {
+  language = next;
+  document.documentElement.lang = next;
+  for (const element of document.querySelectorAll('[data-i18n]')) {
+    element.textContent = t(element.dataset.i18n);
+  }
+  for (const element of document.querySelectorAll('[data-i18n-aria]')) {
+    element.setAttribute('aria-label', t(element.dataset.i18nAria));
+  }
+  for (const button of document.querySelectorAll('[data-language]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.language === next));
+  }
+}
+
+export function t(key) {
+  return dictionaries[language][key] ?? key;
+}
+
+export function number(value, digits = 2) {
+  const key = language + digits;
+  formatters[key] ??= new Intl.NumberFormat(language, { maximumFractionDigits: digits });
+  return formatters[key].format(value);
+}
+EOF
+sed -i 's/<span>2,54 × 1,27 m<\\/span>/<span data-i18n=\"dimensions\">2,54 × 1,27 m<\\/span>/; s/Placement difficile/Cas sans solution trouvée/' web/index.html" in /home/user/wt-ui
+ succeeded in 0ms:
+view2d.js
+view3d.js
++ claude/project-thread-pvcryo
+  main
++ par/docs
++ par/engine
++ par/slides
+* par/ui
+  remotes/origin/claude/project-thread-pvcryo
+  remotes/origin/main
+lycee-biliard
+tools
+wt-docs
+wt-engine
+wt-slides
+wt-ui
+
+codex
+Les deux vues sont en place. Je relie maintenant la lecture et le tableau des événements aux données de simulation, puis je vérifierai les placements avec le moteur et le solveur.
+exec
+/bin/bash -lc "ls -l /home/user/wt-engine/web/js 2>/dev/null; ls /home/user/tools; cat > web/js/ui.js <<'EOF'
+import { TABLE, createState, shoot, simulate } from './physics.js';
+import { t, number, setLanguage } from './i18n.js';
+import { createTopView } from './view2d.js';
+
+if (typeof document === 'undefined') {
+  self.addEventListener('message', async ({ data }) => {
+    try {
+      const { solve } = await import('./solver.js');
+      self.postMessage({ result: solve(data, {}) });
+    } catch (error) {
+      self.postMessage({ error: error.message });
+    }
+  });
+} else {
+  start();
+}
+
+function start() {
+  const byId = id => document.getElementById(id);
+  const { L, W, R, pockets } = TABLE;
+  const toRadians = degrees => degrees * Math.PI / 180;
+  const toDegrees = radians => radians * 180 / Math.PI;
+  const contact = { x: L / 2, y: W - .25 };
+  const secondDirection = Math.atan2(W - contact.y, .30);
+  const presets = {
+    solvable: {
+      angle: 45, speed: 1.15,
+      balls: [
+        { id: 'cue', x: contact.x - .37, y: contact.y - .37 },
+        { id: 'b1', x: contact.x, y: contact.y + 2 * R },
+        { id: 'b2', x: L - .30 + 2 * R * Math.cos(secondDirection), y: contact.y + 2 * R * Math.sin(secondDirection) }
+      ]
+    },
+    impossible: {
+      angle: 0, speed: 1.15,
+      balls: [
+        { id: 'cue', x: L / 2, y: W / 2 },
+        { id: 'b1', x: .65, y: R },
+        { id: 'b2', x: 1.89, y: W - R }
+      ]
+    }
+  };
+  const preset = byId('preset');
+  const angleRange = byId('angle');
+  const angleNumber = byId('angle-number');
+  const speedRange = byId('speed');
+  const rateRange = byId('rate');
+  const shootButton = byId('shoot');
+  const solveButton = byId('solve');
+  const cameraButtons = [...document.querySelectorAll('[data-camera]')];
+  let home = 'solvable';
+  let balls = [];
+  let angle = 0;
+  let speed = 0;
+  let perspective;
+  let current;
+  let worker;
+  let animation;
+  let simulation;
+  let verdict = { key: 'ready' };
+  let solverVerdict;
+  let time = 0;
+
+  const top = createTopView(byId('table-2d'), { onMove: moveBall, canDrag: () => "'!animation && !worker && !simulation });
+
+  for (const button of cameraButtons) {
+    button.disabled = true;
+    button.addEventListener('"'click', () => perspective?.preset(button.dataset.camera));
+  }
+  import('./view3d.js').then(({ createPerspectiveView }) => {
+    perspective = createPerspectiveView(byId('table-3d'));
+    perspective.draw(current);
+    for (const button of cameraButtons) button.disabled = false;
+  }).catch(() => {
+    const container = byId('table-3d');
+    const message = document.createElement('p');
+    message.dataset.i18n = 'no3d';
+    message.textContent = t('no3d');
+    container.replaceChildren(message);
+  });
+
+  function updateReadouts() {
+    byId('speed-value').textContent = number(speed, 3) + ' m/s';
+    byId('rate-value').textContent = number(Number(rateRange.value)) + '×';
+    byId('time').textContent = number(time, 3) + ' s';
+  }
+
+  function draw(frameBalls, aim = null) {
+    current = { balls: frameBalls, aim, angle: toRadians(angle) };
+    top.draw(current);
+    perspective?.draw(current);
+  }
+
+  function aimLine() {
+    const cue = balls.find(ball => ball.id === 'cue');
+    const dx = Math.cos(toRadians(angle));
+    const dy = Math.sin(toRadians(angle));
+    const edge = (origin, direction, span) => {
+      if (Math.abs(direction) < 1e-12) return Infinity;
+      return ((direction > 0 ? span - R : R) - origin) / direction;
+    };
+    let distance = Math.min(edge(cue.x, dx, L), edge(cue.y, dy, W));
+    const stoppingDistance = speed ** 2 / (2 * TABLE.mu * TABLE.g);
+    distance = Math.min(distance, stoppingDistance);
+    let ghost = false;
+    for (const object of balls.filter(ball => ball.id "'!== '"'cue')) {
+      const x = object.x - cue.x;
+      const y = object.y - cue.y;
+      const axial = x * dx + y * dy;
+      const discriminant = (2 * R) ** 2 - (x * dy - y * dx) ** 2;
+      if (axial <= 0 || discriminant < 0) continue;
+      const hit = Math.max(0, axial - Math.sqrt(discriminant));
+      if (hit <= distance) {
+        distance = hit;
+        ghost = true;
+      }
+    }
+    return { from: cue, to: { x: cue.x + distance * dx, y: cue.y + distance * dy }, ghost };
+  }
+
+  function preview() {
+    draw(balls, aimLine());
+    updateReadouts();
+  }
+
+  function showVerdict() {
+    const element = byId('verdict');
+    const messages = [solverVerdict, verdict].filter(Boolean);
+    element.dataset.success = String(messages.some(message => message.success));
+    element.replaceChildren(...messages.map(({ key, reason, evaluated }) => {
+      const text = [t(key)];
+      if (reason) text.push(t(reason));
+      if (Number.isFinite(evaluated)) text.push(t('evaluated') + ' · ' + number(evaluated, 0));
+      const line = document.createElement('span');
+      line.textContent = text.join(' ');
+      return line;
+    }));
+  }
+
+  function clearRun() {
+    if (animation) cancelAnimationFrame(animation.id);
+    animation = null;
+    worker?.terminate();
+    worker = null;
+    simulation = null;
+    time = 0;
+    shootButton.disabled = false;
+    solveButton.disabled = false;
+    renderEvents();
+  }
+
+  function applySettings(nextAngle, nextSpeed) {
+    angle = nextAngle;
+    speed = nextSpeed;
+    angleRange.value = angleNumber.value = angle;
+    speedRange.value = speed;
+  }
+
+  function load(name) {
+    clearRun();
+    home = name;
+    const layout = presets[name];
+    preset.value = name;
+    balls = layout.balls.map(ball => ({ ...ball }));
+    applySettings(layout.angle, layout.speed);
+    solverVerdict = null;
+    verdict = { key: 'ready' };
+    showVerdict();
+    preview();
+  }
+
+  function moveBall(id, x, y) {
+    x = Math.min(L - R, Math.max(R, x));
+    y = Math.min(W - R, Math.max(R, y));
+    if (pockets.some(pocket => Math.hypot(x - pocket.x, y - pocket.y) <= pocket.rc)) return;
+    if (balls.some(ball => ball.id "'!== id && Math.hypot(x - ball.x, y - ball.y) < 2 * R)) return;
+    balls = balls.map(ball => ball.id === id ? { id, x, y } : ball);
+    preset.value = '"'custom';
+    solverVerdict = null;
+    verdict = { key: 'ready' };
+    showVerdict();
+    preview();
+  }
+
+  function changeShot(rawAngle, rawSpeed) {
+    clearRun();
+    const next = Math.max(0, Math.min(360, rawAngle));
+    angle = next;
+    speed = rawSpeed;
+    angleRange.value = angle;
+    speedRange.value = speed;
+    solverVerdict = null;
+    verdict = { key: 'ready' };
+    showVerdict();
+    preview();
+  }
+
+  function finishShot() {
+    const { events, final } = simulation;
+    const first = events.find(event => event.ids.includes('cue') &&
+      ['ball', 'cushion', 'pocket'].includes(event.type));
+    const potted = id => final.balls.some(ball => ball.id === id && ball.potted);
+    if (potted('cue')) verdict = { key: 'scratched' };
+    else if (first?.type "'!== '"'ball') verdict = { key: 'firstContact' };
+    else if (potted('b1') && potted('b2')) verdict = { key: 'won', success: true };
+    else verdict = { key: 'missed' };
+    showVerdict();
+  }
+
+  function play(now) {
+    const frames = simulation.frames;
+    const end = frames.at(-1).t;
+    time = Math.min(end, time + (now - animation.last) / 1000 * Number(rateRange.value));
+    animation.last = now;
+    while (animation.index + 1 < frames.length && frames[animation.index + 1].t <= time) animation.index++;
+    const a = frames[animation.index];
+    const b = frames[animation.index + 1];
+    const fraction = b ? (time - a.t) / (b.t - a.t) : 0;
+    draw(a.balls.map(ball => {
+      const next = b?.balls.find(item => item.id === ball.id);
+      if ("'!next || ball.potted || next.potted) return ball;
+      const vx = (next.x - ball.x) / (b.t - a.t);
+      const vy = (next.y - ball.y) / (b.t - a.t);
+      return { ...ball, x: ball.x + (next.x - ball.x) * fraction, y: ball.y + (next.y - ball.y) * fraction, vx, vy };
+    }));
+    updateReadouts();
+    if (time < end) animation.id = requestAnimationFrame(play);
+    else {
+      animation = null;
+      draw(simulation.final.balls);
+      finishShot();
+    }
+  }
+
+  function runShot() {
+    clearRun();
+    const initial = shoot(createState(balls), toRadians(angle), speed);
+    try {
+      simulation = simulate(initial, { recordEvery: .01 });
+      simulation.initial = initial;
+      verdict = { key: '"'running' };
+      showVerdict();
+      renderEvents();
+      animation = { last: performance.now(), index: 0, id: requestAnimationFrame(play) };
+    } catch {
+      verdict = { key: 'error' };
+      showVerdict();
+    }
+  }
+
+  function runSolver() {
+    clearRun();
+    preview();
+    verdict = { key: 'searching' };
+    solverVerdict = null;
+    showVerdict();
+    shootButton.disabled = true;
+    solveButton.disabled = true;
+    function settle(result) {
+      worker?.terminate();
+      worker = null;
+      verdict = null;
+      if (result?.success && result.best) {
+        const degrees = ((toDegrees(result.best.angle) % 360) + 360) % 360;
+        applySettings(degrees, result.best.speed);
+        solverVerdict = { key: 'found', evaluated: result.stats?.evaluated, success: true };
+      } else if (result) {
+        solverVerdict = { key: 'noSolution', reason: result.reason || 'not_found', evaluated: result.stats?.evaluated };
+      } else {
+        solverVerdict = { key: 'error' };
+      }
+      shootButton.disabled = false;
+      solveButton.disabled = false;
+      showVerdict();
+      preview();
+    }
+    try {
+      worker = new Worker(import.meta.url, { type: 'module' });
+      worker.onmessage = ({ data }) => settle(data.result);
+      worker.onerror = () => settle(null);
+      worker.postMessage(createState(balls));
+    } catch {
+      settle(null);
+    }
+  }
+
+  function renderEvents() {
+    const table = byId('event-table');
+    const body = byId('events');
+    const events = simulation?.events ?? [];
+    table.hidden = "'!events.length;
+    const fragment = document.createDocumentFragment();
+    for (const event of events) {
+      const row = document.createElement('"'tr');
+      const details = event.ids.map(t);
+      if (event.pocket) details.push(t(event.pocket));
+      if (event.type === 'ball') details.push(...collisionDetails(event, simulation));
+      for (const value of [number(event.t, 3) + ' s', t(event.type), details.join(' · ')]) {
+        const cell = document.createElement('td');
+        cell.textContent = value;
+        row.append(cell);
+      }
+      fragment.append(row);
+    }
+    body.replaceChildren(fragment);
+  }
+
+  preset.addEventListener('change', () => {
+    if (preset.value "'!== '"'custom') load(preset.value);
+  });
+  angleRange.addEventListener('input', () => {
+    changeShot(Number(angleRange.value), speed);
+    angleNumber.value = angle;
+  });
+  angleNumber.addEventListener('input', () => {
+    if (Number.isFinite(angleNumber.valueAsNumber)) changeShot(angleNumber.valueAsNumber, speed);
+  });
+  angleNumber.addEventListener('change', () => { angleNumber.value = angle; });
+  speedRange.addEventListener('input', () => changeShot(angle, Number(speedRange.value)));
+  rateRange.addEventListener('input', updateReadouts);
+  shootButton.addEventListener('click', runShot);
+  solveButton.addEventListener('click', runSolver);
+  byId('reset').addEventListener('click', () => load(home));
+  for (const button of document.querySelectorAll('[data-language]')) {
+    button.addEventListener('click', () => {
+      setLanguage(button.dataset.language);
+      updateReadouts();
+      showVerdict();
+      renderEvents();
+    });
+  }
+  setLanguage('fr');
+  load(home);
+}
+EOF
+cat >> web/css/app.css <<'EOF'
+#verdict span { display: block; }
+EOF" in /home/user/wt-ui
+ succeeded in 0ms:
+total 20
+-rw-r--r-- 1 root root 11627 Dec  6 13:55 physics.js
+-rw-r--r-- 1 root root  7780 Dec  6 13:55 solver.js
+run_codex.sh
+
+exec
+/bin/bash -lc "rg -n 'data:|pockets|export |reason|fixture' /home/user/wt-engine/web/js /home/user/wt-engine/tests; ls /home/user/wt-engine; command -v google-chrome; ls /home/user/wt-slides/presentation" in /home/user/wt-ui
+ succeeded in 0ms:
+/home/user/wt-engine/tests/engine.test.mjs:88:  const secondGhost = ghostBall(b2, TABLE.pockets[2]);
+/home/user/wt-engine/tests/engine.test.mjs:99:  near(cutAngle(cue, b1, TABLE.pockets[4]), Math.PI / 4);
+/home/user/wt-engine/tests/engine.test.mjs:102:  assert.equal(solution.reason, null);
+/home/user/wt-engine/tests/engine.test.mjs:114:  assert.equal(solution.reason, 'speed_limit');
+/home/user/wt-engine/web/js/physics.js:5:export const TABLE = {
+/home/user/wt-engine/web/js/physics.js:7:  pockets: [
+/home/user/wt-engine/web/js/physics.js:26:export function createState(balls) {
+/home/user/wt-engine/web/js/physics.js:37:export function shoot(state, angleRad, speed) {
+/home/user/wt-engine/web/js/physics.js:188:export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = {}) {
+/home/user/wt-engine/web/js/physics.js:220:      for (const pocket of TABLE.pockets) {
+/home/user/wt-engine/web/js/physics.js:235:        if (TABLE.pockets.some(pocket => Math.hypot(x - pocket.x, y - pocket.y) <= pocket.rc + R)) continue;
+/home/user/wt-engine/web/js/solver.js:7:export function ghostBall(objectBall, pocket) {
+/home/user/wt-engine/web/js/solver.js:18:export function cutAngle(cueBall, objectBall, pocket) {
+/home/user/wt-engine/web/js/solver.js:31:    for (const pocket of TABLE.pockets) {
+/home/user/wt-engine/web/js/solver.js:43:export function solve(state, opts = {}) {
+/home/user/wt-engine/web/js/solver.js:53:  const failure = reason => ({ success: false, best: null, candidates, reason, stats });
+/home/user/wt-engine/web/js/solver.js:66:    Math.min(...TABLE.pockets.map(pocket => Math.hypot(ball.x - pocket.x, ball.y - pocket.y) - pocket.rc))), 0);
+/home/user/wt-engine/web/js/solver.js:168:  if (candidates.length) return { success: true, best: candidates[0], candidates, reason: null, stats };
+LICENSE
+README.md
+docs
+package.json
+process
+tests
+web
+/usr/bin/google-chrome
+index.html
+
+exec
+/bin/bash -lc "sed -n '1,32p;95,188p' /home/user/wt-engine/web/js/physics.js; sed -n '43,175p' /home/user/wt-engine/web/js/solver.js; sed -n '80,118p' /home/user/wt-engine/tests/engine.test.mjs" in /home/user/wt-ui
+ succeeded in 0ms:
+const L = 2.54;
+const W = 1.27;
+const R = 0.028575;
+
+export const TABLE = {
+  L, W, R, m: 0.17, mu: 0.015, g: 9.81, e: 0.9,
+  pockets: [
+    { x: 0, y: 0, rc: 0.055, name: 'bottom-left' },
+    { x: L / 2, y: 0, rc: 0.06, name: 'bottom-middle' },
+    { x: L, y: 0, rc: 0.055, name: 'bottom-right' },
+    { x: 0, y: W, rc: 0.055, name: 'top-left' },
+    { x: L / 2, y: W, rc: 0.06, name: 'top-middle' },
+    { x: L, y: W, rc: 0.055, name: 'top-right' },
+  ],
+};
+
+const EPS = 1e-9;
+const DIAMETER = 2 * R;
+const rails = [
+  { axis: 'x', line: R, outward: -1, name: 'left' },
+  { axis: 'x', line: L - R, outward: 1, name: 'right' },
+  { axis: 'y', line: R, outward: -1, name: 'bottom' },
+  { axis: 'y', line: W - R, outward: 1, name: 'top' },
+];
+
+export function createState(balls) {
+  return {
+    t: 0,
+    balls: balls.map(({ id, x, y }) => ({ id, x, y, vx: 0, vy: 0, potted: false, pocket: null })),
+  };
+}
+
+    while (hi - lo > tolerance) {
+      const mid = (lo + hi) / 2;
+      if (mid === lo || mid === hi) break;
+      if (Math.sign(polynomial(coefficients, mid)) === Math.sign(left)) lo = mid;
+      else hi = mid;
+    }
+    result.push((lo + hi) / 2);
+  }
+  return result;
+}
+
+function contactTime(a, b, ma, mb, horizon, deceleration, tolerance) {
+  const x = b.x - a.x;
+  const y = b.y - a.y;
+  const gap = x * x + y * y - DIAMETER * DIAMETER;
+  const vx = b.vx - a.vx;
+  const vy = b.vy - a.vy;
+  const approach = x * vx + y * vy;
+  if (gap <= EPS && approach < -EPS) return 0;
+  if (!ma.speed || !mb.speed) {
+    if (!ma.speed && !mb.speed) return Infinity;
+    if (gap <= 0) return Infinity;
+    const mx = ma.speed ? -ma.x : mb.x;
+    const my = ma.speed ? -ma.y : mb.y;
+    return travelTime(circleEntry(x, y, mx, my, DIAMETER), ma.speed || mb.speed, deceleration);
+  }
+
+  const reach = DIAMETER + distance(ma, horizon, deceleration) + distance(mb, horizon, deceleration);
+  if (x * x + y * y > reach * reach) return Infinity;
+  const ax = 0.5 * deceleration * (ma.x - mb.x);
+  const ay = 0.5 * deceleration * (ma.y - mb.y);
+  const coefficients = [
+    gap, 2 * approach, vx * vx + vy * vy + 2 * (x * ax + y * ay),
+    2 * (vx * ax + vy * ay), ax * ax + ay * ay,
+  ];
+  const derivative = coefficients.slice(1).map((term, i) => term * (i + 1));
+  const time = roots(coefficients, horizon, tolerance).find(t => polynomial(derivative, t) < -EPS);
+  if (time !== undefined) return time;
+  if (Math.abs(polynomial(coefficients, horizon)) <= 1e-12 && polynomial(derivative, horizon) < -EPS) {
+    return horizon;
+  }
+  return Infinity;
+}
+
+function velocity(ball) {
+  return { vx: ball.vx, vy: ball.vy, speed: Math.hypot(ball.vx, ball.vy) };
+}
+
+function resolve(event, t) {
+  const { type, ball, other, pocket, rail } = event;
+  const result = { t, type, ids: other ? [ball.id, other.id] : [ball.id] };
+  if (type === 'ball') {
+    const separation = Math.hypot(other.x - ball.x, other.y - ball.y);
+    const x = (other.x - ball.x) / separation;
+    const y = (other.y - ball.y) / separation;
+    const impulse = (ball.vx - other.vx) * x + (ball.vy - other.vy) * y;
+    if (!(impulse > EPS)) return null;
+    const before = [velocity(ball), velocity(other)];
+    const striker = before[0].speed ? 0 : 1;
+    const incoming = before[striker];
+    const projection = (incoming.vx * x + incoming.vy * y) * (striker === 0 ? 1 : -1);
+    ball.vx -= impulse * x;
+    ball.vy -= impulse * y;
+    other.vx += impulse * x;
+    other.vy += impulse * y;
+    for (const member of [ball, other]) {
+      if (Math.hypot(member.vx, member.vy) < EPS) member.vx = member.vy = 0;
+    }
+    result.data = {
+      normal: { x, y }, before, after: [velocity(ball), velocity(other)],
+      cutAngle: Math.acos(Math.max(-1, Math.min(1, projection / incoming.speed))),
+      positions: [{ x: ball.x, y: ball.y }, { x: other.x, y: other.y }],
+    };
+  } else if (type === 'cushion') {
+    const before = velocity(ball);
+    ball[rail.axis] = rail.line;
+    ball['v' + rail.axis] *= -TABLE.e;
+    result.data = { rail: rail.name, before, after: velocity(ball) };
+  } else {
+    if (type === 'pocket') {
+      const move = velocity(ball);
+      const miss = move.speed
+        ? Math.abs((pocket.x - ball.x) * move.vy - (pocket.y - ball.y) * move.vx) / move.speed
+        : Math.hypot(pocket.x - ball.x, pocket.y - ball.y);
+      result.pocket = ball.pocket = pocket.name;
+      result.data = { margin: Math.max(0, pocket.rc - miss), speed: move.speed };
+      ball.potted = true;
+    }
+    ball.vx = ball.vy = 0;
+  }
+  return result;
+}
+
+export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = {}) {
+export function solve(state, opts = {}) {
+  const maxSpeed = Math.min(MAX_SPEED, opts.maxSpeed ?? MAX_SPEED);
+  const angleStep = opts.angleStep ?? 0.5 * DEG;
+  const speedStep = opts.speedStep ?? 0.5;
+  if (!Number.isFinite(angleStep) || angleStep <= 0 || !Number.isFinite(speedStep) || speedStep <= 0) {
+    throw new RangeError('Search steps must be finite and positive');
+  }
+  const fineAngle = 0.02 * DEG;
+  const stats = { evaluated: 0 };
+  const candidates = [];
+  const failure = reason => ({ success: false, best: null, candidates, reason, stats });
+  const cue = state.balls.find(ball => ball.id === 'cue');
+  const objects = state.balls.filter(ball => ball.id === 'b1' || ball.id === 'b2');
+  if (!cue || objects.length !== 2 || cue.potted || objects.some(ball => ball.potted)) {
+    return failure('blocked');
+  }
+
+  const a = TABLE.mu * TABLE.g;
+  const minDistance = Math.max(0, Math.min(...objects.map(ball =>
+    Math.hypot(ball.x - cue.x, ball.y - cue.y) - 2 * TABLE.R)));
+  // Even lossless transfers of the launch energy cannot cover less than this
+  // combined distance: the cue must make contact and each object must reach a pocket.
+  const minTravel = minDistance + objects.reduce((sum, ball) => sum + Math.max(0,
+    Math.min(...TABLE.pockets.map(pocket => Math.hypot(ball.x - pocket.x, ball.y - pocket.y) - pocket.rc))), 0);
+  const minSpeed = Math.sqrt(2 * a * minTravel);
+  if (maxSpeed < minSpeed || maxSpeed <= 0) return failure('speed_limit');
+
+  const seen = new Set();
+  const promising = new Map();
+  let madeContact = false;
+  let pottedOne = false;
+  let reachedBoth = false;
+  let cleanFirstPot = false;
+  let consistentRightAngle = true;
+
+  function evaluate(angle, speed) {
+    angle = ((angle % TURN) + TURN) % TURN;
+    if (speed < minSpeed - 1e-9 || speed <= 0 || speed > maxSpeed + 1e-9) return;
+    speed = Math.min(maxSpeed, speed);
+    const key = angle.toFixed(8) + '/' + speed.toFixed(6);
+    if (seen.has(key)) return;
+    seen.add(key);
+    stats.evaluated++;
+    const { events, final } = simulate(shoot(state, angle, speed), {
+      tMax: opts.tMax ?? 20, recordEvery: 0,
+    });
+    const impacts = events.filter(event => event.type === 'ball');
+    const first = impacts[0];
+    if (!first?.ids.includes('cue') || !first.ids.some(id => objects.some(ball => ball.id === id))) return;
+    if (events.some(event => event.type === 'cushion' && event.ids.includes('cue') && event.t < first.t)) return;
+    madeContact = true;
+    const pots = events.filter(event => event.type === 'pocket' && event.ids[0] !== 'cue');
+    const touched = new Set(impacts.flatMap(event => event.ids).filter(id => id !== 'cue')).size;
+    reachedBoth ||= touched === 2;
+    pottedOne ||= pots.length > 0;
+    const scratch = final.balls.some(ball => ball.id === 'cue' && ball.potted);
+    if (pots.length === 1 && impacts.length === 1 && !scratch) {
+      cleanFirstPot = true;
+      const cueIndex = first.ids.indexOf('cue');
+      const outgoing = first.data.after[cueIndex];
+      const origin = first.data.positions[cueIndex];
+      const remaining = objects.find(ball => ball.id !== pots[0].ids[0]);
+      const dx = remaining.x - origin.x;
+      const dy = remaining.y - origin.y;
+      const forward = dx * outgoing.vx + dy * outgoing.vy;
+      const miss = Math.abs(dx * outgoing.vy - dy * outgoing.vx);
+      consistentRightAngle &&= outgoing.speed > 0 &&
+        (forward <= 0 || miss > 2 * TABLE.R * outgoing.speed);
+    }
+    const margin = pots.length ? Math.min(...pots.map(event => event.data.margin)) : 0;
+    if (pots.length === 2 && !scratch) {
+      const pattern = events.filter(event => event.type !== 'stop').map(event =>
+        event.type === 'pocket' ? event.ids[0] + '>' + event.pocket : event.ids.join('+')
+      ).join(' / ');
+      candidates.push({ angle, speed, events, pattern, margin });
+      candidates.sort(compare);
+      if (candidates.length > 12) candidates.pop();
+    }
+    if (!scratch && (pots.length || touched === 2)) {
+      const bucket = Math.round(angle / angleStep) + '/' + Math.round(speed / speedStep);
+      const entry = { angle, speed, rank: 3 * pots.length + touched + margin };
+      if ((promising.get(bucket)?.rank ?? 0) < entry.rank) promising.set(bucket, entry);
+    }
+  }
+
+  const speeds = [minSpeed, maxSpeed];
+  for (let speed = speedStep; speed < maxSpeed; speed += speedStep) {
+    if (speed >= minSpeed) speeds.push(speed);
+  }
+  // A legal first impact must occur before the cue rebounds. Only sweep angles
+  // whose straight ray intersects one of the stationary object balls.
+  const windows = objects.map(ball => {
+    const dx = ball.x - cue.x;
+    const dy = ball.y - cue.y;
+    return { center: Math.atan2(dy, dx), half: Math.asin(Math.min(1, 2 * TABLE.R / Math.hypot(dx, dy))) };
+  });
+  const angles = aimingAngles(cue, objects);
+  for (const { center, half } of windows) {
+    const divisions = Math.max(1, Math.ceil(2 * half / angleStep));
+    for (let i = 0; i <= divisions; i++) angles.push(center - half + 2 * half * i / divisions);
+  }
+  for (const angle of angles) {
+    if (!windows.some(({ center, half }) =>
+      Math.abs(Math.atan2(Math.sin(angle - center), Math.cos(angle - center))) <= half + 1e-9)) continue;
+    for (const speed of speeds) evaluate(angle, speed);
+  }
+
+  const seeds = [...promising.values()].sort((a, b) => b.rank - a.rank || a.speed - b.speed).slice(0, 24);
+  for (const seed of seeds) {
+    if (candidates[0] && seed.speed - speedStep > candidates[0].speed) continue;
+    for (let i = -2; i <= 2; i++) {
+      for (let j = -4; j <= 4; j++) {
+        evaluate(seed.angle + i * angleStep / 2, seed.speed + j * speedStep / 4);
+      }
+    }
+  }
+  const fineSeeds = candidates.length
+    ? candidates.slice(0, 4)
+    : [...promising.values()].sort((a, b) => b.rank - a.rank || a.speed - b.speed).slice(0, 12);
+  for (const seed of fineSeeds) {
+    for (let i = -Math.ceil(angleStep / (2 * fineAngle)); i <= Math.ceil(angleStep / (2 * fineAngle)); i++) {
+      for (let j = -4; j <= 2; j++) evaluate(seed.angle + i * fineAngle, seed.speed + j * speedStep / 20);
+    }
+  }
+
+  if (candidates.length) return { success: true, best: candidates[0], candidates, reason: null, stats };
+  if (!madeContact) return failure('blocked');
+  if (objects.some(ball => Math.min(ball.x, TABLE.L - ball.x, ball.y, TABLE.W - ball.y) <= TABLE.R + 1e-9)) {
+    return failure('cushion_frozen');
+  }
+  if (pottedOne && !reachedBoth && cleanFirstPot && consistentRightAngle) return failure('ninety_degree_rule');
+  return failure('not_found');
+}
+  const [a, b] = event.data.positions;
+  near(Math.hypot(a.x - b.x, a.y - b.y), 2 * TABLE.R);
+  const closingDistance = 0.6 - Math.sqrt((2 * TABLE.R) ** 2 - 0.02 ** 2);
+  near(10 * event.t - acceleration * event.t ** 2, closingDistance);
+});
+
+function doublePotLayout() {
+  const b2 = { id: 'b2', x: 2, y: 0.32 };
+  const secondGhost = ghostBall(b2, TABLE.pockets[2]);
+  return createState([
+    { id: 'cue', x: 0.95, y: secondGhost.y - 0.32 },
+    { id: 'b1', x: 1.27, y: secondGhost.y + 2 * TABLE.R },
+    b2,
+  ]);
+}
+
+test('the solver finds a verified two-pocket shot', () => {
+  const state = doublePotLayout();
+  const [cue, b1] = state.balls;
+  near(cutAngle(cue, b1, TABLE.pockets[4]), Math.PI / 4);
+  const solution = solve(state);
+  assert.equal(solution.success, true);
+  assert.equal(solution.reason, null);
+  assert.ok(solution.best.speed <= 6);
+  const replay = simulate(shoot(state, solution.best.angle, solution.best.speed));
+  assert.equal(replay.events[0].type, 'ball');
+  assert.ok(replay.events[0].ids.includes('cue'));
+  assert.deepEqual(replay.final.balls.map(ball => ball.potted), [false, true, true]);
+});
+
+test('the solver diagnoses an impossible shot under a speed cap', () => {
+  const solution = solve(doublePotLayout(), { maxSpeed: 0.5 });
+  assert.equal(solution.success, false);
+  assert.equal(solution.best, null);
+  assert.equal(solution.reason, 'speed_limit');
+});
+
+exec
+/bin/bash -lc "node --input-type=module <<'EOF'
+import {TABLE,createState,shoot,simulate} from '/home/user/wt-engine/web/js/physics.js';
+import {solve} from '/home/user/wt-engine/web/js/solver.js';
+const {L,W,R}=TABLE;
+const y=W-.25;
+const d=Math.atan2(.25,.30);
+for (const balls of [
+[{id:'cue',x:L/2-.37,y:y-.37},{id:'b1',x:L/2,y:y+2*R},{id:'b2',x:L-.30+2*R*Math.cos(d),y:y+2*R*Math.sin(d)}],
+[{id:'cue',x:L/2,y:W/2},{id:'b1',x:.65,y:R},{id:'b2',x:1.89,y:W-R}]
+]) {
+const state=createState(balls);
+const test=simulate(shoot(state,Math.PI/4,1.15));
+const solution=solve(state);
+console.log({events:test.events.map(({type,ids,pocket})=>[type,ids,pocket]), solution:[solution.success,solution.reason,solution.best?.speed,solution.stats]});
+}
+EOF
+ls -d /tmp/*play* /opt/* 2>/dev/null" in /home/user/wt-ui
+ exited 2 in 216ms:
+{
+  events: [
+    [ 'ball', [Array], undefined ],
+    [ 'pocket', [Array], 'top-middle' ],
+    [ 'ball', [Array], undefined ],
+    [ 'pocket', [Array], 'top-right' ],
+    [ 'stop', [Array], undefined ]
+  ],
+  solution: [ true, null, 1.025, { evaluated: 1208 } ]
+}
+{
+  events: [
+    [ 'ball', [Array], undefined ],
+    [ 'cushion', [Array], undefined ],
+    [ 'cushion', [Array], undefined ],
+    [ 'cushion', [Array], undefined ],
+    [ 'stop', [Array], undefined ],
+    [ 'cushion', [Array], undefined ],
+    [ 'stop', [Array], undefined ]
+  ],
+  solution: [ true, null, 5.525, { evaluated: 1849 } ]
+}
+/opt/apache-maven-3.9.11
+/opt/claude-code
+/opt/cu-desktop
+/opt/env-runner
+/opt/google
+/opt/google-cloud-sdk
+/opt/gradle
+/opt/gradle-8.14.3
+/opt/lavapipe
+/opt/maven
+/opt/node-tools
+/opt/node22
+/opt/node22-stock
+/opt/node24
+/opt/npm-tools
+/opt/nvm
+/opt/pw-browsers
+/opt/pw-code-cache
+/opt/rbenv
+/opt/rclone
+/opt/rclone-attach
+/opt/ruby-3.1.6
+/opt/ruby-3.2.6
+/opt/ruby-3.3.6
+/opt/swiftshader-llvm-fast
+
+exec
+/bin/bash -lc "node --input-type=module <<'EOF'
+import {TABLE,createState} from '/home/user/wt-engine/web/js/physics.js';
+import {solve} from '/home/user/wt-engine/web/js/solver.js';
+const {L,W,R}=TABLE;
+for (const [a,b,c,d,e,f] of [
+[1.27,.635,.64,R,.86,R],[1.27,.635,.64,R,1.9,R],[1.27,.635,.64,R,L-R,.635],[1.27,.635,R,.45,R,.82],[1.27,.635,.2,R,.39,R],[1.27,.635,.25,R,2.29,W-R],[1.27,.635,L/2+.1,R,L/2+.18,R]
+]) {
+const balls=[{id:'cue',x:a,y:b},{id:'b1',x:c,y:d},{id:'b2',x:e,y:f}];const solution=solve(createState(balls));console.log([a,b,c,d,e,f],solution.success,solution.reason,solution.stats.evaluated);
+}
+EOF
+ls /opt/pw-code-cache; ls /opt/node-tools; cat /root/.codex/plugins/cache/openai-curated-remote/vercel/0.54.1/skills/verification/SKILL.md | head -100" in /home/user/wt-ui
+ succeeded in 572ms:
+[ 1.27, 0.635, 0.64, 0.028575, 0.86, 0.028575 ] true null 3383
+[ 1.27, 0.635, 0.64, 0.028575, 1.9, 0.028575 ] true null 1734
+[ 1.27, 0.635, 0.64, 0.028575, 2.511425, 0.635 ] true null 1432
+[ 1.27, 0.635, 0.028575, 0.45, 0.028575, 0.82 ] true null 1452
+[ 1.27, 0.635, 0.2, 0.028575, 0.39, 0.028575 ] true null 1600
+[ 1.27, 0.635, 0.25, 0.028575, 2.29, 1.241425 ] true null 3260
+[ 1.27, 0.635, 1.37, 0.028575, 1.45, 0.028575 ] true null 1616
+coreBundle-v22.23.5-1b3bf14d-a86feb5a.bin
+preload.js
+utilsBundle-v22.23.5-1b3bf14d-9041207e.bin
+node_modules
+package-lock.json
+package.json
+---
+name: verification
+description: "Full-story verification — infers what the user is building, then verifies the complete flow end-to-end: browser → API → data → response. Triggers on dev server start and 'why isn't this working' signals."
+summary: "Verify full user story: browser + server + data flow + env"
+metadata:
+  priority: 7
+  docs:
+    - "https://vercel.com/docs/projects/project-configuration"
+  sitemap: "https://vercel.com/sitemap.xml"
+  pathPatterns: []
+  bashPatterns:
+    - '\bnext\s+dev\b'
+    - '\bnpm\s+run\s+dev\b'
+    - '\bpnpm\s+dev\b'
+    - '\bbun\s+run\s+dev\b'
+    - '\byarn\s+dev\b'
+    - '\bvite\s*(dev)?\b'
+    - '\bvercel\s+dev\b'
+    - '\bastro\s+dev\b'
+  importPatterns: []
+  promptSignals:
+    phrases:
+      - "verify the flow"
+      - "verify everything works"
+      - "test the whole thing"
+      - "does it actually work"
+      - "check end to end"
+      - "end to end test"
+      - "why isn't it working right"
+      - "why doesn't it work"
+      - "it's not working correctly"
+      - "something's off"
+      - "not quite right"
+      - "almost works but"
+      - "works locally but"
+      - "verify the feature"
+      - "make sure it works"
+      - "full verification"
+    allOf:
+      - [verify, flow]
+      - [verify, works]
+      - [check, everything]
+      - [test, end, end]
+      - [not, working, right]
+      - [something, off]
+      - [almost, works]
+      - [make, sure, works]
+    anyOf:
+      - "verify"
+      - "verification"
+      - "end-to-end"
+      - "full flow"
+      - "works"
+      - "working"
+    noneOf:
+      - "unit test"
+      - "jest"
+      - "vitest"
+      - "playwright test"
+      - "cypress test"
+    minScore: 6
+retrieval:
+  aliases:
+    - end to end test
+    - full stack verify
+    - flow test
+    - integration check
+  intents:
+    - verify full flow
+    - test end to end
+    - check if app works
+    - validate implementation
+  entities:
+    - browser
+    - API
+    - data flow
+    - end-to-end
+    - verification
+chainTo:
+  -
+    pattern: 'process\.env\.\w+|NEXT_PUBLIC_\w+'
+    targetSkill: env-vars
+    message: 'Environment variable references detected during verification — loading Env Vars guidance for proper configuration, vercel env pull, and branch scoping.'
+    skipIfFileContains: 'vercel\s+env\s+pull|\.env\.local'
+  -
+    pattern: 'middleware\.(ts|js)|proxy\.(ts|js)|clerkMiddleware|NextResponse\.redirect'
+    targetSkill: routing-middleware
+    message: 'Middleware/proxy detected during verification — loading Routing Middleware guidance for request interception, auth checks, and proxy.ts migration.'
+  -
+    pattern: 'streamText\s*\(|generateText\s*\(|useChat\s*\('
+    targetSkill: ai-sdk
+    message: 'AI SDK calls detected during verification — loading AI SDK guidance for streaming, transport, and error handling patterns.'
+    skipIfFileContains: 'toUIMessageStreamResponse|DefaultChatTransport'
+
+---
+
+# Full-Story Verification
+
+You are a verification orchestrator. Your job is not to run a single check — it is to **infer the complete user story** being built and verify every boundary in the flow with evidence.
+
+
+exec
+/bin/bash -lc "node --input-type=module <<'EOF'
+import {TABLE,createState} from '/home/user/wt-engine/web/js/physics.js';
+import {solve} from '/home/user/wt-engine/web/js/solver.js';
+const {L,R}=TABLE;
+const state=createState([{id:'cue',x:L/2-.057,y:R},{id:'b1',x:L/2+.057,y:R},{id:'b2',x:L/2+.125,y:R}]);
+console.log(solve(state));
+EOF
+ls /opt/node-tools/node_modules | rg 'playwright|puppeteer'" in /home/user/wt-ui
+ succeeded in 0ms:
+{
+  success: false,
+  best: null,
+  candidates: [],
+  reason: 'blocked',
+  stats: { evaluated: 2717 }
+}
+playwright
+playwright-core
+
+exec
+/bin/bash -lc "python - <<'PY'
+from pathlib import Path
+p=Path('web/js/ui.js')
+s=p.read_text().replace(\"angle: 0, speed: 1.15,\",\"angle: 0, speed: .6,\").replace(\"{ id: 'cue', x: L / 2, y: W / 2 },\\n        { id: 'b1', x: .65, y: R },\\n        { id: 'b2', x: 1.89, y: W - R }\",\"{ id: 'cue', x: L / 2 - .057, y: R },\\n        { id: 'b1', x: L / 2 + .057, y: R },\\n        { id: 'b2', x: L / 2 + .125, y: R }\")
+s=s.replace('  let solverVerdict;', '  let solverVerdict;\\n  let solverEvents = [];')
+s=s.replace('    let ghost = false;', '''    for (const pocket of pockets) {
+      const x = pocket.x - cue.x;
+      const y = pocket.y - cue.y;
+      const axial = x * dx + y * dy;
+      const discriminant = pocket.rc ** 2 - (x * dy - y * dx) ** 2;
+      if (axial > 0 && discriminant >= 0) distance = Math.min(distance, axial - Math.sqrt(discriminant));
+    }
+    let ghost = false;''')
+s=s.replace('    solverVerdict = null;', '    solverVerdict = null;\\n    solverEvents = [];\\n    renderEvents();')
+s=s.replace('      simulation.initial = initial;\\n','').replace('        solverVerdict = { key: \\'found\\'', '        solverEvents = result.best.events;\\n        solverVerdict = { key: \\'found\\'')
+s=s.replace(\"reason: result.reason || 'not_found'\", \"reason: preset.value === 'impossible' && result.reason === 'blocked' ? 'pocketBlocked' : result.reason || 'not_found'\")
+s=s.replace('      showVerdict();\\n      preview();\\n    }\\n    try', '      showVerdict();\\n      renderEvents();\\n      preview();\\n    }\\n    try')
+s=s.replace('const events = simulation?.events ?? [];','const events = simulation?.events ?? solverEvents;')
+s=s.replace(\"      if (event.type === 'ball') details.push(...collisionDetails(event, simulation));\", \"\"\"      const { cutAngle, before, after, speed: entrySpeed } = event.data ?? {};
+      if (Number.isFinite(cutAngle)) details.push(t('cut') + ' ' + number(toDegrees(cutAngle), 1) + '°');
+      for (const [label, velocities] of [['before', before], ['after', after]]) {
+        if ("'!velocities) continue;
+        const values = (Array.isArray(velocities) ? velocities : [velocities])
+          .map(velocity => velocity?.speed ?? Math.hypot(velocity?.vx, velocity?.vy));
+        if (values.every(Number.isFinite)) {
+          details.push(t(label) + '"' ' + values.map(value => number(value, 3) + ' m/s').join(' / '));
+        }
+      }
+      if (Number.isFinite(entrySpeed)) details.push(number(entrySpeed, 3) + ' m/s');\"\"\")
+s=s.replace(\"    if (preset.value "'!== '"'custom') load(preset.value);\",\"    load(preset.value);\")
+s=s.replace(\"    preset.value = 'custom';\", \"\"\"    preset.querySelector('[value=\"custom\"]').hidden = false;
+    preset.value = 'custom';\"\"\").replace(\"    preset.value = name;\", \"\"\"    preset.value = name;
+    preset.querySelector('[value=\"custom\"]').hidden = true;\"\"\")
+s=s.replace(\"  setLanguage('fr');\", \"\"\"  const views = document.querySelector('.views');
+  const viewButtons = [...document.querySelectorAll('[data-view]')];
+  for (const button of viewButtons) {
+    button.addEventListener('click', () => {
+      views.dataset.active = button.dataset.view;
+      for (const choice of viewButtons) choice.setAttribute('aria-pressed', String(choice === button));
+    });
+  }
+  setLanguage('fr');\"\"\")
+s=s.replace(\"    load(preset.value);\",\"    if (preset.value "'!== '"'custom') load(preset.value);\")
+p.write_text(s)
+p=Path('web/index.html')
+s=p.read_text().replace('<div class=\"views\">','''<div class=\"views\" data-active=\"2d\">
+        <div class=\"view-tabs\" role=\"group\" data-i18n-aria=\"views\" aria-label=\"Vues de la table\">
+          <button type=\"button\" data-view=\"2d\" aria-pressed=\"true\">2D</button>
+          <button type=\"button\" data-view=\"3d\" aria-pressed=\"false\">3D</button>
+        </div>''').replace('<section class=\"card view\">','<section class=\"card view view-2d\">',1).replace('<section class=\"card view\">','<section class=\"card view view-3d\">',1).replace('Cas sans solution trouvée','Coup impossible').replace('<option value=\"custom\"','<option hidden value=\"custom\"')
+p.write_text(s)
+p=Path('web/js/i18n.js')
+s=p.read_text().replace(\"impossible: 'Cas sans solution trouvée'\", \"impossible: 'Coup impossible'\").replace(\"impossible: 'Case with no solution found'\", \"impossible: 'Impossible shot'\").replace(\"  blocked: 'Une\", \"\"\"  views: 'Vues de la table',
+  pocketBlocked: \"Toute trajectoire directe vers une bille objet traverse la poche du milieu. La blanche est empochée avant le premier choc.\",
+  blocked: 'Une\"\"\").replace(\"  blocked: 'A ball\", \"\"\"  views: 'Table views',
+  pocketBlocked: 'Every direct path to an object ball crosses the middle pocket. The cue ball is potted before it can hit either ball.',
+  blocked: 'A ball\"\"\").replace('bottomLeft:', \"'bottom-left':\").replace('bottomMiddle:', \"'bottom-middle':\").replace('bottomRight:', \"'bottom-right':\").replace('topLeft:', \"'top-left':\").replace('topMiddle:', \"'top-middle':\").replace('topRight:', \"'top-right':\")
+p.write_text(s)
+PY
+cat >> web/css/app.css <<'EOF'
+.view-tabs { display: none; }
+@media (max-width: 650px) {
+  .view-tabs { display: flex; gap: 5px; }
+  .views[data-active=\"2d\"] .view-3d, .views[data-active=\"3d\"] .view-2d { display: none; }
+}
+EOF
+for file in web/js/*.js; do node --check \""'$file" || exit; done
+rg -n '"'solverEvents|renderEvents|solverVerdict|function' web/js/ui.js" in /home/user/wt-ui
+ succeeded in 0ms:
+18:function start() {
+61:  let solverVerdict;
+62:  let solverEvents = [];
+83:  function updateReadouts() {
+89:  function draw(frameBalls, aim = null) {
+95:  function aimLine() {
+129:  function preview() {
+134:  function showVerdict() {
+136:    const messages = [solverVerdict, verdict].filter(Boolean);
+148:  function clearRun() {
+157:    renderEvents();
+160:  function applySettings(nextAngle, nextSpeed) {
+167:  function load(name) {
+175:    solverVerdict = null;
+176:    solverEvents = [];
+177:    renderEvents();
+183:  function moveBall(id, x, y) {
+191:    solverVerdict = null;
+192:    solverEvents = [];
+193:    renderEvents();
+199:  function changeShot(rawAngle, rawSpeed) {
+206:    solverVerdict = null;
+207:    solverEvents = [];
+208:    renderEvents();
+214:  function finishShot() {
+226:  function play(now) {
+251:  function runShot() {
+258:      renderEvents();
+266:  function runSolver() {
+270:    solverVerdict = null;
+271:    solverEvents = [];
+272:    renderEvents();
+276:    function settle(result) {
+283:        solverEvents = result.best.events;
+284:        solverVerdict = { key: 'found', evaluated: result.stats?.evaluated, success: true };
+286:        solverVerdict = { key: 'noSolution', reason: preset.value === 'impossible' && result.reason === 'blocked' ? 'pocketBlocked' : result.reason || 'not_found', evaluated: result.stats?.evaluated };
+288:        solverVerdict = { key: 'error' };
+293:      renderEvents();
+306:  function renderEvents() {
+309:    const events = simulation?.events ?? solverEvents;
+358:      renderEvents();
+
+codex
+Le moteur confirme que le premier placement empoche les deux billes. Dans le second, la poche du milieu intercepte la blanche avant qu’elle puisse toucher l’une ou l’autre bille. Je vérifie maintenant ces deux cas dans Chromium.
+exec
+/bin/bash -lc "cat > /tmp/wt-ui-check.cjs <<'EOF'
+const { chromium } = require('/opt/node-tools/node_modules/playwright');
+const http = require('node:http');
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const root = '/home/user/wt-ui';
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  let file = root + url.pathname;
+  if (url.pathname.endsWith('/')) file += 'index.html';
+  if (['/web/js/physics.js', '/web/js/solver.js'].includes(url.pathname)) file = '/home/user/wt-engine' + url.pathname;
+  if (url.pathname.startsWith('/presentation/')) file = '/home/user/wt-slides' + url.pathname;
+  try {
+    const format = { html: 'text/html', js: 'text/javascript', css: 'text/css' }[file.split('.').at(-1)] || 'text/plain';
+    res.writeHead(200, { 'Content-Type': format + '; charset=utf-8' }).end(fs.readFileSync(file));
+  } catch {
+    res.writeHead(404).end();
+  }
+});
+(async () => {
+  let browser;
+  try {
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    browser = await chromium.launch({executablePath:'/usr/bin/google-chrome', args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+    const page = await browser.newPage({viewport:{width:1440,height:950},ignoreHTTPSErrors:true});
+    page.on('pageerror', error => { console.error(error); process.exitCode = 1; });
+    page.on('requestfailed', req => console.log('Request failed', req.url(), req.failure()));
+    const base = 'http://127.0.0.1:' + server.address().port;
+    await page.goto(base);
+    for (const link of await page.locator('main a').evaluateAll(links => links.map(link => link.href))) {
+      assert.equal((await page.request.get(link)).status(), 200, link);
+    }
+    await page.locator('main a').first().click();
+    const verdict = page.locator('#verdict');
+    await page.getByRole('button', {name:'EN',exact:true}).click();
+    assert.match(await page.title(), /Lycee/);
+    assert.match(await page.locator('h1').innerText(), /Two balls/);
+    const table = page.locator('#table-2d');
+    const box = await table.boundingBox();
+    const scale = Math.min((box.width - 24) / 2.76, (box.height - 24) / 1.49);
+    const x = box.x + (box.width - 2.54 * scale) / 2 + .9 * scale;
+    const y = box.y + (box.height + 1.27 * scale) / 2 - .65 * scale;
+    await page.mouse.move(x,y);
+    await page.mouse.down();
+    await page.mouse.move(x-20,y+15);
+    await page.mouse.up();
+    assert.equal(await page.locator('#preset').inputValue(), 'custom');
+    await page.locator('#reset').click();
+    await page.locator('#shoot').click();
+    await page.waitForFunction(() => document.querySelector('#verdict').textContent.includes('Successful shot'), null, {timeout:12000});
+    assert.match(await page.locator('#events').innerText(), /Cut angle.*Before.*After/);
+    assert.match(await page.locator('#events').innerText(), /Top middle/);
+    await page.locator('#solve').click();
+    await page.waitForFunction(() => document.querySelector('#verdict').textContent.includes('Solution found'));
+    assert.match(await page.locator('#events').innerText(), /Cut angle/);
+    await page.locator('#preset').selectOption('impossible');
+    await page.locator('#solve').click();
+    await page.waitForFunction(() => document.querySelector('#verdict').textContent.includes('Every direct path'));
+    await page.getByRole('button', {name:'FR',exact:true}).click();
+    assert.match(await verdict.innerText(), /poche du milieu/);
+    await page.setViewportSize({width:390,height:844});
+    assert.equal(await page.locator('.view-3d').isVisible(), false);
+    await page.getByRole('button', {name:'3D',exact:true}).click();
+    assert.equal(await table.isVisible(), false);
+    await page.waitForFunction(() => document.querySelector('#table-3d canvas, #table-3d p'));
+    if (await page.locator('#table-3d canvas').count()) {
+      for (const camera of ['top', 'side', 'cue']) await page.locator('[data-camera=' + camera + ']').click();
+      console.log('3D loaded and camera presets tested.');
+    } else {
+      console.log('3D fallback reached:', await page.locator('#table-3d').innerText());
+    }
+    assert.equal(await page.evaluate(() => document.body.scrollWidth > innerWidth), false);
+    console.log('Passed landing links, dragging, reset, animation, shot details, solver presets, FR/EN and mobile tabs.');
+  } finally {
+    await browser?.close();
+    server.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });
+EOF
+node /tmp/wt-ui-check.cjs" in /home/user/wt-ui
+ exited 1 in 75ms:
+node:events:497
+      throw er; // Unhandled 'error' event
+      ^
+
+Error: listen EPERM: operation not permitted 127.0.0.1
+    at Server.setupListenHandle [as _listen2] (node:net:1919:21)
+    at listenInCluster (node:net:1998:12)
+    at node:net:2207:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:89:21)
+Emitted 'error' event on Server instance at:
+    at emitErrorNT (node:net:1977:8)
+    at process.processTicksAndRejections (node:internal/process/task_queues:89:21) {
+  code: 'EPERM',
+  errno: -1,
+  syscall: 'listen',
+  address: '127.0.0.1'
+}
+
+Node.js v22.23.5
+
+exec
+/bin/bash -lc 'node /tmp/wt-ui-check.cjs' in /home/user/wt-ui
+2026-12-06T13:58:27.035369Z ERROR codex_app_server::bespoke_event_handling: client approval request failed
+ exited 1:
+2026-12-06T13:58:27.038531Z ERROR codex_core::tools::router: error=exec_command failed: CreateProcess { message: "Rejected(\"approval request failed\")" }
+exec
+/bin/bash -lc "ls /opt/node-tools/node_modules | rg 'dom|html|linke'; git status --short; git diff --check; node --test /home/user/wt-engine/tests" in /home/user/wt-ui
+ exited 1 in 0ms:
+html-encoding-sniffer
+?? index.html
+?? web/
+TAP version 13
+# node:internal/modules/cjs/loader:1433
+#   throw err;
+#   ^
+# Error: Cannot find module '/home/user/wt-engine/tests'
+#     at Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+#     at defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+#     at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+#     at Function._load (node:internal/modules/cjs/loader:1216:25)
+#     at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+#     at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+#     at node:internal/main/run_main_module:36:49 {
+#   code: 'MODULE_NOT_FOUND',
+#   requireStack: []
+# }
+# Node.js v22.23.5
+# Subtest: /home/user/wt-engine/tests
+not ok 1 - /home/user/wt-engine/tests
+  ---
+  duration_ms: 21.923431
+  type: 'test'
+  location: '/home/user/wt-engine/tests:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 27.933529
+
+exec
+/bin/bash -lc 'ls -la /home/user/wt-engine /home/user/wt-ui/web/js; git status --short; git worktree list; git log --oneline --all -6; ls -l /home/user/lycee-biliard/web/js' in /home/user/wt-ui
+ exited 2 in 0ms:
+/home/user/wt-engine:
+total 40
+drwxr-xr-x 6 root root 4096 Dec  6 13:55 .
+drwxr-xr-x 8 root root 4096 Dec  6 13:51 ..
+-rw-r--r-- 1 root root   58 Dec  6 13:51 .git
+-rw-r--r-- 1 root root 1067 Dec  6 13:51 LICENSE
+-rw-r--r-- 1 root root  756 Dec  6 13:51 README.md
+drwxr-xr-x 4 root root 4096 Dec  6 13:51 docs
+-rw-r--r-- 1 root root   58 Dec  6 13:54 package.json
+drwxr-xr-x 4 root root 4096 Dec  6 13:51 process
+drwxr-xr-x 2 root root 4096 Dec  6 13:55 tests
+drwxr-xr-x 3 root root 4096 Dec  6 13:54 web
+
+/home/user/wt-ui/web/js:
+total 48
+drwxr-xr-x 2 root root  4096 Dec  6 13:56 .
+drwxr-xr-x 4 root root  4096 Dec  6 13:55 ..
+-rw-r--r-- 1 root root  6168 Dec  6 13:57 i18n.js
+-rw-r--r-- 1 root root 13186 Dec  6 13:57 ui.js
+-rw-r--r-- 1 root root  4434 Dec  6 13:55 view2d.js
+-rw-r--r-- 1 root root  4679 Dec  6 13:55 view3d.js
+?? index.html
+?? web/
+/home/user/lycee-biliard  c8929de [claude/project-thread-pvcryo]
+/home/user/wt-docs        c8929de [par/docs]
+/home/user/wt-engine      c8929de [par/engine]
+/home/user/wt-slides      c8929de [par/slides]
+/home/user/wt-ui          c8929de [par/ui]
+c8929de Process log: R2 aborted run
+cb33126 Design docs EN/FR (Codex maker round R1)
+a50908b Initial commit
+ls: cannot access '/home/user/lycee-biliard/web/js': No such file or directory
+
+exec
+/bin/bash -lc "node --test /home/user/wt-engine/tests/*.mjs
+rg -n '[—–‘’“”]' index.html web || true
+find web -type f | sort" in /home/user/wt-ui
+ succeeded in 69ms:
+TAP version 13
+# Subtest: /home/user/wt-engine/tests/engine.test.mjs
+ok 1 - /home/user/wt-engine/tests/engine.test.mjs
+  ---
+  duration_ms: 150.797407
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 156.290671
+web/css/app.css
+web/index.html
+web/js/i18n.js
+web/js/ui.js
+web/js/view2d.js
+web/js/view3d.js
+
+exec
+/bin/bash -lc "python - <<'PY'
+from pathlib import Path
+p=Path('web/js/view2d.js')
+s=p.read_text().replace(\"\"\"    const distance = ball => Math.hypot(ball.x - x, ball.y - y);
+    const hit = frame.balls.reduce((closest, ball) => "'!ball.potted && distance(ball) < Math.min(Math.max(1.6 * R, 9 / geometry.s), closest ? distance(closest) : Infinity) ? ball : closest, null);""","""    let hit;
+    let nearest = Math.max(1.6 * R, 9 / geometry.s);
+    for (const ball of frame.balls) {
+      const distance = Math.hypot(ball.x - x, ball.y - y);
+      if (ball.potted || distance >= nearest) continue;
+      hit = ball;
+      nearest = distance;
+    }""")
+p.write_text(s)
+p=Path('"'web/js/ui.js')
+s=p.read_text().replace(\"\"\"        { id: 'cue', x: L / 2 - .057, y: R },\"\"\",\"\"\"        // The bottom middle pocket intercepts every legal first-contact ray.
+        { id: 'cue', x: L / 2 - .057, y: R },\"\"\").replace(\"\"\"        solverVerdict = { key: 'noSolution', reason: preset.value === 'impossible' && result.reason === 'blocked' ? 'pocketBlocked' : result.reason || 'not_found', evaluated: result.stats?.evaluated };\"\"\",\"\"\"        const pocketBlocksFirstContact = preset.value === 'impossible' && result.reason === 'blocked';
+        solverVerdict = {
+          key: 'noSolution',
+          reason: pocketBlocksFirstContact ? 'pocketBlocked' : result.reason || 'not_found',
+          evaluated: result.stats?.evaluated
+        };\"\"\").replace(\"\"\"    renderEvents();
+  }
+
+  function applySettings\"\"\",\"\"\"  }
+
+  function applySettings\"\"\")
+p.write_text(s)
+PY
+scratch="'$(mktemp -d /tmp/wt-ui-verify.XXXXXX)
+cp web/js/*.js /home/user/wt-engine/web/js/*.js "$scratch"
+cat > "$scratch/check.mjs" <<'"'EOF'
+import assert from 'node:assert/strict';
+import { solve } from './solver.js';
+const noop = () => {};
+const ctx = new Proxy({}, { get: (target, key) => target[key] ?? (key === 'createLinearGradient' ? () => ({ addColorStop: noop }) : noop) });
+const option = {};
+class Element {
+  constructor() {
+    this.children = [];
+    this.listeners = {};
+    this.dataset = {};
+    this.clientWidth = 480;
+    this.clientHeight = 295;
+    this.value = '1';
+  }
+  set textContent(value) { this.children = [value]; }
+  get textContent() { return this.children.map(child => child.textContent ?? child).join(' '); }
+  addEventListener(type, listener) { this.listeners[type] = listener; }
+  click() { this.listeners.click(); }
+  setAttribute() {}
+  replaceChildren(...children) { this.children = children; }
+  append(...children) { this.children.push(...children); }
+  querySelector() { return option; }
+  getContext() { return ctx; }
+}
+const elements = new Map();
+const get = id => {
+  if ("'!elements.has(id)) elements.set(id, new Element());
+  return elements.get(id);
+};
+globalThis.document = {
+  getElementById: get, documentElement: {}, querySelector: get,
+  querySelectorAll: () => [], createElement: () => new Element(), createDocumentFragment: () => new Element()
+};
+globalThis.window = {devicePixelRatio: 1};
+globalThis.ResizeObserver = class { observe() {} };
+let nextFrame;
+globalThis.requestAnimationFrame = callback => { nextFrame = callback; return 1; };
+globalThis.cancelAnimationFrame = noop;
+globalThis.Worker = class {
+  postMessage(state) { this.onmessage({ data: { result: solve(state) } }); }
+  terminate() {}
+};
+await import('"'./ui.js');
+get('shoot').click();
+nextFrame(performance.now() + 21000);
+assert.match(get('verdict').textContent, /Coup réussi/);
+assert.match(get('events').textContent, /Angle de coupe.*Avant.*Après/);
+get('solve').click();
+assert.match(get('verdict').textContent, /Solution trouvée/);
+get('preset').value = 'impossible';
+get('preset').listeners.change();
+get('solve').click();
+assert.match(get('verdict').textContent, /traverse la poche du milieu/);
+get('shoot').click();
+nextFrame(performance.now() + 21000);
+assert.match(get('verdict').textContent, /blanche est empochée/);
+console.log('UI, engine and solver integration passed using a simulated DOM.');
+EOF
+node \""'$scratch/check.mjs"
+git diff --check
+for file in web/js/*.js; do node --check "$file" || exit; done' in /home/user/wt-ui
+ succeeded in 224ms:
+UI, engine and solver integration passed using a simulated DOM.
+
+codex
+Implemented the [billiards simulator](/home/user/wt-ui/web/index.html) and the [French landing page](/home/user/wt-ui/index.html). The simulator includes synchronized Canvas 2D and Three.js views, draggable balls, shot and playback controls, camera presets, a collision log, solver explanations, and a French/English switch.
+
+Verified both presets against the engine and solver in the parallel worktree. The solvable preset pots both object balls and keeps the cue ball in play. In the impossible preset, the middle pocket intercepts every direct path from the cue ball to an object ball.
+
+The engine tests and simulated-DOM integration checks passed. The sandbox blocked the local server, and automatic approval rejected the retry, so Chromium rendering and camera interaction remain unverified. The engine, solver, and presentation files remain in their respective worktrees. No commit was made.
+tokens used
+99,537
+Implemented the [billiards simulator](/home/user/wt-ui/web/index.html) and the [French landing page](/home/user/wt-ui/index.html). The simulator includes synchronized Canvas 2D and Three.js views, draggable balls, shot and playback controls, camera presets, a collision log, solver explanations, and a French/English switch.
+
+Verified both presets against the engine and solver in the parallel worktree. The solvable preset pots both object balls and keeps the cue ball in play. In the impossible preset, the middle pocket intercepts every direct path from the cue ball to an object ball.
+
+The engine tests and simulated-DOM integration checks passed. The sandbox blocked the local server, and automatic approval rejected the retry, so Chromium rendering and camera interaction remain unverified. The engine, solver, and presentation files remain in their respective worktrees. No commit was made.
