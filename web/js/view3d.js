@@ -10,7 +10,6 @@ export function createPerspectiveView(container, table = TABLE, { canvas, contex
   const { L, W, R } = table;
   const { solids, wells } = getTableGeometry3D(table);
   const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   container.append(renderer.domElement);
@@ -19,6 +18,9 @@ export function createPerspectiveView(container, table = TABLE, { canvas, contex
   const camera = new THREE.PerspectiveCamera(38, 1, .015, 30);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enabled = interactive;
+  if (!interactive) renderer.domElement.style.touchAction = '';
+  controls.touches.ONE = THREE.TOUCH.ROTATE;
+  controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
   controls.minDistance = .055;
   controls.maxDistance = 8;
   controls.maxPolarAngle = Math.PI * .49;
@@ -116,20 +118,19 @@ export function createPerspectiveView(container, table = TABLE, { canvas, contex
     render();
   }
 
-  function resize() {
-    const { width, height } = container.getBoundingClientRect();
+  function resize({ width, height }) {
     if (!width || !height) return;
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    if (renderer.getPixelRatio() !== pixelRatio) renderer.setPixelRatio(pixelRatio);
     renderer.setSize(width, height, false);
-    renderer.domElement.style.width = width + 'px';
-    renderer.domElement.style.height = height + 'px';
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     render();
   }
 
-  const observer = new ResizeObserver(resize);
+  const observer = new ResizeObserver(([entry]) => resize(entry.contentRect));
   observer.observe(container);
-  resize();
+  resize(container.getBoundingClientRect());
   preset('perspective');
   function dispose() {
     observer.disconnect();

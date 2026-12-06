@@ -1,0 +1,2765 @@
+warning: Untrusted project-local configuration is disabled. Run `codex exec --trust` to allow project configuration and MCP servers for this and future chats in the project, including MCP commands outside the sandbox. Explicitly untrusted projects must have their trust setting updated first.
+Reading additional input from stdin...
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.174.0
+--------
+workdir: /home/user/lycee-biliard
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a24c78-33d4-7040-942d-08a7d2e502c0
+--------
+user
+ROLE: MAKER (round R48). Owner bug: on mobile phones the 3D view is not visible in the simulation (web/index.html, web/css, web/js/view3d.js, ui.js). Make the layout responsive: on narrow screens (e.g. < 900 px wide, and in portrait) stack the 3D view directly BELOW the 2D view, full width, with a sensible height (about 60 to 70 percent of the width, min 260 px); the WebGL canvas must be resized correctly (ResizeObserver on its container, renderer.setSize and camera aspect update, devicePixelRatio capped at 2), and touch OrbitControls must work (rotate with one finger, zoom/pan with two; set touch-action: none on the 3D canvas only, so the page still scrolls elsewhere). Make sure no CSS rule hides the 3D view on small screens (display:none, zero height, overflow clipping). Toolbar stays usable on mobile (wraps or scrolls horizontally). Check the landing hero on mobile too. Add a small test if practical (e.g. pure layout helper). Update the project history (R48). Run node --test until green. No em-dashes or en-dashes. Do not commit. Do not edit process/ except process/index.html.
+warning: Codex could not find bubblewrap on PATH. Install bubblewrap with your OS package manager. See the sandbox prerequisites: https://developers.openai.com/codex/concepts/sandboxing#prerequisites. Codex will use the bundled bubblewrap in the meantime.
+codex
+I’ll trace the simulation layout and 3D sizing, then check the mobile hero, update the R48 history, and run the tests.
+exec
+/bin/bash -lc "git status --short && rg --files -g 'AGENTS.md' -g '*history*' -g '*HISTORY*' -g '*test*' -g '*.css' -g 'view3d.js' -g 'ui.js' -g 'index.html'" in /home/user/lycee-biliard
+ succeeded in 0ms:
+?? process/logs/R48-maker.log
+?? process/prompts/R48-maker.md
+docs/guide.css
+docs/fr/index.html
+docs/en/index.html
+tests/view2d.test.mjs
+tests/layout.test.mjs
+tests/tables.test.mjs
+tests/solver-families.test.mjs
+tests/worked-examples.test.mjs
+tests/engine.test.mjs
+tests/acceptance.test.mjs
+tests/ui-replay.test.mjs
+tests/montecarlo.test.mjs
+tests/table-svg.test.mjs
+tests/replay.test.mjs
+tests/pocket-replay.test.mjs
+index.html
+assets/landing.css
+assets/prose.css
+web/js/view3d.js
+web/js/ui.js
+web/css/app.css
+web/index.html
+process/index.html
+presentation/index.html
+
+exec
+/bin/bash -lc "ls -a; cat tests/layout.test.mjs; rg -n 'resize|OrbitControls|renderer|camera' web/js/view3d.js; rg -n '3d|toolbar|@media|overflow|hero' web/css/app.css assets/landing.css web/index.html index.html; rg -n 'R47|R48' process/index.html; rg -n 'resize|view3d' web/js/ui.js; rg --files --hidden -g AGENTS.md -g '"'!node_modules'"'" in /home/user/lycee-biliard
+ exited 1 in 0ms:
+.
+..
+.agents
+.aws
+.codex
+.git
+.nojekyll
+LICENSE
+README.md
+assets
+docs
+index.html
+package.json
+presentation
+process
+tests
+web
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { setLanguage, t as translate } from '../web/js/i18n.js';
+import { coordinateError, editCoordinate, isValidLayout, randomLayout, shotPresets } from '../web/js/layout.js';
+import { TABLE, createState, distanceToMouth, shoot, simulate } from '../web/js/physics.js';
+import { tables } from '../web/js/tables.js';
+
+function seededRng(seed) {
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 2 ** 32;
+  };
+}
+
+test('random layouts clear cushions, pockets and other balls over 1,000 seeds', () => {
+  const { L, W, R, pockets } = TABLE;
+  for (let seed = 0; seed < 1000; seed++) {
+    const balls = randomLayout(seededRng(seed));
+    assert.deepEqual(balls.map(ball => ball.id), ['cue', 'b1', 'b2']);
+    for (const [index, ball] of balls.entries()) {
+      const { x, y } = ball;
+      assert.ok(x > R && x < L - R && y > R && y < W - R, `Cushion clearance at seed ${seed}`);
+      for (const pocket of pockets) {
+        assert.ok(distanceToMouth({ x, y }, pocket.mouth) > R + 0.001, `Pocket clearance at seed ${seed}`);
+      }
+      for (const other of balls.slice(0, index)) {
+        assert.ok(Math.hypot(x - other.x, y - other.y) > 2 * R + .001, `Ball clearance at seed ${seed}`);
+      }
+    }
+  }
+});
+
+test('random placement is reproducible from a seed and varies between seeds', () => {
+  const layout = randomLayout(seededRng(19));
+  assert.deepEqual(layout, randomLayout(seededRng(19)));
+  assert.notDeepEqual(layout, randomLayout(seededRng(20)));
+});
+
+test('difficult presets distinguish a search from proof in both languages', t => {
+  const { document, location } = globalThis;
+  globalThis.document = { documentElement: {}, querySelectorAll: () => [] };
+  globalThis.location = { href: 'https://example.test/?lang=en' };
+  t.after(() => { Object.assign(globalThis, { document, location }); });
+
+  setLanguage('en');
+  assert.equal(translate('veryHard'), 'Very hard layout');
+  assert.match(translate('veryHardHelp'), /6 m\/s.*Proving impossibility/);
+  globalThis.location.href = 'https://example.test/?lang=fr';
+  setLanguage('fr');
+  assert.equal(translate('veryHard'), 'Disposition très difficile');
+  assert.match(translate('veryHardHelp'), /6 m\/s.*prouver une impossibilité/);
+});
+
+test('coordinate edits update one axis and preserve the last valid layout on errors', () => {
+  for (const table of Object.values(tables)) {
+    const layout = shotPresets(table).solvable.balls;
+    const [cue, b1] = layout;
+    const edited = editCoordinate(layout, 'cue', 'y', .250, table);
+    assert.equal(edited.error, undefined);
+    assert.deepEqual(edited.balls[0], { ...cue, y: .250 });
+    assert.equal(edited.balls[1], b1);
+    for (const [value, error] of [[NaN, 'coordinateNumber'], [table.R - .001, 'coordinateBounds']]) {
+      assert.deepEqual(editCoordinate(edited.balls, 'cue', 'y', value, table), { balls: edited.balls, error });
+    }
+    assert.equal(coordinateError({ id: 'cue', x: b1.x, y: b1.y }, layout, table), 'coordinateOverlap');
+    assert.equal(coordinateError({ id: 'cue', x: table.R, y: table.R }, layout, table), 'coordinatePocket');
+    assert.equal(coordinateError({ id: 'cue', x: table.R, y: table.W / 2 }, layout, table), undefined);
+  }
+});
+
+test('preset and random coordinates round-trip through the millimetre fields', () => {
+  for (const table of Object.values(tables)) {
+    const presets = shotPresets(table);
+    for (const balls of [presets.solvable.balls, randomLayout(seededRng(19), table)]) {
+      for (const ball of balls) {
+        assert.equal(Number(ball.x.toFixed(3)), ball.x);
+        assert.equal(Number(ball.y.toFixed(3)), ball.y);
+        assert.equal(coordinateError(ball, balls, table), undefined);
+      }
+    }
+    const { angle, speed, balls } = presets.solvable;
+    const { final } = simulate(shoot(createState(balls, table), angle * Math.PI / 180, speed));
+    assert.deepEqual(final.balls.map(ball => ball.potted), [false, true, true]);
+    assert.equal(final.balls[0].out, false);
+  }
+});
+
+test('every table rejects overlap with the cloth-side cutout even before the capture segment', () => {
+  for (const table of Object.values(tables)) {
+    for (const { mouth: { midpoint, width, outward } } of table.pockets) {
+      const atDepth = distance => ({ id: 'cue',
+        x: midpoint.x - distance * outward.x, y: midpoint.y - distance * outward.y });
+      const overlap = atDepth(width / 2 + table.R / 2);
+      assert.equal(coordinateError(overlap, [], table), 'coordinatePocket');
+      assert.equal(isValidLayout([overlap], table), false);
+      const clear = atDepth(width / 2 + table.R + .001);
+      assert.equal(coordinateError(clear, [], table), undefined);
+    }
+  }
+});
+2:import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+12:  const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true });
+13:  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+14:  renderer.shadowMap.enabled = true;
+15:  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+16:  container.append(renderer.domElement);
+19:  const camera = new THREE.PerspectiveCamera(38, 1, .015, 30);
+20:  const controls = new OrbitControls(camera, renderer.domElement);
+33:  for (const side of ['left', 'bottom']) lamp.shadow.camera[side] = -2;
+34:  for (const side of ['right', 'top']) lamp.shadow.camera[side] = 2;
+77:    renderer.render(scene, camera);
+107:      camera.position.set(x - .29 * dx, .17, z - .29 * dz);
+110:      const fit = Math.max(1, 1.45 / camera.aspect) * (L + 2 * railDepth) / (TABLE.L + 2 * railDepth);
+111:      if (name === 'top') camera.position.set(0, 3.1 * fit, .001);
+112:      else if (name === 'side') camera.position.set(0, .98 * fit, 3.2 * fit);
+113:      else camera.position.set(1.25 * fit, 3.05 * fit, 1.95 * fit);
+119:  function resize() {
+122:    renderer.setSize(width, height, false);
+123:    renderer.domElement.style.width = width + 'px';
+124:    renderer.domElement.style.height = height + 'px';
+125:    camera.aspect = width / height;
+126:    camera.updateProjectionMatrix();
+130:  const observer = new ResizeObserver(resize);
+132:  resize();
+144:    renderer.dispose();
+145:    renderer.forceContextLoss();
+146:    renderer.domElement.remove();
+index.html:24:    <section class="hero" aria-labelledby="hero-title">
+index.html:25:      <div class="hero-copy">
+index.html:27:        <h1 id="hero-title" data-en="Two balls. One shot.">Deux billes. Un coup.</h1>
+index.html:35:      <div class="hero-visual" aria-hidden="true">
+index.html:36:        <svg class="hero-fallback" preserveAspectRatio="xMidYMid meet"></svg>
+index.html:37:        <div class="hero-render"></div>
+assets/landing.css:24:.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.38fr); align-items: center; gap: clamp(1.75rem, 4vw, 4rem); padding-block: clamp(2rem, 6vw, 5rem); }
+assets/landing.css:25:.hero-visual { position: relative; aspect-ratio: 3 / 2; overflow: hidden; isolation: isolate; border-radius: 1.4rem; border: 1px solid var(--line); background: radial-gradient(ellipse at 52% 35%, #29483a, #0b1913 80%); }
+assets/landing.css:26:.hero-visual svg, .hero-render { position: absolute; inset: 0; width: 100%; height: 100%; }
+assets/landing.css:27:.hero-visual:not([data-live]) .hero-render { visibility: hidden; }
+assets/landing.css:28:.hero-render canvas { display: block; width: 100%; height: 100%; }
+assets/landing.css:29:.hero-visual[data-live] svg { visibility: hidden; }
+assets/landing.css:37:.hero-copy > p:not(.eyebrow) { max-width: 36ch; font-size: 1.08rem; }
+assets/landing.css:50:@media (max-width: 48rem) {
+assets/landing.css:52:  .hero, .about { grid-template-columns: 1fr; }
+assets/landing.css:53:  .hero-copy > p:not(.eyebrow) { max-width: 48ch; }
+web/css/app.css:33:.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+web/css/app.css:37:#table-2d, #table-3d { width: 100%; display: block; background: #111e18; }
+web/css/app.css:39:#table-3d { position: relative; aspect-ratio: 1.63; }
+web/css/app.css:40:#table-3d canvas { display: block; touch-action: none; }
+web/css/app.css:41:#table-3d p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 16px; }
+web/css/app.css:53:#family-list { max-height: 100px; overflow-y: auto; margin: 6px 0; padding-inline-start: 24px; }
+web/css/app.css:60:.event-scroll { overflow: auto; max-height: 120px; }
+web/css/app.css:87:.kinematics-scroll { overflow: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+web/css/app.css:131:  overflow: visible;
+web/css/app.css:161:.settings-panel { max-height: 265px; overflow: auto; padding: 9px 11px; scroll-margin-top: 135px; }
+web/css/app.css:177:#toolbar-examples .examples-list {
+web/css/app.css:188:@media (max-width: 500px) {
+web/css/app.css:189:  #toolbar-examples { display: none; }
+web/css/app.css:192:.views[data-active="2d"] .view-3d, .views[data-active="3d"] .view-2d { display: none; }
+web/css/app.css:209:@media (max-width: 1100px) {
+web/css/app.css:213:@media (max-width: 880px) {
+web/css/app.css:217:@media (max-width: 760px) {
+web/css/app.css:220:@media (max-width: 650px) {
+web/index.html:40:          <details id="toolbar-examples" class="examples">
+web/index.html:74:        <section class="card view view-3d">
+web/index.html:76:          <div id="table-3d" data-i18n-aria="canvas3d" aria-label="Table de billard en trois dimensions"></div>
+web/index.html:142:            <button type="button" data-view="3d" aria-pressed="false">3D</button>
+39:    <p data-en="The R46 review requested a replacement for the touching-ball layouts, invalidation of stale Monte Carlo results and corrections to the slide defaults. R47 replaced and verified the presets, clears Monte Carlo results on input edits and updated the bilingual slide.">La relecture R46 a demandé de remplacer les placements avec des billes collées, d’effacer les résultats de Monte-Carlo périmés et de corriger les valeurs de la diapositive. R47 a remplacé et vérifié les placements, efface les résultats de Monte-Carlo après modification des paramètres et a mis à jour la diapositive bilingue.</p>
+122:  import('./view3d.js').then(module => {
+
+exec
+/bin/bash -lc "cat web/js/view3d.js; sed -n '1,165p' web/js/ui.js; rg -n 'dataset.active|data-view|createView' web/js/ui.js assets; cat web/css/app.css; sed -n '1,100p' web/index.html; sed -n '125,152p' web/index.html; cat assets/landing.css; cat process/index.html" in /home/user/lycee-biliard
+ succeeded in 0ms:
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TABLE } from './tables.js';
+import { pocketColor, pocketLinerColor, railDepth } from './table-geometry.js';
+import { getTableGeometry3D } from './table-geometry3d.js';
+import { ballColors } from './view2d.js';
+import { visiblePocketDrop } from './pocket-replay.js';
+
+export function createPerspectiveView(container, table = TABLE, { canvas, context, interactive = true } = {}) {
+  const { L, W, R } = table;
+  const { solids, wells } = getTableGeometry3D(table);
+  const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  container.append(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#111e18');
+  const camera = new THREE.PerspectiveCamera(38, 1, .015, 30);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enabled = interactive;
+  controls.minDistance = .055;
+  controls.maxDistance = 8;
+  controls.maxPolarAngle = Math.PI * .49;
+  controls.addEventListener('change', render);
+
+  scene.add(new THREE.HemisphereLight('#fff5e3', '#537667', 2.2));
+  const lamp = new THREE.DirectionalLight('#fff5dd', 2.4);
+  lamp.position.set(-2, 4, 1);
+  lamp.castShadow = true;
+  lamp.shadow.mapSize.set(1024, 1024);
+  lamp.shadow.normalBias = .006;
+  for (const side of ['left', 'bottom']) lamp.shadow.camera[side] = -2;
+  for (const side of ['right', 'top']) lamp.shadow.camera[side] = 2;
+  scene.add(lamp);
+
+  const wood = new THREE.MeshStandardMaterial({ color: '#63462f', roughness: .62 });
+  const rubber = new THREE.MeshStandardMaterial({ color: '#164f3b', roughness: .9 });
+  const cloth = new THREE.MeshStandardMaterial({ color: '#21855f', roughness: 1 });
+  const pocket = new THREE.MeshStandardMaterial({ color: pocketColor, roughness: 1 });
+  const liner = new THREE.MeshStandardMaterial({ color: pocketLinerColor, roughness: .8 });
+  const materials = { wood, rubber, cloth, pocket, liner };
+  const worldX = x => x - L / 2;
+  const worldZ = y => W / 2 - y;
+
+  function mesh(geometry, material, x, height, y, cast = true) {
+    const object = new THREE.Mesh(geometry, material);
+    object.position.set(worldX(x), height, worldZ(y));
+    object.castShadow = cast;
+    object.receiveShadow = true;
+    scene.add(object);
+    return object;
+  }
+
+  function traceOutline(path, [first, ...rest]) {
+    path.moveTo(first.x, first.y);
+    for (const { x, y } of rest) path.lineTo(x, y);
+    path.closePath();
+    return path;
+  }
+
+  for (const { outline, hole, bottom, top, material } of solids) {
+    const shape = traceOutline(new THREE.Shape(), outline);
+    if (hole) shape.holes.push(traceOutline(new THREE.Path(), hole));
+    const geometry = new THREE.ExtrudeGeometry(shape, { depth: top - bottom, bevelEnabled: false });
+    const object = mesh(geometry, materials[material], 0, bottom, 0, material !== 'pocket');
+    object.rotation.x = -Math.PI / 2;
+  }
+
+  const sphere = new THREE.SphereGeometry(R, 32, 20);
+  const balls = Object.fromEntries(Object.entries(ballColors).map(([id, color]) => [
+    id, mesh(sphere, new THREE.MeshStandardMaterial({ color, roughness: .26 }), 0, R, 0)
+  ]));
+  let frame;
+
+  function render() {
+    renderer.render(scene, camera);
+  }
+
+  function draw(next) {
+    frame = next;
+    for (const ball of frame.balls) {
+      const object = balls[ball.id];
+      const drop = frame.drops?.get(ball.id);
+      const well = drop && wells.get(drop.pocket);
+      object.visible = !ball.out && !ball.potted;
+      if (well) {
+        const position = visiblePocketDrop(drop, well, frame.playbackTime, R);
+        object.visible = Boolean(position);
+        if (position) object.position.set(worldX(position.x), position.height, worldZ(position.y));
+      } else {
+        object.position.set(worldX(ball.x), R, worldZ(ball.y));
+      }
+    }
+    render();
+  }
+
+  function preset(name) {
+    const cue = frame?.balls.find(ball => ball.id === 'cue' && !ball.potted && !ball.out);
+    if (name === 'cue' && cue) {
+      const angle = frame.angle;
+      const dx = Math.cos(angle);
+      const dz = -Math.sin(angle);
+      const x = worldX(cue.x);
+      const z = worldZ(cue.y);
+      controls.target.set(x + .42 * dx, R, z + .42 * dz);
+      camera.position.set(x - .29 * dx, .17, z - .29 * dz);
+    } else {
+      controls.target.set(0, 0, 0);
+      const fit = Math.max(1, 1.45 / camera.aspect) * (L + 2 * railDepth) / (TABLE.L + 2 * railDepth);
+      if (name === 'top') camera.position.set(0, 3.1 * fit, .001);
+      else if (name === 'side') camera.position.set(0, .98 * fit, 3.2 * fit);
+      else camera.position.set(1.25 * fit, 3.05 * fit, 1.95 * fit);
+    }
+    controls.update();
+    render();
+  }
+
+  function resize() {
+    const { width, height } = container.getBoundingClientRect();
+    if (!width || !height) return;
+    renderer.setSize(width, height, false);
+    renderer.domElement.style.width = width + 'px';
+    renderer.domElement.style.height = height + 'px';
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    render();
+  }
+
+  const observer = new ResizeObserver(resize);
+  observer.observe(container);
+  resize();
+  preset('perspective');
+  function dispose() {
+    observer.disconnect();
+    controls.dispose();
+    const resources = new Set(Object.values(materials));
+    scene.traverse(object => {
+      if (object.geometry) resources.add(object.geometry);
+      if (object.material) resources.add(object.material);
+    });
+    for (const resource of resources) resource.dispose();
+    lamp.shadow.dispose();
+    renderer.dispose();
+    renderer.forceContextLoss();
+    renderer.domElement.remove();
+  }
+
+  return { draw, preset, dispose };
+}
+import { bindLanguage } from '../../assets/lang.js';
+import { TABLE, tables } from './tables.js';
+import { firstBoundaryDistance, createState, isAtRest, shoot, simulate, shotTimeLimit } from './physics.js';
+import { t, number, setLanguage } from './i18n.js';
+import { coordinateError, difficultPresetTrials, editCoordinate, isValidLayout, randomLayout, shotPresets } from './layout.js';
+import { createTopView } from './view2d.js';
+import { schedulePocketDrops } from './pocket-replay.js';
+import { workedExamples } from './worked-examples.js';
+import { normalizeDegrees } from './angle.js';
+import { frameIndex, kinematics, replayAt } from './replay.js';
+import { drawSpeedPlot } from './speed-plot.js';
+import { minimumLaunchSpeed } from './solver.js';
+import { setupProbability } from './probability-ui.js';
+import { wilsonInterval } from './montecarlo.js';
+import { acceptanceRange, minimumApproachAngle } from './acceptance.js';
+
+if (typeof document === 'undefined') {
+  self.addEventListener('message', async ({ data }) => {
+    try {
+      const { solve } = await import('./solver.js');
+      const { state, maxSpeed } = data;
+      self.postMessage({ result: solve(state, { maxSpeed }) });
+    } catch (error) {
+      self.postMessage({ error: error.message });
+    }
+  });
+} else {
+  start();
+}
+
+function start() {
+  const byId = id => document.getElementById(id);
+  let table = TABLE;
+  const muInput = byId('mu');
+  const restitutionInput = byId('restitution');
+  const ballRestitutionInput = byId('ball-restitution');
+  const timeline = byId('timeline');
+  const playButton = byId('play-pause');
+  const stepBack = byId('step-back');
+  const stepForward = byId('step-forward');
+  const editLayoutButton = byId('edit-layout');
+  const coordinateInputs = [...document.querySelectorAll('[data-axis]')];
+  const velocityArrows = byId('velocity-arrows');
+  const accelerationArrows = byId('acceleration-arrows');
+  const trailsToggle = byId('trails');
+  let replay;
+  const tableSelect = byId('table-type');
+  for (const [id, definition] of Object.entries(tables)) {
+    const option = new Option(definition.label, id);
+    option.dataset.i18n = id;
+    tableSelect.add(option);
+  }
+  tableSelect.value = 'pool-9';
+  const toRadians = degrees => degrees * Math.PI / 180;
+  const toDegrees = radians => radians * 180 / Math.PI;
+  let presets = shotPresets(table);
+  const exampleMenus = [byId('table-examples'), byId('toolbar-examples')];
+  const difficultPresetNote = byId('no-solution-note');
+  const angleRange = byId('angle');
+  const angleNumber = byId('angle-number');
+  const speedRange = byId('speed');
+  const speedNumber = byId('speed-number');
+  const rateRange = byId('rate');
+  const shootButton = byId('shoot');
+  const solveButton = byId('solve');
+  const familyList = byId('family-list');
+  const views = document.querySelector('.views');
+  const acceptanceToggle = byId('acceptance-toggle');
+  const acceptanceBall = byId('acceptance-ball');
+  const acceptancePocket = byId('acceptance-pocket');
+  const acceptanceResult = byId('acceptance-result');
+  let overlayEnabled = false;
+  let acceptance;
+  for (const { name } of TABLE.pockets) {
+    const option = new Option(name, name);
+    option.dataset.i18n = name;
+    acceptancePocket.add(option);
+  }
+  acceptancePocket.value = 'top-middle';
+  const cameraButtons = [...document.querySelectorAll('[data-camera]')];
+  let home = 'solvable';
+  let balls = [];
+  const probability = setupProbability(() => ({ balls, table }));
+  let angle = 0;
+  let speed = 0;
+  let perspective;
+  let perspectiveModule;
+  let current;
+  let worker;
+  let animation;
+  let simulation;
+  let verdict = { key: 'ready' };
+  let solverVerdict;
+  let solverEvents = [];
+  let families = [];
+  let selectedFamily;
+  let time = 0;
+  let eventRows = [];
+  let activeEventRow;
+  const eventScroll = byId('event-scroll');
+
+  const kinematicsRows = new Map(['cue', 'b1', 'b2'].map(id => {
+    const row = byId('kinematics').insertRow();
+    const label = document.createElement('th');
+    label.scope = 'row';
+    row.append(label);
+    const cells = Array.from({ length: 8 }, () => row.insertCell());
+    return [id, { label, cells }];
+  }));
+
+  const top = createTopView(byId('table-2d'), { onMove: moveBall, canDrag: () => !replay && !worker });
+
+  for (const button of cameraButtons) {
+    button.disabled = true;
+    button.addEventListener('click', () => perspective?.preset(button.dataset.camera));
+  }
+  function rebuildPerspective() {
+    if (!perspectiveModule) return;
+    perspective?.dispose();
+    perspective = perspectiveModule.createPerspectiveView(byId('table-3d'), table);
+  }
+  import('./view3d.js').then(module => {
+    perspectiveModule = module;
+    rebuildPerspective();
+    perspective.draw(current);
+    for (const button of cameraButtons) button.disabled = false;
+  }).catch(() => {
+    perspectiveModule = null;
+    const container = byId('table-3d');
+    const message = document.createElement('p');
+    message.dataset.i18n = 'no3d';
+    message.textContent = t('no3d');
+    container.replaceChildren(message);
+  });
+
+  function updatePresetNote() {
+    difficultPresetNote.hidden = home !== 'impossible' || table.mu !== TABLE.mu ||
+      table.e !== TABLE.e || table.ballRestitution !== TABLE.ballRestitution ||
+      balls.some((ball, index) => ball.x !== presets.impossible.balls[index].x ||
+        ball.y !== presets.impossible.balls[index].y);
+    if (difficultPresetNote.hidden) return;
+    const { successes, rejected } = presets.impossible.verification;
+    const { count, seed, minSpeed, maxSpeed } = difficultPresetTrials;
+    const completed = count - rejected;
+    const percent = value => t('probabilityPercent').replace('{value}', number(value * 100, 3));
+    const [low, high] = wilsonInterval(successes, completed).map(percent);
+    const values = { successes: number(successes, 0), rejected: number(rejected, 0),
+      completed: number(completed, 0), frequency: percent(successes / completed), low, high,
+      seed: number(seed, 0), min: number(minSpeed), max: number(maxSpeed) };
+    const result = t('presetEstimate').replace(/\{(\w+)\}/g, (_, key) => values[key]);
+    difficultPresetNote.textContent = [t('presetSolverFound'),
+      result, t('veryHardHelp')].join(' ');
+  }
+
+  function updateDimensions() {
+    byId('table-dimensions').textContent = number(table.L, 4) + ' × ' + number(table.W, 4) + ' m';
+  }
+
+  function updateReadouts() {
+    byId('rate-value').textContent = number(Number(rateRange.value)) + '×';
+    byId('time').textContent = number(time, 3, true) + ' s';
+    byId('mu-value').textContent = number(table.mu, 3, true);
+    byId('restitution-value').textContent = number(table.e, 2, true);
+    byId('ball-restitution-value').textContent = number(table.ballRestitution, 2, true);
+    timeline.setAttribute('aria-valuetext', number(time, 3, true) + ' s');
+web/js/ui.js:820:  const viewButtons = [...document.querySelectorAll('[data-view]')];
+web/js/ui.js:824:    views.dataset.active = view;
+:root {
+  color-scheme: dark;
+  font-family: Inter, system-ui, sans-serif;
+  color: #f5f6ef;
+  background: #111b17;
+  --panel: #1a2923;
+  --line: #3a4a42;
+  --muted: #b9c8bf;
+  --accent: #dbf285;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.wrap { width: min(1520px, calc(100% - 64px)); margin-inline: auto; }
+.site-header { min-height: 51px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); }
+.wordmark { display: inline-flex; align-items: center; gap: 11px; color: inherit; text-decoration: none; font-weight: 750; }
+.mark { width: 21px; height: 21px; border-radius: 50%; display: inline-block; background: radial-gradient(circle at 34% 28%, #f9ffdb, #d7ee75 52%, #899d43); box-shadow: 0 2px 6px #0008; }
+.languages { display: flex; gap: 4px; }
+button, select, input { font: inherit; }
+button, select, input[type=number] { color: inherit; background: #22342b; border: 1px solid var(--line); border-radius: 8px; }
+button { cursor: pointer; padding: 8px 13px; font-weight: 650; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: wait; }
+button[aria-pressed=true], button.primary { color: #172117; background: var(--accent); border-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.intro { margin: 12px 0; }
+.eyebrow { margin: 0; color: var(--accent); text-transform: uppercase; font-size: .73rem; font-weight: 750; letter-spacing: .13em; }
+h1 { font-size: clamp(1.75rem, 3vw, 2.3rem); letter-spacing: -.045em; line-height: 1.05; margin: 4px 0; }
+.intro p:last-child { color: var(--muted); margin: 4px 0 0; line-height: 1.4; font-size: .88rem; }
+h2 { margin: 0; font-size: 1rem; letter-spacing: -.015em; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 12px; align-items: start; }
+.preset-note { grid-column: 1 / -1; }
+.views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.view-header, .results-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; }
+.view-header span, .view-footer, output { color: var(--muted); font-size: .78rem; }
+.view-header span { white-space: nowrap; }
+#table-2d, #table-3d { width: 100%; display: block; background: #111e18; }
+#table-2d { height: auto; aspect-ratio: 2.75 / 1.48; touch-action: none; }
+#table-3d { position: relative; aspect-ratio: 1.63; }
+#table-3d canvas { display: block; touch-action: none; }
+#table-3d p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 16px; }
+.view-footer { margin: 0; min-height: 34px; display: flex; align-items: center; padding: 8px 12px; }
+.camera { padding: 8px 0; gap: 5px; flex-wrap: wrap; }
+.camera button { padding: 5px 7px; }
+.controls { min-width: 0; }
+.controls label { font-size: .82rem; font-weight: 650; }
+.controls select { display: block; width: 100%; padding: 5px; margin: 3px 0 7px; }
+.angle-heading, .field-heading { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
+.angle-value, .speed-value { display: flex; align-items: center; gap: 4px; font-size: .82rem; }
+input[type=range] { display: block; width: 100%; margin: 6px 0 13px; accent-color: var(--accent); cursor: pointer; }
+.results { margin: 12px 0; }
+#solution-families p { color: var(--muted); font-size: .78rem; margin: 4px 0; }
+#family-list { max-height: 100px; overflow-y: auto; margin: 6px 0; padding-inline-start: 24px; }
+#family-list li { padding: 8px 0; border-top: 1px solid var(--line); }
+#family-list li > div { display: inline-grid; gap: 4px; margin: 0 12px 6px 0; vertical-align: middle; }
+#family-list li > div span { font-size: .85rem; }
+.results-header { border-bottom: 1px solid var(--line); }
+#verdict { margin: 6px 12px; color: var(--muted); line-height: 1.45; }
+#verdict[data-success=true] { color: var(--accent); }
+.event-scroll { overflow: auto; max-height: 120px; }
+table { width: 100%; border-collapse: collapse; text-align: left; font-size: .86rem; }
+th, td { padding: 5px 8px; border-top: 1px solid var(--line); }
+th { color: var(--muted); }
+td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.landing-links { list-style: none; display: grid; gap: 10px; max-width: 460px; padding: 0; }
+.landing-links a { display: block; padding: 14px 16px; color: var(--accent); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; text-decoration: none; }
+.landing-links a:hover { border-color: var(--accent); }
+#verdict span { display: block; }
+.acceptance-controls { padding: 8px 0 0; font-size: .82rem; }
+#acceptance-options:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; margin-top: 8px; }
+#acceptance-options select { width: 100%; padding: 5px; }
+#acceptance-result { margin: 6px 12px; line-height: 1.45; }
+.coordinates, .physics-settings { min-width: 0; margin: 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+.coordinates legend, .physics-settings legend { font-size: .87rem; font-weight: 650; }
+.coordinates p, .physics-settings p, .speed-bound { font-size: .78rem; color: var(--muted); margin: 4px 0 9px; }
+.coordinate-row { display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 1fr)); gap: 6px; align-items: end; margin-bottom: 6px; }
+.coordinate-row span { font-size: .75rem; padding-bottom: 5px; }
+.coordinate-row input { display: block; width: 100%; padding: 4px 2px; }
+.coordinate-row input[aria-invalid=true] { border-color: #ffaaa7; }
+.coordinates .coordinate-error { color: #ffb7b2; }
+.physics-settings button { font-size: .78rem; }
+.speed-bound { margin: 0; text-align: end; }
+.replay-options, #speed-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.replay-options { padding: 8px 0; font-size: .78rem; }
+.replay-options small { color: var(--muted); }
+.replay-panel { min-width: 0; }
+.kinematics-scroll { overflow: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#speed-figure { font-size: .86rem; margin: 12px 0 0; max-width: 720px; }
+#speed-plot { display: block; width: 100%; margin-top: 6px; background: #111e18; border-radius: 8px; }
+#speed-plot text { fill: var(--muted); font-size: 11px; }
+#speed-legend { margin-top: 6px; }
+
+.probability {
+  --probability-ink: #ebc765;
+  margin: 12px 0;
+  padding: clamp(14px, 2vw, 24px);
+  scroll-margin-top: 150px;
+}
+.probability header h2 { font-size: 1.2rem; }
+.probability p, .probability figcaption, #probability-form small {
+  color: var(--muted);
+  font-size: .86rem;
+  line-height: 1.45;
+  margin: 6px 0;
+}
+.probability-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1.65fr);
+  gap: clamp(16px, 3vw, 36px);
+  margin-top: 18px;
+}
+#probability-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-content: start; }
+#probability-form label { display: grid; gap: 4px; font-size: .84rem; }
+#probability-form input { width: 100%; padding: 7px; }
+#probability-form :is(small, button, progress) { grid-column: 1 / -1; }
+#probability-progress { width: 100%; accent-color: var(--accent); }
+.probability-result { background: #111e18; padding: 14px; border-radius: 10px; align-self: start; }
+#probability-estimate { color: var(--accent); font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1; font-weight: 750; }
+#probability-ci, #probability-status { color: inherit; }
+#probability-status:empty { display: none; }
+.probability-charts { display: grid; gap: 14px; }
+.probability-charts figure { margin: 0; }
+.probability-charts svg { display: block; width: 100%; max-height: 185px; background: #111e18; border-radius: 8px; }
+
+[hidden] { display: none !important; }
+
+.action-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  overflow: visible;
+  display: grid;
+  grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 8px 14px;
+  padding: 7px 10px;
+  margin-bottom: 12px;
+  box-shadow: 0 4px 14px #0004;
+}
+.action-buttons { display: flex; flex-wrap: wrap; gap: 4px; }
+.action-buttons > button { display: grid; place-items: center; width: 33px; height: 33px; padding: 0; }
+.action-buttons button:disabled { cursor: default; }
+.action-buttons svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.quick-field { min-width: 0; font-size: .8rem; }
+.quick-field .field-heading, .quick-field .angle-heading { min-height: 26px; }
+.quick-field input[type=range] { margin: 1px 0; }
+.quick-field input[type=number] { width: 7ch; padding: 2px 3px; }
+#time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.settings-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 7px; border-bottom: 1px solid var(--line); }
+.settings-tabs button { flex: 1 0 auto; padding: 5px; font-size: .75rem; }
+.settings-tabs [aria-selected=true] { background: var(--accent); color: #172117; border-color: var(--accent); }
+.settings-panel { max-height: 265px; overflow: auto; padding: 9px 11px; scroll-margin-top: 135px; }
+.settings-panel:focus-visible { outline-offset: -3px; }
+.settings-panel p { text-align: start; }
+.examples { font-size: .8rem; }
+.examples summary {
+  cursor: pointer;
+  width: fit-content;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #22342b;
+  font-weight: 650;
+}
+.examples summary:hover { border-color: var(--accent); }
+.examples-list { display: grid; gap: 4px; padding-top: 4px; }
+.examples-list button { padding: 7px 9px; text-align: start; }
+#toolbar-examples .examples-list {
+  position: absolute;
+  inset-inline-start: 10px;
+  width: min(320px, calc(100% - 20px));
+  margin-top: 4px;
+  padding: 5px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 4px 14px #0006;
+}
+@media (max-width: 500px) {
+  #toolbar-examples { display: none; }
+}
+.view-tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+.views[data-active="2d"] .view-3d, .views[data-active="3d"] .view-2d { display: none; }
+.views:not([data-active="both"]) { grid-template-columns: minmax(0, 520px); justify-content: center; }
+
+.results-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 12px; padding: 0 12px 9px; }
+.results-grid h3 { margin: 4px 0; font-size: .86rem; }
+.results-grid table { font-size: .76rem; }
+.events-panel { min-width: 0; }
+#events-empty { color: var(--muted); font-size: .8rem; margin: 6px 0; }
+#events tr { cursor: pointer; }
+#events tr:hover { background: #253b30; }
+#events tr[aria-current=true] { background: #37472c; color: var(--accent); }
+#events tr[aria-current=true] td:first-child { box-shadow: inset 3px 0 var(--accent); }
+#events button { padding: 0; color: inherit; text-decoration: underline; background: none; border: 0; border-radius: 0; white-space: nowrap; }
+#verdict, #acceptance-result { font-size: .84rem; }
+#speed-details, #solution-families { padding: 7px 12px; border-top: 1px solid var(--line); font-size: .82rem; }
+.results summary { cursor: pointer; }
+
+@media (max-width: 1100px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .settings-panel { max-height: none; }
+}
+@media (max-width: 880px) {
+  .action-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .action-buttons { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  .probability-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 650px) {
+  .wrap { width: calc(100% - 24px); }
+  .views, .results-grid { grid-template-columns: minmax(0, 1fr); }
+  .action-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; }
+  .quick-field:has(#timeline) { grid-column: 1 / -1; }
+  .quick-field { font-size: .72rem; }
+  .quick-field input[type=number] { width: 6.5ch; }
+  .speed-bound { max-width: 58%; }
+}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111b17">
+  <title>Lycee Billard</title>
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="../assets/prose.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+  </script>
+  <script type="module" src="js/ui.js"></script>
+</head>
+<body>
+  <header class="site-header wrap">
+    <a class="wordmark" href="../" data-local-link="../"><span class="mark" aria-hidden="true"></span>Lycee Billard</a>
+    <div class="languages" role="group" data-i18n-aria="language" aria-label="Langue">
+      <button type="button" data-language="fr" lang="fr" aria-label="Français" aria-pressed="true">FR</button>
+      <button type="button" data-language="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <p class="eyebrow" data-i18n="course">Mathématiques et physique · Terminale</p>
+      <h1 data-i18n="title">Deux billes, un coup.</h1>
+      <p data-i18n="goal">Touchez d'abord une bille objet, puis empochez la jaune et la rouge sans empocher la blanche.</p>
+    </div>
+    <section class="action-bar card" data-i18n-aria="shotControls" aria-label="Commandes de simulation">
+      <div class="action-buttons" role="group" data-i18n-aria="actions" aria-label="Actions">
+          <button type="button" id="shoot" data-i18n-aria="shoot" data-i18n-title="shoot" aria-label="Tirer" title="Tirer" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21 16 8 M18 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6"/></svg></button>
+          <button type="button" id="play-pause" data-i18n-aria="play" data-i18n-title="play" aria-label="Lire" title="Lire" disabled><svg id="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l12 7-12 7Z"/></svg><svg id="pause-icon" hidden viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14 M15 5v14"/></svg></button>
+          <button type="button" id="step-back" data-i18n-aria="stepBack" data-i18n-title="stepBack" aria-label="Image précédente" title="Image précédente" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14 M19 5 8 12l11 7Z"/></svg></button>
+          <button type="button" id="step-forward" data-i18n-aria="stepForward" data-i18n-title="stepForward" aria-label="Image suivante" title="Image suivante" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v14 M5 5l11 7-11 7Z"/></svg></button>
+          <button type="button" id="reset" data-i18n-aria="reset" data-i18n-title="reset" aria-label="Réinitialiser" title="Réinitialiser" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7 M3 4v7h7"/></svg></button>
+          <button type="button" id="edit-layout" data-i18n-aria="editLayout" data-i18n-title="editLayout" aria-label="Revenir au placement" title="Revenir au placement" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5 3 12l7 7 M3 12h18"/></svg></button>
+          <button type="button" id="random-layout" data-i18n-aria="random" data-i18n-title="random" aria-label="Placement aléatoire" title="Placement aléatoire" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4Z M8 8h.1 M12 12h.1 M16 16h.1"/></svg></button>
+          <button type="button" id="solve" data-i18n-aria="solve" data-i18n-title="solve" aria-label="Résoudre" title="Résoudre" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6 M10 21h4 M8 14a6 6 0 1 1 8 0l-1 2H9Z"/></svg></button>
+          <button type="button" id="probability-link" data-i18n-aria="probabilityLink" data-i18n-title="probabilityLink" aria-label="Aller à Monte-Carlo" title="Aller à Monte-Carlo" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18 M8 17v-4 M13 17V8 M18 17V5"/></svg></button>
+          <details id="toolbar-examples" class="examples">
+            <summary data-i18n="examples">Exemples</summary>
+            <div class="examples-list">
+              <button type="button" data-example="guide" data-i18n="guideExample" data-i18n-title="workedExampleHelp">Exemple résolu de la documentation</button>
+              <button type="button" data-example="slides" data-i18n="slidesExample" data-i18n-title="workedExampleHelp">Exemple de la présentation</button>
+              <button type="button" data-example="solvable" data-i18n="solvable" data-i18n-title="solvableHelp">Placement avec un coup réussi</button>
+              <button type="button" data-example="impossible" data-i18n="veryHard" data-i18n-title="veryHardHelp">Disposition très difficile</button>
+            </div>
+          </details>
+      </div>
+      <div class="quick-field">
+        <div class="field-heading"><label for="timeline" data-i18n="timeline">Temps du tir</label><output id="time" for="timeline">0,000 s</output></div>
+        <input type="range" id="timeline" min="0" max="0" step="any" value="0" disabled>
+      </div>
+      <div class="quick-field">
+        <div class="angle-heading">
+          <label for="angle" data-i18n="angle">Angle de tir</label>
+          <div class="angle-value"><input id="angle-number" type="number" value="45" step="any" data-i18n-aria="angle" aria-label="Angle de tir"><span>°</span></div>
+        </div>
+        <input id="angle" type="range" min="0" max="360" value="45" step="any">
+      </div>
+      <div class="quick-field">
+        <div class="field-heading speed-heading"><label for="speed" data-i18n="speed">Vitesse initiale</label><div class="speed-value"><input id="speed-number" type="number" min="0" max="6" step="any" value="1.15" data-i18n-aria="speed" aria-label="Vitesse initiale"><span>m/s</span></div></div>
+        <input id="speed" type="range" min="0" max="6" value="1.15" step="any">
+      </div>
+    </section>
+    <div class="workspace">
+      <p id="no-solution-note" class="card view-footer preset-note" hidden></p>
+      <div class="views" data-active="both">
+        <section class="card view view-2d">
+          <div class="view-header"><h2 data-i18n="top">Vue de dessus</h2><span id="table-dimensions">2,54 × 1,27 m</span></div>
+          <canvas id="table-2d" data-i18n-aria="canvas2d" aria-label="Table de billard vue de dessus"></canvas>
+          <p class="view-footer" data-i18n="drag">Faites glisser les billes en 2D pour modifier leur position de départ.</p>
+        </section>
+        <section class="card view view-3d">
+          <div class="view-header"><h2 data-i18n="three">Vue en perspective</h2><span>3D</span></div>
+          <div id="table-3d" data-i18n-aria="canvas3d" aria-label="Table de billard en trois dimensions"></div>
+        </section>
+      </div>
+      <aside class="card controls" data-i18n-aria="settings" aria-label="Réglages">
+        <div class="settings-tabs" role="tablist" data-i18n-aria="settings" aria-label="Réglages">
+          <button type="button" role="tab" id="tab-table" aria-controls="panel-table" aria-selected="true" data-setting="table" data-i18n="tableTab">Table</button>
+          <button type="button" role="tab" id="tab-physics" aria-controls="panel-physics" aria-selected="false" tabindex="-1" data-setting="physics" data-i18n="physicsTab">Physique</button>
+          <button type="button" role="tab" id="tab-positions" aria-controls="panel-positions" aria-selected="false" tabindex="-1" data-setting="positions" data-i18n="positionsTab">Positions</button>
+          <button type="button" role="tab" id="tab-display" aria-controls="panel-display" aria-selected="false" tabindex="-1" data-setting="display" data-i18n="displayTab">Affichage</button>
+        </div>
+        <section class="settings-panel" role="tabpanel" id="panel-table" aria-labelledby="tab-table" tabindex="0">
+          <label for="table-type" data-i18n="tableType">Type de table</label>
+          <select id="table-type"></select>
+          <details id="table-examples" class="examples">
+            <summary data-i18n="examples">Exemples</summary>
+            <div class="examples-list">
+              <button type="button" data-example="guide" data-i18n="guideExample" data-i18n-title="workedExampleHelp">Exemple résolu de la documentation</button>
+              <button type="button" data-example="slides" data-i18n="slidesExample" data-i18n-title="workedExampleHelp">Exemple de la présentation</button>
+              <button type="button" data-example="solvable" data-i18n="solvable" data-i18n-title="solvableHelp">Placement avec un coup réussi</button>
+              <button type="button" data-example="impossible" data-i18n="veryHard" data-i18n-title="veryHardHelp">Disposition très difficile</button>
+            </div>
+          </details>
+        </section>
+        <section class="settings-panel" role="tabpanel" id="panel-physics" aria-labelledby="tab-physics" tabindex="0" hidden>
+          <fieldset class="physics-settings">
+              <span data-i18n="b1">Jaune</span>
+              <label>x <input type="number" step="0.001" inputmode="decimal" data-ball="b1" data-axis="x" aria-describedby="b1-coordinate-error"></label>
+              <label>y <input type="number" step="0.001" inputmode="decimal" data-ball="b1" data-axis="y" aria-describedby="b1-coordinate-error"></label>
+            </div>
+            <p class="coordinate-error" id="b1-coordinate-error" role="status" hidden></p>
+            <div class="coordinate-row" role="group" data-i18n-aria="b2" aria-label="Rouge">
+              <span data-i18n="b2">Rouge</span>
+              <label>x <input type="number" step="0.001" inputmode="decimal" data-ball="b2" data-axis="x" aria-describedby="b2-coordinate-error"></label>
+              <label>y <input type="number" step="0.001" inputmode="decimal" data-ball="b2" data-axis="y" aria-describedby="b2-coordinate-error"></label>
+            </div>
+            <p class="coordinate-error" id="b2-coordinate-error" role="status" hidden></p>
+          </fieldset>
+        </section>
+        <section class="settings-panel" role="tabpanel" id="panel-display" aria-labelledby="tab-display" tabindex="0" hidden>
+          <div class="view-tabs" role="group" data-i18n-aria="views" aria-label="Vues de la table">
+            <button type="button" data-view="both" aria-pressed="true" data-i18n="bothViews">Les deux vues</button>
+            <button type="button" data-view="2d" aria-pressed="false">2D</button>
+            <button type="button" data-view="3d" aria-pressed="false">3D</button>
+          </div>
+            <div class="view-footer camera" role="group" data-i18n-aria="camera" aria-label="Caméra">
+              <button type="button" data-camera="top" data-i18n="cameraTop">Dessus</button>
+              <button type="button" data-camera="side" data-i18n="cameraSide">Côté</button>
+              <button type="button" data-camera="cue" data-i18n="cameraCue">Bille blanche</button>
+            </div>
+            <div class="acceptance-controls">
+              <button type="button" id="acceptance-toggle" aria-pressed="false" aria-controls="acceptance-options" data-i18n="acceptance">Angles de visée</button>
+              <div id="acceptance-options" hidden>
+                <label for="acceptance-ball" data-i18n="objectBall">Bille objet</label>
+:root {
+  color-scheme: dark;
+  --background: #101f19;
+  --panel: #162a21;
+  --line: #3b5849;
+  --text: #f2f6ed;
+  --muted: #c0d2c5;
+  --mint: #a9eac2;
+  --gold: #f3ce87;
+  font: 100%/1.65 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--background); color: var(--text); }
+.wrap { width: min(100% - 3rem, 76rem); margin-inline: auto; }
+a { color: var(--mint); text-underline-offset: .24em; }
+a:hover { color: var(--text); }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+[hidden] { display: none !important; }
+.masthead, .credit { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-block: 1.25rem; }
+.brand { color: var(--text); text-decoration: none; font-weight: 750; }
+.language { display: flex; gap: .2rem; border: 1px solid var(--line); border-radius: .6rem; padding: .18rem; }
+.language button { border: 0; border-radius: .45rem; padding: .35rem .65rem; background: transparent; color: var(--muted); font: inherit; font-size: .85rem; cursor: pointer; }
+.language [aria-pressed="true"] { background: var(--mint); color: #10251a; font-weight: 750; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.38fr); align-items: center; gap: clamp(1.75rem, 4vw, 4rem); padding-block: clamp(2rem, 6vw, 5rem); }
+.hero-visual { position: relative; aspect-ratio: 3 / 2; overflow: hidden; isolation: isolate; border-radius: 1.4rem; border: 1px solid var(--line); background: radial-gradient(ellipse at 52% 35%, #29483a, #0b1913 80%); }
+.hero-visual svg, .hero-render { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero-visual:not([data-live]) .hero-render { visibility: hidden; }
+.hero-render canvas { display: block; width: 100%; height: 100%; }
+.hero-visual[data-live] svg { visibility: hidden; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { line-height: 1.1; text-wrap: balance; }
+h1 { font-size: clamp(3rem, 6.35vw, 6.1rem); letter-spacing: -.072em; margin-block: .18em .26em; }
+h2 { font-size: clamp(1.7rem, 3.4vw, 2.8rem); letter-spacing: -.04em; }
+h3 { font-size: 1.17rem; }
+p { color: var(--muted); }
+.eyebrow { color: var(--mint); font-size: .78rem; text-transform: uppercase; letter-spacing: .1em; font-weight: 750; }
+.hero-copy > p:not(.eyebrow) { max-width: 36ch; font-size: 1.08rem; }
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1rem; margin-top: 1.45rem; }
+.button { display: inline-block; border: 1px solid var(--line); border-radius: .55rem; padding: .64em .9em; background: transparent; color: var(--text); text-decoration: none; font: inherit; font-size: .92rem; font-weight: 700; cursor: pointer; }
+.button:hover { background: var(--panel); border-color: var(--mint); }
+.button.primary { background: var(--mint); border-color: var(--mint); color: #10251a; }
+.button.primary:hover { background: #d0f4de; }
+.section { padding-block: clamp(2rem, 5vw, 4.1rem); border-top: 1px solid var(--line); }
+.about { display: grid; grid-template-columns: 1fr 1.7fr; align-items: start; gap: 1rem 3rem; }
+.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .8rem; margin-top: 1.5rem; }
+.features article { padding: 1.25rem; background: var(--panel); border: 1px solid var(--line); border-radius: .8rem; }
+.features p { margin-top: .7rem; }
+.credit { flex-wrap: wrap; border-top: 1px solid var(--line); padding-block: 1.75rem; }
+.credit strong { color: var(--text); }
+@media (max-width: 48rem) {
+  .wrap { width: calc(100% - 2rem); }
+  .hero, .about { grid-template-columns: 1fr; }
+  .hero-copy > p:not(.eyebrow) { max-width: 48ch; }
+}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-en="Lycee Billard | Project records">Lycee Billard | Archives du projet</title>
+  <link rel="stylesheet" href="../docs/guide.css">
+  <link rel="stylesheet" href="../assets/prose.css">
+  <script type="module">
+    import { applyLanguage, bindLanguage } from '../assets/lang.js';
+    bindLanguage(applyLanguage);
+  </script>
+</head>
+<body>
+  <nav>
+    <a href="../index.html" data-local-link="../index.html" data-en="Home">Accueil</a>
+    <div role="group" data-language-group aria-label="Langue">
+      <button type="button" data-language="fr" aria-pressed="true" aria-label="Français" lang="fr">FR</button>
+      <button type="button" data-language="en" aria-pressed="false" aria-label="English" lang="en">EN</button>
+    </div>
+  </nav>
+  <main>
+    <h1 data-en="Project records">Archives du projet</h1>
+    <p data-en="R23 updated the table to WPA dimensions, replayed the examples and verified the presets. R24 approved the changes after independent review.">R23 a mis la table aux dimensions WPA, rejoué les exemples et vérifié les placements prédéfinis. R24 a validé ces changements après une relecture indépendante.</p>
+    <p data-en="R25 added the 2D acceptance overlay, ghost-ball reachability and engine consistency tests. R26 added table sizes, 3D pocket animations and corrected the presentation diagrams.">R25 a ajouté les angles de visée en 2D, l’arc accessible de la bille fantôme et des tests de cohérence avec le moteur. R26 a ajouté des tailles de table et des animations de chute en 3D, puis corrigé les schémas du diaporama.</p>
+    <p data-en="R27 redesigned the home page, added a shared language preference across the site and improved the layout of explanatory text.">R27 a refait l’accueil, harmonisé le choix de langue sur tout le site et amélioré la mise en page des explications.</p>
+    <p data-en="R28 reproduced overlapping balls in the 3D replay. R29 added separate resting slots and circular pockets in the 2D view and on the home page. R30 unified the pocket geometry and gave the landing page the same 3D renderer as the simulator.">R28 a reproduit le chevauchement de billes en 3D. R29 a ajouté des places distinctes pour les billes empochées et des poches circulaires dans la vue 2D et sur l’accueil. R30 a unifié la géométrie des poches et utilise le même moteur de rendu 3D pour l’accueil et la simulation.</p>
+    <p data-en="R31 added ranked solution families, playable representatives and a 2D fan for the selected family. The guides and a new slide explain when several solutions exist.">R31 a ajouté le classement des familles de solutions, la lecture de leurs tirs représentatifs et un éventail en 2D pour la famille sélectionnée. Les guides et une nouvelle diapositive expliquent quand plusieurs solutions existent.</p>
+    <p data-en="R32 found that the 3D pockets blocked the replay and a sampled solver tolerance included a scratch. The review also requested corrections to the jaw rebound and search descriptions.">R32 a relevé que les poches 3D bloquaient la lecture et qu’une marge du solveur incluait un empochage de la blanche. La relecture a aussi demandé de corriger les descriptions du rebond sur une pointe et de la recherche.</p>
+    <p data-en="R33 added recessed collection wells with circular rims, checked the R28 replay against the rendered geometry, refined the solver’s sampled margins and corrected the guides and deck.">R33 a ajouté des puits en retrait à rebord circulaire, vérifié le tir R28 contre la géométrie du rendu, affiné les marges échantillonnées du solveur et corrigé les guides et le diaporama.</p>
+    <p data-en="R36 added millimetre placement, true-scale pocket openings, replay kinematics and adjustable friction and restitution.">R36 a ajouté le placement au millimètre, les ouvertures de poche à l’échelle, la cinématique du replay et les réglages de frottement et de restitution.</p>
+    <p data-en="R37 opened the cloth-side pocket entrances, checked initial ball clearance and added the seeded Monte Carlo experiment.">R37 a ouvert les poches côté tapis, vérifié le dégagement des billes au placement et ajouté l’expérience de Monte-Carlo avec graine.</p>
+    <p data-en="R38 requested six fixes covering the shot time limit, worked examples, pocket floor support, replay status, coordinate feedback and statistics links. R39 fixed these issues and added regressions.">R38 a demandé six corrections sur la durée des tirs, les exemples, le fond des poches, l’état de lecture, la validation des coordonnées et les liens vers les statistiques. R39 a corrigé ces problèmes et ajouté des tests de non-régression.</p>
+    <p data-en="R41 added a sticky simulation toolbar, settings tabs, synchronized event navigation and explanations of the Monte Carlo results.">R41 a ajouté une barre d’outils fixe, des onglets de réglages, une navigation synchronisée par événement et des explications sur les résultats de Monte-Carlo.</p>
+    <p data-en="R42 grouped the worked examples and layout presets in the Table tab and toolbar, kept random placement in the toolbar, and made the outer wooden frame continuous around all six 3D pockets in the simulator and on the home page.">R42 a regroupé les exemples et les placements prédéfinis dans l’onglet Table et la barre d’outils, conservé le placement aléatoire dans la barre d’outils et rendu le cadre en bois continu autour des six poches de la vue 3D, dans la simulation et sur l’accueil.</p>
+    <p data-en="R43 requested fixes to family selection results, the successful-shot preset and the treatment of elastic impacts. R44 fixed the simulator behavior and corrected the energy balance and paper method in the guides and slides.">R43 a demandé de corriger les résultats lors du changement de famille, le placement avec un coup réussi et le traitement des chocs élastiques. R44 a corrigé le simulateur, le bilan d’énergie et la méthode sur papier dans les guides et le diaporama.</p>
+    <p data-en="R45 replaced the reduced-speed preset with a frozen layout on each table and checked it at the usual 6 m/s cap with the solver and 20,000 seeded random shots per table.">R45 a remplacé le placement à vitesse réduite par trois billes collées à la bande sur chaque table, puis l’a vérifié à la limite habituelle de 6 m/s avec le solveur et 20 000 tirs aléatoires avec graine par table.</p>
+    <p data-en="R46 moved Monte Carlo below the table views and added the confidence band and polar plot. The toolbar icon now opens the section without starting a run.">R46 a déplacé Monte-Carlo sous les vues de la table et ajouté la bande de confiance et le diagramme polaire. L’icône de la barre d’outils mène au bloc sans lancer de tirs.</p>
+    <p data-en="The R46 review requested a replacement for the touching-ball layouts, invalidation of stale Monte Carlo results and corrections to the slide defaults. R47 replaced and verified the presets, clears Monte Carlo results on input edits and updated the bilingual slide.">La relecture R46 a demandé de remplacer les placements avec des billes collées, d’effacer les résultats de Monte-Carlo périmés et de corriger les valeurs de la diapositive. R47 a remplacé et vérifié les placements, efface les résultats de Monte-Carlo après modification des paramètres et a mis à jour la diapositive bilingue.</p>
+    <h2 data-en="Prompts">Consignes</h2>
+    <ul>
+      <li><a href="prompts/R1-maker.md">R1-maker.md</a></li>
+      <li><a href="prompts/R2-maker.md">R2-maker.md</a></li>
+      <li><a href="prompts/R3-docs-maker.md">R3-docs-maker.md</a></li>
+      <li><a href="prompts/R3-engine-maker.md">R3-engine-maker.md</a></li>
+      <li><a href="prompts/R3-slides-maker.md">R3-slides-maker.md</a></li>
+      <li><a href="prompts/R3-ui-maker.md">R3-ui-maker.md</a></li>
+      <li><a href="prompts/R4-reviewer.md">R4-reviewer.md</a></li>
+      <li><a href="prompts/R5a-maker.md">R5a-maker.md</a></li>
+      <li><a href="prompts/R5b-maker.md">R5b-maker.md</a></li>
+      <li><a href="prompts/R6-reviewer.md">R6-reviewer.md</a></li>
+      <li><a href="prompts/R7-maker.md">R7-maker.md</a></li>
+      <li><a href="prompts/R8-reviewer.md">R8-reviewer.md</a></li>
+      <li><a href="prompts/R9-maker.md">R9-maker.md</a></li>
+      <li><a href="prompts/R10-reviewer.md">R10-reviewer.md</a></li>
+      <li><a href="prompts/R11-maker.md">R11-maker.md</a></li>
+      <li><a href="prompts/R12-reviewer.md">R12-reviewer.md</a></li>
+      <li><a href="prompts/R13-maker.md">R13-maker.md</a></li>
+      <li><a href="prompts/R14-reviewer.md">R14-reviewer.md</a></li>
+      <li><a href="prompts/R15-maker.md">R15-maker.md</a></li>
+      <li><a href="prompts/R16-reviewer.md">R16-reviewer.md</a></li>
+      <li><a href="prompts/R17-maker.md">R17-maker.md</a></li>
+      <li><a href="prompts/R18-reviewer.md">R18-reviewer.md</a></li>
+      <li><a href="prompts/R19-maker.md">R19-maker.md</a></li>
+      <li><a href="prompts/R20-reviewer.md">R20-reviewer.md</a></li>
+      <li><a href="prompts/R21-maker.md">R21-maker.md</a></li>
+      <li><a href="prompts/R23-maker.md">R23-maker.md</a></li>
+      <li><a href="prompts/R24-reviewer.md">R24-reviewer.md</a></li>
+      <li><a href="prompts/R25-maker.md">R25-maker.md</a></li>
+      <li><a href="prompts/R26a-maker.md">R26a-maker.md</a></li>
+      <li><a href="prompts/R26b-maker.md">R26b-maker.md</a></li>
+      <li><a href="prompts/R32-reviewer.md">R32-reviewer.md</a></li>
+      <li><a href="prompts/R33-maker.md">R33-maker.md</a></li>
+      <li><a href="prompts/R38-reviewer.md">R38-reviewer.md</a></li>
+      <li><a href="prompts/R39-maker.md">R39-maker.md</a></li>
+      <li><a href="prompts/R43-reviewer.md">R43-reviewer.md</a></li>
+      <li><a href="prompts/R44-maker.md">R44-maker.md</a></li>
+      <li><a href="prompts/R46-reviewer.md">R46-reviewer.md</a></li>
+    </ul>
+    <h2 data-en="Reviews">Relectures</h2>
+    <ul>
+      <li><a href="reviews/R4-review.md">R4-review.md</a></li>
+      <li><a href="reviews/R6-review.md">R6-review.md</a></li>
+      <li><a href="reviews/R8-review.md">R8-review.md</a></li>
+      <li><a href="reviews/R10-review.md">R10-review.md</a></li>
+      <li><a href="reviews/R12-review.md">R12-review.md</a></li>
+      <li><a href="reviews/R14-review.md">R14-review.md</a></li>
+      <li><a href="reviews/R16-review.md">R16-review.md</a></li>
+      <li><a href="reviews/R18-review.md">R18-review.md</a></li>
+      <li><a href="reviews/R20-review.md">R20-review.md</a></li>
+      <li><a href="reviews/R22-review.md">R22-review.md</a></li>
+      <li><a href="reviews/R24-review.md">R24-review.md</a></li>
+      <li><a href="reviews/R28-review.md">R28-review.md</a></li>
+      <li><a href="reviews/R32-review.md">R32-review.md</a></li>
+      <li><a href="reviews/R38-review.md">R38-review.md</a></li>
+      <li><a href="reviews/R43-review.md">R43-review.md</a></li>
+      <li><a href="reviews/R46-review.md">R46-review.md</a></li>
+    </ul>
+    <h2 data-en="Runs">Exécutions</h2>
+    <ul>
+      <li><a href="runs.md">runs.md</a></li>
+      <li><a href="logs/R1-maker.log">R1-maker.log</a></li>
+      <li><a href="logs/R2-maker.log">R2-maker.log</a></li>
+      <li><a href="logs/R3-docs-maker.log">R3-docs-maker.log</a></li>
+      <li><a href="logs/R3-engine-maker.log">R3-engine-maker.log</a></li>
+      <li><a href="logs/R3-slides-maker.log">R3-slides-maker.log</a></li>
+      <li><a href="logs/R3-ui-maker.log">R3-ui-maker.log</a></li>
+      <li><a href="logs/R4-reviewer.log">R4-reviewer.log</a></li>
+      <li><a href="logs/R5a-maker.log">R5a-maker.log</a></li>
+      <li><a href="logs/R5b-maker.log">R5b-maker.log</a></li>
+      <li><a href="logs/R6-reviewer.log">R6-reviewer.log</a></li>
+      <li><a href="logs/R7-maker.log">R7-maker.log</a></li>
+      <li><a href="logs/R8-reviewer.log">R8-reviewer.log</a></li>
+      <li><a href="logs/R9-maker.log">R9-maker.log</a></li>
+      <li><a href="logs/R10-reviewer.log">R10-reviewer.log</a></li>
+      <li><a href="logs/R11-maker.log">R11-maker.log</a></li>
+      <li><a href="logs/R12-reviewer.log">R12-reviewer.log</a></li>
+      <li><a href="logs/R13-maker.log">R13-maker.log</a></li>
+      <li><a href="logs/R14-reviewer.log">R14-reviewer.log</a></li>
+      <li><a href="logs/R15-maker.log">R15-maker.log</a></li>
+      <li><a href="logs/R16-reviewer.log">R16-reviewer.log</a></li>
+      <li><a href="logs/R17-maker.log">R17-maker.log</a></li>
+      <li><a href="logs/R18-reviewer.log">R18-reviewer.log</a></li>
+      <li><a href="logs/R19-maker.log">R19-maker.log</a></li>
+      <li><a href="logs/R20-reviewer.log">R20-reviewer.log</a></li>
+      <li><a href="logs/R21-maker.log">R21-maker.log</a></li>
+      <li><a href="logs/R22-reviewer.log">R22-reviewer.log</a></li>
+      <li><a href="logs/R23-maker.log">R23-maker.log</a></li>
+      <li><a href="logs/R24-reviewer.log">R24-reviewer.log</a></li>
+      <li><a href="logs/R25-maker.log">R25-maker.log</a></li>
+      <li><a href="logs/R26a-maker.log">R26a-maker.log</a></li>
+      <li><a href="logs/R26b-maker.log">R26b-maker.log</a></li>
+      <li><a href="logs/R32-reviewer.log">R32-reviewer.log</a></li>
+      <li><a href="logs/R33-maker.log">R33-maker.log</a></li>
+      <li><a href="logs/R38-reviewer.log">R38-reviewer.log</a></li>
+      <li><a href="logs/R43-reviewer.log">R43-reviewer.log</a></li>
+      <li><a href="logs/R44-maker.log">R44-maker.log</a></li>
+      <li><a href="logs/R46-reviewer.log">R46-reviewer.log</a></li>
+    </ul>
+  </main>
+</body>
+</html>
+
+exec
+/bin/bash -lc "sed -n '125,250p' web/css/app.css; sed -n '17,83p' web/index.html; sed -n '810,845p' web/js/ui.js; ls assets; cat assets/landing.js; command -v chromium; ls /tmp; cat package.json" in /home/user/lycee-biliard
+ succeeded in 0ms:
+[hidden] { display: none !important; }
+
+.action-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  overflow: visible;
+  display: grid;
+  grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 8px 14px;
+  padding: 7px 10px;
+  margin-bottom: 12px;
+  box-shadow: 0 4px 14px #0004;
+}
+.action-buttons { display: flex; flex-wrap: wrap; gap: 4px; }
+.action-buttons > button { display: grid; place-items: center; width: 33px; height: 33px; padding: 0; }
+.action-buttons button:disabled { cursor: default; }
+.action-buttons svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.quick-field { min-width: 0; font-size: .8rem; }
+.quick-field .field-heading, .quick-field .angle-heading { min-height: 26px; }
+.quick-field input[type=range] { margin: 1px 0; }
+.quick-field input[type=number] { width: 7ch; padding: 2px 3px; }
+#time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.settings-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 7px; border-bottom: 1px solid var(--line); }
+.settings-tabs button { flex: 1 0 auto; padding: 5px; font-size: .75rem; }
+.settings-tabs [aria-selected=true] { background: var(--accent); color: #172117; border-color: var(--accent); }
+.settings-panel { max-height: 265px; overflow: auto; padding: 9px 11px; scroll-margin-top: 135px; }
+.settings-panel:focus-visible { outline-offset: -3px; }
+.settings-panel p { text-align: start; }
+.examples { font-size: .8rem; }
+.examples summary {
+  cursor: pointer;
+  width: fit-content;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #22342b;
+  font-weight: 650;
+}
+.examples summary:hover { border-color: var(--accent); }
+.examples-list { display: grid; gap: 4px; padding-top: 4px; }
+.examples-list button { padding: 7px 9px; text-align: start; }
+#toolbar-examples .examples-list {
+  position: absolute;
+  inset-inline-start: 10px;
+  width: min(320px, calc(100% - 20px));
+  margin-top: 4px;
+  padding: 5px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 4px 14px #0006;
+}
+@media (max-width: 500px) {
+  #toolbar-examples { display: none; }
+}
+.view-tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+.views[data-active="2d"] .view-3d, .views[data-active="3d"] .view-2d { display: none; }
+.views:not([data-active="both"]) { grid-template-columns: minmax(0, 520px); justify-content: center; }
+
+.results-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 12px; padding: 0 12px 9px; }
+.results-grid h3 { margin: 4px 0; font-size: .86rem; }
+.results-grid table { font-size: .76rem; }
+.events-panel { min-width: 0; }
+#events-empty { color: var(--muted); font-size: .8rem; margin: 6px 0; }
+#events tr { cursor: pointer; }
+#events tr:hover { background: #253b30; }
+#events tr[aria-current=true] { background: #37472c; color: var(--accent); }
+#events tr[aria-current=true] td:first-child { box-shadow: inset 3px 0 var(--accent); }
+#events button { padding: 0; color: inherit; text-decoration: underline; background: none; border: 0; border-radius: 0; white-space: nowrap; }
+#verdict, #acceptance-result { font-size: .84rem; }
+#speed-details, #solution-families { padding: 7px 12px; border-top: 1px solid var(--line); font-size: .82rem; }
+.results summary { cursor: pointer; }
+
+@media (max-width: 1100px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .settings-panel { max-height: none; }
+}
+@media (max-width: 880px) {
+  .action-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .action-buttons { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  .probability-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 650px) {
+  .wrap { width: calc(100% - 24px); }
+  .views, .results-grid { grid-template-columns: minmax(0, 1fr); }
+  .action-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; }
+  .quick-field:has(#timeline) { grid-column: 1 / -1; }
+  .quick-field { font-size: .72rem; }
+  .quick-field input[type=number] { width: 6.5ch; }
+  .speed-bound { max-width: 58%; }
+}
+    <a class="wordmark" href="../" data-local-link="../"><span class="mark" aria-hidden="true"></span>Lycee Billard</a>
+    <div class="languages" role="group" data-i18n-aria="language" aria-label="Langue">
+      <button type="button" data-language="fr" lang="fr" aria-label="Français" aria-pressed="true">FR</button>
+      <button type="button" data-language="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <p class="eyebrow" data-i18n="course">Mathématiques et physique · Terminale</p>
+      <h1 data-i18n="title">Deux billes, un coup.</h1>
+      <p data-i18n="goal">Touchez d'abord une bille objet, puis empochez la jaune et la rouge sans empocher la blanche.</p>
+    </div>
+    <section class="action-bar card" data-i18n-aria="shotControls" aria-label="Commandes de simulation">
+      <div class="action-buttons" role="group" data-i18n-aria="actions" aria-label="Actions">
+          <button type="button" id="shoot" data-i18n-aria="shoot" data-i18n-title="shoot" aria-label="Tirer" title="Tirer" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21 16 8 M18 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6"/></svg></button>
+          <button type="button" id="play-pause" data-i18n-aria="play" data-i18n-title="play" aria-label="Lire" title="Lire" disabled><svg id="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l12 7-12 7Z"/></svg><svg id="pause-icon" hidden viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14 M15 5v14"/></svg></button>
+          <button type="button" id="step-back" data-i18n-aria="stepBack" data-i18n-title="stepBack" aria-label="Image précédente" title="Image précédente" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14 M19 5 8 12l11 7Z"/></svg></button>
+          <button type="button" id="step-forward" data-i18n-aria="stepForward" data-i18n-title="stepForward" aria-label="Image suivante" title="Image suivante" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v14 M5 5l11 7-11 7Z"/></svg></button>
+          <button type="button" id="reset" data-i18n-aria="reset" data-i18n-title="reset" aria-label="Réinitialiser" title="Réinitialiser" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7 M3 4v7h7"/></svg></button>
+          <button type="button" id="edit-layout" data-i18n-aria="editLayout" data-i18n-title="editLayout" aria-label="Revenir au placement" title="Revenir au placement" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5 3 12l7 7 M3 12h18"/></svg></button>
+          <button type="button" id="random-layout" data-i18n-aria="random" data-i18n-title="random" aria-label="Placement aléatoire" title="Placement aléatoire" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4Z M8 8h.1 M12 12h.1 M16 16h.1"/></svg></button>
+          <button type="button" id="solve" data-i18n-aria="solve" data-i18n-title="solve" aria-label="Résoudre" title="Résoudre" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6 M10 21h4 M8 14a6 6 0 1 1 8 0l-1 2H9Z"/></svg></button>
+          <button type="button" id="probability-link" data-i18n-aria="probabilityLink" data-i18n-title="probabilityLink" aria-label="Aller à Monte-Carlo" title="Aller à Monte-Carlo" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18 M8 17v-4 M13 17V8 M18 17V5"/></svg></button>
+          <details id="toolbar-examples" class="examples">
+            <summary data-i18n="examples">Exemples</summary>
+            <div class="examples-list">
+              <button type="button" data-example="guide" data-i18n="guideExample" data-i18n-title="workedExampleHelp">Exemple résolu de la documentation</button>
+              <button type="button" data-example="slides" data-i18n="slidesExample" data-i18n-title="workedExampleHelp">Exemple de la présentation</button>
+              <button type="button" data-example="solvable" data-i18n="solvable" data-i18n-title="solvableHelp">Placement avec un coup réussi</button>
+              <button type="button" data-example="impossible" data-i18n="veryHard" data-i18n-title="veryHardHelp">Disposition très difficile</button>
+            </div>
+          </details>
+      </div>
+      <div class="quick-field">
+        <div class="field-heading"><label for="timeline" data-i18n="timeline">Temps du tir</label><output id="time" for="timeline">0,000 s</output></div>
+        <input type="range" id="timeline" min="0" max="0" step="any" value="0" disabled>
+      </div>
+      <div class="quick-field">
+        <div class="angle-heading">
+          <label for="angle" data-i18n="angle">Angle de tir</label>
+          <div class="angle-value"><input id="angle-number" type="number" value="45" step="any" data-i18n-aria="angle" aria-label="Angle de tir"><span>°</span></div>
+        </div>
+        <input id="angle" type="range" min="0" max="360" value="45" step="any">
+      </div>
+      <div class="quick-field">
+        <div class="field-heading speed-heading"><label for="speed" data-i18n="speed">Vitesse initiale</label><div class="speed-value"><input id="speed-number" type="number" min="0" max="6" step="any" value="1.15" data-i18n-aria="speed" aria-label="Vitesse initiale"><span>m/s</span></div></div>
+        <input id="speed" type="range" min="0" max="6" value="1.15" step="any">
+      </div>
+    </section>
+    <div class="workspace">
+      <p id="no-solution-note" class="card view-footer preset-note" hidden></p>
+      <div class="views" data-active="both">
+        <section class="card view view-2d">
+          <div class="view-header"><h2 data-i18n="top">Vue de dessus</h2><span id="table-dimensions">2,54 × 1,27 m</span></div>
+          <canvas id="table-2d" data-i18n-aria="canvas2d" aria-label="Table de billard vue de dessus"></canvas>
+          <p class="view-footer" data-i18n="drag">Faites glisser les billes en 2D pour modifier leur position de départ.</p>
+        </section>
+        <section class="card view view-3d">
+          <div class="view-header"><h2 data-i18n="three">Vue en perspective</h2><span>3D</span></div>
+          <div id="table-3d" data-i18n-aria="canvas3d" aria-label="Table de billard en trois dimensions"></div>
+        </section>
+      </div>
+      <aside class="card controls" data-i18n-aria="settings" aria-label="Réglages">
+        <div class="settings-tabs" role="tablist" data-i18n-aria="settings" aria-label="Réglages">
+          <button type="button" role="tab" id="tab-table" aria-controls="panel-table" aria-selected="true" data-setting="table" data-i18n="tableTab">Table</button>
+          <button type="button" role="tab" id="tab-physics" aria-controls="panel-physics" aria-selected="false" tabindex="-1" data-setting="physics" data-i18n="physicsTab">Physique</button>
+          <button type="button" role="tab" id="tab-positions" aria-controls="panel-positions" aria-selected="false" tabindex="-1" data-setting="positions" data-i18n="positionsTab">Positions</button>
+    if (overlayEnabled && balls.length) updateAcceptance();
+    for (const message of document.querySelectorAll('.coordinate-error')) {
+      if (message.dataset.error) message.textContent = t(message.dataset.error);
+    }
+    updateReplayControls();
+    if (replay) {
+      buildPlot();
+      renderReplay(replay.time);
+    } else if (balls.length) preview();
+  }
+  const viewButtons = [...document.querySelectorAll('[data-view]')];
+  const narrowScreen = window.matchMedia('(max-width: 650px)');
+  let viewChosen = false;
+  function showView(view) {
+    views.dataset.active = view;
+    for (const choice of viewButtons) {
+      choice.setAttribute('aria-pressed', String(choice.dataset.view === view));
+    }
+  }
+  function showDefaultView() {
+    if (!viewChosen) showView(narrowScreen.matches ? '2d' : 'both');
+  }
+  showDefaultView();
+  narrowScreen.addEventListener('change', showDefaultView);
+  for (const button of viewButtons) {
+    button.addEventListener('click', () => {
+      viewChosen = true;
+      showView(button.dataset.view);
+    });
+  }
+  const settingTabs = [...document.querySelectorAll('[data-setting]')];
+  function showSettings(tab) {
+    for (const choice of settingTabs) {
+      const selected = choice === tab;
+      choice.setAttribute('aria-selected', String(selected));
+      choice.tabIndex = selected ? 0 : -1;
+landing.css
+landing.js
+lang.js
+prose.css
+table-hero.js
+import { railDepth } from '../web/js/table-geometry.js';
+import { drawTableSvg, svgElement, svgUnitsPerMetre } from '../web/js/table-svg.js';
+import { TABLE } from '../web/js/tables.js';
+import { ballColors } from '../web/js/view2d.js';
+import { applyLanguage, bindLanguage } from './lang.js';
+
+bindLanguage(applyLanguage);
+
+const contact = document.querySelector('#contact');
+const email = document.querySelector('#email');
+contact.hidden = false;
+contact.addEventListener('click', () => {
+  const address = ['alinapijaszepesi', ['gmail', 'com'].join('.')].join('@');
+  email.textContent = address;
+  email.href = 'mailto:' + address;
+  email.hidden = false;
+  email.focus();
+  contact.hidden = true;
+});
+
+const demoBalls = [
+  { id: 'cue', x: .63, y: .48 },
+  { id: 'b1', x: 1.36, y: .57 },
+  { id: 'b2', x: 1.78, y: .91 },
+];
+const visual = document.querySelector('.hero-visual');
+const fallback = visual.querySelector('.hero-fallback');
+const mm = svgUnitsPerMetre;
+const padding = (railDepth + .04) * mm;
+fallback.setAttribute('viewBox',
+  [-padding, -padding, TABLE.L * mm + 2 * padding, TABLE.W * mm + 2 * padding].join(' '));
+drawTableSvg(fallback, TABLE);
+for (const { id, x, y } of demoBalls) {
+  fallback.append(svgElement('circle', {
+    cx: x * mm, cy: (TABLE.W - y) * mm, r: TABLE.R * mm, fill: ballColors[id],
+  }));
+}
+
+const canvas = document.createElement('canvas');
+const context = canvas.getContext('webgl2', { alpha: true, antialias: true });
+if (context) {
+  import('./table-hero.js')
+    .then(({ renderHero }) => renderHero(visual, canvas, context, demoBalls))
+    .catch(() => { delete visual.dataset.live; });
+}
+biliard-r31-browser.cjs
+biliard-r31-engine.log
+biliard-r31-final-tests.log
+biliard-r31-physics
+biliard-r31-solver
+biliard-r31-test2.log
+biliard-r31-test3.log
+biliard-r31-trace
+biliard-r31-verified.log
+cc-socks
+claude-0
+claude-preload.out
+code-sign
+codesign-mcp-config.json
+codex-bwrap-synthetic-mount-targets-0
+codex-daemon-0
+codex1.log
+codexlogin.log
+docs45.py
+env-manager.log
+environment-manager-cse_01GDNQYtkgiHH9RuNh844KBV.lock
+environment-manager.out
+exact45.mjs
+final45.mjs
+find45.mjs
+i18n45.py
+layout45.mjs
+lycee-r27-browser.cjs
+lycee-r27-dom.mjs
+lycee-r27-slides.py
+lycee-r27-tests.log
+lycee-r30-tests.log
+lycee-r39-all.log
+lycee-r39-final.log
+lycee-r39-tests.log
+lycee-r39-verified.log
+node-compile-cache
+p
+plots45.py
+prompt1.txt
+r2.md
+r22-dom.mjs
+r23-calc.mjs
+r23-numbers
+r23detail
+r23docs.py
+r23other.py
+r23physics.py
+r23slides.py
+r23tests
+r23tests.py
+r26-browser.cjs
+r26-node.log
+r26-views.py
+r26.py
+r26b-chrome
+r26b-chrome-errors
+r26b-deck-check.html
+r35b-browser.cjs
+r35b-deck.py
+r35b-dom.mjs
+r35b-guides.py
+r36-browser.cjs
+r36-deck-dom.mjs
+r36-docs.py
+r36-dom.mjs
+r36-final.log
+r36-html.py
+r36-original-test
+r36-test.log
+r36-verified.log
+r37-final-tests.log
+r37-tests.log
+r3c-numbers.py
+r41-browser.cjs
+r41-i18n.py
+r41-layout.py
+r41-tests.log
+r43-deck.mjs
+r43-numbers
+r43-ui.mjs
+r45-tests-final.log
+r45-tests.log
+r47-candidates.json
+r47-complete.txt
+r47-docs.py
+r47-fallback.mjs
+r47-green.txt
+r47-pool-7.log
+r47-pool-8.log
+r47-pool-9.log
+r47-results.py
+r47-search.mjs
+r47-snooker-12.log
+r47-structured.mjs
+r47-tests-final.txt
+r47-tests-initial.txt
+r47-ui.txt
+r47-verify.mjs
+r47b-pool-7.log
+r47b-pool-8.log
+r47b-pool-9.log
+r47b-snooker-12.log
+r47c-pool-7.log
+r47c-pool-8.log
+r47c-pool-9.log
+r47c-snooker-12.log
+r47final-pool-7.log
+r47final-pool-8.log
+r47final-pool-9.log
+r47v-pool-7.log
+r47v-pool-8.log
+r47v-pool-9.log
+r47v-snooker-12.log
+ui45.py
+verify45.mjs
+wt-slides-check.cjs
+wt-ui-check.cjs
+wt-ui-verify.jjmgH0
+{"type":"module","scripts":{"test":"node --test"}}
+
+exec
+/bin/bash -lc "cat assets/table-hero.js; head -45 /tmp/r41-browser.cjs; rg -n 'pointer|touch' web/js/view2d.js; head -25 web/index.html; ls -l /opt; cat process/prompts/R48-maker.md" in /home/user/lycee-biliard
+ succeeded in 0ms:
+import { TABLE } from '../web/js/tables.js';
+import { createPerspectiveView } from '../web/js/view3d.js';
+
+export function renderHero(visual, canvas, context, balls) {
+  const view = createPerspectiveView(visual.querySelector('.hero-render'), TABLE,
+    { canvas, context, interactive: false });
+  view.draw({ balls });
+  visual.dataset.live = '';
+  canvas.addEventListener('webglcontextlost', () => {
+    view.dispose();
+    delete visual.dataset.live;
+  }, { once: true });
+}
+const { chromium } = require('/opt/node-tools/node_modules/playwright');
+const http = require('node:http');
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const root = '/home/user/lycee-biliard';
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  let file = root + url.pathname.replace(/^\/lycee-biliard/, '');
+  if (url.pathname.endsWith('/')) file += 'index.html';
+  try {
+    const format = { html: 'text/html', js: 'text/javascript', css: 'text/css' }[file.split('.').at(-1)] || 'text/plain';
+    res.writeHead(200, { 'Content-Type': format + '; charset=utf-8' }).end(fs.readFileSync(file));
+  } catch {
+    res.writeHead(404).end();
+  }
+});
+(async () => {
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  let browser;
+  try {
+    browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader'] });
+    const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, ignoreHTTPSErrors: true });
+    page.setDefaultTimeout(12000);
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto('http://127.0.0.1:' + server.address().port + '/web/?example=slides', { waitUntil: 'domcontentloaded' });
+    const heights = () => page.evaluate(() => [window.innerHeight, document.documentElement.scrollHeight]);
+    const fits = async label => {
+      const [viewport, content] = await heights();
+      assert.ok(content <= viewport, label + ' ' + content);
+    };
+    await page.getByRole('button', { name: 'English' }).click();
+    await fits('EN initial');
+    const tabs = page.getByRole('tablist');
+    await tabs.getByRole('tab', { name: 'Table', exact: true }).focus();
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await tabs.getByRole('tab', { name: 'Physics' }).getAttribute('aria-selected'), 'true');
+    await fits('EN physics');
+    await page.locator('#shoot').click();
+    await page.waitForSelector('#events tr');
+    const jump = page.locator('#events tr').first().getByRole('button');
+    await jump.click();
+    assert.equal(await page.locator('#play-pause').getAttribute('aria-label'), 'Play');
+    assert.equal(await page.locator('#events tr').first().getAttribute('aria-current'), 'true');
+    await page.locator('#timeline').fill(await page.locator('#timeline').getAttribute('max'));
+238:  canvas.addEventListener('pointerdown', event => {
+250:    dragged = { id: hit.id, pointer: event.pointerId, dx: hit.x - x, dy: hit.y - y };
+251:    canvas.setPointerCapture(event.pointerId);
+253:  canvas.addEventListener('pointermove', event => {
+254:    if (dragged?.pointer !== event.pointerId || !canDrag()) return;
+258:  canvas.addEventListener('lostpointercapture', () => { dragged = null; });
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111b17">
+  <title>Lycee Billard</title>
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="../assets/prose.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+  </script>
+  <script type="module" src="js/ui.js"></script>
+</head>
+<body>
+  <header class="site-header wrap">
+    <a class="wordmark" href="../" data-local-link="../"><span class="mark" aria-hidden="true"></span>Lycee Billard</a>
+    <div class="languages" role="group" data-i18n-aria="language" aria-label="Langue">
+      <button type="button" data-language="fr" lang="fr" aria-label="Français" aria-pressed="true">FR</button>
+      <button type="button" data-language="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <p class="eyebrow" data-i18n="course">Mathématiques et physique · Terminale</p>
+total 88
+drwxr-xr-x  6 root root 4096 Jan  2  1980 apache-maven-3.9.11
+drwxr-xr-x  4 root root 4096 Jan  1  2000 claude-code
+drwxr-xr-x  7 root root 4096 Jan  2  1980 cu-desktop
+drwxr-xr-x  3 root root 4096 Jan  1  2000 env-runner
+drwxr-xr-x  3 root root 4096 Jan  2  1980 google
+drwxr-xr-x  9 root root 4096 Jan  2  1980 google-cloud-sdk
+lrwxrwxrwx  1 root root   18 Jan  2  1980 gradle -> /opt/gradle-8.14.3
+drwxr-xr-x  5 root root 4096 Jan  2  1980 gradle-8.14.3
+drwxr-xr-x  2 root root 4096 Jan  2  1980 lavapipe
+lrwxrwxrwx  1 root root   24 Jan  2  1980 maven -> /opt/apache-maven-3.9.11
+drwxr-xr-x  3 root root 4096 Jan  2  1980 node-tools
+drwxr-xr-x  6 root root 4096 Jan  2  1980 node22
+drwxr-xr-x  3 root root 4096 Jan  2  1980 node22-stock
+drwxr-xr-x  6 root root 4096 Jan  2  1980 node24
+drwxr-xr-x  3 root root 4096 Jan  2  1980 npm-tools
+drwxr-xr-x  4 root root 4096 Jan  2  1980 nvm
+drwxr-xr-x  7 root root 4096 Jan  2  1980 pw-browsers
+drwxr-xr-x  2 root root 4096 Jan  2  1980 pw-code-cache
+drwxr-xr-x 14 root root 4096 Jan  2  1980 rbenv
+drwxr-xr-x  2 root root   39 Dec  4 00:05 rclone
+drwx------  3 root root 4096 Dec  6 13:31 rclone-attach
+drwxr-xr-x  6 root root 4096 Jan  2  1980 ruby-3.1.6
+drwxr-xr-x  6 root root 4096 Jan  2  1980 ruby-3.2.6
+drwxr-xr-x  6 root root 4096 Jan  2  1980 ruby-3.3.6
+drwxr-xr-x  2 root root 4096 Jan  2  1980 swiftshader-llvm-fast
+ROLE: MAKER (round R48). Owner bug: on mobile phones the 3D view is not visible in the simulation (web/index.html, web/css, web/js/view3d.js, ui.js). Make the layout responsive: on narrow screens (e.g. < 900 px wide, and in portrait) stack the 3D view directly BELOW the 2D view, full width, with a sensible height (about 60 to 70 percent of the width, min 260 px); the WebGL canvas must be resized correctly (ResizeObserver on its container, renderer.setSize and camera aspect update, devicePixelRatio capped at 2), and touch OrbitControls must work (rotate with one finger, zoom/pan with two; set touch-action: none on the 3D canvas only, so the page still scrolls elsewhere). Make sure no CSS rule hides the 3D view on small screens (display:none, zero height, overflow clipping). Toolbar stays usable on mobile (wraps or scrolls horizontally). Check the landing hero on mobile too. Add a small test if practical (e.g. pure layout helper). Update the project history (R48). Run node --test until green. No em-dashes or en-dashes. Do not commit. Do not edit process/ except process/index.html.
+
+exec
+/bin/bash -lc 'head -100 tests/ui-replay.test.mjs; ls -l /usr/bin/google-chrome; ls /opt/node-tools/node_modules; cat /root/.codex/plugins/cache/openai-curated-remote/cloud-environment/0.2.6/skills/cloud-desktop/SKILL.md | head -90' in /home/user/lycee-biliard
+ succeeded in 0ms:
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
+import { solve } from '../web/js/solver.js';
+
+class Element extends EventTarget {
+  attributes = new Map();
+  children = [];
+  dataset = {};
+  style = {};
+  validity = { valid: true, stepMismatch: false };
+  value = '';
+  get valueAsNumber() { return this.value === '' ? NaN : Number(this.value); }
+  get textContent() { return this.text ?? this.children.map(child => child.textContent).join(''); }
+  set textContent(text) { this.text = text; }
+  append(...children) { this.children.push(...children); }
+  replaceChildren(...children) { this.text = undefined; this.children = children; }
+  add(option) { this.append(option); }
+  setAttribute(name, value) { this.attributes.set(name, String(value)); }
+  toggleAttribute(name, force) {
+    if (force) this.setAttribute(name, '');
+    else this.removeAttribute(name);
+  }
+  getAttribute(name) { return this.attributes.get(name); }
+  removeAttribute(name) { this.attributes.delete(name); }
+  focus() { document.activeElement = this; }
+  querySelectorAll(selector) {
+    return selector === 'button' ? this.children.flatMap(child =>
+      child.type === 'button' ? [child] : child.querySelectorAll(selector)) : [];
+  }
+  insertRow() { const row = new Element(); this.append(row); return row; }
+  insertCell() { const cell = new Element(); this.append(cell); return cell; }
+  scrollIntoView() { this.scrolled = true; }
+  getContext() { return {}; }
+  getBoundingClientRect() { return { width: 0, height: 0 }; }
+}
+
+test('simulator controls synchronize replay, solver families, coordinates and example presets', async () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  const elements = new Map(Array.from(html.matchAll(/<[^>]+\bid="([^"]+)"[^>]*>/g), ([tag, id]) => {
+    const element = new Element();
+    element.value = tag.match(/\bvalue="([^"]+)"/)?.[1] ?? '';
+    element.max = tag.match(/\bmax="([^"]+)"/)?.[1];
+    return [id, element];
+  }));
+  const get = id => elements.get(id);
+  const coordinates = Array.from(html.matchAll(/data-ball="([^"]+)" data-axis="([^"]+)"/g),
+    ([, ball, axis]) => Object.assign(new Element(), { dataset: { ball, axis } }));
+  const translated = [];
+  const tooltips = [];
+  const menus = ['table-examples', 'toolbar-examples'].map(id => {
+    const menu = get(id);
+    const markup = html.match(new RegExp(`<details id="${id}"[^>]*>([\\s\\S]*?)</details>`))[1];
+    const summary = Object.assign(new Element(), { dataset: { i18n: 'examples' } });
+    assert.match(markup, /<summary data-i18n="examples">/);
+    translated.push(summary);
+    menu.querySelector = selector => selector === 'summary' ? summary : undefined;
+    const buttons = new Map(Array.from(markup.matchAll(/data-example="([^"]+)"(?: data-i18n="([^"]+)")? data-i18n-title="([^"]+)"/g),
+      ([, example, i18n, i18nTitle]) => {
+        const button = Object.assign(new Element(), { dataset: { example, i18n, i18nTitle } });
+        if (i18n) translated.push(button);
+        tooltips.push(button);
+        return [example, button];
+      }));
+    assert.deepEqual([...buttons.keys()], ['guide', 'slides', 'solvable', 'impossible']);
+    menu.querySelectorAll = selector => selector === '[data-example]' ? [...buttons.values()] : [];
+    return { menu, summary, buttons };
+  });
+  const [tableExamples, toolbarExamples] = menus;
+  const languageButtons = ['fr', 'en'].map(language =>
+    Object.assign(new Element(), { dataset: { language } }));
+  globalThis.document = {
+    createElement: () => new Element(),
+    createElementNS: () => new Element(),
+    createDocumentFragment: () => new Element(),
+    documentElement: new Element(),
+    getElementById: get,
+    querySelector: selector => selector === '.views' ? new Element() : get(selector.slice(1)),
+    querySelectorAll: selector => ({ '[data-axis]': coordinates, '[data-i18n]': translated,
+      'button[data-language]': languageButtons,
+      '[data-i18n-title]': tooltips,
+      '.coordinate-error': ['cue', 'b1', 'b2'].map(ball => get(ball + '-coordinate-error')) })[selector] ?? [],
+  };
+  globalThis.location = new URL('https://example.test/web/?lang=en&example=slides');
+  globalThis.history = { replaceState: (_state, _title, url) => { globalThis.location = url; } };
+  globalThis.window = { matchMedia: () => new EventTarget() };
+  globalThis.ResizeObserver = class { observe() {} };
+  globalThis.Option = class extends Element {
+    constructor(label, value) { super(); this.textContent = label; this.value = value; }
+  };
+  let pendingFrame;
+  globalThis.requestAnimationFrame = callback => { pendingFrame = callback; return 1; };
+  globalThis.cancelAnimationFrame = () => { pendingFrame = undefined; };
+  globalThis.Worker = class {
+    postMessage({ state, maxSpeed }) { this.onmessage({ data: { result: solve(state, { maxSpeed }) } }); }
+    terminate() {}
+  };
+  await import('../web/js/ui.js');
+
+-rwxr-xr-x 1 root root 95 Jan  2  1980 /usr/bin/google-chrome
+@cspotcode
+@eslint
+@eslint-community
+@humanfs
+@humanwhocodes
+@jridgewell
+@testim
+@tootallnate
+@tsconfig
+@types
+@zeit
+acorn
+acorn-jsx
+acorn-walk
+agent-base
+ajv
+ansi-align
+ansi-regex
+ansi-styles
+anymatch
+arch
+arg
+ast-types
+async
+async-function
+async-generator-function
+asynckit
+axios
+balanced-match
+basic-auth
+basic-ftp
+binary-extensions
+boxen
+brace-expansion
+braces
+buffer-crc32
+bytes
+call-bind-apply-helpers
+call-bound
+camelcase
+chalk
+chalk-template
+chokidar
+chromedriver
+cli-boxes
+clipboardy
+color-convert
+color-name
+combined-stream
+compare-versions
+compressible
+compression
+content-disposition
+core-util-is
+corser
+create-require
+cross-spawn
+data-uri-to-buffer
+debug
+deep-extend
+deep-is
+degenerator
+delayed-stream
+diff
+docx
+dunder-proto
+eastasianwidth
+emoji-regex
+end-of-stream
+es-define-property
+es-errors
+es-object-atoms
+es-set-tostringtag
+escape-string-regexp
+escodegen
+eslint
+eslint-scope
+eslint-visitor-keys
+espree
+esprima
+esquery
+esrecurse
+estraverse
+esutils
+eventemitter3
+execa
+extract-zip
+fast-deep-equal
+fast-json-stable-stringify
+fast-levenshtein
+fast-uri
+fd-slicer
+file-entry-cache
+fill-range
+find-up
+flat-cache
+flatted
+follow-redirects
+form-data
+function-bind
+generator-function
+get-intrinsic
+get-proto
+get-stream
+get-uri
+glob-parent
+gopd
+has-flag
+has-symbols
+has-tostringtag
+hash.js
+hasown
+he
+html-encoding-sniffer
+http-proxy
+http-proxy-agent
+http-server
+https-proxy-agent
+human-signals
+iconv-lite
+ignore
+ignore-by-default
+immediate
+imurmurhash
+inherits
+ini
+ip-address
+ip-regex
+is-binary-path
+is-docker
+is-extglob
+is-fullwidth-code-point
+is-glob
+is-number
+is-port-reachable
+is-stream
+is-url
+is-wsl
+is2
+isarray
+isexe
+json-buffer
+json-schema-traverse
+json-stable-stringify-without-jsonify
+jszip
+keyv
+levn
+lie
+locate-path
+lru-cache
+make-error
+math-intrinsics
+merge-stream
+mime
+mime-db
+mime-types
+mimic-fn
+minimalistic-assert
+minimatch
+minimist
+ms
+nanoid
+natural-compare
+negotiator
+netmask
+nodemon
+normalize-path
+npm-run-path
+object-inspect
+on-headers
+once
+onetime
+opener
+optionator
+p-limit
+p-locate
+pac-proxy-agent
+pac-resolver
+pako
+path-exists
+path-is-inside
+path-key
+path-to-regexp
+pend
+picomatch
+playwright
+playwright-core
+pnpm
+portfinder
+prelude-ls
+prettier
+process-nextick-args
+proxy-agent
+proxy-from-env
+pstree.remy
+pump
+punycode
+qs
+range-parser
+rc
+readable-stream
+readdirp
+registry-auth-token
+registry-url
+require-from-string
+requires-port
+safe-buffer
+safer-buffer
+sax
+secure-compare
+semver
+serve
+serve-handler
+setimmediate
+shebang-command
+shebang-regex
+side-channel
+side-channel-list
+side-channel-map
+side-channel-weakmap
+signal-exit
+simple-update-notifier
+smart-buffer
+socks
+socks-proxy-agent
+source-map
+string-width
+string_decoder
+strip-ansi
+strip-final-newline
+strip-json-comments
+supports-color
+tcp-port-used
+to-regex-range
+touch
+ts-node
+tslib
+type-check
+type-fest
+typescript
+undefsafe
+undici-types
+union
+update-check
+uri-js
+url-join
+util-deprecate
+v8-compile-cache-lib
+vary
+whatwg-encoding
+which
+widest-line
+word-wrap
+wrap-ansi
+wrappy
+xml
+xml-js
+yarn
+yauzl
+yn
+yocto-queue
+---
+name: cloud-desktop
+description: Open an app in shared Chrome, test a user flow, inspect a Linux window, capture the screen, or hand control to the user. Diagnose missing Cloud desktop tools and Browser Use errors.
+---
+
+The Cloud desktop is the remote Cloud computer’s graphical interface, separate from the user’s Codex desktop app, web, or mobile client. You can interact with its shared Chrome session and Linux applications, inspect what is visibly rendered, or let the user watch and take control through the viewer. You can also use the project’s test runner, headless browser automation, or service-level checks.
+
+Choose the method that provides the evidence the task needs. Visible UI state or a native application may require the Cloud desktop. Repeatable assertions or a suite may be better served by automation. Combine methods when that helps diagnose or verify the result, and report what you actually observed. Honor any browser, tab, device, or test mode the user specifies. Cloud-local URLs can be opened inside shared Chrome without forwarding them to the user's device.
+
+## Open and inspect
+
+Use the running app if it is ready. To start it, follow the environment’s **Start skill** and its readiness check when available, or use the project’s usual command and verify it responds. When starting an app, avoid managed browser ports such as `8000` and `8085`, even if they appear free. If the app’s port conflicts, use the project’s supported port override and verify the app responds on the new port. For a UI fix, reproduce the problem when possible and repeat those steps after the change. Use the Linux desktop for native windows, file pickers, or flows that cross apps. For example, open an exported PDF to check its layout.
+
+For the Cloud desktop, follow the first-call instructions on the desktop JavaScript tool offered for this turn (usually `cua_repl.js`). To open a new tab in shared Chrome, use `await cua.createBrowserTab("cdp", url)` when offered. To find an existing tab, use `await cua.getState()` and follow the tool’s tab selection or claiming instructions. For a native window or a screenshot of the whole desktop, follow the same tool’s computer-use instructions. Inspect what loaded before reporting success.
+
+When the user asks to see a visual result, or an image or video would help communicate the outcome, capture or export the relevant visual to a file on the Cloud computer. Keep credentials and unrelated sensitive content out of shared captures. Verify the saved result and include it in the final chat reply using a supported inline media format or a clickable link to its absolute path. A screenshot visible only in a tool trace does not deliver the visual to the user.
+
+If the user requests a recording, use a recorder that can capture the chosen tab or window. Keep sign-in and credentials out of the footage. Play back the saved video to verify it shows the requested steps, then link the file in this chat.
+
+## Let the user watch or take over
+
+When the user wants to watch or interact with the Cloud desktop, open the viewer with `open_in_codex({"target":{"type":"cloud-desktop"}})` if offered. In supported Codex desktop chats, the user can also choose **New tab (+) → Desktop** in the right panel. For sign-in or another handoff, have the user select **Take over** and pause your input. After they select **Return control**, inspect the same screen before continuing. Closing the panel leaves the desktop running.
+
+## Preview or share an app
+
+If the user wants a preview or link to an app running on the Cloud computer, use this plugin’s `cloud-environment-runtime` Skill and read its Service previews reference. For a website the user wants to share with other people, use Codex Sites when available and set the intended audience through its publishing workflow.
+
+## If Browser Use can't load its permissions
+
+On `Browser Use could not read requirements` or `Cannot retrieve cloud browser requirements`, try using Chrome as a regular desktop app. Follow the computer-use instructions from the same JavaScript tool (usually `cua_repl.js`) to inspect the Chrome window and continue with the mouse and keyboard. Follow the tool's permissions. Never switch tools to get around a denied site or action.
+
+If the task needs a browser-only feature, tell the user which step is blocked and how to retry it. Check this Cloud computer’s internet settings. If internet access is off or ChatGPT is blocked, include the next step even when the user asks to keep settings unchanged. For example, “I can click and type in Chrome, but to inspect the page structure I need to check browser permissions with ChatGPT. If you want me to retry, allow `chatgpt.com` under **Internet access** in this Cloud environment’s settings. Other sites can stay blocked.”
+
+Leave settings unchanged unless the user wants help applying the change. Then follow [Environment changes](../runtime/references/environment-changes.md) to request approval. If access is already allowed, retry once without broadening it.
+
+If Chrome itself won't start, native windows may still work. If a page won't load, check the app's port or compare the same URL with the shell's configured HTTP client before suggesting a network change.
+
+## If you can't control the desktop
+
+Check `cloud_environment.environment_status({})` for the matching `environment_id` if available. Once the environment is running, check whether this chat offers its desktop JavaScript tool. If `capabilities[].remote_desktop.enabled` is explicitly `false`, explain that the desktop is disabled here and offer a project test. Respect any separate restriction on agent control.
+
+A missing desktop entry or `state: unknown` doesn't tell you whether the desktop works. Status can stay unknown after startup. Try the desktop tool or viewer when offered. Either can start an idle display. Check what opens instead of polling for readiness.
+
+If the tool is missing with no explicit restriction, check for these files in the Cloud shell.
+
+```sh
+ls -Ld /usr/local/bin/cloud-agent-browser-runtime \
+  /opt/codex/marketplaces/openai-bundled/plugins/unified-computer-use/.codex-plugin/plugin.json
+```
+
+- **“No such file or directory.”** If the user needs desktop control, offer a fresh environment in plain language. For example, “This Cloud environment may have been created before desktop control was available. To try it, start a new chat and choose **Cloud → Default**, or create a new environment with your project settings. Your work stays here, and the new chat has its own workspace.”
+- **Both files exist, or you can't inspect them.** The plugin can be installed without being enabled for this chat. If `observations_current` is true and status reports `browser_setup_failed`, explain that browser setup failed and suggest a new chat with the same environment, keeping this one open. Otherwise say “I can’t click or type on this Cloud computer in this chat.” Don't try to enable the plugin or recommend rebuilding.
+
+Lead with what you can still do in plain language. Keep internal tool names and file paths out of the explanation. If the viewer works, offer to open it and name the step they can do with **Take over**. If a project test can answer their question, run it and say what it verified. If still blocked, give them the failed step, short error and environment ID for support.
+
+codex
+The simulator explicitly selected 2D-only mode on phones. I’ll make the stacked layout show both views and use the cloud desktop skill’s headless browser workflow to check resizing, touch gestures, and the landing hero.
+apply patch
+patch: completed
+/home/user/lycee-biliard/process/index.html
+/home/user/lycee-biliard/web/css/app.css
+/home/user/lycee-biliard/web/js/ui.js
+/home/user/lycee-biliard/web/js/view3d.js
+diff --git a/process/index.html b/process/index.html
+index a6f82e6f3f2365fe0cb55f8a61aac93c439c4c9b..e8a187845fd7dc9779353d54ad922d3aa744131d
+--- a/process/index.html
++++ b/process/index.html
+@@ -37,6 +37,7 @@
+     <p data-en="R45 replaced the reduced-speed preset with a frozen layout on each table and checked it at the usual 6 m/s cap with the solver and 20,000 seeded random shots per table.">R45 a remplacé le placement à vitesse réduite par trois billes collées à la bande sur chaque table, puis l’a vérifié à la limite habituelle de 6 m/s avec le solveur et 20 000 tirs aléatoires avec graine par table.</p>
+     <p data-en="R46 moved Monte Carlo below the table views and added the confidence band and polar plot. The toolbar icon now opens the section without starting a run.">R46 a déplacé Monte-Carlo sous les vues de la table et ajouté la bande de confiance et le diagramme polaire. L’icône de la barre d’outils mène au bloc sans lancer de tirs.</p>
+     <p data-en="The R46 review requested a replacement for the touching-ball layouts, invalidation of stale Monte Carlo results and corrections to the slide defaults. R47 replaced and verified the presets, clears Monte Carlo results on input edits and updated the bilingual slide.">La relecture R46 a demandé de remplacer les placements avec des billes collées, d’effacer les résultats de Monte-Carlo périmés et de corriger les valeurs de la diapositive. R47 a remplacé et vérifié les placements, efface les résultats de Monte-Carlo après modification des paramètres et a mis à jour la diapositive bilingue.</p>
++    <p data-en="R48 stacked the 3D view below the 2D view on narrow and portrait screens, synchronized the WebGL canvas with its container, and kept the wrapping toolbar and touch camera controls available on phones.">R48 a placé la vue 3D sous la vue 2D sur les écrans étroits ou en orientation portrait, synchronisé la taille du canevas WebGL avec celle de son conteneur et conservé l’accès à la barre d’outils et aux commandes tactiles de la caméra sur téléphone.</p>
+     <h2 data-en="Prompts">Consignes</h2>
+     <ul>
+       <li><a href="prompts/R1-maker.md">R1-maker.md</a></li>
+diff --git a/web/css/app.css b/web/css/app.css
+index 5df5de7f539b68e228773621373ab2aac24d8873..5b2a0111a0324987aabefee5b0ec7fb3bf93baee
+--- a/web/css/app.css
++++ b/web/css/app.css
+@@ -35,9 +35,9 @@
+ .view-header span, .view-footer, output { color: var(--muted); font-size: .78rem; }
+ .view-header span { white-space: nowrap; }
+ #table-2d, #table-3d { width: 100%; display: block; background: #111e18; }
+-#table-2d { height: auto; aspect-ratio: 2.75 / 1.48; touch-action: none; }
++#table-2d { height: auto; aspect-ratio: 2.75 / 1.48; touch-action: pan-y; }
+ #table-3d { position: relative; aspect-ratio: 1.63; }
+-#table-3d canvas { display: block; touch-action: none; }
++#table-3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+ #table-3d p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 16px; }
+ .view-footer { margin: 0; min-height: 34px; display: flex; align-items: center; padding: 8px 12px; }
+ .camera { padding: 8px 0; gap: 5px; flex-wrap: wrap; }
+@@ -185,12 +185,16 @@
+   border-radius: 8px;
+   box-shadow: 0 4px 14px #0006;
+ }
+-@media (max-width: 500px) {
+-  #toolbar-examples { display: none; }
++.view-tabs { display: flex; gap: 5px; flex-wrap: wrap; }
++@media (width >= 900px) and (orientation: landscape) {
++  .views[data-active="2d"] .view-3d, .views[data-active="3d"] .view-2d { display: none; }
++  .views:not([data-active="both"]) { grid-template-columns: minmax(0, 520px); justify-content: center; }
++}
++@media (width < 900px), (orientation: portrait) {
++  .views { grid-template-columns: minmax(0, 1fr); }
++  .view-tabs { display: none; }
++  #table-3d { aspect-ratio: 3 / 2; min-height: 260px; }
+ }
+-.view-tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+-.views[data-active="2d"] .view-3d, .views[data-active="3d"] .view-2d { display: none; }
+-.views:not([data-active="both"]) { grid-template-columns: minmax(0, 520px); justify-content: center; }
+ 
+ .results-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 12px; padding: 0 12px 9px; }
+ .results-grid h3 { margin: 4px 0; font-size: .86rem; }
+@@ -210,7 +214,7 @@
+   .workspace { grid-template-columns: minmax(0, 1fr); }
+   .settings-panel { max-height: none; }
+ }
+-@media (max-width: 880px) {
++@media (width < 900px) {
+   .action-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+   .action-buttons { grid-column: 1 / -1; }
+ }
+@@ -219,7 +223,7 @@
+ }
+ @media (max-width: 650px) {
+   .wrap { width: calc(100% - 24px); }
+-  .views, .results-grid { grid-template-columns: minmax(0, 1fr); }
++  .results-grid { grid-template-columns: minmax(0, 1fr); }
+   .action-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; }
+   .quick-field:has(#timeline) { grid-column: 1 / -1; }
+   .quick-field { font-size: .72rem; }
+diff --git a/web/js/ui.js b/web/js/ui.js
+index 5b372bdcaf7af8d4a775e7429e99c81b4787d36b..66320b52df087cd5d4fe387424c456a83031eb1c
+--- a/web/js/ui.js
++++ b/web/js/ui.js
+@@ -818,24 +818,15 @@
+     } else if (balls.length) preview();
+   }
+   const viewButtons = [...document.querySelectorAll('[data-view]')];
+-  const narrowScreen = window.matchMedia('(max-width: 650px)');
+-  let viewChosen = false;
+   function showView(view) {
+     views.dataset.active = view;
+     for (const choice of viewButtons) {
+       choice.setAttribute('aria-pressed', String(choice.dataset.view === view));
+     }
+   }
+-  function showDefaultView() {
+-    if (!viewChosen) showView(narrowScreen.matches ? '2d' : 'both');
+-  }
+-  showDefaultView();
+-  narrowScreen.addEventListener('change', showDefaultView);
++  showView('both');
+   for (const button of viewButtons) {
+-    button.addEventListener('click', () => {
+-      viewChosen = true;
+-      showView(button.dataset.view);
+-    });
++    button.addEventListener('click', () => showView(button.dataset.view));
+   }
+   const settingTabs = [...document.querySelectorAll('[data-setting]')];
+   function showSettings(tab) {
+diff --git a/web/js/view3d.js b/web/js/view3d.js
+index ba0f0487202ef33da90e91778adf8f10926cc386..51f1f74b0bda865f405de7bc95f51f31fae3bacc
+--- a/web/js/view3d.js
++++ b/web/js/view3d.js
+@@ -10,7 +10,6 @@
+   const { L, W, R } = table;
+   const { solids, wells } = getTableGeometry3D(table);
+   const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true });
+-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+   renderer.shadowMap.enabled = true;
+   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+   container.append(renderer.domElement);
+@@ -19,6 +18,9 @@
+   const camera = new THREE.PerspectiveCamera(38, 1, .015, 30);
+   const controls = new OrbitControls(camera, renderer.domElement);
+   controls.enabled = interactive;
++  if (!interactive) renderer.domElement.style.touchAction = '';
++  controls.touches.ONE = THREE.TOUCH.ROTATE;
++  controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
+   controls.minDistance = .055;
+   controls.maxDistance = 8;
+   controls.maxPolarAngle = Math.PI * .49;
+@@ -116,20 +118,19 @@
+     render();
+   }
+ 
+-  function resize() {
+-    const { width, height } = container.getBoundingClientRect();
++  function resize({ width, height }) {
+     if (!width || !height) return;
++    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
++    if (renderer.getPixelRatio() !== pixelRatio) renderer.setPixelRatio(pixelRatio);
+     renderer.setSize(width, height, false);
+-    renderer.domElement.style.width = width + 'px';
+-    renderer.domElement.style.height = height + 'px';
+     camera.aspect = width / height;
+     camera.updateProjectionMatrix();
+     render();
+   }
+ 
+-  const observer = new ResizeObserver(resize);
++  const observer = new ResizeObserver(([entry]) => resize(entry.contentRect));
+   observer.observe(container);
+-  resize();
++  resize(container.getBoundingClientRect());
+   preset('perspective');
+   function dispose() {
+     observer.disconnect();
+
+apply patch
+patch: completed
+/home/user/lycee-biliard/tests/ui-replay.test.mjs
+diff --git a/process/index.html b/process/index.html
+index a6f82e6f3f2365fe0cb55f8a61aac93c439c4c9b..e8a187845fd7dc9779353d54ad922d3aa744131d
+--- a/process/index.html
++++ b/process/index.html
+@@ -37,6 +37,7 @@
+     <p data-en="R45 replaced the reduced-speed preset with a frozen layout on each table and checked it at the usual 6 m/s cap with the solver and 20,000 seeded random shots per table.">R45 a remplacé le placement à vitesse réduite par trois billes collées à la bande sur chaque table, puis l’a vérifié à la limite habituelle de 6 m/s avec le solveur et 20 000 tirs aléatoires avec graine par table.</p>
+     <p data-en="R46 moved Monte Carlo below the table views and added the confidence band and polar plot. The toolbar icon now opens the section without starting a run.">R46 a déplacé Monte-Carlo sous les vues de la table et ajouté la bande de confiance et le diagramme polaire. L’icône de la barre d’outils mène au bloc sans lancer de tirs.</p>
+     <p data-en="The R46 review requested a replacement for the touching-ball layouts, invalidation of stale Monte Carlo results and corrections to the slide defaults. R47 replaced and verified the presets, clears Monte Carlo results on input edits and updated the bilingual slide.">La relecture R46 a demandé de remplacer les placements avec des billes collées, d’effacer les résultats de Monte-Carlo périmés et de corriger les valeurs de la diapositive. R47 a remplacé et vérifié les placements, efface les résultats de Monte-Carlo après modification des paramètres et a mis à jour la diapositive bilingue.</p>
++    <p data-en="R48 stacked the 3D view below the 2D view on narrow and portrait screens, synchronized the WebGL canvas with its container, and kept the wrapping toolbar and touch camera controls available on phones.">R48 a placé la vue 3D sous la vue 2D sur les écrans étroits ou en orientation portrait, synchronisé la taille du canevas WebGL avec celle de son conteneur et conservé l’accès à la barre d’outils et aux commandes tactiles de la caméra sur téléphone.</p>
+     <h2 data-en="Prompts">Consignes</h2>
+     <ul>
+       <li><a href="prompts/R1-maker.md">R1-maker.md</a></li>
+diff --git a/tests/ui-replay.test.mjs b/tests/ui-replay.test.mjs
+index 9333b27136b7a25018450ccce7f125f88903a36e..2d156717b02b86b1929c1da6792cde5e93521c5a
+--- a/tests/ui-replay.test.mjs
++++ b/tests/ui-replay.test.mjs
+@@ -70,13 +70,14 @@
+   const [tableExamples, toolbarExamples] = menus;
+   const languageButtons = ['fr', 'en'].map(language =>
+     Object.assign(new Element(), { dataset: { language } }));
++  const views = new Element();
+   globalThis.document = {
+     createElement: () => new Element(),
+     createElementNS: () => new Element(),
+     createDocumentFragment: () => new Element(),
+     documentElement: new Element(),
+     getElementById: get,
+-    querySelector: selector => selector === '.views' ? new Element() : get(selector.slice(1)),
++    querySelector: selector => selector === '.views' ? views : get(selector.slice(1)),
+     querySelectorAll: selector => ({ '[data-axis]': coordinates, '[data-i18n]': translated,
+       'button[data-language]': languageButtons,
+       '[data-i18n-title]': tooltips,
+@@ -84,7 +85,7 @@
+   };
+   globalThis.location = new URL('https://example.test/web/?lang=en&example=slides');
+   globalThis.history = { replaceState: (_state, _title, url) => { globalThis.location = url; } };
+-  globalThis.window = { matchMedia: () => new EventTarget() };
++  globalThis.window = { matchMedia: () => Object.assign(new EventTarget(), { matches: true }) };
+   globalThis.ResizeObserver = class { observe() {} };
+   globalThis.Option = class extends Element {
+     constructor(label, value) { super(); this.textContent = label; this.value = value; }
+@@ -97,6 +98,7 @@
+     terminate() {}
+   };
+   await import('../web/js/ui.js');
++  assert.equal(views.dataset.active, 'both', 'The simulator starts with both views on a narrow screen');
+ 
+   const send = (id, event, value) => {
+     const element = typeof id === 'string' ? get(id) : id;
+diff --git a/web/css/app.css b/web/css/app.css
+index 5df5de7f539b68e228773621373ab2aac24d8873..5b2a0111a0324987aabefee5b0ec7fb3bf93baee
+--- a/web/css/app.css
++++ b/web/css/app.css
+@@ -35,9 +35,9 @@
+ .view-header span, .view-footer, output { color: var(--muted); font-size: .78rem; }
+ .view-header span { white-space: nowrap; }
+ #table-2d, #table-3d { width: 100%; display: block; background: #111e18; }
+-#table-2d { height: auto; aspect-ratio: 2.75 / 1.48; touch-action: none; }
++#table-2d { height: auto; aspect-ratio: 2.75 / 1.48; touch-action: pan-y; }
+ #table-3d { position: relative; aspect-ratio: 1.63; }
+-#table-3d canvas { display: block; touch-action: none; }
++#table-3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+ #table-3d p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 16px; }
+ .view-footer { margin: 0; min-height: 34px; display: flex; align-items: center; padding: 8px 12px; }
+ .camera { padding: 8px 0; gap: 5px; flex-wrap: wrap; }
+@@ -185,12 +185,16 @@
+   border-radius: 8px;
+   box-shadow: 0 4px 14px #0006;
+ }
+-@media (max-width: 500px) {
+-  #toolbar-examples { display: none; }
++.view-tabs { display: flex; gap: 5px; flex-wrap: wrap; }
++@media (width >= 900px) and (orientation: landscape) {
++  .views[data-active="2d"] .view-3d, .views[data-active="3d"] .view-2d { display: none; }
++  .views:not([data-active="both"]) { grid-template-columns: minmax(0, 520px); justify-content: center; }
++}
++@media (width < 900px), (orientation: portrait) {
++  .views { grid-template-columns: minmax(0, 1fr); }
++  .view-tabs { display: none; }
++  #table-3d { aspect-ratio: 3 / 2; min-height: 260px; }
+ }
+-.view-tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+-.views[data-active="2d"] .view-3d, .views[data-active="3d"] .view-2d { display: none; }
+-.views:not([data-active="both"]) { grid-template-columns: minmax(0, 520px); justify-content: center; }
+ 
+ .results-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 12px; padding: 0 12px 9px; }
+ .results-grid h3 { margin: 4px 0; font-size: .86rem; }
+@@ -210,7 +214,7 @@
+   .workspace { grid-template-columns: minmax(0, 1fr); }
+   .settings-panel { max-height: none; }
+ }
+-@media (max-width: 880px) {
++@media (width < 900px) {
+   .action-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+   .action-buttons { grid-column: 1 / -1; }
+ }
+@@ -219,7 +223,7 @@
+ }
+ @media (max-width: 650px) {
+   .wrap { width: calc(100% - 24px); }
+-  .views, .results-grid { grid-template-columns: minmax(0, 1fr); }
++  .results-grid { grid-template-columns: minmax(0, 1fr); }
+   .action-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; }
+   .quick-field:has(#timeline) { grid-column: 1 / -1; }
+   .quick-field { font-size: .72rem; }
+diff --git a/web/js/ui.js b/web/js/ui.js
+index 5b372bdcaf7af8d4a775e7429e99c81b4787d36b..66320b52df087cd5d4fe387424c456a83031eb1c
+--- a/web/js/ui.js
++++ b/web/js/ui.js
+@@ -818,24 +818,15 @@
+     } else if (balls.length) preview();
+   }
+   const viewButtons = [...document.querySelectorAll('[data-view]')];
+-  const narrowScreen = window.matchMedia('(max-width: 650px)');
+-  let viewChosen = false;
+   function showView(view) {
+     views.dataset.active = view;
+     for (const choice of viewButtons) {
+       choice.setAttribute('aria-pressed', String(choice.dataset.view === view));
+     }
+   }
+-  function showDefaultView() {
+-    if (!viewChosen) showView(narrowScreen.matches ? '2d' : 'both');
+-  }
+-  showDefaultView();
+-  narrowScreen.addEventListener('change', showDefaultView);
++  showView('both');
+   for (const button of viewButtons) {
+-    button.addEventListener('click', () => {
+-      viewChosen = true;
+-      showView(button.dataset.view);
+-    });
++    button.addEventListener('click', () => showView(button.dataset.view));
+   }
+   const settingTabs = [...document.querySelectorAll('[data-setting]')];
+   function showSettings(tab) {
+diff --git a/web/js/view3d.js b/web/js/view3d.js
+index ba0f0487202ef33da90e91778adf8f10926cc386..51f1f74b0bda865f405de7bc95f51f31fae3bacc
+--- a/web/js/view3d.js
++++ b/web/js/view3d.js
+@@ -10,7 +10,6 @@
+   const { L, W, R } = table;
+   const { solids, wells } = getTableGeometry3D(table);
+   const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true });
+-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+   renderer.shadowMap.enabled = true;
+   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+   container.append(renderer.domElement);
+@@ -19,6 +18,9 @@
+   const camera = new THREE.PerspectiveCamera(38, 1, .015, 30);
+   const controls = new OrbitControls(camera, renderer.domElement);
+   controls.enabled = interactive;
++  if (!interactive) renderer.domElement.style.touchAction = '';
++  controls.touches.ONE = THREE.TOUCH.ROTATE;
++  controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
+   controls.minDistance = .055;
+   controls.maxDistance = 8;
+   controls.maxPolarAngle = Math.PI * .49;
+@@ -116,20 +118,19 @@
+     render();
+   }
+ 
+-  function resize() {
+-    const { width, height } = container.getBoundingClientRect();
++  function resize({ width, height }) {
+     if (!width || !height) return;
++    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
++    if (renderer.getPixelRatio() !== pixelRatio) renderer.setPixelRatio(pixelRatio);
+     renderer.setSize(width, height, false);
+-    renderer.domElement.style.width = width + 'px';
+-    renderer.domElement.style.height = height + 'px';
+     camera.aspect = width / height;
+     camera.updateProjectionMatrix();
+     render();
+   }
+ 
+-  const observer = new ResizeObserver(resize);
++  const observer = new ResizeObserver(([entry]) => resize(entry.contentRect));
+   observer.observe(container);
+-  resize();
++  resize(container.getBoundingClientRect());
+   preset('perspective');
+   function dispose() {
+     observer.disconnect();
+
+exec
+/bin/bash -lc "git diff --check; ls /opt/pw-browsers; rg 'three' /tmp/lycee-r27-browser.cjs /tmp/biliard-r31-browser.cjs" in /home/user/lycee-biliard
+ exited 1 in 0ms:
+chromium
+chromium-1243
+chromium_headless_shell
+chromium_headless_shell-1243
+ffmpeg-1011
+headless_shell_as_downloaded
+network-process-on-tmp.sh
+
+exec
+/bin/bash -lc 'node --test > /tmp/lycee-r48-tests.log 2>&1' in /home/user/lycee-biliard
+exec
+/bin/bash -lc "sed -n '1,16p' /tmp/r41-browser.cjs > /tmp/lycee-r48-browser.cjs
+cat >> /tmp/lycee-r48-browser.cjs <<'EOF'
+(async () => {
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  let browser;
+  try {
+    browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader'] });
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, ignoreHTTPSErrors: true });
+    page.on('requestfailed', request => console.error(request.url(), request.failure()));
+    const base = 'http://127.0.0.1:' + server.address().port;
+    await page.goto(base + '/web/');
+    const canvas = page.locator('#table-3d canvas');
+    await canvas.waitFor({ timeout: 15000 });
+    async function checkStack(width, height) {
+      await page.setViewportSize({ width, height });
+      const top = await page.locator('.view-2d').boundingBox();
+      const view = await page.locator('.view-3d').boundingBox();
+      const box = await canvas.boundingBox();
+      assert.equal(top.x, view.x);
+      assert.equal(top.width, view.width);
+      assert.ok(view.y >= top.y + top.height);
+      assert.ok(Math.abs(box.height - Math.max(260, box.width * 2 / 3)) < 1);
+      await page.waitForFunction(() => {
+        const el = document.querySelector('#table-3d canvas');
+        const rect = el.getBoundingClientRect();
+        return el.width === Math.floor(rect.width * 2) && Math.abs(el.height - rect.height * 2) < 1;
+      });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    }
+    await checkStack(320, 740);
+    await checkStack(844, 390);
+    await checkStack(1000, 1200);
+    await checkStack(390, 844);
+    await page.locator('#toolbar-examples summary').click();
+    assert.ok(await page.locator('#toolbar-examples [data-example=\"guide\"]').isVisible());
+    await page.locator('#toolbar-examples summary').click();
+    await canvas.scrollIntoViewIfNeeded();
+    const box = await canvas.boundingBox();
+    const cdp = await page.context().newCDPSession(page);
+    const x = Math.round(box.x + box.width / 2), y = Math.round(box.y + box.height / 2);
+    const touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints});
+    const point = (dx, dy, id) => ({x: x + dx, y: y + dy, id});
+    let before = await canvas.screenshot({scale:'css'});
+    await touch('touchStart', [point(0, 0, 1)]);
+    await touch('touchMove', [point(58, 20, 1)]);
+    await touch('touchEnd', []);
+    let after = await canvas.screenshot({scale:'css'});
+    assert.ok("'!before.equals(after), '"'one-finger rotation redraws the canvas');
+    for (const [left, right] of [[-65,65], [5,65]]) {
+      before = after;
+      await touch('touchStart', [point(-30, 0, 1), point(30, 0, 2)]);
+      await touch('touchMove', [point(left, 0, 1), point(right, 0, 2)]);
+      await touch('touchEnd', []);
+      after = await canvas.screenshot({scale:'css'});
+      assert.ok("'!before.equals(after), '"'two-finger pinch or pan redraws the canvas');
+    }
+    await page.goto(base + '/');
+    const hero = page.locator('.hero-visual[data-live] canvas');
+    await hero.waitFor({ timeout: 15000 });
+    const heroSize = await hero.boundingBox();
+    assert.ok(Math.abs(heroSize.width / heroSize.height - 1.5) < .02);
+    assert.equal(await hero.evaluate(el => getComputedStyle(el).touchAction), 'auto');
+    await page.route('**/table-hero.js', route => route.abort());
+    await page.reload();
+    assert.ok(await page.locator('.hero-fallback').isVisible());
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+    console.log('Stacking, resized WebGL, wrapping toolbar, touch orbit, live mobile hero and SVG fallback passed.');
+  } finally {
+    await browser?.close();
+    server.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });
+EOF
+node /tmp/lycee-r48-browser.cjs" in /home/user/lycee-biliard
+ exited 1 in 198ms:
+node:events:497
+      throw er; // Unhandled 'error' event
+      ^
+
+Error: listen EPERM: operation not permitted 127.0.0.1
+    at Server.setupListenHandle [as _listen2] (node:net:1919:21)
+    at listenInCluster (node:net:1998:12)
+    at node:net:2207:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:89:21)
+Emitted 'error' event on Server instance at:
+    at emitErrorNT (node:net:1977:8)
+    at process.processTicksAndRejections (node:internal/process/task_queues:89:21) {
+  code: 'EPERM',
+  errno: -1,
+  syscall: 'listen',
+  address: '127.0.0.1'
+}
+
+Node.js v22.23.5
+
+exec
+/bin/bash -lc 'node /tmp/lycee-r48-browser.cjs' in /home/user/lycee-biliard
+2026-12-06T17:49:22.241879Z ERROR codex_app_server::bespoke_event_handling: client approval request failed
+2026-12-06T17:49:22.244171Z ERROR codex_core::tools::router: error=exec_command failed: CreateProcess { message: "Rejected(\"approval request failed\")" }
+ exited 1:
+exec
+/bin/bash -lc 'tail -18 /tmp/lycee-r48-tests.log; git status --short; git diff --check; git diff --stat' in /home/user/lycee-biliard
+ succeeded in 0ms:
+# Subtest: tests/tables.test.mjs
+ok 9 - tests/tables.test.mjs
+  ---
+  duration_ms: 4719.074501
+  type: 'test'
+  ...
+# Subtest: tests/ui-replay.test.mjs
+ok 10 - tests/ui-replay.test.mjs
+  ---
+  duration_ms: 13873.428934
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 11 - tests/view2d.test.mjs
+  ---
+  duration_ms: 164.976662
+  type: 'test'
+  ...
+ M process/index.html
+ M tests/ui-replay.test.mjs
+ M web/css/app.css
+ M web/js/ui.js
+ M web/js/view3d.js
+?? process/logs/R48-maker.log
+?? process/prompts/R48-maker.md
+ process/index.html       |  1 +
+ tests/ui-replay.test.mjs |  6 ++++--
+ web/css/app.css          | 22 +++++++++++++---------
+ web/js/ui.js             | 13 ++-----------
+ web/js/view3d.js         | 15 ++++++++-------
+ 5 files changed, 28 insertions(+), 29 deletions(-)
+
+codex
+The mobile default regression passed. Browser verification is blocked because the sandbox denied the loopback server and the escalation request was rejected. I reviewed the landing hero’s sizing and fallback in code, and the full Node suite is still running.
+exec
+/bin/bash -lc "tail -15 /tmp/lycee-r48-tests.log; git diff --check; git diff -U0 | rg '"'^'"\\+["'^+].*[—–]'"'" in /home/user/lycee-biliard
+ exited 1 in 0ms:
+  duration_ms: 4719.074501
+  type: 'test'
+  ...
+# Subtest: tests/ui-replay.test.mjs
+ok 10 - tests/ui-replay.test.mjs
+  ---
+  duration_ms: 13873.428934
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 11 - tests/view2d.test.mjs
+  ---
+  duration_ms: 164.976662
+  type: 'test'
+  ...
+
+exec
+/bin/bash -lc "head -70 /tmp/lycee-r48-tests.log; ps -eo pid,etime,pcpu,args | rg 'node.*(test|worked)'" in /home/user/lycee-biliard
+ succeeded in 0ms:
+TAP version 13
+# Subtest: tests/acceptance.test.mjs
+ok 1 - tests/acceptance.test.mjs
+  ---
+  duration_ms: 94.213286
+  type: 'test'
+  ...
+# Subtest: tests/engine.test.mjs
+ok 2 - tests/engine.test.mjs
+  ---
+  duration_ms: 27902.413205
+  type: 'test'
+  ...
+# Subtest: tests/layout.test.mjs
+ok 3 - tests/layout.test.mjs
+  ---
+  duration_ms: 79.746461
+  type: 'test'
+  ...
+# Subtest: tests/montecarlo.test.mjs
+ok 4 - tests/montecarlo.test.mjs
+  ---
+  duration_ms: 233.210792
+  type: 'test'
+  ...
+# Subtest: tests/pocket-replay.test.mjs
+ok 5 - tests/pocket-replay.test.mjs
+  ---
+  duration_ms: 10295.79656
+  type: 'test'
+  ...
+# Subtest: tests/replay.test.mjs
+ok 6 - tests/replay.test.mjs
+  ---
+  duration_ms: 8276.548292
+  type: 'test'
+  ...
+# Subtest: tests/solver-families.test.mjs
+ok 7 - tests/solver-families.test.mjs
+  ---
+  duration_ms: 22503.8118
+  type: 'test'
+  ...
+# Subtest: tests/table-svg.test.mjs
+ok 8 - tests/table-svg.test.mjs
+  ---
+  duration_ms: 127.880691
+  type: 'test'
+  ...
+# Subtest: tests/tables.test.mjs
+ok 9 - tests/tables.test.mjs
+  ---
+  duration_ms: 4719.074501
+  type: 'test'
+  ...
+# Subtest: tests/ui-replay.test.mjs
+ok 10 - tests/ui-replay.test.mjs
+  ---
+  duration_ms: 13873.428934
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 11 - tests/view2d.test.mjs
+  ---
+  duration_ms: 164.976662
+  type: 'test'
+  ...
+      1       00:00  0.0 codex-linux-sandbox --sandbox-policy-cwd /home/user/lycee-biliard --command-cwd /home/user/lycee-biliard --permission-profile {"type":"managed","file_system":{"type":"restricted","entries":[{"path":{"type":"special","value":{"kind":"root"}},"access":"read"},{"path":{"type":"path","path":"/home/user/lycee-biliard"},"access":"write"},{"path":{"type":"special","value":{"kind":"slash_tmp"}},"access":"write"},{"path":{"type":"path","path":"/tmp"},"access":"write"},{"path":{"type":"path","path":"/home/user/lycee-biliard/.git"},"access":"read","missing_path_behavior":"skip"},{"path":{"type":"path","path":"/home/user/lycee-biliard/.agents"},"access":"read","missing_path_behavior":"skip"},{"path":{"type":"path","path":"/home/user/lycee-biliard/.codex"},"access":"read","missing_path_behavior":"skip"},{"path":{"type":"path","path":"/home/user/lycee-biliard/.aws"},"access":"read","missing_path_behavior":"skip"}]},"network":"restricted"} --apply-seccomp-then-exec -- /bin/bash -c __CODEX_SNAPSHOT_OVERRIDE_SET_0="${CODEX_APPLY_PATCH_PRESERVE_LINE_ENDINGS+x}" __CODEX_SNAPSHOT_OVERRIDE_0="${CODEX_APPLY_PATCH_PRESERVE_LINE_ENDINGS-}" __CODEX_SNAPSHOT_OVERRIDE_SET_1="${CODEX_PERMISSION_PROFILE+x}" __CODEX_SNAPSHOT_OVERRIDE_1="${CODEX_PERMISSION_PROFILE-}" __CODEX_SNAPSHOT_OVERRIDE_SET_2="${CODEX_PLUGIN_METRICS_OUTPUT+x}" __CODEX_SNAPSHOT_OVERRIDE_2="${CODEX_PLUGIN_METRICS_OUTPUT-}" __CODEX_SNAPSHOT_OVERRIDE_SET_3="${CODEX_SESSION_ID+x}" __CODEX_SNAPSHOT_OVERRIDE_3="${CODEX_SESSION_ID-}" __CODEX_SNAPSHOT_OVERRIDE_SET_4="${CODEX_THREAD_ID+x}" __CODEX_SNAPSHOT_OVERRIDE_4="${CODEX_THREAD_ID-}" __CODEX_SNAPSHOT_OVERRIDE_SET_5="${CODEX_TOOL_CALL_ID+x}" __CODEX_SNAPSHOT_OVERRIDE_5="${CODEX_TOOL_CALL_ID-}" __CODEX_SNAPSHOT_OVERRIDE_SET_6="${CODEX_VERSION+x}" __CODEX_SNAPSHOT_OVERRIDE_6="${CODEX_VERSION-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_0="${ALL_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_0="${ALL_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_1="${BUNDLE_HTTPS_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_1="${BUNDLE_HTTPS_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_2="${BUNDLE_HTTP_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_2="${BUNDLE_HTTP_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_3="${BUNDLE_NO_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_3="${BUNDLE_NO_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_4="${BUNDLE_SSL_CA_CERT+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_4="${BUNDLE_SSL_CA_CERT-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_5="${CARGO_HTTP_CAINFO+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_5="${CARGO_HTTP_CAINFO-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_6="${CODEX_CA_CERTIFICATE+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_6="${CODEX_CA_CERTIFICATE-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_7="${CODEX_NETWORK_ALLOW_LOCAL_BINDING+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_7="${CODEX_NETWORK_ALLOW_LOCAL_BINDING-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_8="${CODEX_NETWORK_PROXY_ACTIVE+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_8="${CODEX_NETWORK_PROXY_ACTIVE-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_9="${CODEX_NETWORK_PROXY_ATTRIBUTION+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_9="${CODEX_NETWORK_PROXY_ATTRIBUTION-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_10="${CODEX_NETWORK_PROXY_BROKERED_CREDENTIALS+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_10="${CODEX_NETWORK_PROXY_BROKERED_CREDENTIALS-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_11="${CODEX_NETWORK_PROXY_CREDENTIAL_BROKER_ACTIVE+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_11="${CODEX_NETWORK_PROXY_CREDENTIAL_BROKER_ACTIVE-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_12="${CURL_CA_BUNDLE+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_12="${CURL_CA_BUNDLE-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_13="${DOCKER_HTTPS_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_13="${DOCKER_HTTPS_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_14="${DOCKER_HTTP_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_14="${DOCKER_HTTP_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_15="${ELECTRON_GET_USE_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_15="${ELECTRON_GET_USE_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_16="${FTP_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_16="${FTP_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_17="${GIT_SSL_CAINFO+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_17="${GIT_SSL_CAINFO-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_18="${HTTPS_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_18="${HTTPS_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_19="${HTTP_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_19="${HTTP_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_20="${NODE_EXTRA_CA_CERTS+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_20="${NODE_EXTRA_CA_CERTS-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_21="${NODE_USE_ENV_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_21="${NODE_USE_ENV_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_22="${NO_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_22="${NO_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_23="${NPM_CONFIG_CAFILE+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_23="${NPM_CONFIG_CAFILE-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_24="${NPM_CONFIG_HTTPS_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_24="${NPM_CONFIG_HTTPS_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_25="${NPM_CONFIG_HTTP_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_25="${NPM_CONFIG_HTTP_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_26="${NPM_CONFIG_NOPROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_26="${NPM_CONFIG_NOPROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_27="${NPM_CONFIG_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_27="${NPM_CONFIG_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_28="${PIP_CERT+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_28="${PIP_CERT-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_29="${PIP_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_29="${PIP_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_30="${REQUESTS_CA_BUNDLE+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_30="${REQUESTS_CA_BUNDLE-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_31="${SSL_CERT_FILE+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_31="${SSL_CERT_FILE-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_32="${WSS_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_32="${WSS_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_33="${WS_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_33="${WS_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_34="${YARN_HTTPS_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_34="${YARN_HTTPS_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_35="${YARN_HTTP_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_35="${YARN_HTTP_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_36="${YARN_NO_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_36="${YARN_NO_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_37="${all_proxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_37="${all_proxy-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_38="${ftp_proxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_38="${ftp_proxy-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_39="${http_proxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_39="${http_proxy-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_40="${https_proxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_40="${https_proxy-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_41="${no_proxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_41="${no_proxy-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_42="${npm_config_cafile+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_42="${npm_config_cafile-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_43="${npm_config_http_proxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_43="${npm_config_http_proxy-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_44="${npm_config_https_proxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_44="${npm_config_https_proxy-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_45="${npm_config_noproxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_45="${npm_config_noproxy-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_46="${npm_config_proxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_46="${npm_config_proxy-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_47="${ws_proxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_47="${ws_proxy-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_48="${wss_proxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_48="${wss_proxy-}" __CODEX_SNAPSHOT_PROXY_ENV_SET="${CODEX_NETWORK_PROXY_ACTIVE+x}"  if . '/root/.codex/shell_snapshots/01a24c78-33d4-7040-942d-08a7d2e502c0.1796579275743640731.sh' >/dev/null 2>&1; then :; fi  if [ -n "${__CODEX_SNAPSHOT_OVERRIDE_SET_0}" ]; then   if [ -z "${CODEX_APPLY_PATCH_PRESERVE_LINE_ENDINGS+x}" ] || [ "${CODEX_APPLY_PATCH_PRESERVE_LINE_ENDINGS-}" != "${__CODEX_SNAPSHOT_OVERRIDE_0}" ]; then export CODEX_APPLY_PATCH_PRESERVE_LINE_ENDINGS="${__CODEX_SNAPSHOT_OVERRIDE_0}"; else export CODEX_APPLY_PATCH_PRESERVE_LINE_ENDINGS; fi else builtin unset CODEX_APPLY_PATCH_PRESERVE_LINE_ENDINGS 2>/dev/null || command unset CODEX_APPLY_PATCH_PRESERVE_LINE_ENDINGS; fi builtin unset __CODEX_SNAPSHOT_OVERRIDE_SET_0 __CODEX_SNAPSHOT_OVERRIDE_0 2>/dev/null || command unset __CODEX_SNAPSHOT_OVERRIDE_SET_0 __CODEX_SNAPSHOT_OVERRIDE_0 if [ -n "${__CODEX_SNAPSHOT_OVERRIDE_SET_1}" ]; then   if [ -z "${CODEX_PERMISSION_PROFILE+x}" ] || [ "${CODEX_PERMISSION_PROFILE-}" != "${__CODEX_SNAPSHOT_OVERRIDE_1}" ]; then export CODEX_PERMISSION_PROFILE="${__CODEX_SNAPSHOT_OVERRIDE_1}"; else export CODEX_PERMISSION_PROFILE; fi else builtin unset CODEX_PERMISSION_PROFILE 2>/dev/null || command unset CODEX_PERMISSION_PROFILE; fi builtin unset __CODEX_SNAPSHOT_OVERRIDE_SET_1 __CODEX_SNAPSHOT_OVERRIDE_1 2>/dev/null || command unset __CODEX_SNAPSHOT_OVERRIDE_SET_1 __CODEX_SNAPSHOT_OVERRIDE_1 if [ -n "${__CODEX_SNAPSHOT_OVERRIDE_SET_2}" ]; then   if [ -z "${CODEX_PLUGIN_METRICS_OUTPUT+x}" ] || [ "${CODEX_PLUGIN_METRICS_OUTPUT-}" != "${__CODEX_SNAPSHOT_OVERRIDE_2}" ]; then export CODEX_PLUGIN_METRICS_OUTPUT="${__CODEX_SNAPSHOT_OVERRIDE_2}"; else export CODEX_PLUGIN_METRICS_OUTPUT; fi else builtin unset CODEX_PLUGIN_METRICS_OUTPUT 2>/dev/null || command unset CODEX_PLUGIN_METRICS_OUTPUT; fi builtin unset __CODEX_SNAPSHOT_OVERRIDE_SET_2 __CODEX_SNAPSHOT_OVERRIDE_2 2>/dev/null || command unset __CODEX_SNAPSHOT_OVERRIDE_SET_2 __CODEX_SNAPSHOT_OVERRIDE_2 if [ -n "${__CODEX_SNAPSHOT_OVERRIDE_SET_3}" ]; then   if [ -z "${CODEX_SESSION_ID+x}" ] || [ "${CODEX_SESSION_ID-}" != "${__CODEX_SNAPSHOT_OVERRIDE_3}" ]; then export CODEX_SESSION_ID="${__CODEX_SNAPSHOT_OVERRIDE_3}"; else export CODEX_SESSION_ID; fi else builtin unset CODEX_SESSION_ID 2>/dev/null || command unset CODEX_SESSION_ID; fi builtin unset __CODEX_SNAPSHOT_OVERRIDE_SET_3 __CODEX_SNAPSHOT_OVERRIDE_3 2>/dev/null || command unset __CODEX_SNAPSHOT_OVERRIDE_SET_3 __CODEX_SNAPSHOT_OVERRIDE_3 if [ -n "${__CODEX_SNAPSHOT_OVERRIDE_SET_4}" ]; then   if [ -z "${CODEX_THREAD_ID+x}" ] || [ "${CODEX_THREAD_ID-}" != "${__CODEX_SNAPSHOT_OVERRIDE_4}" ]; then export CODEX_THREAD_ID="${__CODEX_SNAPSHOT_OVERRIDE_4}"; else export CODEX_THREAD_ID; fi else builtin unset CODEX_THREAD_ID 2>/dev/null || command unset CODEX_THREAD_ID; fi builtin unset __CODEX_SNAPSHOT_OVERRIDE_SET_4 __CODEX_SNAPSHOT_OVERRIDE_4 2>/dev/null || command unset __CODEX_SNAPSHOT_OVERRIDE_SET_4 __CODEX_SNAPSHOT_OVERRIDE_4 if [ -n "${__CODEX_SNAPSHOT_OVERRIDE_SET_5}" ]; then   if [ -z "${CODEX_TOOL_CALL_ID+x}" ] || [ "${CODEX_TOOL_CALL_ID-}" != "${__CODEX_SNAPSHOT_OVERRIDE_5}" ]; then export CODEX_TOOL_CALL_ID="${__CODEX_SNAPSHOT_OVERRIDE_5}"; else export CODEX_TOOL_CALL_ID; fi else builtin unset CODEX_TOOL_CALL_ID 2>/dev/null || command unset CODEX_TOOL_CALL_ID; fi builtin unset __CODEX_SNAPSHOT_OVERRIDE_SET_5 __CODEX_SNAPSHOT_OVERRIDE_5 2>/dev/null || command unset __CODEX_SNAPSHOT_OVERRIDE_SET_5 __CODEX_SNAPSHOT_OVERRIDE_5 if [ -n "${__CODEX_SNAPSHOT_OVERRIDE_SET_6}" ]; then   if [ -z "${CODEX_VERSION+x}" ] || [ "${CODEX_VERSION-}" != "${__CODEX_SNAPSHOT_OVERRIDE_6}" ]; then export CODEX_VERSION="${__CODEX_SNAPSHOT_OVERRIDE_6}"; else export CODEX_VERSION; fi else builtin unset CODEX_VERSION 2>/dev/null || command unset CODEX_VERSION; fi builtin unset __CODEX_SNAPSHOT_OVERRIDE_SET_6 __CODEX_SNAPSHOT_OVERRIDE_6 2>/dev/null || command unset __CODEX_SNAPSHOT_OVERRIDE_SET_6 __CODEX_SNAPSHOT_OVERRIDE_6 if [ -n "$__CODEX_SNAPSHOT_PROXY_ENV_SET" ] || [ -n "${CODEX_NETWORK_PROXY_ACTIVE+x}" ]; then if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_0}" ]; then   if [ -z "${ALL_PROXY+x}" ] || [ "${ALL_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_0}" ]; then export ALL_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_0}"; else export ALL_PROXY; fi else builtin unset ALL_PROXY 2>/dev/null || command unset ALL_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_0 __CODEX_SNAPSHOT_PROXY_OVERRIDE_0 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_0 __CODEX_SNAPSHOT_PROXY_OVERRIDE_0 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_1}" ]; then   if [ -z "${BUNDLE_HTTPS_PROXY+x}" ] || [ "${BUNDLE_HTTPS_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_1}" ]; then export BUNDLE_HTTPS_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_1}"; else export BUNDLE_HTTPS_PROXY; fi else builtin unset BUNDLE_HTTPS_PROXY 2>/dev/null || command unset BUNDLE_HTTPS_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_1 __CODEX_SNAPSHOT_PROXY_OVERRIDE_1 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_1 __CODEX_SNAPSHOT_PROXY_OVERRIDE_1 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_2}" ]; then   if [ -z "${BUNDLE_HTTP_PROXY+x}" ] || [ "${BUNDLE_HTTP_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_2}" ]; then export BUNDLE_HTTP_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_2}"; else export BUNDLE_HTTP_PROXY; fi else builtin unset BUNDLE_HTTP_PROXY 2>/dev/null || command unset BUNDLE_HTTP_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_2 __CODEX_SNAPSHOT_PROXY_OVERRIDE_2 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_2 __CODEX_SNAPSHOT_PROXY_OVERRIDE_2 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_3}" ]; then   if [ -z "${BUNDLE_NO_PROXY+x}" ] || [ "${BUNDLE_NO_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_3}" ]; then export BUNDLE_NO_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_3}"; else export BUNDLE_NO_PROXY; fi else builtin unset BUNDLE_NO_PROXY 2>/dev/null || command unset BUNDLE_NO_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_3 __CODEX_SNAPSHOT_PROXY_OVERRIDE_3 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_3 __CODEX_SNAPSHOT_PROXY_OVERRIDE_3 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_4}" ]; then   if [ -z "${BUNDLE_SSL_CA_CERT+x}" ] || [ "${BUNDLE_SSL_CA_CERT-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_4}" ]; then export BUNDLE_SSL_CA_CERT="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_4}"; else export BUNDLE_SSL_CA_CERT; fi else builtin unset BUNDLE_SSL_CA_CERT 2>/dev/null || command unset BUNDLE_SSL_CA_CERT; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_4 __CODEX_SNAPSHOT_PROXY_OVERRIDE_4 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_4 __CODEX_SNAPSHOT_PROXY_OVERRIDE_4 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_5}" ]; then   if [ -z "${CARGO_HTTP_CAINFO+x}" ] || [ "${CARGO_HTTP_CAINFO-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_5}" ]; then export CARGO_HTTP_CAINFO="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_5}"; else export CARGO_HTTP_CAINFO; fi else builtin unset CARGO_HTTP_CAINFO 2>/dev/null || command unset CARGO_HTTP_CAINFO; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_5 __CODEX_SNAPSHOT_PROXY_OVERRIDE_5 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_5 __CODEX_SNAPSHOT_PROXY_OVERRIDE_5 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_6}" ]; then   if [ -z "${CODEX_CA_CERTIFICATE+x}" ] || [ "${CODEX_CA_CERTIFICATE-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_6}" ]; then export CODEX_CA_CERTIFICATE="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_6}"; else export CODEX_CA_CERTIFICATE; fi else builtin unset CODEX_CA_CERTIFICATE 2>/dev/null || command unset CODEX_CA_CERTIFICATE; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_6 __CODEX_SNAPSHOT_PROXY_OVERRIDE_6 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_6 __CODEX_SNAPSHOT_PROXY_OVERRIDE_6 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_7}" ]; then   if [ -z "${CODEX_NETWORK_ALLOW_LOCAL_BINDING+x}" ] || [ "${CODEX_NETWORK_ALLOW_LOCAL_BINDING-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_7}" ]; then export CODEX_NETWORK_ALLOW_LOCAL_BINDING="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_7}"; else export CODEX_NETWORK_ALLOW_LOCAL_BINDING; fi else builtin unset CODEX_NETWORK_ALLOW_LOCAL_BINDING 2>/dev/null || command unset CODEX_NETWORK_ALLOW_LOCAL_BINDING; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_7 __CODEX_SNAPSHOT_PROXY_OVERRIDE_7 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_7 __CODEX_SNAPSHOT_PROXY_OVERRIDE_7 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_8}" ]; then   if [ -z "${CODEX_NETWORK_PROXY_ACTIVE+x}" ] || [ "${CODEX_NETWORK_PROXY_ACTIVE-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_8}" ]; then export CODEX_NETWORK_PROXY_ACTIVE="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_8}"; else export CODEX_NETWORK_PROXY_ACTIVE; fi else builtin unset CODEX_NETWORK_PROXY_ACTIVE 2>/dev/null || command unset CODEX_NETWORK_PROXY_ACTIVE; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_8 __CODEX_SNAPSHOT_PROXY_OVERRIDE_8 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_8 __CODEX_SNAPSHOT_PROXY_OVERRIDE_8 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_9}" ]; then   if [ -z "${CODEX_NETWORK_PROXY_ATTRIBUTION+x}" ] || [ "${CODEX_NETWORK_PROXY_ATTRIBUTION-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_9}" ]; then export CODEX_NETWORK_PROXY_ATTRIBUTION="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_9}"; else export CODEX_NETWORK_PROXY_ATTRIBUTION; fi else builtin unset CODEX_NETWORK_PROXY_ATTRIBUTION 2>/dev/null || command unset CODEX_NETWORK_PROXY_ATTRIBUTION; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_9 __CODEX_SNAPSHOT_PROXY_OVERRIDE_9 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_9 __CODEX_SNAPSHOT_PROXY_OVERRIDE_9 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_10}" ]; then   if [ -z "${CODEX_NETWORK_PROXY_BROKERED_CREDENTIALS+x}" ] || [ "${CODEX_NETWORK_PROXY_BROKERED_CREDENTIALS-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_10}" ]; then export CODEX_NETWORK_PROXY_BROKERED_CREDENTIALS="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_10}"; else export CODEX_NETWORK_PROXY_BROKERED_CREDENTIALS; fi else builtin unset CODEX_NETWORK_PROXY_BROKERED_CREDENTIALS 2>/dev/null || command unset CODEX_NETWORK_PROXY_BROKERED_CREDENTIALS; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_10 __CODEX_SNAPSHOT_PROXY_OVERRIDE_10 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_10 __CODEX_SNAPSHOT_PROXY_OVERRIDE_10 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_11}" ]; then   if [ -z "${CODEX_NETWORK_PROXY_CREDENTIAL_BROKER_ACTIVE+x}" ] || [ "${CODEX_NETWORK_PROXY_CREDENTIAL_BROKER_ACTIVE-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_11}" ]; then export CODEX_NETWORK_PROXY_CREDENTIAL_BROKER_ACTIVE="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_11}"; else export CODEX_NETWORK_PROXY_CREDENTIAL_BROKER_ACTIVE; fi else builtin unset CODEX_NETWORK_PROXY_CREDENTIAL_BROKER_ACTIVE 2>/dev/null || command unset CODEX_NETWORK_PROXY_CREDENTIAL_BROKER_ACTIVE; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_11 __CODEX_SNAPSHOT_PROXY_OVERRIDE_11 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_11 __CODEX_SNAPSHOT_PROXY_OVERRIDE_11 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_12}" ]; then   if [ -z "${CURL_CA_BUNDLE+x}" ] || [ "${CURL_CA_BUNDLE-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_12}" ]; then export CURL_CA_BUNDLE="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_12}"; else export CURL_CA_BUNDLE; fi else builtin unset CURL_CA_BUNDLE 2>/dev/null || command unset CURL_CA_BUNDLE; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_12 __CODEX_SNAPSHOT_PROXY_OVERRIDE_12 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_12 __CODEX_SNAPSHOT_PROXY_OVERRIDE_12 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_13}" ]; then   if [ -z "${DOCKER_HTTPS_PROXY+x}" ] || [ "${DOCKER_HTTPS_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_13}" ]; then export DOCKER_HTTPS_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_13}"; else export DOCKER_HTTPS_PROXY; fi else builtin unset DOCKER_HTTPS_PROXY 2>/dev/null || command unset DOCKER_HTTPS_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_13 __CODEX_SNAPSHOT_PROXY_OVERRIDE_13 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_13 __CODEX_SNAPSHOT_PROXY_OVERRIDE_13 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_14}" ]; then   if [ -z "${DOCKER_HTTP_PROXY+x}" ] || [ "${DOCKER_HTTP_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_14}" ]; then export DOCKER_HTTP_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_14}"; else export DOCKER_HTTP_PROXY; fi else builtin unset DOCKER_HTTP_PROXY 2>/dev/null || command unset DOCKER_HTTP_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_14 __CODEX_SNAPSHOT_PROXY_OVERRIDE_14 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_14 __CODEX_SNAPSHOT_PROXY_OVERRIDE_14 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_15}" ]; then   if [ -z "${ELECTRON_GET_USE_PROXY+x}" ] || [ "${ELECTRON_GET_USE_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_15}" ]; then export ELECTRON_GET_USE_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_15}"; else export ELECTRON_GET_USE_PROXY; fi else builtin unset ELECTRON_GET_USE_PROXY 2>/dev/null || command unset ELECTRON_GET_USE_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_15 __CODEX_SNAPSHOT_PROXY_OVERRIDE_15 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_15 __CODEX_SNAPSHOT_PROXY_OVERRIDE_15 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_16}" ]; then   if [ -z "${FTP_PROXY+x}" ] || [ "${FTP_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_16}" ]; then export FTP_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_16}"; else export FTP_PROXY; fi else builtin unset FTP_PROXY 2>/dev/null || command unset FTP_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_16 __CODEX_SNAPSHOT_PROXY_OVERRIDE_16 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_16 __CODEX_SNAPSHOT_PROXY_OVERRIDE_16 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_17}" ]; then   if [ -z "${GIT_SSL_CAINFO+x}" ] || [ "${GIT_SSL_CAINFO-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_17}" ]; then export GIT_SSL_CAINFO="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_17}"; else export GIT_SSL_CAINFO; fi else builtin unset GIT_SSL_CAINFO 2>/dev/null || command unset GIT_SSL_CAINFO; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_17 __CODEX_SNAPSHOT_PROXY_OVERRIDE_17 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_17 __CODEX_SNAPSHOT_PROXY_OVERRIDE_17 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_18}" ]; then   if [ -z "${HTTPS_PROXY+x}" ] || [ "${HTTPS_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_18}" ]; then export HTTPS_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_18}"; else export HTTPS_PROXY; fi else builtin unset HTTPS_PROXY 2>/dev/null || command unset HTTPS_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_18 __CODEX_SNAPSHOT_PROXY_OVERRIDE_18 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_18 __CODEX_SNAPSHOT_PROXY_OVERRIDE_18 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_19}" ]; then   if [ -z "${HTTP_PROXY+x}" ] || [ "${HTTP_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_19}" ]; then export HTTP_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_19}"; else export HTTP_PROXY; fi else builtin unset HTTP_PROXY 2>/dev/null || command unset HTTP_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_19 __CODEX_SNAPSHOT_PROXY_OVERRIDE_19 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_19 __CODEX_SNAPSHOT_PROXY_OVERRIDE_19 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_20}" ]; then   if [ -z "${NODE_EXTRA_CA_CERTS+x}" ] || [ "${NODE_EXTRA_CA_CERTS-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_20}" ]; then export NODE_EXTRA_CA_CERTS="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_20}"; else export NODE_EXTRA_CA_CERTS; fi else builtin unset NODE_EXTRA_CA_CERTS 2>/dev/null || command unset NODE_EXTRA_CA_CERTS; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_20 __CODEX_SNAPSHOT_PROXY_OVERRIDE_20 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_20 __CODEX_SNAPSHOT_PROXY_OVERRIDE_20 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_21}" ]; then   if [ -z "${NODE_USE_ENV_PROXY+x}" ] || [ "${NODE_USE_ENV_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_21}" ]; then export NODE_USE_ENV_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_21}"; else export NODE_USE_ENV_PROXY; fi else builtin unset NODE_USE_ENV_PROXY 2>/dev/null || command unset NODE_USE_ENV_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_21 __CODEX_SNAPSHOT_PROXY_OVERRIDE_21 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_21 __CODEX_SNAPSHOT_PROXY_OVERRIDE_21 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_22}" ]; then   if [ -z "${NO_PROXY+x}" ] || [ "${NO_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_22}" ]; then export NO_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_22}"; else export NO_PROXY; fi else builtin unset NO_PROXY 2>/dev/null || command unset NO_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_22 __CODEX_SNAPSHOT_PROXY_OVERRIDE_22 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_22 __CODEX_SNAPSHOT_PROXY_OVERRIDE_22 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_23}" ]; then   if [ -z "${NPM_CONFIG_CAFILE+x}" ] || [ "${NPM_CONFIG_CAFILE-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_23}" ]; then export NPM_CONFIG_CAFILE="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_23}"; else export NPM_CONFIG_CAFILE; fi else builtin unset NPM_CONFIG_CAFILE 2>/dev/null || command unset NPM_CONFIG_CAFILE; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_23 __CODEX_SNAPSHOT_PROXY_OVERRIDE_23 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_23 __CODEX_SNAPSHOT_PROXY_OVERRIDE_23 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_24}" ]; then   if [ -z "${NPM_CONFIG_HTTPS_PROXY+x}" ] || [ "${NPM_CONFIG_HTTPS_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_24}" ]; then export NPM_CONFIG_HTTPS_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_24}"; else export NPM_CONFIG_HTTPS_PROXY; fi else builtin unset NPM_CONFIG_HTTPS_PROXY 2>/dev/null || command unset NPM_CONFIG_HTTPS_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_24 __CODEX_SNAPSHOT_PROXY_OVERRIDE_24 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_24 __CODEX_SNAPSHOT_PROXY_OVERRIDE_24 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_25}" ]; then   if [ -z "${NPM_CONFIG_HTTP_PROXY+x}" ] || [ "${NPM_CONFIG_HTTP_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_25}" ]; then export NPM_CONFIG_HTTP_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_25}"; else export NPM_CONFIG_HTTP_PROXY; fi else builtin unset NPM_CONFIG_HTTP_PROXY 2>/dev/null || command unset NPM_CONFIG_HTTP_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_25 __CODEX_SNAPSHOT_PROXY_OVERRIDE_25 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_25 __CODEX_SNAPSHOT_PROXY_OVERRIDE_25 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_26}" ]; then   if [ -z "${NPM_CONFIG_NOPROXY+x}" ] || [ "${NPM_CONFIG_NOPROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_26}" ]; then export NPM_CONFIG_NOPROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_26}"; else export NPM_CONFIG_NOPROXY; fi else builtin unset NPM_CONFIG_NOPROXY 2>/dev/null || command unset NPM_CONFIG_NOPROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_26 __CODEX_SNAPSHOT_PROXY_OVERRIDE_26 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_26 __CODEX_SNAPSHOT_PROXY_OVERRIDE_26 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_27}" ]; then   if [ -z "${NPM_CONFIG_PROXY+x}" ] || [ "${NPM_CONFIG_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_27}" ]; then export NPM_CONFIG_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_27}"; else export NPM_CONFIG_PROXY; fi else builtin unset NPM_CONFIG_PROXY 2>/dev/null || command unset NPM_CONFIG_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_27 __CODEX_SNAPSHOT_PROXY_OVERRIDE_27 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_27 __CODEX_SNAPSHOT_PROXY_OVERRIDE_27 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_28}" ]; then   if [ -z "${PIP_CERT+x}" ] || [ "${PIP_CERT-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_28}" ]; then export PIP_CERT="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_28}"; else export PIP_CERT; fi else builtin unset PIP_CERT 2>/dev/null || command unset PIP_CERT; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_28 __CODEX_SNAPSHOT_PROXY_OVERRIDE_28 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_28 __CODEX_SNAPSHOT_PROXY_OVERRIDE_28 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_29}" ]; then   if [ -z "${PIP_PROXY+x}" ] || [ "${PIP_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_29}" ]; then export PIP_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_29}"; else export PIP_PROXY; fi else builtin unset PIP_PROXY 2>/dev/null || command unset PIP_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_29 __CODEX_SNAPSHOT_PROXY_OVERRIDE_29 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_29 __CODEX_SNAPSHOT_PROXY_OVERRIDE_29 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_30}" ]; then   if [ -z "${REQUESTS_CA_BUNDLE+x}" ] || [ "${REQUESTS_CA_BUNDLE-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_30}" ]; then export REQUESTS_CA_BUNDLE="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_30}"; else export REQUESTS_CA_BUNDLE; fi else builtin unset REQUESTS_CA_BUNDLE 2>/dev/null || command unset REQUESTS_CA_BUNDLE; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_30 __CODEX_SNAPSHOT_PROXY_OVERRIDE_30 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_30 __CODEX_SNAPSHOT_PROXY_OVERRIDE_30 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_31}" ]; then   if [ -z "${SSL_CERT_FILE+x}" ] || [ "${SSL_CERT_FILE-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_31}" ]; then export SSL_CERT_FILE="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_31}"; else export SSL_CERT_FILE; fi else builtin unset SSL_CERT_FILE 2>/dev/null || command unset SSL_CERT_FILE; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_31 __CODEX_SNAPSHOT_PROXY_OVERRIDE_31 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_31 __CODEX_SNAPSHOT_PROXY_OVERRIDE_31 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_32}" ]; then   if [ -z "${WSS_PROXY+x}" ] || [ "${WSS_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_32}" ]; then export WSS_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_32}"; else export WSS_PROXY; fi else builtin unset WSS_PROXY 2>/dev/null || command unset WSS_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_32 __CODEX_SNAPSHOT_PROXY_OVERRIDE_32 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_32 __CODEX_SNAPSHOT_PROXY_OVERRIDE_32 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_33}" ]; then   if [ -z "${WS_PROXY+x}" ] || [ "${WS_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_33}" ]; then export WS_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_33}"; else export WS_PROXY; fi else builtin unset WS_PROXY 2>/dev/null || command unset WS_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_33 __CODEX_SNAPSHOT_PROXY_OVERRIDE_33 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_33 __CODEX_SNAPSHOT_PROXY_OVERRIDE_33 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_34}" ]; then   if [ -z "${YARN_HTTPS_PROXY+x}" ] || [ "${YARN_HTTPS_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_34}" ]; then export YARN_HTTPS_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_34}"; else export YARN_HTTPS_PROXY; fi else builtin unset YARN_HTTPS_PROXY 2>/dev/null || command unset YARN_HTTPS_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_34 __CODEX_SNAPSHOT_PROXY_OVERRIDE_34 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_34 __CODEX_SNAPSHOT_PROXY_OVERRIDE_34 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_35}" ]; then   if [ -z "${YARN_HTTP_PROXY+x}" ] || [ "${YARN_HTTP_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_35}" ]; then export YARN_HTTP_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_35}"; else export YARN_HTTP_PROXY; fi else builtin unset YARN_HTTP_PROXY 2>/dev/null || command unset YARN_HTTP_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_35 __CODEX_SNAPSHOT_PROXY_OVERRIDE_35 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_35 __CODEX_SNAPSHOT_PROXY_OVERRIDE_35 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_36}" ]; then   if [ -z "${YARN_NO_PROXY+x}" ] || [ "${YARN_NO_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_36}" ]; then export YARN_NO_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_36}"; else export YARN_NO_PROXY; fi else builtin unset YARN_NO_PROXY 2>/dev/null || command unset YARN_NO_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_36 __CODEX_SNAPSHOT_PROXY_OVERRIDE_36 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_36 __CODEX_SNAPSHOT_PROXY_OVERRIDE_36 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_37}" ]; then   if [ -z "${all_proxy+x}" ] || [ "${all_proxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_37}" ]; then export all_proxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_37}"; else export all_proxy; fi else builtin unset all_proxy 2>/dev/null || command unset all_proxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_37 __CODEX_SNAPSHOT_PROXY_OVERRIDE_37 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_37 __CODEX_SNAPSHOT_PROXY_OVERRIDE_37 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_38}" ]; then   if [ -z "${ftp_proxy+x}" ] || [ "${ftp_proxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_38}" ]; then export ftp_proxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_38}"; else export ftp_proxy; fi else builtin unset ftp_proxy 2>/dev/null || command unset ftp_proxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_38 __CODEX_SNAPSHOT_PROXY_OVERRIDE_38 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_38 __CODEX_SNAPSHOT_PROXY_OVERRIDE_38 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_39}" ]; then   if [ -z "${http_proxy+x}" ] || [ "${http_proxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_39}" ]; then export http_proxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_39}"; else export http_proxy; fi else builtin unset http_proxy 2>/dev/null || command unset http_proxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_39 __CODEX_SNAPSHOT_PROXY_OVERRIDE_39 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_39 __CODEX_SNAPSHOT_PROXY_OVERRIDE_39 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_40}" ]; then   if [ -z "${https_proxy+x}" ] || [ "${https_proxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_40}" ]; then export https_proxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_40}"; else export https_proxy; fi else builtin unset https_proxy 2>/dev/null || command unset https_proxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_40 __CODEX_SNAPSHOT_PROXY_OVERRIDE_40 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_40 __CODEX_SNAPSHOT_PROXY_OVERRIDE_40 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_41}" ]; then   if [ -z "${no_proxy+x}" ] || [ "${no_proxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_41}" ]; then export no_proxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_41}"; else export no_proxy; fi else builtin unset no_proxy 2>/dev/null || command unset no_proxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_41 __CODEX_SNAPSHOT_PROXY_OVERRIDE_41 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_41 __CODEX_SNAPSHOT_PROXY_OVERRIDE_41 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_42}" ]; then   if [ -z "${npm_config_cafile+x}" ] || [ "${npm_config_cafile-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_42}" ]; then export npm_config_cafile="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_42}"; else export npm_config_cafile; fi else builtin unset npm_config_cafile 2>/dev/null || command unset npm_config_cafile; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_42 __CODEX_SNAPSHOT_PROXY_OVERRIDE_42 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_42 __CODEX_SNAPSHOT_PROXY_OVERRIDE_42 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_43}" ]; then   if [ -z "${npm_config_http_proxy+x}" ] || [ "${npm_config_http_proxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_43}" ]; then export npm_config_http_proxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_43}"; else export npm_config_http_proxy; fi else builtin unset npm_config_http_proxy 2>/dev/null || command unset npm_config_http_proxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_43 __CODEX_SNAPSHOT_PROXY_OVERRIDE_43 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_43 __CODEX_SNAPSHOT_PROXY_OVERRIDE_43 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_44}" ]; then   if [ -z "${npm_config_https_proxy+x}" ] || [ "${npm_config_https_proxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_44}" ]; then export npm_config_https_proxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_44}"; else export npm_config_https_proxy; fi else builtin unset npm_config_https_proxy 2>/dev/null || command unset npm_config_https_proxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_44 __CODEX_SNAPSHOT_PROXY_OVERRIDE_44 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_44 __CODEX_SNAPSHOT_PROXY_OVERRIDE_44 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_45}" ]; then   if [ -z "${npm_config_noproxy+x}" ] || [ "${npm_config_noproxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_45}" ]; then export npm_config_noproxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_45}"; else export npm_config_noproxy; fi else builtin unset npm_config_noproxy 2>/dev/null || command unset npm_config_noproxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_45 __CODEX_SNAPSHOT_PROXY_OVERRIDE_45 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_45 __CODEX_SNAPSHOT_PROXY_OVERRIDE_45 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_46}" ]; then   if [ -z "${npm_config_proxy+x}" ] || [ "${npm_config_proxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_46}" ]; then export npm_config_proxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_46}"; else export npm_config_proxy; fi else builtin unset npm_config_proxy 2>/dev/null || command unset npm_config_proxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_46 __CODEX_SNAPSHOT_PROXY_OVERRIDE_46 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_46 __CODEX_SNAPSHOT_PROXY_OVERRIDE_46 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_47}" ]; then   if [ -z "${ws_proxy+x}" ] || [ "${ws_proxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_47}" ]; then export ws_proxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_47}"; else export ws_proxy; fi else builtin unset ws_proxy 2>/dev/null || command unset ws_proxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_47 __CODEX_SNAPSHOT_PROXY_OVERRIDE_47 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_47 __CODEX_SNAPSHOT_PROXY_OVERRIDE_47 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_48}" ]; then   if [ -z "${wss_proxy+x}" ] || [ "${wss_proxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_48}" ]; then export wss_proxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_48}"; else export wss_proxy; fi else builtin unset wss_proxy 2>/dev/null || command unset wss_proxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_48 __CODEX_SNAPSHOT_PROXY_OVERRIDE_48 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_48 __CODEX_SNAPSHOT_PROXY_OVERRIDE_48 fi if [ -n "${PATH:-}" ]; then export PATH='/opt/node22/lib/node_modules/@openai/codex/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/codex-path':"$PATH"; else export PATH='/opt/node22/lib/node_modules/@openai/codex/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/codex-path'; fi  exec '/bin/bash' -c 'head -70 /tmp/lycee-r48-tests.log; ps -eo pid,etime,pcpu,args | rg '"'"'node.*(test|worked)'"'"''
+      2       00:00  0.0 /bin/bash -c head -70 /tmp/lycee-r48-tests.log; ps -eo pid,etime,pcpu,args | rg 'node.*(test|worked)'
+      5       00:00  0.0 rg node.*(test|worked)
+
+exec
+/bin/bash -lc 'tail -18 /tmp/r47-tests-final.txt; tail -15 /tmp/lycee-r48-tests.log' in /home/user/lycee-biliard
+ succeeded in 0ms:
+# Subtest: tests/ui-replay.test.mjs
+not ok 10 - tests/ui-replay.test.mjs
+  ---
+  duration_ms: 513.103169
+  type: 'test'
+  location: '/home/user/lycee-biliard/tests/ui-replay.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 11 - tests/view2d.test.mjs
+  ---
+  duration_ms: 207.57294
+  type: 'test'
+  ...
+  duration_ms: 4719.074501
+  type: 'test'
+  ...
+# Subtest: tests/ui-replay.test.mjs
+ok 10 - tests/ui-replay.test.mjs
+  ---
+  duration_ms: 13873.428934
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 11 - tests/view2d.test.mjs
+  ---
+  duration_ms: 164.976662
+  type: 'test'
+  ...
+
+exec
+/bin/bash -lc "tail -20 /tmp/r47-green.txt; tail -20 /tmp/r47-complete.txt; rg -n 'test\\(' tests/worked-examples.test.mjs" in /home/user/lycee-biliard
+ succeeded in 0ms:
+  type: 'test'
+  ...
+# Subtest: tests/tables.test.mjs
+ok 9 - tests/tables.test.mjs
+  ---
+  duration_ms: 4919.502341
+  type: 'test'
+  ...
+# Subtest: tests/ui-replay.test.mjs
+ok 10 - tests/ui-replay.test.mjs
+  ---
+  duration_ms: 12482.11242
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 11 - tests/view2d.test.mjs
+  ---
+  duration_ms: 156.718736
+  type: 'test'
+  ...
+ok 11 - tests/view2d.test.mjs
+  ---
+  duration_ms: 127.136209
+  type: 'test'
+  ...
+# Subtest: tests/worked-examples.test.mjs
+ok 12 - tests/worked-examples.test.mjs
+  ---
+  duration_ms: 159348.584626
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 183009.727075
+20:    test(`the ${name} ${mode} shot pots both objects and stops safely`, () => {
+33:  test(`${name}: difficult preset clears balls, cushions and jaws by at least 5 mm`, () => {
+50:  test(`${name}: dense direct and one-bank search verifies the result through 6 m/s`, () => {
+63:  test(`${name}: reported Monte Carlo result matches the 20,000 seeded shots`, () => {
+
+exec
+/bin/bash -lc 'tail -20 /tmp/lycee-r48-tests.log; git diff --check' in /home/user/lycee-biliard
+ succeeded in 0ms:
+  type: 'test'
+  ...
+# Subtest: tests/tables.test.mjs
+ok 9 - tests/tables.test.mjs
+  ---
+  duration_ms: 4719.074501
+  type: 'test'
+  ...
+# Subtest: tests/ui-replay.test.mjs
+ok 10 - tests/ui-replay.test.mjs
+  ---
+  duration_ms: 13873.428934
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 11 - tests/view2d.test.mjs
+  ---
+  duration_ms: 164.976662
+  type: 'test'
+  ...
+
+codex
+Eleven of the twelve test files have passed. The worked-examples file is still running its solver and seeded Monte Carlo checks.
+ succeeded in 217400ms:
+exec
+/bin/bash -lc 'tail -10 /tmp/lycee-r48-tests.log && git diff --check' in /home/user/lycee-biliard
+ succeeded in 0ms:
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 217490.214198
+
+codex
+R48 fixes the mobile simulator layout. Below 900 px or in portrait, the 3D view sits directly below the 2D view at full width, with a height of two-thirds of its width and a 260 px minimum. The toolbar wraps, including the Examples menu.
+
+The WebGL canvas follows its container size, updates the camera aspect ratio, and caps pixel density at 2. OrbitControls use one finger to rotate and two to zoom or pan. Vertical swipes over the 2D canvas now scroll the page.
+
+Added a regression test and updated the [project history](/home/user/lycee-biliard/process/index.html). All 12 test files passed with `node --test`. Changes are uncommitted.
+
+I reviewed the landing hero’s mobile sizing and SVG fallback in code. The sandbox blocked the local server and the approval request was rejected, so live rendering and touch gestures remain unverified.
+tokens used
+64,280
+R48 fixes the mobile simulator layout. Below 900 px or in portrait, the 3D view sits directly below the 2D view at full width, with a height of two-thirds of its width and a 260 px minimum. The toolbar wraps, including the Examples menu.
+
+The WebGL canvas follows its container size, updates the camera aspect ratio, and caps pixel density at 2. OrbitControls use one finger to rotate and two to zoom or pan. Vertical swipes over the 2D canvas now scroll the page.
+
+Added a regression test and updated the [project history](/home/user/lycee-biliard/process/index.html). All 12 test files passed with `node --test`. Changes are uncommitted.
+
+I reviewed the landing hero’s mobile sizing and SVG fallback in code. The sandbox blocked the local server and the approval request was rejected, so live rendering and touch gestures remain unverified.

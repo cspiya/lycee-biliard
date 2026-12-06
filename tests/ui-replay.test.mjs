@@ -70,13 +70,14 @@ test('simulator controls synchronize replay, solver families, coordinates and ex
   const [tableExamples, toolbarExamples] = menus;
   const languageButtons = ['fr', 'en'].map(language =>
     Object.assign(new Element(), { dataset: { language } }));
+  const views = new Element();
   globalThis.document = {
     createElement: () => new Element(),
     createElementNS: () => new Element(),
     createDocumentFragment: () => new Element(),
     documentElement: new Element(),
     getElementById: get,
-    querySelector: selector => selector === '.views' ? new Element() : get(selector.slice(1)),
+    querySelector: selector => selector === '.views' ? views : get(selector.slice(1)),
     querySelectorAll: selector => ({ '[data-axis]': coordinates, '[data-i18n]': translated,
       'button[data-language]': languageButtons,
       '[data-i18n-title]': tooltips,
@@ -84,7 +85,7 @@ test('simulator controls synchronize replay, solver families, coordinates and ex
   };
   globalThis.location = new URL('https://example.test/web/?lang=en&example=slides');
   globalThis.history = { replaceState: (_state, _title, url) => { globalThis.location = url; } };
-  globalThis.window = { matchMedia: () => new EventTarget() };
+  globalThis.window = { matchMedia: () => Object.assign(new EventTarget(), { matches: true }) };
   globalThis.ResizeObserver = class { observe() {} };
   globalThis.Option = class extends Element {
     constructor(label, value) { super(); this.textContent = label; this.value = value; }
@@ -97,6 +98,7 @@ test('simulator controls synchronize replay, solver families, coordinates and ex
     terminate() {}
   };
   await import('../web/js/ui.js');
+  assert.equal(views.dataset.active, 'both', 'The simulator starts with both views on a narrow screen');
 
   const send = (id, event, value) => {
     const element = typeof id === 'string' ? get(id) : id;

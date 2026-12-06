@@ -818,24 +818,15 @@ function start() {
     } else if (balls.length) preview();
   }
   const viewButtons = [...document.querySelectorAll('[data-view]')];
-  const narrowScreen = window.matchMedia('(max-width: 650px)');
-  let viewChosen = false;
   function showView(view) {
     views.dataset.active = view;
     for (const choice of viewButtons) {
       choice.setAttribute('aria-pressed', String(choice.dataset.view === view));
     }
   }
-  function showDefaultView() {
-    if (!viewChosen) showView(narrowScreen.matches ? '2d' : 'both');
-  }
-  showDefaultView();
-  narrowScreen.addEventListener('change', showDefaultView);
+  showView('both');
   for (const button of viewButtons) {
-    button.addEventListener('click', () => {
-      viewChosen = true;
-      showView(button.dataset.view);
-    });
+    button.addEventListener('click', () => showView(button.dataset.view));
   }
   const settingTabs = [...document.querySelectorAll('[data-setting]')];
   function showSettings(tab) {
