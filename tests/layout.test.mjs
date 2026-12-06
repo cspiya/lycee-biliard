@@ -47,10 +47,10 @@ test('impossible preset labels use each table cap in both languages', t => {
     const { maxSpeed } = shotPresets(table).impossible;
     globalThis.location.href = 'https://example.test/?lang=en';
     setLanguage('en');
-    assert.equal(impossiblePresetLabel(maxSpeed), `Impossible shot at ${caps[id]} m/s max`);
+    assert.equal(impossiblePresetLabel(maxSpeed), `Impossible layout at ${caps[id]} m/s max`);
     globalThis.location.href = 'https://example.test/?lang=fr';
     setLanguage('fr');
-    assert.equal(impossiblePresetLabel(maxSpeed), `Coup impossible à ${caps[id].replace('.', ',')} m/s max.`);
+    assert.equal(impossiblePresetLabel(maxSpeed), `Placement impossible à ${caps[id].replace('.', ',')} m/s max.`);
   }
 });
 

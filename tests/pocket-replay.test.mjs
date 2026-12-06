@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createState, shoot, simulate } from '../web/js/physics.js';
-import { getTableGeometry } from '../web/js/table-geometry.js';
+import { getTableGeometry, pocketRimWidth, railDepth } from '../web/js/table-geometry.js';
 import { getTableGeometry3D } from '../web/js/table-geometry3d.js';
 import { tables } from '../web/js/tables.js';
 import { pocketDropPosition, schedulePocketDrops, visiblePocketDrop } from '../web/js/pocket-replay.js';
@@ -51,6 +51,36 @@ test('the three-dimensional drop fits the true-size opening for both extreme ent
         }
         assert.equal(pocketDropPosition(start, well, 1, R).height, well.floor + R);
       }
+    }
+  }
+});
+
+test('raised wood covers the full exterior of every table frame', () => {
+  const tolerance = 1e-10;
+  for (const table of Object.values(tables)) {
+    const { L, W } = table;
+    const { solids } = getTableGeometry3D(table);
+    const wood = solids.filter(({ material, bottom, top }) => material === 'wood' && bottom < 0 && top > 0);
+    for (const [axis, edge, along, limit] of [
+      ['x', -railDepth, 'y', W], ['x', L + railDepth, 'y', W],
+      ['y', -railDepth, 'x', L], ['y', W + railDepth, 'x', L],
+    ]) {
+      const spans = wood.map(({ outline }) => outline
+        .filter(point => Math.abs(point[axis] - edge) < tolerance).map(point => point[along]))
+        .filter(points => points.length >= 2)
+        .map(points => [Math.min(...points), Math.max(...points)]).sort(([a], [b]) => a - b);
+      let covered = -railDepth;
+      for (const [start, end] of spans) {
+        assert.ok(start <= covered + tolerance, `${table.label} has a gap on ${axis} = ${edge}`);
+        covered = Math.max(covered, end);
+      }
+      assert.ok(covered >= limit + railDepth - tolerance, `${table.label} has an uncovered corner`);
+    }
+
+    for (const { x, y, radius, outward, name } of getTableGeometry(table).pocketCircles) {
+      const distance = radius + pocketRimWidth(table.R) + .0002;
+      const behindLiner = { x: x + distance * outward.x, y: y + distance * outward.y };
+      assert.ok(wood.some(({ outline }) => contains(behindLiner, outline)), name);
     }
   }
 });

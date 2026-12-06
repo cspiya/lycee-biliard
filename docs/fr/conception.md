@@ -96,7 +96,7 @@ Formules à vérifier, avec $\ell$ la longueur du trajet du centre et $d$ le dé
 
 Pour les positions, utilisez les constructions exactes ci-dessous. Les résultats sont affichés avec trois chiffres significatifs. Les longueurs sont en mètres, les vitesses en $\mathrm{m/s}$ et les temps en secondes. Dans les couples de coordonnées, le point-virgule sépare les deux composantes.
 
-[Charger le tir exact du guide](../../web/index.html?example=guide&lang=fr), puis cliquer sur **Tirer**. Pour la saisie manuelle au millimètre, partir de l’exemple standard sur la table de pool de 9 pieds avec les paramètres physiques par défaut (μ = 0,015 et e = 0,90). Saisir blanche (0,987 ; 0,783), b1 (1,270 ; 0,443) et b2 (2,042 ; 0,461). Régler l’angle à 315,020° et la vitesse initiale à 1,150 m/s. Les deux billes sont empochées et la blanche s’immobilise sur la table.
+Dans **Exemples**, depuis la barre d’outils ou l’onglet **Table**, sélectionnez [**Exemple résolu de la documentation**](../../web/index.html?example=guide&lang=fr). Les coordonnées exactes, l’angle et la vitesse du calcul à la main sont chargés. Cliquez sur **Tirer** pour vérifier ce calcul. Pour la saisie manuelle au millimètre, partir de **Placement avec un coup réussi** sur la table de pool de 9 pieds avec les paramètres physiques par défaut (μ = 0,015 et e = 0,90). Saisir blanche (0,987 ; 0,783), b1 (1,270 ; 0,443) et b2 (2,042 ; 0,461). Régler l’angle à 315,020° et la vitesse initiale à 1,150 m/s. Les deux billes sont empochées et la blanche s’immobilise sur la table.
 
 1. **Choix de la disposition et de l'ordre.** On pose $G_1=(1{,}27;0{,}500)$ et $G_2=(2{,}00;0{,}500)$, avec les milieux des ouvertures $P_1=(L/2;0)$ et $P_2=(L-c;c)$, où $c=0{,}1159/(2\sqrt2)$. On place $b1$ en $O_1=G_1+(0;-2R)\approx(1{,}27;0{,}443)$. Pour $b2$, $P_2-G_2\approx(0{,}499;-0{,}459)$ a une norme de $0{,}678$. On pose $\mathbf n_2=(P_2-G_2)/\|P_2-G_2\|\approx(0{,}736;-0{,}677)$ et $O_2=G_2+2R\mathbf n_2\approx(2{,}04;0{,}461)$. La blanche part de $C=G_1-0{,}400(1;-1)/\sqrt2\approx(0{,}987;0{,}783)$. Elle frappe $b1$, puis $b2$. On prévoit que $b1$ tombe la première.
 2. **Remontée depuis la poche de coin.** La direction nécessaire pour $b2$ est $\mathbf n_2$. Le centre fantôme $O_2-2R\mathbf n_2$ est $G_2$. Le point d'entrée est $P_2\approx(2{,}50;0{,}0410)$ et la distance à parcourir vaut $\|P_2-G_2\|-2R\approx0{,}621$. La vitesse minimale au départ de $b2$ est $\sqrt{2a(0{,}621)}\approx0{,}427$.
@@ -157,7 +157,7 @@ Le résultat de `solve()` fournit la liste classée `families`. Le champ `best` 
 
 ## Navigateur et tests
 
-Dans le simulateur, **Placement aléatoire** crée un placement de départ personnalisé en laissant un espace entre les billes, les bandes et les ouvertures des poches. Le bouton efface le tir précédent et ses résultats. Faites glisser une bille pour ajuster le placement ou sélectionnez une configuration prédéfinie dans **Placement**.
+Dans le simulateur, **Placement aléatoire** crée un placement de départ personnalisé en laissant un espace entre les billes, les bandes et les ouvertures des poches. Le bouton efface le tir précédent et ses résultats. Faites glisser une bille pour ajuster le placement ou sélectionnez une configuration prédéfinie dans **Exemples**.
 
 ## Comment l’application est construite
 
@@ -279,6 +279,7 @@ lycee-biliard/
 38. **R38.** La relecture a relevé des problèmes de durée des tirs, de lecture des exemples, de chute en poche, d’état de lecture, de validation des coordonnées et de liens vers les statistiques.
 39. **R39.** Durée calculée commune, chargement des exemples exacts et essais au millimètre, correction des chutes et des messages de lecture et de saisie, et liens vers le bilan de R34.
 41. **R41.** Ajout de la barre d’outils fixe, des onglets de réglages, de la navigation synchronisée par événement et des explications sur les résultats de Monte-Carlo.
+42. **R42.** Regroupement des exemples et des préréglages dans l’onglet Table et la barre d’outils. Le cadre en bois du rendu 3D commun entoure les six poches.
 
 Les archives regroupent les prompts exacts, les relectures et le journal qui indique la durée et le nombre de jetons de chaque exécution de Codex. [Archives du projet](../../process/index.html)
 

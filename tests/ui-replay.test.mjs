@@ -22,7 +22,7 @@ class Element extends EventTarget {
   }
   getAttribute(name) { return this.attributes.get(name); }
   removeAttribute(name) { this.attributes.delete(name); }
-  querySelector(selector) { return this.children.find(child => selector === `[value="${child.value}"]`); }
+  focus() { document.activeElement = this; }
   querySelectorAll() { return []; }
   insertRow() { const row = new Element(); this.append(row); return row; }
   insertCell() { const cell = new Element(); this.append(cell); return cell; }
@@ -39,13 +39,29 @@ test('simulator controls publish replay results, restore invalid coordinates and
     return [id, element];
   }));
   const get = id => elements.get(id);
-  for (const value of ['solvable', 'impossible', 'custom']) {
-    get('preset').add(Object.assign(new Element(), { value }));
-  }
   const coordinates = Array.from(html.matchAll(/data-ball="([^"]+)" data-axis="([^"]+)"/g),
     ([, ball, axis]) => Object.assign(new Element(), { dataset: { ball, axis } }));
-  const examples = Array.from(html.matchAll(/data-example="([^"]+)"/g),
-    ([, example]) => Object.assign(new Element(), { dataset: { example } }));
+  const translated = [];
+  const tooltips = [];
+  const menus = ['table-examples', 'toolbar-examples'].map(id => {
+    const menu = get(id);
+    const markup = html.match(new RegExp(`<details id="${id}"[^>]*>([\\s\\S]*?)</details>`))[1];
+    const summary = Object.assign(new Element(), { dataset: { i18n: 'examples' } });
+    assert.match(markup, /<summary data-i18n="examples">/);
+    translated.push(summary);
+    menu.querySelector = selector => selector === 'summary' ? summary : undefined;
+    const buttons = new Map(Array.from(markup.matchAll(/data-example="([^"]+)"(?: data-i18n="([^"]+)")? data-i18n-title="([^"]+)"/g),
+      ([, example, i18n, i18nTitle]) => {
+        const button = Object.assign(new Element(), { dataset: { example, i18n, i18nTitle } });
+        if (i18n) translated.push(button);
+        tooltips.push(button);
+        return [example, button];
+      }));
+    assert.deepEqual([...buttons.keys()], ['guide', 'slides', 'solvable', 'impossible']);
+    menu.querySelectorAll = selector => selector === '[data-example]' ? [...buttons.values()] : [];
+    return { menu, summary, buttons };
+  });
+  const [tableExamples, toolbarExamples] = menus;
   globalThis.document = {
     createElement: () => new Element(),
     createElementNS: () => new Element(),
@@ -53,7 +69,9 @@ test('simulator controls publish replay results, restore invalid coordinates and
     documentElement: new Element(),
     getElementById: get,
     querySelector: selector => selector === '.views' ? new Element() : get(selector.slice(1)),
-    querySelectorAll: selector => ({ '[data-axis]': coordinates, '[data-example]': examples,
+    querySelectorAll: selector => ({ '[data-axis]': coordinates, '[data-i18n]': translated,
+      '[data-i18n-title]': tooltips,
+      '[data-example="impossible"]': menus.map(({ buttons }) => buttons.get('impossible')),
       '.coordinate-error': ['cue', 'b1', 'b2'].map(ball => get(ball + '-coordinate-error')) })[selector] ?? [],
   };
   globalThis.location = new URL('https://example.test/web/?lang=en&example=slides');
@@ -77,6 +95,17 @@ test('simulator controls publish replay results, restore invalid coordinates and
   const end = () => get('timeline').max;
 
   assert.doesNotMatch(html.slice(html.indexOf('aria-labelledby="results-title"')), /id="(?:timeline|play-pause|step-back|step-forward)"/);
+  assert.equal(Array.from(html.matchAll(/id="random-layout"/g)).length, 1);
+  assert.match(html.match(/<section class="action-bar[\s\S]*?<\/section>/)[0], /<button[^>]*id="random-layout"[^>]*><svg/);
+  for (const { summary, buttons } of menus) {
+    assert.equal(summary.textContent, 'Examples');
+    assert.equal(buttons.get('guide').textContent, 'Worked example from the documentation');
+    assert.equal(buttons.get('slides').textContent, 'Example from the presentation');
+    assert.match(buttons.get('impossible').textContent, /Impossible layout at 0.75 m\/s max/);
+    for (const name of ['guide', 'slides']) {
+      assert.match(buttons.get(name).title, /exact coordinates.*computed angle and speed.*Press Shoot/);
+    }
+  }
   assert.equal(+get('speed-number').value, 1.0112813653973853);
   send('shoot', 'click');
   assert.equal(get('play-pause').getAttribute('aria-label'), 'Pause');
@@ -123,7 +152,10 @@ test('simulator controls publish replay results, restore invalid coordinates and
   send('mu', 'input', .005);
   send('ball-restitution', 'input', .8);
   assert.equal(get('ball-restitution-value').textContent, '0.80');
-  send(examples.find(button => button.dataset.example === 'guide'), 'click');
+  tableExamples.menu.open = true;
+  send(tableExamples.buttons.get('guide'), 'click');
+  assert.equal(tableExamples.menu.open, false);
+  assert.equal(document.activeElement, tableExamples.summary);
   assert.equal(get('table-type').value, 'pool-9');
   assert.equal(+get('mu').value, .015);
   assert.equal(+get('ball-restitution').value, 1);
@@ -132,7 +164,17 @@ test('simulator controls publish replay results, restore invalid coordinates and
   scrub(end());
   assert.match(status(), /Successful shot/);
 
-  send('preset', 'change', 'solvable');
+  toolbarExamples.menu.open = true;
+  send(toolbarExamples.buttons.get('slides'), 'click');
+  assert.equal(toolbarExamples.menu.open, false);
+  assert.equal(document.activeElement, toolbarExamples.summary);
+  assert.equal(+get('speed-number').value, 1.0112813653973853);
+  send(toolbarExamples.buttons.get('impossible'), 'click');
+  assert.equal(+get('speed-number').max, .75);
+  send('random-layout', 'click');
+  assert.equal(+get('speed-number').max, 6);
+
+  send(tableExamples.buttons.get('solvable'), 'click');
   send('mu', 'input', .005);
   send('restitution', 'input', 1);
   send('angle-number', 'input', 44.960);
@@ -147,7 +189,7 @@ test('simulator controls publish replay results, restore invalid coordinates and
     { positions: [.997, .631, 1.270, .450, 1.840, .548], angle: 335.596, speed: 1.011281365 },
   ]) {
     send('reset-physics', 'click');
-    send('preset', 'change', 'solvable');
+    send(tableExamples.buttons.get('solvable'), 'click');
     for (const [index, input] of coordinates.entries()) {
       send(input, 'input', positions[index]);
       assert.equal(input.getAttribute('aria-invalid'), undefined);

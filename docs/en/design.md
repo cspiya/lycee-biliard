@@ -96,7 +96,7 @@ At each step compare the distance from any stationary obstacle centre to the fin
 
 Use the exact constructions below for the coordinates. Results in the example are shown to three significant figures. Lengths are in metres, speeds in $\mathrm{m/s}$ and times in seconds.
 
-[Load the exact guide shot](../../web/index.html?example=guide&lang=en), then press **Shoot**. For manual entry on the millimetre grid, start from the standard shot on Pool 9 ft with default physics (μ = 0.015 and e = 0.90). Enter cue (0.987, 0.783), b1 (1.270, 0.443), and b2 (2.042, 0.461). Set the angle to 315.020° and the initial speed to 1.150 m/s. This grid recipe also pots both balls and leaves the cue on the table at rest.
+In **Examples** on the toolbar or in the **Table** tab, choose [**Worked example from the documentation**](../../web/index.html?example=guide&lang=en). This sets the exact ball coordinates, angle and speed from the hand calculation. Press **Shoot** to check it. For manual entry on the millimetre grid, start from **Layout with a successful shot** on Pool 9 ft with default physics (μ = 0.015 and e = 0.90). Enter cue (0.987, 0.783), b1 (1.270, 0.443), and b2 (2.042, 0.461). Set the angle to 315.020° and the initial speed to 1.150 m/s. This grid recipe also pots both balls and leaves the cue on the table at rest.
 
 1. **Choose the layout and order.** Let $G_1=(1.27,0.500)$ and $G_2=(2.00,0.500)$, with mouth midpoints $P_1=(L/2,0)$ and $P_2=(L-c,c)$, where $c=0.1159/(2\sqrt2)$. Put $b1$ at $O_1=G_1+(0,-2R)\approx(1.27,0.443)$. For $b2$, $P_2-G_2\approx(0.499,-0.459)$ has length $0.678$. Set $\mathbf n_2=(P_2-G_2)/\|P_2-G_2\|\approx(0.736,-0.677)$ and $O_2=G_2+2R\mathbf n_2\approx(2.04,0.461)$. Put the cue at $C=G_1-0.400(1,-1)/\sqrt2\approx(0.987,0.783)$. The cue hits $b1$, then $b2$. Aim to pot $b1$ first.
 2. **Work back from the corner.** The required $b2$ direction is $\mathbf n_2$. Its ghost centre $O_2-2R\mathbf n_2$ is $G_2$. The entry point is $P_2\approx(2.50,0.0410)$ and the distance to entry is $\|P_2-G_2\|-2R\approx0.621$. The minimum $b2$ departure speed is $\sqrt{2a(0.621)}\approx0.427$.
@@ -157,7 +157,7 @@ The `solve()` result includes `families` in ranked order, and `best` is the top 
 
 ## Browser and tests
 
-In the simulator, **Random placement** creates a custom starting layout with clearance between the balls, cushions and pocket mouths. It clears the previous shot and results. Drag any ball to adjust the layout or choose a preset from **Layout**.
+In the simulator, **Random placement** creates a custom starting layout with clearance between the balls, cushions and pocket mouths. It clears the previous shot and results. Drag any ball to adjust the layout or choose a preset from **Examples**.
 
 ## How it is built
 
@@ -279,6 +279,7 @@ lycee-biliard/
 38. **R38.** The review found discrepancies in shot time limits, worked-example playback, pocket floor support, replay status, coordinate feedback and README statistics links.
 39. **R39.** Shared the physics-based shot time limit, added exact example loaders and tested millimetre recipes, corrected the pocket drops and replay and coordinate feedback, and linked to the R34 statistics snapshot.
 41. **R41.** Added the sticky simulation toolbar, settings tabs, synchronized event navigation and guides to the Monte Carlo results.
+42. **R42.** Grouped the worked examples and presets in the Table tab and toolbar, and wrapped the shared 3D wooden frame around all six pockets.
 
 The project records include the exact prompts, reviews and the run log with elapsed time and Codex token counts. [Project records](../../process/index.html)
 

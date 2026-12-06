@@ -54,8 +54,8 @@ function start() {
   const toDegrees = radians => radians * 180 / Math.PI;
   const defaultSpeedCap = Number(byId('speed').max);
   let presets = shotPresets(table);
-  const preset = byId('preset');
-  const impossibleOption = preset.querySelector('[value="impossible"]');
+  const exampleMenus = [byId('table-examples'), byId('toolbar-examples')];
+  const impossibleButtons = document.querySelectorAll('[data-example="impossible"]');
   const angleRange = byId('angle');
   const angleNumber = byId('angle-number');
   const speedRange = byId('speed');
@@ -135,8 +135,9 @@ function start() {
 
   function updatePresetLabel() {
     const { balls, maxSpeed } = presets.impossible;
-    impossibleOption.textContent = impossiblePresetLabel(maxSpeed,
+    const label = impossiblePresetLabel(maxSpeed,
       maxSpeed < minimumLaunchSpeed(balls[0], balls.slice(1), table));
+    for (const button of impossibleButtons) button.textContent = label;
   }
 
   function updateDimensions() {
@@ -363,8 +364,6 @@ function start() {
     home = name;
     const example = workedExamples.get(name);
     const layout = example ?? presets[name];
-    preset.querySelector('[value="custom"]').hidden = !example;
-    preset.value = example ? 'custom' : name;
     balls = isValidLayout(layout.balls, table)
       ? layout.balls.map(ball => ({ ...ball })) : randomLayout(Math.random, table);
     probability.reset();
@@ -395,8 +394,6 @@ function start() {
     clearFamilies();
     balls = layout;
     syncCoordinates(activeInput);
-    preset.querySelector('[value="custom"]').hidden = false;
-    preset.value = 'custom';
     speedRange.max = speedNumber.max = defaultSpeedCap;
     solverVerdict = null;
     solverEvents = [];
@@ -726,16 +723,26 @@ function start() {
     load(name);
   }
 
-  for (const button of document.querySelectorAll('[data-example]')) {
-    button.addEventListener('click', () => loadExample(button.dataset.example));
+  for (const menu of exampleMenus) {
+    for (const button of menu.querySelectorAll('[data-example]')) {
+      button.addEventListener('click', () => {
+        const { example } = button.dataset;
+        if (workedExamples.has(example)) loadExample(example);
+        else load(example);
+        menu.open = false;
+        menu.querySelector('summary').focus();
+      });
+    }
+    menu.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || !menu.open) return;
+      menu.open = false;
+      menu.querySelector('summary').focus();
+    });
   }
 
   tableSelect.addEventListener('change', () => {
     selectTable(tables[tableSelect.value]);
     load(workedExamples.has(home) ? 'solvable' : home);
-  });
-  preset.addEventListener('change', () => {
-    if (preset.value !== 'custom') load(preset.value);
   });
   byId('random-layout').addEventListener('click', () => setCustomLayout(randomLayout(Math.random, table)));
   angleRange.addEventListener('input', () => {
