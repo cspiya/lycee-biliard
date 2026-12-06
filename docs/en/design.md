@@ -125,7 +125,8 @@ Claude (Anthropic) coordinated the project and defined the shared interface. Cod
 17. **R17.** A Maker clarified the air drag assumption in the guides and presentation.
 18. **R18.** The Reviewer approved the correction.
 19. **R19.** A Maker added a bilingual home page, a shared language preference and editable random layouts with seeded geometry tests.
-20. **R20.** Review pending.
+20. **R20.** The Reviewer found that the simulator clamped negative angles to zero.
+21. **R21.** A Maker accepted signed angles in the numeric field, normalized them modulo 360 degrees, and verified that -45° and 315° produce identical replays.
 
 The project records include the exact prompts, reviews and the run log with elapsed time and Codex token counts. [Project records](../../process/index.html)
 

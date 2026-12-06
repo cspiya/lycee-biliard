@@ -1,0 +1,847 @@
+Reading additional input from stdin...
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.174.0
+--------
+workdir: /home/user/lycee-biliard
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a24bdb-7b75-7940-ac49-5e3c6a9909dd
+--------
+user
+ROLE: MAKER (round R21). Fix the required item in process/reviews/R20-review.md: accept signed angles in the numeric angle field (e.g. -45), normalize modulo 360 degrees before synchronizing the slider and launching; add a test (pure helper function) that -45 and 315 give the same normalized angle and identical replay. Update the project history (R21). Run node --test until green. No em-dashes or en-dashes. Do not commit. Do not edit process/ except process/index.html.
+warning: Codex could not find bubblewrap on PATH. Install bubblewrap with your OS package manager. See the sandbox prerequisites: https://developers.openai.com/codex/concepts/sandboxing#prerequisites. Codex will use the bundled bubblewrap in the meantime.
+codex
+I’ll read the R20 review and trace how the angle field feeds the slider and launch, then make the R21 change and run `node --test`.
+exec
+/bin/bash -lc "git status --short; rg --files -g 'AGENTS.md' -g '*test*' -g '*html' -g '*.js'; cat process/reviews/R20-review.md" in /home/user/lycee-biliard
+ succeeded in 0ms:
+?? process/logs/R21-maker.log
+?? process/prompts/R21-maker.md
+docs/guide.js
+docs/fr/index.html
+docs/en/index.html
+tests/layout.test.mjs
+tests/engine.test.mjs
+index.html
+web/index.html
+web/js/solver.js
+web/js/layout.js
+web/js/physics.js
+web/js/landing.js
+web/js/view2d.js
+web/js/view3d.js
+web/js/ui.js
+web/js/i18n.js
+presentation/index.html
+process/index.html
+# Verdict: CHANGES REQUESTED
+
+## Required fixes
+
+1. **Entering the worked example angle aims the cue in the wrong direction.** `web/js/ui.js:214` clamps negative numeric input to 0°, and `web/index.html:60` declares 0° as the numeric minimum. Both guides give −45° and the deck gives approximately −24.4°. At the guide coordinates and 1.15 m/s, the UI's clamped 0° shot hits a cushion and stops without touching either object. The equivalent 315° shot pots both. Accept signed angles in the numeric field and normalize them modulo 360° before synchronizing the slider and launching. Check that −45° and 315° replay identically.
+
+## Verification
+
+- R18 listed no outstanding fixes. Its air-drag correction remains in both guides and the slides. Recalculation at 6 m/s gives 0.02216 N for the stated sphere estimate and 0.02502 N for modelled table friction.
+- `node --test` passed. Running the two test files directly reported 24 passing cases. The engine exchanges the normal components and preserves the tangential components, so isolated ball impacts conserve vector momentum and kinetic energy. The event search handles constant deceleration to rest, normal-only cushion restitution, swept pocket entry and swept finite-radius contact, including the large-step tunnelling regression. The default solver shot is 45° at 1.025 m/s and replay pots both objects at 0.734 s and 3.636 s with the cue at rest in play at 4.094 s. Six seeded random layouts also returned shots that potted both on replay. The 0.750 m/s preset correctly returned `speed_limit`.
+- The EN and FR guides are substantively equivalent and the French is clear. Recalculating the guide example gives a minimum launch speed of 1.108755 m/s and both pots at 0.874721 s and 3.427827 s with the specified 1.15 m/s launch. The reduced-cap bounds round to 0.640 and 0.793 m/s. The slide construction gives 1.011281 m/s at −24.443955°, both pots, cue rebounds at (2.293353, 0.028575) and (2.511425, 0.218961) m, and cue rest at (2.466999, 0.262057) m. Published worked values match at displayed precision. The R16 totals match the run log.
+- A DOM harness verified the FR/EN landing switch, localized link labels and destinations, URL override, and shared preference with the simulator. The presentation and archives are fixed-language destinations. Seed tests cover clearances across 1,000 layouts. A random placement during playback cancelled animation, cleared the event table, selected the custom layout and restored the normal speed cap. Pointer events then moved each of the three balls.
+- Local imports match exports, referenced DOM IDs exist, both locale dictionaries contain the same 72 keys, and 99 relative references resolve under `/lycee-biliard/`. All 20 slides passed mocked button, keyboard, click and hash navigation. The import map follows the Three.js CDN pattern and matches a public example pinned to 0.170.0. [Three.js module setup](https://threejs.org/manual/pages/fundamentals.html) · [Pinned camera controls example](https://codehs.com/tut/three-js-camera-controls)
+- The sandbox denied the local HTTP socket and Chromium startup. Automatic approval review rejected both retries. The deployed URLs and direct CDN fetches were inaccessible through the web tool. Live rendering, WebGL, OrbitControls and browser console output remain unverified.
+
+## Optional suggestions
+
+- Label the French presentation and English project archives with their content language on the bilingual landing page.
+- Add the slide example as a simulator preset so students can reproduce the two cushion rebounds with the exact coordinates.
+
+exec
+/bin/bash -lc "ls -a
+ls /home/user/AGENTS.md /home/AGENTS.md /AGENTS.md
+rg -n 'angle|simulate' web/js/ui.js web/index.html tests/engine.test.mjs
+rg -n 'R20|R19' --glob '"'!process/**'"'
+rg -n 'R20|R19' process/index.html
+head -65 tests/engine.test.mjs
+cat package.json" in /home/user/lycee-biliard
+ succeeded in 0ms:
+.
+..
+.agents
+.aws
+.codex
+.git
+.nojekyll
+LICENSE
+README.md
+docs
+index.html
+package.json
+presentation
+process
+tests
+web
+ls: cannot access '/home/user/AGENTS.md': No such file or directory
+ls: cannot access '/home/AGENTS.md': No such file or directory
+ls: cannot access '/AGENTS.md': No such file or directory
+tests/engine.test.mjs:3:import { TABLE, createState, shoot, simulate } from '../web/js/physics.js';
+tests/engine.test.mjs:19:  const event = simulate(shot).events.find(event => event.type === 'ball');
+tests/engine.test.mjs:36:  const { after: [cue, object], cutAngle: angle } = obliqueImpact();
+tests/engine.test.mjs:39:  near(angle, Math.asin(0.03 / (2 * TABLE.R)));
+tests/engine.test.mjs:44:  const event = simulate(shoot(state, Math.PI - 0.25, 1)).events.find(event => event.type === 'cushion');
+tests/engine.test.mjs:54:  const result = simulate(shoot(state, 0, speed), { recordEvery: 0.03 });
+tests/engine.test.mjs:65:  const result = simulate(shoot(state, -Math.PI / 2, 1), { dt: 0.5 });
+tests/engine.test.mjs:76:  const result = simulate(shoot(state, -Math.PI / 2, 0.400), { dt: 0.5 });
+tests/engine.test.mjs:97:  const result = simulate(shoot(state, -Math.PI / 2, 1));
+tests/engine.test.mjs:117:  const { events, final } = simulate(shoot(state, -Math.PI / 4, 3.25));
+tests/engine.test.mjs:132:  const event = simulate(state, { dt: 0.5, tMax: 0.1 }).events[0];
+tests/engine.test.mjs:149:  const { events, final } = simulate(shoot(state, Math.PI, 1));
+tests/engine.test.mjs:161:  const { events, final } = simulate(shoot(state, 0, 1));
+tests/engine.test.mjs:175:  const { events } = simulate(shoot(state, Math.PI, 1), { tMax: 0.2 });
+tests/engine.test.mjs:187:    const run = balls => simulate(shoot(createState(balls), 0, 1));
+tests/engine.test.mjs:207:  const angle = 3 * Math.PI / 4;
+tests/engine.test.mjs:215:    const { events, final, frames } = simulate(shoot(state, angle, 1));
+tests/engine.test.mjs:222:    near(cue.vx, (1 - acceleration * final.t) * Math.cos(angle));
+tests/engine.test.mjs:223:    near(cue.vy, (1 - acceleration * final.t) * Math.sin(angle));
+tests/engine.test.mjs:239:  for (const [balls, angle] of [[pocket, -Math.PI / 2], [exit, 3 * Math.PI / 4]]) {
+tests/engine.test.mjs:240:    const { events, final } = simulate(shoot(createState(balls), angle, 1));
+tests/engine.test.mjs:252:  const { events } = simulate(state, { tMax: 0.2 });
+tests/engine.test.mjs:269:  const solution = solve(state, { angleStep: Math.atan2(dy, dx) + 1e-9 });
+tests/engine.test.mjs:292:  const replay = simulate(shoot(state, solution.best.angle, solution.best.speed));
+tests/engine.test.mjs:309:  const capped = simulate(shot, { tMax });
+tests/engine.test.mjs:313:  const scratch = simulate(shot).events.find(event => event.type === 'pocket' && event.ids[0] === 'cue');
+tests/engine.test.mjs:336:  for (const shot of [shoot(state, referenceAngle, speed), shoot(state, bank.angle, bank.speed)]) {
+tests/engine.test.mjs:337:    const { events, final } = simulate(shot);
+web/index.html:58:        <div class="angle-heading">
+web/index.html:59:          <label for="angle" data-i18n="angle">Angle de tir</label>
+web/index.html:60:          <div class="angle-value"><input id="angle-number" type="number" value="45" min="0" max="360" step="any" data-i18n-aria="angle" aria-label="Angle de tir"><span>°</span></div>
+web/index.html:62:        <input id="angle" type="range" min="0" max="360" value="45" step="any">
+web/js/ui.js:1:import { TABLE, createState, isAtRest, shoot, simulate } from './physics.js';
+web/js/ui.js:30:      angle: 45, speed: 1.15,
+web/js/ui.js:38:      angle: 0, speed: .75, maxSpeed: .75,
+web/js/ui.js:47:  const angleRange = byId('angle');
+web/js/ui.js:48:  const angleNumber = byId('angle-number');
+web/js/ui.js:56:  let angle = 0;
+web/js/ui.js:93:    current = { balls: frameBalls, aim, angle: toRadians(angle) };
+web/js/ui.js:100:    const dx = Math.cos(toRadians(angle));
+web/js/ui.js:101:    const dy = Math.sin(toRadians(angle));
+web/js/ui.js:169:    angle = nextAngle;
+web/js/ui.js:171:    angleRange.value = angleNumber.value = angle;
+web/js/ui.js:183:    applySettings(layout.angle, layout.speed);
+web/js/ui.js:217:    angle = next;
+web/js/ui.js:219:    angleRange.value = angle;
+web/js/ui.js:274:    const initial = shoot(createState(balls), toRadians(angle), speed);
+web/js/ui.js:276:      simulation = simulate(initial, { recordEvery: .01 });
+web/js/ui.js:302:        const degrees = ((toDegrees(result.best.angle) % 360) + 360) % 360;
+web/js/ui.js:371:  angleRange.addEventListener('input', () => {
+web/js/ui.js:372:    changeShot(Number(angleRange.value), speed);
+web/js/ui.js:373:    angleNumber.value = angle;
+web/js/ui.js:375:  angleNumber.addEventListener('input', () => {
+web/js/ui.js:376:    if (Number.isFinite(angleNumber.valueAsNumber)) changeShot(angleNumber.valueAsNumber, speed);
+web/js/ui.js:378:  angleNumber.addEventListener('change', () => { angleNumber.value = angle; });
+web/js/ui.js:379:  speedRange.addEventListener('input', () => changeShot(angle, Number(speedRange.value)));
+docs/fr/conception.md:127:19. **R19.** Un Maker a ajouté un accueil bilingue, une préférence de langue commune et des placements aléatoires modifiables, dont la géométrie est vérifiée par des tests reproductibles.
+docs/fr/conception.md:128:20. **R20.** Relecture en attente.
+docs/en/design.md:127:19. **R19.** A Maker added a bilingual home page, a shared language preference and editable random layouts with seeded geometry tests.
+docs/en/design.md:128:20. **R20.** Review pending.
+37:      <li><a href="prompts/R19-maker.md">R19-maker.md</a></li>
+75:      <li><a href="logs/R19-maker.log">R19-maker.log</a></li>
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { TABLE, createState, shoot, simulate } from '../web/js/physics.js';
+import { cutAngle, ghostBall, solve } from '../web/js/solver.js';
+
+const acceleration = TABLE.mu * TABLE.g;
+
+function near(actual, expected, tolerance = 1e-8) {
+  assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} differs from ${expected}`);
+}
+
+function obliqueImpact() {
+  const state = createState([
+    { id: 'cue', x: 0.4, y: 0.6 },
+    { id: 'b1', x: 0.8, y: 0.63 },
+    { id: 'b2', x: 2, y: 0.8 },
+  ]);
+  const shot = shoot(state, 0, 2);
+  const event = simulate(shot).events.find(event => event.type === 'ball');
+  assert.deepEqual(event.ids, ['cue', 'b1']);
+  assert.equal(state.balls[0].vx, 0);
+  assert.equal(shot.balls[0].vx, 2);
+  return event.data;
+}
+
+test('an oblique collision conserves vector momentum and kinetic energy', () => {
+  const { before, after } = obliqueImpact();
+  const momentum = (pair, axis) => TABLE.m * (pair[0][axis] + pair[1][axis]);
+  const energy = pair => 0.5 * TABLE.m * (pair[0].speed ** 2 + pair[1].speed ** 2);
+  near(momentum(before, 'vx'), momentum(after, 'vx'));
+  near(momentum(before, 'vy'), momentum(after, 'vy'));
+  near(energy(before), energy(after));
+});
+
+test('outgoing velocities are perpendicular after an oblique hit on a stationary ball', () => {
+  const { after: [cue, object], cutAngle: angle } = obliqueImpact();
+  assert.ok(cue.speed > 0 && object.speed > 0);
+  near(cue.vx * object.vx + cue.vy * object.vy, 0);
+  near(angle, Math.asin(0.03 / (2 * TABLE.R)));
+});
+
+test('a cushion reverses and scales only the normal component', () => {
+  const state = createState([{ id: 'cue', x: 0.2, y: 0.6 }]);
+  const event = simulate(shoot(state, Math.PI - 0.25, 1)).events.find(event => event.type === 'cushion');
+  assert.deepEqual(event.ids, ['cue']);
+  assert.equal(event.data.rail, 'left');
+  near(event.data.after.vx, -TABLE.e * event.data.before.vx);
+  near(event.data.after.vy, event.data.before.vy);
+});
+
+test('friction stops a ball at the analytic distance and time', () => {
+  const state = createState([{ id: 'cue', x: 0.3, y: 0.6 }]);
+  const speed = 0.4;
+  const result = simulate(shoot(state, 0, speed), { recordEvery: 0.03 });
+  near(result.final.balls[0].x, 0.3 + speed ** 2 / (2 * acceleration));
+  near(result.final.t, speed / acceleration);
+  assert.equal(result.final.balls[0].vx, 0);
+  assert.deepEqual(result.events.map(event => event.type), ['stop']);
+  near(result.frames[1].t, 0.03);
+  near(result.frames.at(-1).t, result.final.t);
+});
+
+test('a side pocket captures a ball that reaches its circle before the cushion line', () => {
+  const state = createState([{ id: 'cue', x: TABLE.L / 2 + 0.05, y: 0.25 }]);
+  const result = simulate(shoot(state, -Math.PI / 2, 1), { dt: 0.5 });
+{"type":"module","scripts":{"test":"node --test"}}
+
+exec
+/bin/bash -lc "sed -n '1,45p;155,228p;286,312p;365,383p' web/js/ui.js
+tail -30 docs/en/design.md
+cat process/index.html
+rg -n '1.15|0.878' docs/en/* README.md
+rg --files --hidden -g AGENTS.md -g '"'!.git'"'" in /home/user/lycee-biliard
+ exited 1 in 0ms:
+import { TABLE, createState, isAtRest, shoot, simulate } from './physics.js';
+import { t, number, initialLanguage, setLanguage } from './i18n.js';
+import { randomLayout } from './layout.js';
+import { createTopView } from './view2d.js';
+
+if (typeof document === 'undefined') {
+  self.addEventListener('message', async ({ data }) => {
+    try {
+      const { solve } = await import('./solver.js');
+      const { state, maxSpeed } = data;
+      self.postMessage({ result: solve(state, { maxSpeed }) });
+    } catch (error) {
+      self.postMessage({ error: error.message });
+    }
+  });
+} else {
+  start();
+}
+
+function start() {
+  const byId = id => document.getElementById(id);
+  const { L, W, R, pockets } = TABLE;
+  const toRadians = degrees => degrees * Math.PI / 180;
+  const toDegrees = radians => radians * 180 / Math.PI;
+  const contact = { x: L / 2, y: W - .25 };
+  const secondDirection = Math.atan2(W - contact.y, .30);
+  const defaultSpeedCap = Number(byId('speed').max);
+  const presets = {
+    solvable: {
+      angle: 45, speed: 1.15,
+      balls: [
+        { id: 'cue', x: contact.x - .37, y: contact.y - .37 },
+        { id: 'b1', x: contact.x, y: contact.y + 2 * R },
+        { id: 'b2', x: L - .30 + 2 * R * Math.cos(secondDirection), y: contact.y + 2 * R * Math.sin(secondDirection) }
+      ]
+    },
+    impossible: {
+      angle: 0, speed: .75, maxSpeed: .75,
+      balls: [
+        { id: 'cue', x: .30, y: W / 2 },
+        { id: 'b1', x: L / 2, y: W / 2 },
+        { id: 'b2', x: L - .30, y: W / 2 }
+      ]
+    }
+  };
+  }
+
+  function clearRun() {
+    if (animation) cancelAnimationFrame(animation.id);
+    animation = null;
+    worker?.terminate();
+    worker = null;
+    simulation = null;
+    time = 0;
+    shootButton.disabled = false;
+    solveButton.disabled = false;
+  }
+
+  function applySettings(nextAngle, nextSpeed) {
+    angle = nextAngle;
+    speed = nextSpeed;
+    angleRange.value = angleNumber.value = angle;
+    speedRange.value = speed;
+  }
+
+  function load(name) {
+    clearRun();
+    home = name;
+    const layout = presets[name];
+    preset.value = name;
+    preset.querySelector('[value="custom"]').hidden = true;
+    balls = layout.balls.map(ball => ({ ...ball }));
+    speedRange.max = layout.maxSpeed ?? defaultSpeedCap;
+    applySettings(layout.angle, layout.speed);
+    solverVerdict = null;
+    solverEvents = [];
+    renderEvents();
+    verdict = { key: 'ready' };
+    showVerdict();
+    preview();
+  }
+
+  function moveBall(id, x, y) {
+    x = Math.min(L - R, Math.max(R, x));
+    y = Math.min(W - R, Math.max(R, y));
+    if (pockets.some(pocket => Math.hypot(x - pocket.x, y - pocket.y) <= pocket.rc)) return;
+    if (balls.some(ball => ball.id !== id && Math.hypot(x - ball.x, y - ball.y) < 2 * R)) return;
+    setCustomLayout(balls.map(ball => ball.id === id ? { id, x, y } : ball));
+  }
+
+  function setCustomLayout(layout) {
+    clearRun();
+    balls = layout;
+    preset.querySelector('[value="custom"]').hidden = false;
+    preset.value = 'custom';
+    speedRange.max = defaultSpeedCap;
+    solverVerdict = null;
+    solverEvents = [];
+    renderEvents();
+    verdict = { key: 'ready' };
+    showVerdict();
+    preview();
+  }
+
+  function changeShot(rawAngle, rawSpeed) {
+    clearRun();
+    const next = Math.max(0, Math.min(360, rawAngle));
+    angle = next;
+    speed = rawSpeed;
+    angleRange.value = angle;
+    speedRange.value = speed;
+    solverVerdict = null;
+    solverEvents = [];
+    renderEvents();
+    verdict = { key: 'ready' };
+    showVerdict();
+    preview();
+  }
+
+
+  function runSolver() {
+    clearRun();
+    preview();
+    verdict = { key: 'searching' };
+    solverVerdict = null;
+    solverEvents = [];
+    renderEvents();
+    showVerdict();
+    shootButton.disabled = true;
+    solveButton.disabled = true;
+    function settle(result) {
+      worker?.terminate();
+      worker = null;
+      verdict = null;
+      if (result?.success && result.best) {
+        const degrees = ((toDegrees(result.best.angle) % 360) + 360) % 360;
+        applySettings(degrees, result.best.speed);
+        solverEvents = result.best.events;
+        solverVerdict = { key: 'found', evaluated: result.stats?.evaluated, success: true };
+      } else if (result) {
+        solverVerdict = {
+          key: result.reason || 'not_found',
+          evaluated: result.stats?.evaluated
+        };
+      } else {
+        solverVerdict = { key: 'error' };
+  }
+
+  preset.addEventListener('change', () => {
+    if (preset.value !== 'custom') load(preset.value);
+  });
+  byId('random-layout').addEventListener('click', () => setCustomLayout(randomLayout(Math.random)));
+  angleRange.addEventListener('input', () => {
+    changeShot(Number(angleRange.value), speed);
+    angleNumber.value = angle;
+  });
+  angleNumber.addEventListener('input', () => {
+    if (Number.isFinite(angleNumber.valueAsNumber)) changeShot(angleNumber.valueAsNumber, speed);
+  });
+  angleNumber.addEventListener('change', () => { angleNumber.value = angle; });
+  speedRange.addEventListener('input', () => changeShot(angle, Number(speedRange.value)));
+  rateRange.addEventListener('input', updateReadouts);
+  shootButton.addEventListener('click', runShot);
+  solveButton.addEventListener('click', runSolver);
+  byId('reset').addEventListener('click', () => load(home));
+17. **R17.** A Maker clarified the air drag assumption in the guides and presentation.
+18. **R18.** The Reviewer approved the correction.
+19. **R19.** A Maker added a bilingual home page, a shared language preference and editable random layouts with seeded geometry tests.
+20. **R20.** Review pending.
+
+The project records include the exact prompts, reviews and the run log with elapsed time and Codex token counts. [Project records](../../process/index.html)
+
+**Totals as of round R16.** Later runs are listed in [process/runs.md](../../process/runs.md).
+
+| Project total | Value |
+| --- | --- |
+| Wall-clock time | About 70 minutes on 2026-12-06. Work began at 13:31 UTC with Codex CLI installation and login. The first full working version was merged at 13:59 UTC after R3. The R16 review ended at 14:40 UTC. |
+| Codex runs and rounds | 19 completed runs and one aborted run (R2 waited on stdin). Nine maker rounds including R2 (R1, R2, R3 with four parallel makers, R5 with two, R7, R9, R11, R13, R15). Seven reviewer rounds (R4, R6, R8, R10, R12, R14, R16). |
+| Reviewer requests | 18 total. R4 (6), R6 (2), R8 (2), R10 (3, one obsolete after the repository rename), R12 (1), R14 (3), R16 (1). |
+| Codex tokens and run time | 1,218,939 tokens (sum of the “tokens used” lines in the run log) and 3,414 s of agent time (about 57 min across completed runs). Parallel runs reduced the elapsed time needed for that work. |
+| Claude (coordinator) | Token use was not measured precisely. Claude only wrote prompts, merged branches and ran Git. Codex wrote all code and project text. |
+
+Every maker prompt includes the shared interface contract and specifies the role, the files it owns and the changes to make. Each reviewer prompt asks for an independent review with a verdict and numbered required fixes in `process/reviews/`. The next maker prompt points to that review file.
+
+- Maker excerpt: “You own: web/js/physics.js, web/js/solver.js, tests/*.test.mjs, package.json” [R3-engine-maker.md](../../process/prompts/R3-engine-maker.md)
+- Reviewer excerpt: “then a numbered list of required fixes, each with file, problem, and concrete fix” [R4-reviewer.md](../../process/prompts/R4-reviewer.md)
+
+## Student exercise sheet
+
+1. **Introductory.** Draw the table, place all six pockets, and indicate the cushion contact lines. Find the contact point between balls whose centres are $2R$ apart.
+2. **Introductory.** A ball starts at $0.600\ \mathrm{m/s}$. Calculate its stopping time and distance. Will it reach a pocket entry $1.50\ \mathrm m$ away?
+3. **Intermediate.** Prove the normal exchange using the sum and product of the two normal components. Draw the two outgoing vectors at the first collision in the worked example.
+4. **Intermediate.** Recalculate the minimum launch speed for the worked example without rounding intermediate results. Check why a launch at $1.15\ \mathrm{m/s}$ keeps the cue on the table.
+5. **Advanced.** For the blocked layout, slide $b2$ perpendicular to $CG_1$. Find the offset that makes the approach exactly grazing, then check the result in the simulator.
+6. **Challenge.** Design a shot involving a cushion. Predict the rebound with $e=0.9$, trace the expected potting order, and compare the events with `dt` set to $0.001\ \mathrm s$ and $0.00005\ \mathrm s$. Use the energy balance to interpret the results.
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lycee Billiard | Project records</title>
+  <link rel="stylesheet" href="../docs/guide.css">
+</head>
+<body>
+  <nav><a href="../index.html">Home</a></nav>
+  <main>
+    <h1>Project records</h1>
+    <h2>Prompts</h2>
+    <ul>
+      <li><a href="prompts/R1-maker.md">R1-maker.md</a></li>
+      <li><a href="prompts/R2-maker.md">R2-maker.md</a></li>
+      <li><a href="prompts/R3-docs-maker.md">R3-docs-maker.md</a></li>
+      <li><a href="prompts/R3-engine-maker.md">R3-engine-maker.md</a></li>
+      <li><a href="prompts/R3-slides-maker.md">R3-slides-maker.md</a></li>
+      <li><a href="prompts/R3-ui-maker.md">R3-ui-maker.md</a></li>
+      <li><a href="prompts/R4-reviewer.md">R4-reviewer.md</a></li>
+      <li><a href="prompts/R5a-maker.md">R5a-maker.md</a></li>
+      <li><a href="prompts/R5b-maker.md">R5b-maker.md</a></li>
+      <li><a href="prompts/R6-reviewer.md">R6-reviewer.md</a></li>
+      <li><a href="prompts/R7-maker.md">R7-maker.md</a></li>
+      <li><a href="prompts/R8-reviewer.md">R8-reviewer.md</a></li>
+      <li><a href="prompts/R9-maker.md">R9-maker.md</a></li>
+      <li><a href="prompts/R10-reviewer.md">R10-reviewer.md</a></li>
+      <li><a href="prompts/R11-maker.md">R11-maker.md</a></li>
+      <li><a href="prompts/R12-reviewer.md">R12-reviewer.md</a></li>
+      <li><a href="prompts/R13-maker.md">R13-maker.md</a></li>
+      <li><a href="prompts/R14-reviewer.md">R14-reviewer.md</a></li>
+      <li><a href="prompts/R15-maker.md">R15-maker.md</a></li>
+      <li><a href="prompts/R16-reviewer.md">R16-reviewer.md</a></li>
+      <li><a href="prompts/R17-maker.md">R17-maker.md</a></li>
+      <li><a href="prompts/R18-reviewer.md">R18-reviewer.md</a></li>
+      <li><a href="prompts/R19-maker.md">R19-maker.md</a></li>
+    </ul>
+    <h2>Reviews</h2>
+    <ul>
+      <li><a href="reviews/R4-review.md">R4-review.md</a></li>
+      <li><a href="reviews/R6-review.md">R6-review.md</a></li>
+      <li><a href="reviews/R8-review.md">R8-review.md</a></li>
+      <li><a href="reviews/R10-review.md">R10-review.md</a></li>
+      <li><a href="reviews/R12-review.md">R12-review.md</a></li>
+      <li><a href="reviews/R14-review.md">R14-review.md</a></li>
+      <li><a href="reviews/R16-review.md">R16-review.md</a></li>
+      <li><a href="reviews/R18-review.md">R18-review.md</a></li>
+    </ul>
+    <h2>Runs</h2>
+    <ul>
+      <li><a href="runs.md">runs.md</a></li>
+      <li><a href="logs/R1-maker.log">R1-maker.log</a></li>
+      <li><a href="logs/R2-maker.log">R2-maker.log</a></li>
+      <li><a href="logs/R3-docs-maker.log">R3-docs-maker.log</a></li>
+      <li><a href="logs/R3-engine-maker.log">R3-engine-maker.log</a></li>
+      <li><a href="logs/R3-slides-maker.log">R3-slides-maker.log</a></li>
+      <li><a href="logs/R3-ui-maker.log">R3-ui-maker.log</a></li>
+      <li><a href="logs/R4-reviewer.log">R4-reviewer.log</a></li>
+      <li><a href="logs/R5a-maker.log">R5a-maker.log</a></li>
+      <li><a href="logs/R5b-maker.log">R5b-maker.log</a></li>
+      <li><a href="logs/R6-reviewer.log">R6-reviewer.log</a></li>
+      <li><a href="logs/R7-maker.log">R7-maker.log</a></li>
+      <li><a href="logs/R8-reviewer.log">R8-reviewer.log</a></li>
+      <li><a href="logs/R9-maker.log">R9-maker.log</a></li>
+      <li><a href="logs/R10-reviewer.log">R10-reviewer.log</a></li>
+      <li><a href="logs/R11-maker.log">R11-maker.log</a></li>
+      <li><a href="logs/R12-reviewer.log">R12-reviewer.log</a></li>
+      <li><a href="logs/R13-maker.log">R13-maker.log</a></li>
+      <li><a href="logs/R14-reviewer.log">R14-reviewer.log</a></li>
+      <li><a href="logs/R15-maker.log">R15-maker.log</a></li>
+      <li><a href="logs/R16-reviewer.log">R16-reviewer.log</a></li>
+      <li><a href="logs/R17-maker.log">R17-maker.log</a></li>
+      <li><a href="logs/R18-reviewer.log">R18-reviewer.log</a></li>
+      <li><a href="logs/R19-maker.log">R19-maker.log</a></li>
+    </ul>
+  </main>
+</body>
+</html>
+docs/en/design.md:64:5. **Recover and verify the shot.** The cue travels $0.400$ to $G_1$ at $\alpha=-45.0^\circ$. The minimum launch speed is $1.11$. Launch at $1.15$ to give both entries a margin. The cue arrives at $G_1$ at speed $1.10$ and both balls leave that impact at $0.776$. Ball $b1$ pots at $t=0.875$, entering at speed $0.700$. The cue reaches $G_2$ at $t=1.40$ at speed $0.623$. Ball $b2$ leaves at $0.457$ and enters the corner at speed $0.158$ at $t=3.43$. The cue leaves the second impact at $0.423$ along $(0.679,0.734)$ and stops after $0.608$ at $(2.41,0.946)$ at $t=4.27$. The first hit was at $t=0.356$.
+docs/en/design.md:152:4. **Intermediate.** Recalculate the minimum launch speed for the worked example without rounding intermediate results. Check why a launch at $1.15\ \mathrm{m/s}$ keeps the cue on the table.
+
+exec
+/bin/bash -lc "cat process/prompts/R21-maker.md; ls process/{prompts,reviews,logs} | rg 'R2[01]'; sed -n '49,64p' docs/en/design.md; head -20 web/js/physics.js" in /home/user/lycee-biliard
+ succeeded in 0ms:
+ROLE: MAKER (round R21). Fix the required item in process/reviews/R20-review.md: accept signed angles in the numeric angle field (e.g. -45), normalize modulo 360 degrees before synchronizing the slider and launching; add a test (pure helper function) that -45 and 315 give the same normalized angle and identical replay. Update the project history (R21). Run node --test until green. No em-dashes or en-dashes. Do not commit. Do not edit process/ except process/index.html.
+R20-reviewer.log
+R21-maker.log
+R20-reviewer.md
+R21-maker.md
+R20-review.md
+- Leg run backward, $v_{\rm needed}^2=v_{\rm arrive}^2+2\mu g\ell$.
+- Leg run forward, $v_{\rm arrive}^2=v_{\rm start}^2-2\mu g\ell$, $\ell_{\rm stop}=v_{\rm start}^2/(2\mu g)$ and $t=(v_{\rm start}-v_{\rm arrive})/(\mu g)$.
+- Contact, $G=O-2R\mathbf n$, $\cos\theta=\mathbf u\cdot\mathbf n$ and $\sin\theta=d/(2R)$.
+- Speed split, $v_{\rm obj}=v\cos\theta$ and $v_{\rm cue}=v\sin\theta$, with perpendicular outgoing directions.
+
+At each step compare the distance from any stationary obstacle centre to the finite segment with $2R$, excluding the intended contact. Use the nearest endpoint if the perpendicular projection falls outside the segment. For moving balls compare their centres at the same time. Check for early cushion or pocket contact and reject geometrically incompatible turns. Near $90^\circ$, dividing by a small $\cos\theta$ demands a high incoming speed. At $90^\circ$ the object receives zero speed. If the calculated cue launch speed exceeds $6\ \mathrm{m/s}$, reject that route. To include a cushion, solve for a contact point on its centre-contact line with the restitution law, then work backward through both legs and the rebound. With $e=0.9$, simple mirror aiming gives the wrong outgoing direction for an oblique rebound.
+
+### Worked example - two pots via cue-ball deflection
+
+Use the exact constructions below for the coordinates. Results in the example are shown to three significant figures. Lengths are in metres, speeds in $\mathrm{m/s}$ and times in seconds.
+
+1. **Choose the layout and order.** Let $G_1=(1.27,0.500)$ and $G_2=(2.00,0.500)$, with pockets $P_1=(L/2,0)$ and $P_2=(L,0)$. Put $b1$ at $O_1=G_1+(0,-2R)\approx(1.27,0.443)$. For $b2$, $P_2-G_2=(0.540,-0.500)$ has length $0.736$. Set $\mathbf n_2=(P_2-G_2)/\|P_2-G_2\|\approx(0.734,-0.679)$ and $O_2=G_2+2R\mathbf n_2\approx(2.04,0.461)$. Put the cue at $C=G_1-0.400(1,-1)/\sqrt2\approx(0.987,0.783)$. The cue hits $b1$, then $b2$. Aim to pot $b1$ first.
+2. **Work back from the corner.** The required $b2$ direction is $\mathbf n_2$. Its ghost centre $O_2-2R\mathbf n_2$ is $G_2$. The entry point is $P_2-r_c\mathbf n_2\approx(2.50,0.0374)$ and the distance to entry is $\|P_2-G_2\|-2R-r_c=0.624$. The minimum $b2$ departure speed is $\sqrt{2a(0.624)}\approx0.428$.
+3. **Work back to the first collision.** From $G_1$ to $G_2$ the cue goes $0.730$ along $(1,0)$. At $G_2$ the cut angle is $42.8^\circ$, with offset $0.0388$, cosine $0.734$ and sine $0.679$. The cue must arrive at a minimum of $0.584$ and must leave $G_1$ at a minimum of $\sqrt{0.584^2+2a(0.730)}\approx0.746$.
+4. **Work through the first hit.** Ball $b1$ goes down along $(0,-1)$, perpendicular to the outgoing cue direction. It travels $0.383$ to $(1.27,0.0600)$ and needs at least $0.336$. The incoming cue direction is $(1,-1)/\sqrt2\approx(0.707,-0.707)$. The cut is $45.0^\circ$ with offset $0.0404$ and both shares equal to $0.707$. The $b1$ branch needs a cue arrival speed of $0.475$ and the cue branch needs $1.05$. Use the larger value at full precision.
+5. **Recover and verify the shot.** The cue travels $0.400$ to $G_1$ at $\alpha=-45.0^\circ$. The minimum launch speed is $1.11$. Launch at $1.15$ to give both entries a margin. The cue arrives at $G_1$ at speed $1.10$ and both balls leave that impact at $0.776$. Ball $b1$ pots at $t=0.875$, entering at speed $0.700$. The cue reaches $G_2$ at $t=1.40$ at speed $0.623$. Ball $b2$ leaves at $0.457$ and enters the corner at speed $0.158$ at $t=3.43$. The cue leaves the second impact at $0.423$ along $(0.679,0.734)$ and stops after $0.608$ at $(2.41,0.946)$ at $t=4.27$. The first hit was at $t=0.356$.
+const L = 2.54;
+const W = 1.27;
+const R = 0.028575;
+
+export const TABLE = {
+  L, W, R, m: 0.17, mu: 0.015, g: 9.81, e: 0.9,
+  pockets: [
+    { x: 0, y: 0, rc: 0.055, name: 'bottom-left' },
+    { x: L / 2, y: 0, rc: 0.06, name: 'bottom-middle' },
+    { x: L, y: 0, rc: 0.055, name: 'bottom-right' },
+    { x: 0, y: W, rc: 0.055, name: 'top-left' },
+    { x: L / 2, y: W, rc: 0.06, name: 'top-middle' },
+    { x: L, y: W, rc: 0.055, name: 'top-right' },
+  ],
+};
+
+const EPS = 1e-9;
+const SIMULTANEOUS_TOLERANCE = 1e-9; // seconds
+const DIAMETER = 2 * R;
+const rails = [
+
+apply patch
+patch: completed
+/home/user/lycee-biliard/web/index.html
+/home/user/lycee-biliard/web/js/angle.js
+/home/user/lycee-biliard/web/js/ui.js
+diff --git a/web/index.html b/web/index.html
+index 5527dbccf9f82fdb675e6444759a8c8a8ef799da..d17467759e386116b2476843ad05a4a1b15d1796
+--- a/web/index.html
++++ b/web/index.html
+@@ -57,7 +57,7 @@
+         <button type="button" id="random-layout" data-i18n="random">Placement aléatoire</button>
+         <div class="angle-heading">
+           <label for="angle" data-i18n="angle">Angle de tir</label>
+-          <div class="angle-value"><input id="angle-number" type="number" value="45" min="0" max="360" step="any" data-i18n-aria="angle" aria-label="Angle de tir"><span>°</span></div>
++          <div class="angle-value"><input id="angle-number" type="number" value="45" step="any" data-i18n-aria="angle" aria-label="Angle de tir"><span>°</span></div>
+         </div>
+         <input id="angle" type="range" min="0" max="360" value="45" step="any">
+         <div class="field-heading"><label for="speed" data-i18n="speed">Vitesse initiale</label><output id="speed-value" for="speed">1,15 m/s</output></div>
+diff --git a/web/js/angle.js b/web/js/angle.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..ccb3978a13f4bf4b77e28117f80f30eb818b33cc
+--- /dev/null
++++ b/web/js/angle.js
+@@ -0,0 +1,4 @@
++export function normalizeDegrees(degrees) {
++  const remainder = degrees % 360;
++  return (remainder < 0 ? remainder + 360 : remainder) % 360 || 0;
++}
+diff --git a/web/js/ui.js b/web/js/ui.js
+index 3f92419b915d12e1d94ff15a950c0ab227f43e16..6211673f68d142455c28c9f053e144f5d8915e45
+--- a/web/js/ui.js
++++ b/web/js/ui.js
+@@ -2,6 +2,7 @@
+ import { t, number, initialLanguage, setLanguage } from './i18n.js';
+ import { randomLayout } from './layout.js';
+ import { createTopView } from './view2d.js';
++import { normalizeDegrees } from './angle.js';
+ 
+ if (typeof document === 'undefined') {
+   self.addEventListener('message', async ({ data }) => {
+@@ -211,11 +212,10 @@
+     preview();
+   }
+ 
+-  function changeShot(rawAngle, rawSpeed) {
++  function changeShot(nextAngle, nextSpeed) {
+     clearRun();
+-    const next = Math.max(0, Math.min(360, rawAngle));
+-    angle = next;
+-    speed = rawSpeed;
++    angle = nextAngle;
++    speed = nextSpeed;
+     angleRange.value = angle;
+     speedRange.value = speed;
+     solverVerdict = null;
+@@ -299,7 +299,7 @@
+       worker = null;
+       verdict = null;
+       if (result?.success && result.best) {
+-        const degrees = ((toDegrees(result.best.angle) % 360) + 360) % 360;
++        const degrees = normalizeDegrees(toDegrees(result.best.angle));
+         applySettings(degrees, result.best.speed);
+         solverEvents = result.best.events;
+         solverVerdict = { key: 'found', evaluated: result.stats?.evaluated, success: true };
+@@ -373,7 +373,8 @@
+     angleNumber.value = angle;
+   });
+   angleNumber.addEventListener('input', () => {
+-    if (Number.isFinite(angleNumber.valueAsNumber)) changeShot(angleNumber.valueAsNumber, speed);
++    const degrees = angleNumber.valueAsNumber;
++    if (Number.isFinite(degrees)) changeShot(normalizeDegrees(degrees), speed);
+   });
+   angleNumber.addEventListener('change', () => { angleNumber.value = angle; });
+   speedRange.addEventListener('input', () => changeShot(angle, Number(speedRange.value)));
+
+apply patch
+patch: completed
+/home/user/lycee-biliard/docs/en/design.md
+/home/user/lycee-biliard/docs/fr/conception.md
+/home/user/lycee-biliard/process/index.html
+/home/user/lycee-biliard/tests/engine.test.mjs
+diff --git a/docs/en/design.md b/docs/en/design.md
+index 69bc03bb27e2f6625202555d2924ebe38d50b3af..ef3235e1b000e16500dc3cef231cef28340689f8
+--- a/docs/en/design.md
++++ b/docs/en/design.md
+@@ -125,7 +125,8 @@
+ 17. **R17.** A Maker clarified the air drag assumption in the guides and presentation.
+ 18. **R18.** The Reviewer approved the correction.
+ 19. **R19.** A Maker added a bilingual home page, a shared language preference and editable random layouts with seeded geometry tests.
+-20. **R20.** Review pending.
++20. **R20.** The Reviewer found that the simulator clamped negative angles to zero.
++21. **R21.** A Maker accepted signed angles in the numeric field, normalized them modulo 360 degrees, and verified that -45° and 315° produce identical replays.
+ 
+ The project records include the exact prompts, reviews and the run log with elapsed time and Codex token counts. [Project records](../../process/index.html)
+ 
+diff --git a/docs/fr/conception.md b/docs/fr/conception.md
+index 5f6a22646d48a9123d947723c238c23c0d5be71c..c6218c774a58fef7aba93be4e683bcbb85adbb5f
+--- a/docs/fr/conception.md
++++ b/docs/fr/conception.md
+@@ -125,7 +125,8 @@
+ 17. **R17.** Un Maker a précisé l'hypothèse sur la résistance de l'air dans les guides et la présentation.
+ 18. **R18.** Le Reviewer a approuvé la correction.
+ 19. **R19.** Un Maker a ajouté un accueil bilingue, une préférence de langue commune et des placements aléatoires modifiables, dont la géométrie est vérifiée par des tests reproductibles.
+-20. **R20.** Relecture en attente.
++20. **R20.** La relecture a relevé que le simulateur ramenait les angles négatifs à zéro.
++21. **R21.** Un Maker a permis la saisie d'angles signés, les a normalisés modulo 360 degrés et a vérifié que les tirs à -45° et à 315° se déroulent à l'identique.
+ 
+ Les archives regroupent les prompts exacts, les relectures et le journal qui indique la durée et le nombre de jetons de chaque exécution de Codex. [Archives du projet](../../process/index.html)
+ 
+diff --git a/process/index.html b/process/index.html
+index a1bd4d720429f57709f1380d5c03e117ddf0081e..c03853938cee81f519bbc234a2308d6fca5c74de
+--- a/process/index.html
++++ b/process/index.html
+@@ -35,6 +35,8 @@
+       <li><a href="prompts/R17-maker.md">R17-maker.md</a></li>
+       <li><a href="prompts/R18-reviewer.md">R18-reviewer.md</a></li>
+       <li><a href="prompts/R19-maker.md">R19-maker.md</a></li>
++      <li><a href="prompts/R20-reviewer.md">R20-reviewer.md</a></li>
++      <li><a href="prompts/R21-maker.md">R21-maker.md</a></li>
+     </ul>
+     <h2>Reviews</h2>
+     <ul>
+@@ -46,6 +48,7 @@
+       <li><a href="reviews/R14-review.md">R14-review.md</a></li>
+       <li><a href="reviews/R16-review.md">R16-review.md</a></li>
+       <li><a href="reviews/R18-review.md">R18-review.md</a></li>
++      <li><a href="reviews/R20-review.md">R20-review.md</a></li>
+     </ul>
+     <h2>Runs</h2>
+     <ul>
+@@ -73,6 +76,8 @@
+       <li><a href="logs/R17-maker.log">R17-maker.log</a></li>
+       <li><a href="logs/R18-reviewer.log">R18-reviewer.log</a></li>
+       <li><a href="logs/R19-maker.log">R19-maker.log</a></li>
++      <li><a href="logs/R20-reviewer.log">R20-reviewer.log</a></li>
++      <li><a href="logs/R21-maker.log">R21-maker.log</a></li>
+     </ul>
+   </main>
+ </body>
+diff --git a/tests/engine.test.mjs b/tests/engine.test.mjs
+index a0e8c1331d502717ff54210089458418bf2d9ae5..3bb32bc31abb6a986bdb18aa2645ba17eda282df
+--- a/tests/engine.test.mjs
++++ b/tests/engine.test.mjs
+@@ -2,9 +2,29 @@
+ import { test } from 'node:test';
+ import { TABLE, createState, shoot, simulate } from '../web/js/physics.js';
+ import { cutAngle, ghostBall, solve } from '../web/js/solver.js';
++import { normalizeDegrees } from '../web/js/angle.js';
+ 
+ const acceleration = TABLE.mu * TABLE.g;
+ 
++test('signed angles normalize and replay the same worked example', () => {
++  const { L, R } = TABLE;
++  const cornerDistance = Math.hypot(L - 2, 0.5);
++  const cueOffset = 0.4 / Math.SQRT2;
++  const state = createState([
++    { id: 'cue', x: L / 2 - cueOffset, y: 0.5 + cueOffset },
++    { id: 'b1', x: L / 2, y: 0.5 - 2 * R },
++    { id: 'b2', x: 2 + 2 * R * (L - 2) / cornerDistance, y: 0.5 - R / cornerDistance },
++  ]);
++  const replay = degrees => simulate(shoot(state, normalizeDegrees(degrees) * Math.PI / 180, 1.15), { recordEvery: 0.01 });
++  assert.equal(normalizeDegrees(-45), 315);
++  assert.equal(normalizeDegrees(315), 315);
++  assert.equal(normalizeDegrees(-360), 0);
++  assert.equal(normalizeDegrees(720.5), 0.5);
++  const signedReplay = replay(-45);
++  assert.deepEqual(signedReplay, replay(315));
++  assert.deepEqual(signedReplay.events.filter(event => event.type === 'pocket').map(event => event.ids[0]), ['b1', 'b2']);
++});
++
+ function near(actual, expected, tolerance = 1e-8) {
+   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} differs from ${expected}`);
+ }
+diff --git a/web/index.html b/web/index.html
+index 5527dbccf9f82fdb675e6444759a8c8a8ef799da..d17467759e386116b2476843ad05a4a1b15d1796
+--- a/web/index.html
++++ b/web/index.html
+@@ -57,7 +57,7 @@
+         <button type="button" id="random-layout" data-i18n="random">Placement aléatoire</button>
+         <div class="angle-heading">
+           <label for="angle" data-i18n="angle">Angle de tir</label>
+-          <div class="angle-value"><input id="angle-number" type="number" value="45" min="0" max="360" step="any" data-i18n-aria="angle" aria-label="Angle de tir"><span>°</span></div>
++          <div class="angle-value"><input id="angle-number" type="number" value="45" step="any" data-i18n-aria="angle" aria-label="Angle de tir"><span>°</span></div>
+         </div>
+         <input id="angle" type="range" min="0" max="360" value="45" step="any">
+         <div class="field-heading"><label for="speed" data-i18n="speed">Vitesse initiale</label><output id="speed-value" for="speed">1,15 m/s</output></div>
+diff --git a/web/js/angle.js b/web/js/angle.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..ccb3978a13f4bf4b77e28117f80f30eb818b33cc
+--- /dev/null
++++ b/web/js/angle.js
+@@ -0,0 +1,4 @@
++export function normalizeDegrees(degrees) {
++  const remainder = degrees % 360;
++  return (remainder < 0 ? remainder + 360 : remainder) % 360 || 0;
++}
+diff --git a/web/js/ui.js b/web/js/ui.js
+index 3f92419b915d12e1d94ff15a950c0ab227f43e16..6211673f68d142455c28c9f053e144f5d8915e45
+--- a/web/js/ui.js
++++ b/web/js/ui.js
+@@ -2,6 +2,7 @@
+ import { t, number, initialLanguage, setLanguage } from './i18n.js';
+ import { randomLayout } from './layout.js';
+ import { createTopView } from './view2d.js';
++import { normalizeDegrees } from './angle.js';
+ 
+ if (typeof document === 'undefined') {
+   self.addEventListener('message', async ({ data }) => {
+@@ -211,11 +212,10 @@
+     preview();
+   }
+ 
+-  function changeShot(rawAngle, rawSpeed) {
++  function changeShot(nextAngle, nextSpeed) {
+     clearRun();
+-    const next = Math.max(0, Math.min(360, rawAngle));
+-    angle = next;
+-    speed = rawSpeed;
++    angle = nextAngle;
++    speed = nextSpeed;
+     angleRange.value = angle;
+     speedRange.value = speed;
+     solverVerdict = null;
+@@ -299,7 +299,7 @@
+       worker = null;
+       verdict = null;
+       if (result?.success && result.best) {
+-        const degrees = ((toDegrees(result.best.angle) % 360) + 360) % 360;
++        const degrees = normalizeDegrees(toDegrees(result.best.angle));
+         applySettings(degrees, result.best.speed);
+         solverEvents = result.best.events;
+         solverVerdict = { key: 'found', evaluated: result.stats?.evaluated, success: true };
+@@ -373,7 +373,8 @@
+     angleNumber.value = angle;
+   });
+   angleNumber.addEventListener('input', () => {
+-    if (Number.isFinite(angleNumber.valueAsNumber)) changeShot(angleNumber.valueAsNumber, speed);
++    const degrees = angleNumber.valueAsNumber;
++    if (Number.isFinite(degrees)) changeShot(normalizeDegrees(degrees), speed);
+   });
+   angleNumber.addEventListener('change', () => { angleNumber.value = angle; });
+   speedRange.addEventListener('input', () => changeShot(angle, Number(speedRange.value)));
+
+exec
+/bin/bash -lc 'node --test' in /home/user/lycee-biliard
+ succeeded in 1514ms:
+TAP version 13
+# Subtest: tests/engine.test.mjs
+ok 1 - tests/engine.test.mjs
+  ---
+  duration_ms: 1568.828434
+  type: 'test'
+  ...
+# Subtest: tests/layout.test.mjs
+ok 2 - tests/layout.test.mjs
+  ---
+  duration_ms: 81.368348
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1594.928842
+
+exec
+/bin/bash -lc "git diff --check && git status --short && git diff --numstat; git diff --unified=0 | rg '"'^'"\\+["'^+].*[–—]'"'" in /home/user/lycee-biliard
+ exited 1 in 0ms:
+ M docs/en/design.md
+ M docs/fr/conception.md
+ M process/index.html
+ M tests/engine.test.mjs
+ M web/index.html
+ M web/js/ui.js
+?? process/logs/R21-maker.log
+?? process/prompts/R21-maker.md
+?? web/js/angle.js
+2	1	docs/en/design.md
+2	1	docs/fr/conception.md
+5	0	process/index.html
+20	0	tests/engine.test.mjs
+1	1	web/index.html
+7	6	web/js/ui.js
+
+codex
+The numeric angle field now accepts signed values and normalizes them modulo 360° before updating the slider and launching the shot. The regression test confirms that `-45°` and `315°` both normalize to `315°`, produce identical replays, and pot both object balls in the worked example.
+
+Updated the English and French project histories and the project records index for R21. `node --test` and `git diff --check` passed. No commit was made.
+tokens used
+45,821
+The numeric angle field now accepts signed values and normalizes them modulo 360° before updating the slider and launching the shot. The regression test confirms that `-45°` and `315°` both normalize to `315°`, produce identical replays, and pot both object balls in the worked example.
+
+Updated the English and French project histories and the project records index for R21. `node --test` and `git diff --check` passed. No commit was made.

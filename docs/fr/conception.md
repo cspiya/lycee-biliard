@@ -125,7 +125,8 @@ Claude (Anthropic) a coordonné le projet et défini l’interface commune. Code
 17. **R17.** Un Maker a précisé l'hypothèse sur la résistance de l'air dans les guides et la présentation.
 18. **R18.** Le Reviewer a approuvé la correction.
 19. **R19.** Un Maker a ajouté un accueil bilingue, une préférence de langue commune et des placements aléatoires modifiables, dont la géométrie est vérifiée par des tests reproductibles.
-20. **R20.** Relecture en attente.
+20. **R20.** La relecture a relevé que le simulateur ramenait les angles négatifs à zéro.
+21. **R21.** Un Maker a permis la saisie d'angles signés, les a normalisés modulo 360 degrés et a vérifié que les tirs à -45° et à 315° se déroulent à l'identique.
 
 Les archives regroupent les prompts exacts, les relectures et le journal qui indique la durée et le nombre de jetons de chaque exécution de Codex. [Archives du projet](../../process/index.html)
 

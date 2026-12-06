@@ -2,6 +2,7 @@ import { TABLE, createState, isAtRest, shoot, simulate } from './physics.js';
 import { t, number, initialLanguage, setLanguage } from './i18n.js';
 import { randomLayout } from './layout.js';
 import { createTopView } from './view2d.js';
+import { normalizeDegrees } from './angle.js';
 
 if (typeof document === 'undefined') {
   self.addEventListener('message', async ({ data }) => {
@@ -211,11 +212,10 @@ function start() {
     preview();
   }
 
-  function changeShot(rawAngle, rawSpeed) {
+  function changeShot(nextAngle, nextSpeed) {
     clearRun();
-    const next = Math.max(0, Math.min(360, rawAngle));
-    angle = next;
-    speed = rawSpeed;
+    angle = nextAngle;
+    speed = nextSpeed;
     angleRange.value = angle;
     speedRange.value = speed;
     solverVerdict = null;
@@ -299,7 +299,7 @@ function start() {
       worker = null;
       verdict = null;
       if (result?.success && result.best) {
-        const degrees = ((toDegrees(result.best.angle) % 360) + 360) % 360;
+        const degrees = normalizeDegrees(toDegrees(result.best.angle));
         applySettings(degrees, result.best.speed);
         solverEvents = result.best.events;
         solverVerdict = { key: 'found', evaluated: result.stats?.evaluated, success: true };
@@ -373,7 +373,8 @@ function start() {
     angleNumber.value = angle;
   });
   angleNumber.addEventListener('input', () => {
-    if (Number.isFinite(angleNumber.valueAsNumber)) changeShot(angleNumber.valueAsNumber, speed);
+    const degrees = angleNumber.valueAsNumber;
+    if (Number.isFinite(degrees)) changeShot(normalizeDegrees(degrees), speed);
   });
   angleNumber.addEventListener('change', () => { angleNumber.value = angle; });
   speedRange.addEventListener('input', () => changeShot(angle, Number(speedRange.value)));

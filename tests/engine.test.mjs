@@ -2,8 +2,28 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { TABLE, createState, shoot, simulate } from '../web/js/physics.js';
 import { cutAngle, ghostBall, solve } from '../web/js/solver.js';
+import { normalizeDegrees } from '../web/js/angle.js';
 
 const acceleration = TABLE.mu * TABLE.g;
+
+test('signed angles normalize and replay the same worked example', () => {
+  const { L, R } = TABLE;
+  const cornerDistance = Math.hypot(L - 2, 0.5);
+  const cueOffset = 0.4 / Math.SQRT2;
+  const state = createState([
+    { id: 'cue', x: L / 2 - cueOffset, y: 0.5 + cueOffset },
+    { id: 'b1', x: L / 2, y: 0.5 - 2 * R },
+    { id: 'b2', x: 2 + 2 * R * (L - 2) / cornerDistance, y: 0.5 - R / cornerDistance },
+  ]);
+  const replay = degrees => simulate(shoot(state, normalizeDegrees(degrees) * Math.PI / 180, 1.15), { recordEvery: 0.01 });
+  assert.equal(normalizeDegrees(-45), 315);
+  assert.equal(normalizeDegrees(315), 315);
+  assert.equal(normalizeDegrees(-360), 0);
+  assert.equal(normalizeDegrees(720.5), 0.5);
+  const signedReplay = replay(-45);
+  assert.deepEqual(signedReplay, replay(315));
+  assert.deepEqual(signedReplay.events.filter(event => event.type === 'pocket').map(event => event.ids[0]), ['b1', 'b2']);
+});
 
 function near(actual, expected, tolerance = 1e-8) {
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} differs from ${expected}`);
