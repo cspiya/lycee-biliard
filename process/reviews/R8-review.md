@@ -1,0 +1,19 @@
+# Verdict: CHANGES REQUESTED
+
+## Required fixes
+
+1. **Blocking | The solver can return a shot that scratches on replay.** `web/js/solver.js:102–114`, `web/js/ui.js:222–233`. Using the exact worked layout from either guide, `solve(state, { tMax: 0.56 })` returns 315° at 4.775 m/s. The objects pot at 0.198 s and 0.559 s. A full replay pots the cue in the bottom-middle pocket at 1.595 s. Both success checks accept a cue that is still moving at the time limit. Require the cue to be at rest before declaring success, or continue verification through rest or a foul. Report an unfinished playback as inconclusive if it is capped, and add the late-scratch regression.
+2. **Medium | The energy-balance instructions omit energy carried off the table.** `web/js/physics.js:175–188`, `docs/en/design.md:91`, `docs/fr/conception.md:91`. The R6 mouth-miss regression removes the cue at about 0.963 m/s, taking about 0.0787 J out of the active system. The `out` event records only the rail, and both guides account only for balls removed by potting. Record exit speed before clearing velocity, and include the kinetic energy of both potted and out-of-play balls in the balance.
+
+## Verification
+
+- **R6 fixes.** Both are resolved. The shot from (1.325, 0.250) m at −90° and 0.400 m/s crosses the cushion line and pots at y ≈ 0.02398 m. The two original escape paths now emit `out` at the edge, and the solver and UI reject an out-of-play cue. The EN and FR derivations now correctly describe each pair as the roots of the same polynomial, counted with multiplicity.
+- **Engine and solver.** `node --test` passed. The oblique impulse conserves both momentum components and kinetic energy. The tests checked the perpendicular split against a stationary target, analytic friction stopping distance, normal-only cushion restitution, swept pocket entry and finite-radius collision between two fast moving balls at large `dt`. The default UI best shot replayed at 45° and 1.025 m/s, potting b1 in the top-middle pocket and b2 in the top-right, with the cue at rest. The top-bank replay regression passed. The 0.750 m/s preset is below the 0.792701 m/s certified lower bound. The finite direct and single-bank search can also return `not_found` for an inconclusive layout.
+- **Numbers and French.** Recomputed the guide and slide constructions, thresholds, pot order and rest points, the three excluded direct routes and both reduced-cap bounds. The guides' launch threshold is 1.108755 m/s. The deck's launch is 1.011281 m/s and its cue stops near (2.4670, 0.2621) m after the two published rebounds. The published numbers round correctly. The guides are content-equivalent and the French is clear, including the corrected R6 root wording.
+- **Web and deck.** Local module imports match exports. UI IDs and both dictionaries cover the referenced keys. Relative links and assets resolve under `/lycee-biliard/`, including the deck demo. All 20 slides passed button, click, keyboard and hash navigation in a mocked DOM. The import map follows the published Three.js 0.170.0 module and OrbitControls paths. [Three.js installation guide](https://threejs.org/manual/pages/installation.html) · [jsDelivr package listing](https://www.jsdelivr.com/package/npm/three?tab=stats)
+- **Browser verification limit.** The shell sandbox blocked the Python server socket and Chromium's startup socket operation. Automatic approval rejected both out-of-sandbox commands. Browser rendering, WebGL and camera interaction, live CDN loads, deployed Pages and page-console output remain unverified.
+
+## Optional suggestions
+
+- Omit the displayed cut angle for two moving balls, or explicitly label an angle computed from relative velocity. The current event uses the first listed moving ball as the striker, so the displayed angle can depend on ball order.
+- Add the deck layout as a preset, and bring the project history and records index up to date through the final review.
