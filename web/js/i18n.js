@@ -1,8 +1,7 @@
+import { applyLanguage } from '../../assets/lang.js';
+
 const fr = {
-  language: 'Langue', resources: 'Ressources',
-  landingIntro: 'Explorez le billard américain et les lois du mouvement avec une simulation à trois billes.',
-  openSimulation: 'Ouvrir la simulation', openPresentation: 'Voir la présentation',
-  openDocs: 'Lire la documentation', openRecords: 'Consulter le suivi du projet',
+  language: 'Langue',
   course: 'Mathématiques et physique · Terminale',
   title: 'Deux billes, un coup.',
   goal: "La blanche doit toucher une bille objet au premier choc entre billes. Les rebonds sur les bandes sont permis. Empochez la jaune et la rouge en gardant la blanche sur la table.",
@@ -50,10 +49,7 @@ const fr = {
 };
 
 const en = {
-  language: 'Language', resources: 'Resources',
-  landingIntro: 'Explore American pool and the laws of motion with a three-ball simulation.',
-  openSimulation: 'Open the simulation', openPresentation: 'View the presentation',
-  openDocs: 'Read the documentation', openRecords: 'Browse the project records',
+  language: 'Language',
   course: 'Mathematics and physics · Terminale',
   title: 'Two balls, one shot.',
   goal: 'The first ball collision must be between the cue ball and an object ball. Cushion rebounds are allowed. Pot the yellow and red balls and keep the cue ball on the table.',
@@ -101,41 +97,17 @@ const en = {
 };
 
 const dictionaries = { fr, en };
-const storageKey = 'lycee-billard-language';
 let language = 'fr';
 const formatters = {};
 
-export function initialLanguage() {
-  const requested = new URLSearchParams(location.search).get('lang');
-  if (requested === 'en' || requested === 'fr') return requested;
-  try {
-    return localStorage.getItem(storageKey) === 'en' ? 'en' : 'fr';
-  } catch {
-    return 'fr';
-  }
-}
-
 export function setLanguage(next) {
   language = next;
-  try {
-    localStorage.setItem(storageKey, next);
-  } catch {
-    // The switch still works when storage is unavailable.
-  }
-  const url = new URL(location.href);
-  if (url.searchParams.has('lang') && url.searchParams.get('lang') !== next) {
-    url.searchParams.set('lang', next);
-    history.replaceState(history.state, '', url);
-  }
-  document.documentElement.lang = next;
+  applyLanguage(next);
   for (const element of document.querySelectorAll('[data-i18n]')) {
     element.textContent = t(element.dataset.i18n);
   }
   for (const element of document.querySelectorAll('[data-i18n-aria]')) {
     element.setAttribute('aria-label', t(element.dataset.i18nAria));
-  }
-  for (const button of document.querySelectorAll('[data-language]')) {
-    button.setAttribute('aria-pressed', String(button.dataset.language === next));
   }
 }
 

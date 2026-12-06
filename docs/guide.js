@@ -1,3 +1,5 @@
+import { applyLanguage, initialLanguage, languageURL } from '../assets/lang.js';
+
 const guide = document.querySelector('main');
 const status = document.querySelector('#status');
 
@@ -43,7 +45,24 @@ async function loadGuide() {
   status.hidden = true;
 }
 
-loadGuide().catch((error) => {
-  status.textContent = status.dataset.error;
-  console.error(error);
-});
+const pageLanguage = document.documentElement.lang;
+const language = initialLanguage(pageLanguage);
+const switchLink = document.querySelector('[data-doc-language]');
+
+if (language !== pageLanguage) {
+  const current = new URL(location.href);
+  const destination = new URL(switchLink.href);
+  current.pathname = destination.pathname;
+  location.replace(languageURL(current, language));
+} else {
+  applyLanguage(language);
+  function showGuide() {
+    loadGuide().catch(error => {
+      status.textContent = status.dataset.error;
+      console.error(error);
+    });
+  }
+  // The existing Markdown and math libraries are loaded by deferred scripts.
+  if (document.readyState === 'complete') showGuide();
+  else window.addEventListener('load', showGuide, { once: true });
+}

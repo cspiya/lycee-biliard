@@ -1,0 +1,3293 @@
+Reading additional input from stdin...
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.174.0
+--------
+workdir: /home/user/lycee-biliard
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a24bf1-903c-7d11-8315-fe39e3fd7f4d
+--------
+user
+ROLE: MAKER (round R27). Owner requests (do all):
+1) Landing page redesign (index.html at the repo root, with its own CSS in assets/ or inline): the current one looks amateurish. Make a professional, modern single page: a hero section at the top with a beautiful visual (a live, lightweight Three.js render of the pool table with the three balls and a soft camera motion, reusing web/js geometry if practical; fallback to a polished inline SVG if WebGL is unavailable), a short headline and subtitle, clear call-to-action buttons (Lancer la simulation / Launch the simulation, Presentation, Documentation). Then sections: "Pourquoi ce projet / Why this project" (a Terminale specialite mathematiques + physique-chimie project: model a real pool shot with vectors, Newton's laws, elastic oblique collisions, friction; compute by hand backwards and check with a simulation), "Ce que vous pouvez faire / What you can do" as cards (simulate in 2D/3D, solver, acceptance angles, table types, paper method), "Comment il a ete realise / How it was made" (short: Claude coordinator, Codex maker and reviewer agents, links to process records), and a credit section "Realise par / Made by Alina Pija-Szepesi" with a contact email alinapijaszepesi@gmail.com that is NOT present as plain text in the HTML source: assemble it with JavaScript from parts and reveal it on click (with a mailto link); no-JS fallback text "activez JavaScript pour afficher l'adresse". Typography: good modern font stack (or a Google Font), generous spacing, responsive, dark-green billiard accent palette, accessible contrast. FR/EN for every text.
+2) Language selection must work consistently on EVERY page (landing, simulation web/index.html, docs/en and docs/fr pages, presentation, process/index.html) and be remembered: one shared localStorage key (create a tiny shared module e.g. assets/lang.js used by all pages), ?lang=fr|en overrides and is then stored; switching language on any page updates the stored choice; the docs pages switch between docs/fr and docs/en accordingly. Fix any page where the switch does not work.
+3) Typography everywhere: all running text paragraphs justified (text-align: justify) on all pages (landing, docs, presentation text blocks, process index, simulation explanatory text), but NOT headings, buttons, tables, code or formulas; no automatic hyphenation. Docs pages: widen the text column from 70ch to about 960px max (responsive on mobile).
+Update README if links change, and the project history in docs (R26, R27, R28). Run node --test until green. No em-dashes or en-dashes. Do not commit. Do not edit process/ except process/index.html.
+warning: Codex could not find bubblewrap on PATH. Install bubblewrap with your OS package manager. See the sandbox prerequisites: https://developers.openai.com/codex/concepts/sandboxing#prerequisites. Codex will use the bundled bubblewrap in the meantime.
+codex
+Je vais examiner les pages et leurs sélecteurs de langue, puis refaire l’accueil et vérifier la navigation FR/EN ainsi que les tests.
+exec
+/bin/bash -lc 'ls -a; rg --files | head -160; find .. -name AGENTS.md -print' in /home/user/lycee-biliard
+ succeeded in 0ms:
+.
+..
+.agents
+.aws
+.codex
+.git
+.nojekyll
+LICENSE
+README.md
+docs
+index.html
+package.json
+presentation
+process
+tests
+web
+README.md
+docs/guide.js
+docs/guide.css
+docs/fr/conception.md
+docs/fr/index.html
+docs/en/index.html
+docs/en/design.md
+package.json
+tests/layout.test.mjs
+tests/tables.test.mjs
+tests/engine.test.mjs
+tests/acceptance.test.mjs
+LICENSE
+index.html
+process/prompts/R19-maker.md
+process/prompts/R14-reviewer.md
+process/prompts/R26b-maker.md
+process/prompts/R22-reviewer.md
+process/prompts/R18-reviewer.md
+process/prompts/R1-maker.md
+process/prompts/R5b-maker.md
+process/prompts/R25-maker.md
+process/prompts/R20-reviewer.md
+process/prompts/R9-maker.md
+process/prompts/R5a-maker.md
+process/prompts/R17-maker.md
+process/prompts/R11-maker.md
+process/prompts/R3-ui-maker.md
+process/prompts/R26a-maker.md
+process/prompts/R15-maker.md
+process/prompts/R3-slides-maker.md
+process/prompts/R7-maker.md
+process/prompts/R3-docs-maker.md
+process/prompts/R16-reviewer.md
+process/prompts/R2-maker.md
+process/prompts/R13-maker.md
+process/prompts/R10-reviewer.md
+process/prompts/R6-reviewer.md
+presentation/index.html
+process/prompts/R12-reviewer.md
+process/prompts/R3-engine-maker.md
+process/prompts/R24-reviewer.md
+process/prompts/R4-reviewer.md
+process/prompts/R8-reviewer.md
+process/prompts/R23-maker.md
+process/prompts/R21-maker.md
+process/prompts/R27-maker.md
+web/js/acceptance.js
+web/js/i18n.js
+web/js/solver.js
+web/js/layout.js
+web/js/physics.js
+web/js/angle.js
+web/js/landing.js
+web/js/view2d.js
+web/js/tables.js
+web/js/view3d.js
+web/js/table-geometry.js
+web/js/ui.js
+web/css/app.css
+web/index.html
+process/runs.md
+process/index.html
+process/reviews/R16-review.md
+process/reviews/R20-review.md
+process/reviews/R10-review.md
+process/reviews/R6-review.md
+process/reviews/R22-review.md
+process/reviews/R24-review.md
+process/reviews/R8-review.md
+process/reviews/R12-review.md
+process/reviews/R4-review.md
+process/reviews/R18-review.md
+process/reviews/R14-review.md
+process/logs/R23-maker.log
+process/logs/R26b-maker.log
+process/logs/R4-reviewer.log
+process/logs/R12-reviewer.log
+process/logs/R5a-maker.log
+process/logs/R26a-maker.log
+process/logs/R9-maker.log
+process/logs/R6-reviewer.log
+process/logs/R10-reviewer.log
+process/logs/R21-maker.log
+process/logs/R20-reviewer.log
+process/logs/R14-reviewer.log
+process/logs/R13-maker.log
+process/logs/R19-maker.log
+process/logs/R3-engine-maker.log
+process/logs/R11-maker.log
+process/logs/R3-slides-maker.log
+process/logs/R5b-maker.log
+process/logs/R3-docs-maker.log
+process/logs/R3-ui-maker.log
+process/logs/R22-reviewer.log
+process/logs/R2-maker.log
+process/logs/R24-reviewer.log
+process/logs/R1-maker.log
+process/logs/R8-reviewer.log
+process/logs/R7-maker.log
+process/logs/R17-maker.log
+process/logs/R27-maker.log
+process/logs/R18-reviewer.log
+process/logs/R25-maker.log
+process/logs/R15-maker.log
+process/logs/R16-reviewer.log
+
+exec
+/bin/bash -lc 'cat index.html web/js/landing.js docs/guide.js' in /home/user/lycee-biliard
+ succeeded in 0ms:
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111b17">
+  <title>Lycee Billard</title>
+  <link rel="stylesheet" href="web/css/app.css">
+  <script type="module" src="web/js/landing.js"></script>
+</head>
+<body>
+  <header class="site-header wrap">
+    <span class="wordmark"><span class="mark" aria-hidden="true"></span>Lycee Billard</span>
+    <div class="languages" role="group" data-i18n-aria="language" aria-label="Langue">
+      <button type="button" data-language="fr" aria-pressed="true">FR</button>
+      <button type="button" data-language="en" aria-pressed="false">EN</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <p class="eyebrow" data-i18n="course">Mathématiques et physique · Terminale</p>
+      <h1 data-i18n="title">Deux billes, un coup.</h1>
+      <p data-i18n="landingIntro">Explorez le billard américain et les lois du mouvement avec une simulation à trois billes.</p>
+    </div>
+    <nav data-i18n-aria="resources" aria-label="Ressources">
+      <ul class="landing-links">
+        <li><a href="web/index.html" data-lang-link="web/index.html" data-i18n="openSimulation">Ouvrir la simulation</a></li>
+        <li><a href="presentation/index.html" data-lang-link="presentation/index.html" data-i18n="openPresentation">Voir la présentation</a></li>
+        <li><a href="docs/fr/index.html" id="docs-link" data-i18n="openDocs">Lire la documentation</a></li>
+        <li><a href="process/index.html" data-lang-link="process/index.html" data-i18n="openRecords">Consulter le suivi du projet</a></li>
+      </ul>
+    </nav>
+  </main>
+</body>
+</html>
+import { initialLanguage, setLanguage } from './i18n.js';
+
+function showLanguage(language) {
+  setLanguage(language);
+  for (const link of document.querySelectorAll('[data-lang-link]')) {
+    link.href = link.dataset.langLink + '?lang=' + language;
+  }
+  document.getElementById('docs-link').href = 'docs/' + language + '/index.html';
+}
+
+for (const button of document.querySelectorAll('[data-language]')) {
+  button.addEventListener('click', () => showLanguage(button.dataset.language));
+}
+showLanguage(initialLanguage());
+const guide = document.querySelector('main');
+const status = document.querySelector('#status');
+
+function mathExtension(name, level, delimiter, pattern) {
+  return {
+    name,
+    level,
+    start(source) {
+      const index = source.indexOf(delimiter);
+      return index < 0 ? undefined : index;
+    },
+    tokenizer(source) {
+      const match = pattern.exec(source);
+      if (match) return { type: name, raw: match[0], math: match[1] };
+    },
+    renderer(token) {
+      const element = document.createElement(level === 'block' ? 'div' : 'span');
+      element.textContent = token.math;
+      return element.outerHTML;
+    },
+  };
+}
+
+async function loadGuide() {
+  const response = await fetch(guide.dataset.source);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+  // Keep TeX backslashes and underscores intact through Markdown parsing.
+  const parser = new marked.Marked({
+    extensions: [
+      mathExtension('displayMath', 'block', '$$', /^(\$\$[\s\S]+?\$\$)[ \t]*(?:\n|$)/),
+      mathExtension('inlineMath', 'inline', '$', /^(\$\$[^\n]+?\$\$|\$(?!\$)[^$\n]+\$)/),
+    ],
+  });
+  guide.innerHTML = parser.parse(await response.text());
+  renderMathInElement(guide, {
+    delimiters: [
+      { left: '$$', right: '$$', display: true },
+      { left: '$', right: '$', display: false },
+    ],
+    throwOnError: false,
+  });
+  status.hidden = true;
+}
+
+loadGuide().catch((error) => {
+  status.textContent = status.dataset.error;
+  console.error(error);
+});
+
+exec
+/bin/bash -lc "rg -n -i 'lang|localStorage|<style|history|historique|R2[5-8]|justify|hyphens' web/index.html web/js/{ui,i18n}.js docs/{guide.css,fr/index.html,en/index.html,fr/conception.md,en/design.md} presentation/index.html process/index.html README.md" in /home/user/lycee-biliard
+ succeeded in 0ms:
+web/js/ui.js:3:import { t, number, initialLanguage, setLanguage } from './i18n.js';
+web/js/ui.js:452:  function showLanguage(language) {
+web/js/ui.js:453:    setLanguage(language);
+web/js/ui.js:455:    byId('home-link').href = '../?lang=' + language;
+web/js/ui.js:461:  for (const button of document.querySelectorAll('[data-language]')) {
+web/js/ui.js:462:    button.addEventListener('click', () => showLanguage(button.dataset.language));
+web/js/ui.js:472:  showLanguage(initialLanguage());
+docs/en/index.html:2:<html lang="en">
+docs/en/index.html:17:    <a href="../fr/index.html" lang="fr" hreflang="fr">Français</a>
+process/index.html:2:<html lang="en">
+process/index.html:14:    <p>R25 added the 2D pocket acceptance overlay, ghost-ball reachability and engine consistency tests.</p>
+docs/fr/index.html:2:<html lang="fr">
+docs/fr/index.html:17:    <a href="../en/index.html" lang="en" hreflang="en">English</a>
+presentation/index.html:2:<html lang="fr">
+presentation/index.html:7:<style>
+presentation/index.html:12:.slide{--unit: min(1vw,1.65vh);width:min(96vw,152vh,1440px);aspect-ratio:16/9;display:flex;flex-direction:column;justify-content:center;gap:.65em;padding:5%;padding:3.25cqw;border:1px solid var(--line);border-radius:1rem;background:radial-gradient(ellipse at top right,#183e32,var(--panel) 63%);font-size:clamp(15px,calc(1.75 * var(--unit)),25px);container-type:inline-size}
+presentation/index.html:355:  <p>R25 a ajouté les angles de visée et l'arc de la bille fantôme à la vue de dessus.</p>
+presentation/index.html:388:    history.replaceState(null, '', '#' + slides[current].id);
+web/index.html:2:<html lang="fr">
+web/index.html:17:    <div class="languages" role="group" data-i18n-aria="language" aria-label="Langue">
+web/index.html:18:      <button type="button" data-language="fr" aria-pressed="true">FR</button>
+web/index.html:19:      <button type="button" data-language="en" aria-pressed="false">EN</button>
+docs/en/design.md:141:10. **R10.** The Reviewer requested three changes. The request to change the Pages base became obsolete after the repository was migrated to `lycee-biliard` for privacy, with all branches and commit history preserved.
+docs/en/design.md:142:11. **R11.** A Maker addressed the two remaining R10 items by detecting and reporting simultaneous impacts and updating the project history and records index.
+docs/en/design.md:150:19. **R19.** A Maker added a bilingual home page, a shared language preference and editable random layouts with seeded geometry tests.
+docs/en/design.md:156:25. **R25.** The Maker added the 2D pocket acceptance overlay, ghost-ball reachability and engine consistency tests.
+docs/en/design.md:157:26. **R26.** The Maker added four selectable table geometries, scaled presets, cross-table solver tests and animated 3D drop pockets.
+docs/fr/conception.md:141:10. **R10.** Le Reviewer a demandé trois corrections. La demande de changer le chemin de publication est devenue caduque après la migration du dépôt vers `lycee-biliard` pour préserver la confidentialité. Toutes les branches et l’historique des commits ont été conservés.
+docs/fr/conception.md:142:11. **R11.** Un Maker a traité les deux points restants du tour R10 en détectant et signalant les chocs simultanés et en actualisant l'historique du projet et l'index des archives.
+docs/fr/conception.md:150:19. **R19.** Un Maker a ajouté un accueil bilingue, une préférence de langue commune et des placements aléatoires modifiables, dont la géométrie est vérifiée par des tests reproductibles.
+docs/fr/conception.md:156:25. **R25.** Le Maker a ajouté les angles de visée en 2D, l'arc accessible de la bille fantôme et les tests de cohérence avec le moteur.
+docs/fr/conception.md:157:26. **R26.** Le Maker a ajouté quatre types de table, des placements adaptés à leurs dimensions, des tests du solveur sur chaque table et des poches 3D avec animation de chute.
+web/js/i18n.js:2:  language: 'Langue', resources: 'Ressources',
+web/js/i18n.js:53:  language: 'Language', resources: 'Resources',
+web/js/i18n.js:104:const storageKey = 'lycee-billard-language';
+web/js/i18n.js:105:let language = 'fr';
+web/js/i18n.js:108:export function initialLanguage() {
+web/js/i18n.js:109:  const requested = new URLSearchParams(location.search).get('lang');
+web/js/i18n.js:112:    return localStorage.getItem(storageKey) === 'en' ? 'en' : 'fr';
+web/js/i18n.js:118:export function setLanguage(next) {
+web/js/i18n.js:119:  language = next;
+web/js/i18n.js:121:    localStorage.setItem(storageKey, next);
+web/js/i18n.js:126:  if (url.searchParams.has('lang') && url.searchParams.get('lang') !== next) {
+web/js/i18n.js:127:    url.searchParams.set('lang', next);
+web/js/i18n.js:128:    history.replaceState(history.state, '', url);
+web/js/i18n.js:130:  document.documentElement.lang = next;
+web/js/i18n.js:137:  for (const button of document.querySelectorAll('[data-language]')) {
+web/js/i18n.js:138:    button.setAttribute('aria-pressed', String(button.dataset.language === next));
+web/js/i18n.js:143:  return dictionaries[language][key] ?? key;
+web/js/i18n.js:147:  const key = language + digits;
+web/js/i18n.js:148:  formatters[key] ??= new Intl.NumberFormat(language, { maximumFractionDigits: digits });
+
+exec
+/bin/bash -lc 'cat web/js/table-geometry.js; head -140 web/js/view3d.js; cat package.json' in /home/user/lycee-biliard
+ succeeded in 0ms:
+export const railDepth = 0.105;
+
+// The only cloth cutouts inside the nose rectangle are the corner
+// triangles behind the diagonal mouths.
+export function getTableGeometry({ L, W, rails, pockets }) {
+  const corner = pockets[0].mouth.a.x;
+  const clothOutline = [
+    { x: corner, y: 0 }, { x: L - corner, y: 0 },
+    { x: L, y: corner }, { x: L, y: W - corner },
+    { x: L - corner, y: W }, { x: corner, y: W },
+    { x: 0, y: W - corner }, { x: 0, y: corner },
+  ];
+  const cushionSpans = rails.flatMap(({ axis, edge, outward, spans }) =>
+    spans.map(([lo, hi]) => ({ axis, edge, outward, lo, hi })));
+  return { clothOutline, cushionSpans };
+}
+
+export function pocketOutline({ x, y, mouth: { a, b, outward } }) {
+  const tangent = { x: (b.x - a.x) / 2, y: (b.y - a.y) / 2 };
+  const back = { x: x + 0.065 * outward.x, y: y + 0.065 * outward.y };
+  return [
+    a, b,
+    { x: back.x + tangent.x, y: back.y + tangent.y },
+    { x: back.x + 0.025 * outward.x, y: back.y + 0.025 * outward.y },
+    { x: back.x - tangent.x, y: back.y - tangent.y },
+  ];
+}
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TABLE } from './physics.js';
+import { getTableGeometry, railDepth } from './table-geometry.js';
+import { ballColors } from './view2d.js';
+
+export const pocketDropDuration = .32;
+
+export function createPerspectiveView(container, table = TABLE) {
+  const { L, W, R, pockets, noseHeight } = table;
+  const { clothOutline, cushionSpans } = getTableGeometry(table);
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  container.append(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#111e18');
+  const camera = new THREE.PerspectiveCamera(38, 1, .015, 30);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.minDistance = .055;
+  controls.maxDistance = 8;
+  controls.maxPolarAngle = Math.PI * .49;
+  controls.addEventListener('change', render);
+
+  scene.add(new THREE.HemisphereLight('#fff5e3', '#537667', 2.2));
+  const lamp = new THREE.DirectionalLight('#fff5dd', 2.4);
+  lamp.position.set(-2, 4, 1);
+  lamp.castShadow = true;
+  lamp.shadow.mapSize.set(1024, 1024);
+  lamp.shadow.normalBias = .006;
+  for (const side of ['left', 'bottom']) lamp.shadow.camera[side] = -2;
+  for (const side of ['right', 'top']) lamp.shadow.camera[side] = 2;
+  scene.add(lamp);
+
+  const wood = new THREE.MeshStandardMaterial({ color: '#63462f', roughness: .62 });
+  const rubber = new THREE.MeshStandardMaterial({ color: '#164f3b', roughness: .9 });
+  const cloth = new THREE.MeshStandardMaterial({ color: '#21855f', roughness: 1 });
+  const leather = new THREE.MeshStandardMaterial({ color: '#201a17', roughness: .92 });
+  const worldX = x => x - L / 2;
+  const worldZ = y => W / 2 - y;
+
+  function mesh(geometry, material, x, height, y, cast = true) {
+    const object = new THREE.Mesh(geometry, material);
+    object.position.set(worldX(x), height, worldZ(y));
+    object.castShadow = cast;
+    object.receiveShadow = true;
+    scene.add(object);
+    return object;
+  }
+
+  function box(length, height, width, material, x, z, y, cast) {
+    return mesh(new THREE.BoxGeometry(length, height, width), material, x, z, y, cast);
+  }
+
+  function surface([first, ...rest], material, height, depth = 0) {
+    const shape = new THREE.Shape();
+    shape.moveTo(first.x, first.y);
+    for (const { x, y } of rest) shape.lineTo(x, y);
+    shape.closePath();
+    const geometry = depth
+      ? new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false })
+      : new THREE.ShapeGeometry(shape);
+    const object = mesh(geometry, material, 0, height, 0, false);
+    object.rotation.x = -Math.PI / 2;
+  }
+
+  const wellFloor = -.09;
+  box(L + 2 * railDepth, .075, W + 2 * railDepth, wood, L / 2, wellFloor - .0395, W / 2, false);
+  surface(clothOutline, wood, wellFloor, -.012 - wellFloor);
+  surface(clothOutline, cloth, -.012, .012);
+  for (const { axis, edge, outward, lo, hi } of cushionSpans) {
+    const middle = (lo + hi) / 2;
+    const length = hi - lo;
+    const nose = noseHeight;
+    const rubberDepth = .033;
+    const woodDepth = railDepth - rubberDepth;
+    const rubberCentre = edge + outward * rubberDepth / 2;
+    const woodCentre = edge + outward * (rubberDepth + woodDepth / 2);
+    if (axis === 'x') {
+      box(woodDepth, .095, length, wood, woodCentre, .0025, middle);
+      box(rubberDepth, nose + .045, length, rubber, rubberCentre, (nose - .045) / 2, middle);
+    } else {
+      box(length, .095, woodDepth, wood, middle, .0025, woodCentre);
+      box(length, nose + .045, rubberDepth, rubber, middle, (nose - .045) / 2, rubberCentre);
+    }
+  }
+  const wells = new Map();
+  for (const { name, mouth } of pockets) {
+    const { a, b, midpoint, outward } = mouth;
+    const radius = mouth.width / 2;
+    const depth = 2.85 * R;
+    const arc = (thickness = 0) => Array.from({ length: 25 }, (_, i) => {
+      const angle = i * Math.PI / 24;
+      const across = (1 + thickness / radius) * Math.cos(angle) / 2;
+      const back = (depth + thickness) * Math.sin(angle);
+      return {
+        x: midpoint.x + (a.x - b.x) * across + outward.x * back,
+        y: midpoint.y + (a.y - b.y) * across + outward.y * back,
+      };
+    });
+    const lining = arc();
+    surface(lining, leather, wellFloor);
+    surface([...arc(.008), ...lining.slice().reverse()], leather, wellFloor, noseHeight - wellFloor);
+    // Round the top of the liner and cap the two cushion ends with facings.
+    const rim = new THREE.CatmullRomCurve3(lining.map(({ x, y }) =>
+      new THREE.Vector3(x, -y, 0)));
+    const piping = mesh(new THREE.TubeGeometry(rim, 48, .005, 8, false), leather, 0, noseHeight, 0);
+    piping.rotation.x = Math.PI / 2;
+    for (const [tip, other] of [[a, b], [b, a]]) {
+      const facing = .01;
+      const x = tip.x + facing * (tip.x - other.x) / mouth.width;
+      const y = tip.y + facing * (tip.y - other.y) / mouth.width;
+      const height = noseHeight + .045;
+      mesh(new THREE.CapsuleGeometry(facing, height - 2 * facing, 5, 12),
+        rubber, x, (noseHeight - .045) / 2, y);
+    }
+    wells.set(name, {
+      x: midpoint.x + outward.x * depth * .55,
+      y: midpoint.y + outward.y * depth * .55,
+    });
+  }
+
+  const sphere = new THREE.SphereGeometry(R, 32, 20);
+  const balls = Object.fromEntries(Object.entries(ballColors).map(([id, color]) => [
+    id, mesh(sphere, new THREE.MeshStandardMaterial({ color, roughness: .26 }), 0, R, 0)
+  ]));
+  let frame;
+
+  function render() {
+    renderer.render(scene, camera);
+  }
+
+  function draw(next) {
+    frame = next;
+    for (const ball of frame.balls) {
+      const object = balls[ball.id];
+      const drop = frame.drops?.get(ball.id);
+      const well = drop && wells.get(drop.pocket);
+      object.visible = !ball.out && (!ball.potted || Boolean(well));
+{"type":"module","scripts":{"test":"node --test"}}
+
+exec
+/bin/bash -lc "cat docs/{fr/index.html,en/index.html,guide.css} process/index.html; sed -n '100,150p' web/js/i18n.js; sed -n '440,480p' web/js/ui.js; cat README.md; cat process/prompts/R27-maker.md; cat presentation/index.html" in /home/user/lycee-biliard
+ succeeded in 0ms:
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lycee Billiard | Physique et préparation d’un coup</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="../guide.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js"></script>
+  <script defer src="../guide.js"></script>
+</head>
+<body>
+  <nav>
+    <a href="../../index.html">Accueil</a>
+    <a href="../en/index.html" lang="en" hreflang="en">English</a>
+    <a href="conception.md">Source Markdown</a>
+  </nav>
+  <p id="status" role="status" data-error="Le guide n’a pas pu être chargé. Ouvrez la source Markdown ci-dessus.">Chargement du guide…</p>
+  <main data-source="conception.md"></main>
+</body>
+</html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lycee Billiard | Physics and shot planning</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="../guide.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js"></script>
+  <script defer src="../guide.js"></script>
+</head>
+<body>
+  <nav>
+    <a href="../../index.html">Home</a>
+    <a href="../fr/index.html" lang="fr" hreflang="fr">Français</a>
+    <a href="design.md">Markdown source</a>
+  </nav>
+  <p id="status" role="status" data-error="The guide could not load. Open the Markdown source above.">Loading the guide…</p>
+  <main data-source="design.md"></main>
+</body>
+</html>
+body {
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+  max-width: 70ch;
+  color: #152820;
+  background: #f8fbf9;
+  font: 1rem/1.65 system-ui, sans-serif;
+  overflow-wrap: break-word;
+}
+
+nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; }
+a { color: #176347; }
+h1, h2, h3 { line-height: 1.2; }
+h2 { margin-top: 2rem; }
+li + li { margin-top: 0.35rem; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid #a9bdb1; padding: 0.35rem 0.65rem; text-align: left; }
+code { background: #e7efe9; padding: 0.1em 0.25em; }
+.katex-display { overflow-x: auto; overflow-y: hidden; }
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lycee Billiard | Project records</title>
+  <link rel="stylesheet" href="../docs/guide.css">
+</head>
+<body>
+  <nav><a href="../index.html">Home</a></nav>
+  <main>
+    <h1>Project records</h1>
+    <p>R23 updated the geometry to WPA dimensions, replayed the examples and verified the presets. R24 independent review is pending.</p>
+    <p>R25 added the 2D pocket acceptance overlay, ghost-ball reachability and engine consistency tests.</p>
+    <h2>Prompts</h2>
+    <ul>
+      <li><a href="prompts/R1-maker.md">R1-maker.md</a></li>
+      <li><a href="prompts/R2-maker.md">R2-maker.md</a></li>
+      <li><a href="prompts/R3-docs-maker.md">R3-docs-maker.md</a></li>
+      <li><a href="prompts/R3-engine-maker.md">R3-engine-maker.md</a></li>
+      <li><a href="prompts/R3-slides-maker.md">R3-slides-maker.md</a></li>
+      <li><a href="prompts/R3-ui-maker.md">R3-ui-maker.md</a></li>
+      <li><a href="prompts/R4-reviewer.md">R4-reviewer.md</a></li>
+      <li><a href="prompts/R5a-maker.md">R5a-maker.md</a></li>
+      <li><a href="prompts/R5b-maker.md">R5b-maker.md</a></li>
+      <li><a href="prompts/R6-reviewer.md">R6-reviewer.md</a></li>
+      <li><a href="prompts/R7-maker.md">R7-maker.md</a></li>
+      <li><a href="prompts/R8-reviewer.md">R8-reviewer.md</a></li>
+      <li><a href="prompts/R9-maker.md">R9-maker.md</a></li>
+      <li><a href="prompts/R10-reviewer.md">R10-reviewer.md</a></li>
+      <li><a href="prompts/R11-maker.md">R11-maker.md</a></li>
+      <li><a href="prompts/R12-reviewer.md">R12-reviewer.md</a></li>
+      <li><a href="prompts/R13-maker.md">R13-maker.md</a></li>
+      <li><a href="prompts/R14-reviewer.md">R14-reviewer.md</a></li>
+      <li><a href="prompts/R15-maker.md">R15-maker.md</a></li>
+      <li><a href="prompts/R16-reviewer.md">R16-reviewer.md</a></li>
+      <li><a href="prompts/R17-maker.md">R17-maker.md</a></li>
+      <li><a href="prompts/R18-reviewer.md">R18-reviewer.md</a></li>
+      <li><a href="prompts/R19-maker.md">R19-maker.md</a></li>
+      <li><a href="prompts/R20-reviewer.md">R20-reviewer.md</a></li>
+      <li><a href="prompts/R21-maker.md">R21-maker.md</a></li>
+      <li><a href="prompts/R23-maker.md">R23-maker.md</a></li>
+    </ul>
+    <h2>Reviews</h2>
+    <ul>
+      <li><a href="reviews/R4-review.md">R4-review.md</a></li>
+      <li><a href="reviews/R6-review.md">R6-review.md</a></li>
+      <li><a href="reviews/R8-review.md">R8-review.md</a></li>
+      <li><a href="reviews/R10-review.md">R10-review.md</a></li>
+      <li><a href="reviews/R12-review.md">R12-review.md</a></li>
+      <li><a href="reviews/R14-review.md">R14-review.md</a></li>
+      <li><a href="reviews/R16-review.md">R16-review.md</a></li>
+      <li><a href="reviews/R18-review.md">R18-review.md</a></li>
+      <li><a href="reviews/R20-review.md">R20-review.md</a></li>
+      <li><a href="reviews/R22-review.md">R22-review.md</a></li>
+    </ul>
+    <h2>Runs</h2>
+    <ul>
+      <li><a href="runs.md">runs.md</a></li>
+      <li><a href="logs/R1-maker.log">R1-maker.log</a></li>
+      <li><a href="logs/R2-maker.log">R2-maker.log</a></li>
+      <li><a href="logs/R3-docs-maker.log">R3-docs-maker.log</a></li>
+      <li><a href="logs/R3-engine-maker.log">R3-engine-maker.log</a></li>
+      <li><a href="logs/R3-slides-maker.log">R3-slides-maker.log</a></li>
+      <li><a href="logs/R3-ui-maker.log">R3-ui-maker.log</a></li>
+      <li><a href="logs/R4-reviewer.log">R4-reviewer.log</a></li>
+      <li><a href="logs/R5a-maker.log">R5a-maker.log</a></li>
+      <li><a href="logs/R5b-maker.log">R5b-maker.log</a></li>
+      <li><a href="logs/R6-reviewer.log">R6-reviewer.log</a></li>
+      <li><a href="logs/R7-maker.log">R7-maker.log</a></li>
+      <li><a href="logs/R8-reviewer.log">R8-reviewer.log</a></li>
+      <li><a href="logs/R9-maker.log">R9-maker.log</a></li>
+      <li><a href="logs/R10-reviewer.log">R10-reviewer.log</a></li>
+      <li><a href="logs/R11-maker.log">R11-maker.log</a></li>
+      <li><a href="logs/R12-reviewer.log">R12-reviewer.log</a></li>
+      <li><a href="logs/R13-maker.log">R13-maker.log</a></li>
+      <li><a href="logs/R14-reviewer.log">R14-reviewer.log</a></li>
+      <li><a href="logs/R15-maker.log">R15-maker.log</a></li>
+      <li><a href="logs/R16-reviewer.log">R16-reviewer.log</a></li>
+      <li><a href="logs/R17-maker.log">R17-maker.log</a></li>
+      <li><a href="logs/R18-reviewer.log">R18-reviewer.log</a></li>
+      <li><a href="logs/R19-maker.log">R19-maker.log</a></li>
+      <li><a href="logs/R20-reviewer.log">R20-reviewer.log</a></li>
+      <li><a href="logs/R21-maker.log">R21-maker.log</a></li>
+      <li><a href="logs/R22-reviewer.log">R22-reviewer.log</a></li>
+      <li><a href="logs/R23-maker.log">R23-maker.log</a></li>
+    </ul>
+  </main>
+</body>
+</html>
+  'top-left': 'Top left', 'top-middle': 'Top middle', 'top-right': 'Top right'
+};
+
+const dictionaries = { fr, en };
+const storageKey = 'lycee-billard-language';
+let language = 'fr';
+const formatters = {};
+
+export function initialLanguage() {
+  const requested = new URLSearchParams(location.search).get('lang');
+  if (requested === 'en' || requested === 'fr') return requested;
+  try {
+    return localStorage.getItem(storageKey) === 'en' ? 'en' : 'fr';
+  } catch {
+    return 'fr';
+  }
+}
+
+export function setLanguage(next) {
+  language = next;
+  try {
+    localStorage.setItem(storageKey, next);
+  } catch {
+    // The switch still works when storage is unavailable.
+  }
+  const url = new URL(location.href);
+  if (url.searchParams.has('lang') && url.searchParams.get('lang') !== next) {
+    url.searchParams.set('lang', next);
+    history.replaceState(history.state, '', url);
+  }
+  document.documentElement.lang = next;
+  for (const element of document.querySelectorAll('[data-i18n]')) {
+    element.textContent = t(element.dataset.i18n);
+  }
+  for (const element of document.querySelectorAll('[data-i18n-aria]')) {
+    element.setAttribute('aria-label', t(element.dataset.i18nAria));
+  }
+  for (const button of document.querySelectorAll('[data-language]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.language === next));
+  }
+}
+
+export function t(key) {
+  return dictionaries[language][key] ?? key;
+}
+
+export function number(value, digits = 2) {
+  const key = language + digits;
+  formatters[key] ??= new Intl.NumberFormat(language, { maximumFractionDigits: digits });
+  return formatters[key].format(value);
+}
+    overlayEnabled = !overlayEnabled;
+    acceptanceToggle.setAttribute('aria-pressed', String(overlayEnabled));
+    byId('acceptance-options').hidden = acceptanceResult.hidden = !overlayEnabled;
+    if (animation) updateAcceptance();
+    else preview();
+  });
+  for (const select of [acceptanceBall, acceptancePocket]) {
+    select.addEventListener('change', () => {
+      if (animation) updateAcceptance();
+      else preview();
+    });
+  }
+  function showLanguage(language) {
+    setLanguage(language);
+    updateDimensions();
+    byId('home-link').href = '../?lang=' + language;
+    updateReadouts();
+    showVerdict();
+    renderEvents();
+    if (overlayEnabled) updateAcceptance();
+  }
+  for (const button of document.querySelectorAll('[data-language]')) {
+    button.addEventListener('click', () => showLanguage(button.dataset.language));
+  }
+  const views = document.querySelector('.views');
+  const viewButtons = [...document.querySelectorAll('[data-view]')];
+  for (const button of viewButtons) {
+    button.addEventListener('click', () => {
+      views.dataset.active = button.dataset.view;
+      for (const choice of viewButtons) choice.setAttribute('aria-pressed', String(choice === button));
+    });
+  }
+  showLanguage(initialLanguage());
+  load(home);
+}
+# Lycee Billiard
+
+## English
+
+A browser-based six-pocket billiards simulation for French Terminale students taking mathematics and physics-chemistry. Use friction, vectors and oblique collisions to plan a single shot that pots both object balls without potting the cue ball. Choose Pool 7 ft, 8 ft or 9 ft (default), or Snooker 12 ft. In the 3D view, potted balls drop into lined pockets.
+
+[Play Lycee Billiard](https://cspiya.github.io/lycee-biliard/) · [English design and exercises](docs/en/index.html)
+
+Project totals as of round R16 are in the [English guide](docs/en/design.md#how-this-project-was-made). Later runs are listed in [process/runs.md](process/runs.md).
+
+## Français
+
+Une simulation de billard à six poches pour les élèves de terminale qui suivent les spécialités mathématiques et physique-chimie. Utilisez le frottement, les vecteurs et les chocs obliques pour empocher les deux billes objets en un coup sans empocher la blanche. Choisissez une table de pool de 7, 8 ou 9 pieds (par défaut), ou une table de snooker de 12 pieds. En 3D, les billes empochées tombent dans les poches garnies.
+
+[Jouer à Lycee Billiard](https://cspiya.github.io/lycee-biliard/) · [Conception et exercices en français](docs/fr/index.html)
+
+Le bilan à la fin du tour R16 figure dans le [guide français](docs/fr/conception.md). Les exécutions ultérieures figurent dans [process/runs.md](process/runs.md).
+ROLE: MAKER (round R27). Owner requests (do all):
+1) Landing page redesign (index.html at the repo root, with its own CSS in assets/ or inline): the current one looks amateurish. Make a professional, modern single page: a hero section at the top with a beautiful visual (a live, lightweight Three.js render of the pool table with the three balls and a soft camera motion, reusing web/js geometry if practical; fallback to a polished inline SVG if WebGL is unavailable), a short headline and subtitle, clear call-to-action buttons (Lancer la simulation / Launch the simulation, Presentation, Documentation). Then sections: "Pourquoi ce projet / Why this project" (a Terminale specialite mathematiques + physique-chimie project: model a real pool shot with vectors, Newton's laws, elastic oblique collisions, friction; compute by hand backwards and check with a simulation), "Ce que vous pouvez faire / What you can do" as cards (simulate in 2D/3D, solver, acceptance angles, table types, paper method), "Comment il a ete realise / How it was made" (short: Claude coordinator, Codex maker and reviewer agents, links to process records), and a credit section "Realise par / Made by Alina Pija-Szepesi" with a contact email alinapijaszepesi@gmail.com that is NOT present as plain text in the HTML source: assemble it with JavaScript from parts and reveal it on click (with a mailto link); no-JS fallback text "activez JavaScript pour afficher l'adresse". Typography: good modern font stack (or a Google Font), generous spacing, responsive, dark-green billiard accent palette, accessible contrast. FR/EN for every text.
+2) Language selection must work consistently on EVERY page (landing, simulation web/index.html, docs/en and docs/fr pages, presentation, process/index.html) and be remembered: one shared localStorage key (create a tiny shared module e.g. assets/lang.js used by all pages), ?lang=fr|en overrides and is then stored; switching language on any page updates the stored choice; the docs pages switch between docs/fr and docs/en accordingly. Fix any page where the switch does not work.
+3) Typography everywhere: all running text paragraphs justified (text-align: justify) on all pages (landing, docs, presentation text blocks, process index, simulation explanatory text), but NOT headings, buttons, tables, code or formulas; no automatic hyphenation. Docs pages: widen the text column from 70ch to about 960px max (responsive on mobile).
+Update README if links change, and the project history in docs (R26, R27, R28). Run node --test until green. No em-dashes or en-dashes. Do not commit. Do not edit process/ except process/index.html.
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deux billes en un coup | Maths et physique</title>
+<style>
+:root{color-scheme:dark;--ink:#effaf4;--muted:#b9d0c6;--bg:#0a1b19;--panel:#102b25;--line:#44695c;--mint:#8af0c2;--gold:#ffcf79;--blue:#a4c9ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.4 system-ui,sans-serif}
+main{min-height:100svh;display:grid;place-items:center;padding:1rem 1rem 4.6rem}
+.slide{--unit: min(1vw,1.65vh);width:min(96vw,152vh,1440px);aspect-ratio:16/9;display:flex;flex-direction:column;justify-content:center;gap:.65em;padding:5%;padding:3.25cqw;border:1px solid var(--line);border-radius:1rem;background:radial-gradient(ellipse at top right,#183e32,var(--panel) 63%);font-size:clamp(15px,calc(1.75 * var(--unit)),25px);container-type:inline-size}
+.slide[hidden],nav[hidden]{display:none}
+h1,h2,p,ul,ol,figure{margin:0}
+h1,h2{line-height:1.04;letter-spacing:-.035em;text-wrap:balance}
+h1{font-size:3.9em;max-width:10ch}
+h2{font-size:2.38em;margin-bottom:.11em}
+ul,ol{padding-left:1.3em}
+li+li{margin-top:.34em}
+.eyebrow{font-size:.7em;font-weight:750;letter-spacing:.14em;text-transform:uppercase;color:var(--mint)}
+.lead{font-size:1.27em;max-width:38ch}
+.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:1em;align-items:center}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:.7em}
+.card,.formula{border:1px solid var(--line);border-radius:.65em;padding:.55em .75em;background:#0d211d}
+#projet{font-size:clamp(12px,calc(1.35 * var(--unit)),19px)}
+.card strong{display:block;color:var(--mint)}
+.formula{font-variant-numeric:tabular-nums;color:var(--gold);font-size:1.12em}
+.note,figcaption{color:var(--muted);font-size:.78em}
+svg{display:block;width:100%;max-height:46vh}
+svg text{font:600 15px system-ui,sans-serif;fill:var(--ink)}
+.track{fill:none;stroke:var(--mint);stroke-width:2.5;marker-end:url(#arrow)}
+.gold{stroke:var(--gold);marker-end:url(#arrow-gold)}
+.blue{stroke:var(--blue);marker-end:url(#arrow-blue)}
+.table-cloth{fill:#194a39}
+.pocket{fill:#081411}
+.cushion{fill:#216047}
+.table-diagram text{font-size:119px}
+.table-diagram .track{stroke-width:20}
+.table-diagram .ghost{stroke-width:8;stroke-dasharray:14 10}
+.cue{fill:var(--ink)}.b1{fill:var(--gold)}.b2{fill:var(--blue)}
+.ghost{fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:4 3}
+nav{position:fixed;bottom:.8rem;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.6rem;padding:.35rem .5rem;border:1px solid var(--line);border-radius:.8rem;background:var(--bg);white-space:nowrap}
+button,.demo{background:var(--mint);color:#0a2119;font:inherit;font-weight:700;border:0;border-radius:.45rem;padding:.35em .65em;cursor:pointer}
+button:disabled{opacity:.42;cursor:default}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.demo{align-self:flex-start;display:inline-block}
+output{min-width:4.8ch;text-align:center;font-variant-numeric:tabular-nums}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{text-align:left;padding:.24em .5em;border-bottom:1px solid var(--line)}
+@media (max-width:740px){main{display:block;padding:.5rem .5rem 4.4rem}.slide{width:100%;min-height:calc(100svh - 5rem);aspect-ratio:auto;padding:1.2rem;gap:.85em}.grid,.cards{grid-template-columns:1fr}#projet{font-size:1rem}svg{max-height:32vh}h1{font-size:3em}}
+@page{size:320mm 180mm;margin:0}
+@media print{
+:root{color-scheme:light;--ink:#111;--muted:#34433b;--line:#777;--mint:#075639;--gold:#694000;--blue:#214c85}
+body,main{display:block;margin:0;padding:0;background:#fff}
+.slide,.slide[hidden]{display:flex;width:320mm;height:180mm;min-height:0;aspect-ratio:16/9;border:0;border-radius:0;padding:12mm 15mm;background:#fff;font-size:18pt;break-after:page;break-inside:avoid}
+#projet{font-size:14pt}
+.slide:last-child{break-after:auto}
+.grid{grid-template-columns:1.1fr 1fr}.cards{grid-template-columns:repeat(2,1fr)}
+svg{max-height:85mm}.table-cloth{fill:#edf7f1}.card,.formula{background:#fff}.cue{fill:#fff;stroke:#444}
+nav{display:none}.demo{background:#fff;color:#075639}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- Table coordinates in mm, with SVG y measured down from the top cushion nose.
+         The circular wells meet the cushion tips at each nominal mouth width. -->
+    <g id="pool-table">
+      <rect x="-105" y="-105" width="2750" height="1480" rx="48" fill="#624631"/>
+      <rect width="2540" height="1270" class="table-cloth"/>
+      <path class="cushion" d="M81.953676 0V-60H1205.7V0Z M1334.3 0V-60H2458.046324V0Z
+        M81.953676 1270V1330H1205.7V1270Z M1334.3 1270V1330H2458.046324V1270Z
+        M0 81.953676H-60V1188.046324H0Z M2540 81.953676H2600V1188.046324H2540Z"/>
+      <circle class="pocket" cx="0" cy="0" r="81.953676"/>
+      <circle class="pocket" cx="1270" cy="-14.2875" r="65.868222"/>
+      <circle class="pocket" cx="2540" cy="0" r="81.953676"/>
+      <circle class="pocket" cx="0" cy="1270" r="81.953676"/>
+      <circle class="pocket" cx="1270" cy="1284.2875" r="65.868222"/>
+      <circle class="pocket" cx="2540" cy="1270" r="81.953676"/>
+    </g>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--mint)"/></marker>
+    <marker id="arrow-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--gold)"/></marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--blue)"/></marker>
+  </defs>
+</svg>
+<main>
+<section class="slide" id="titre">
+  <p class="eyebrow">Terminale · Spécialités maths et physique</p>
+  <h1>Deux billes en un coup</h1>
+  <p class="lead">Peut-on construire, calculer puis vérifier un tir de billard américain&nbsp;?</p>
+</section>
+
+<section class="slide" id="probleme">
+  <h2>Le problème</h2>
+  <div class="grid">
+    <p>Sur une table à six poches, on place trois billes. On choisit <strong>une direction et une vitesse</strong> pour la blanche afin d'empocher les deux autres en un seul coup.</p>
+    <figure>
+      <svg class="table-diagram" viewBox="-210 -105 2960 1480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Table à six poches avec une blanche, une bille jaune b1 et une bille bleue b2">
+        <use href="#pool-table"/>
+        <circle class="cue" cx="611" cy="730" r="28.575"/><text x="460" y="635">cue</text>
+        <circle class="b1" cx="1270" cy="746" r="28.575"/><text x="1180" y="635">b1</text>
+        <circle class="b2" cx="1849" cy="445" r="28.575"/><text x="1770" y="335">b2</text>
+      </svg>
+    </figure>
+  </div>
+</section>
+
+<section class="slide" id="regles">
+  <h2>Les règles du défi</h2>
+  <ul>
+    <li>La queue frappe une seule bille, la blanche <code>cue</code>.</li>
+    <li>La première bille touchée par la blanche doit être <code>b1</code> ou <code>b2</code>.</li>
+    <li>Les deux billes objets doivent tomber dans une poche. La blanche doit rester sur la table.</li>
+    <li>La vitesse de départ est limitée à 6 m/s. Les rebonds sur les bandes sont permis, même avant le premier choc entre billes.</li>
+  </ul>
+</section>
+
+<section class="slide" id="modele">
+  <h2>Le modèle et ses limites géométriques</h2>
+  <div class="cards">
+    <p class="card"><strong>Table et billes</strong> Table WPA de 9 pieds, 100 po × 50 po (2,54 m × 1,27 m) entre les nez de bande. Billes de 2,25 po (57,15 mm) et de 0,17 kg.</p>
+    <p class="card"><strong>Bandes</strong> Le contact commence lorsque le centre est à la distance <i>R</i> de la ligne de bande. Le coefficient de restitution vaut 0,9. En 3D, le nez est à 63,5 % du diamètre au-dessus du tapis.</p>
+    <p class="card"><strong>Poches</strong> Les ouvertures entre pointes mesurent 0,1159 m (4,5625 po) en coin et 0,1286 m (5,0625 po) au milieu des grandes bandes. Les puits s'étendent derrière ces ouvertures.</p>
+    <p class="card"><strong>Entrée</strong> Une bille est empochée quand son centre traverse l'ouverture vers l'extérieur. Si elle touche d'abord une pointe de bande, elle rebondit selon la normale qui relie la pointe à son centre.</p>
+  </div>
+  <p class="note"><a href="https://www.wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf">Spécifications de la WPA</a></p>
+</section>
+
+<section class="slide" id="hypotheses">
+  <h2>Ce qu'on néglige</h2>
+  <div class="cards">
+    <p class="card"><strong>Rotation et mouvement</strong> Effet, transition du glissement au roulement et sauts. Une décélération constante représente le freinage.</p>
+    <p class="card"><strong>Traînée et Coriolis</strong> Par hypothèse, on néglige la résistance de l'air. Elle est comparable au frottement du tapis près de 6 m/s et faible devant ce frottement pour les tirs des exemples, à environ 1 m/s. On néglige aussi la force de Coriolis.</p>
+    <p class="card"><strong>Contacts</strong> Déformations des billes et des bandes, et frottement entre billes pouvant dévier la bille frappée (<i>throw</i>).</p>
+    <p class="card"><strong>Table</strong> Pente, irrégularités du tapis et autres défauts.</p>
+  </div>
+</section>
+
+<section class="slide" id="vecteurs">
+  <h2>Repère et vecteurs</h2>
+  <div class="grid">
+    <div>
+      <p>Origine au coin inférieur gauche. L'axe <i>x</i> pointe vers la droite et l'axe <i>y</i> vers le haut.</p>
+      <p class="formula"><b>v</b> = (<i>v</i><sub>x</sub>, <i>v</i><sub>y</sub>)<br><b>v</b><sub>0</sub> = <i>v</i><sub>0</sub> (cos θ, sin θ)</p>
+      <p class="note">Positions en m, vitesses en m/s. θ est mesuré depuis +<i>x</i> dans le sens trigonométrique.</p>
+    </div>
+    <svg class="table-diagram" viewBox="-210 -105 2960 1480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Repère avec x vers la droite, y vers le haut et vecteur vitesse oblique">
+      <use href="#pool-table"/>
+      <path class="track" d="M0 1270H2500"/><path class="track" d="M0 1270V20"/>
+      <circle class="cue" cx="798" cy="912" r="28.575"/>
+      <path class="track gold" d="M798 912L1653 301"/>
+      <path d="M798 912H1653V301" fill="none" stroke="var(--muted)" stroke-width="8" stroke-dasharray="40 32"/>
+      <text x="-150" y="1350">O</text><text x="2560" y="1270">x</text><text x="-145" y="50">y</text>
+      <text x="1250" y="495">v</text><text x="1170" y="1060">vₓ</text><text x="1700" y="755">vᵧ</text>
+    </svg>
+  </div>
+</section>
+
+<section class="slide" id="frottement">
+  <h2>Frottement et distance d'arrêt</h2>
+  <p>Entre deux contacts, la direction reste fixe et la vitesse scalaire décroît avec <i>a</i> = μ<i>g</i> = 0,14715 m/s², pour μ = 0,015 et <i>g</i> = 9,81 m/s².</p>
+  <p class="formula"><i>v</i>(<i>t</i>) = max(0, <i>v</i><sub>0</sub> − <i>at</i>)<br><i>v</i>² = <i>v</i><sub>0</sub>² − 2<i>ad</i> &nbsp; · &nbsp; <i>d</i><sub>arrêt</sub> = <i>v</i><sub>0</sub>²/(2<i>a</i>)</p>
+  <p>Pour atteindre une poche à la distance utile <i>d</i>, le seuil de départ est √(2<i>ad</i>). La distance utile s'arrête au segment d'ouverture.</p>
+</section>
+
+<section class="slide" id="rebond">
+  <h2>Rebond sur une bande</h2>
+  <div class="grid">
+    <div>
+      <p>Quand <i>e</i> = 1, la direction réfléchie est l'image de la direction incidente par symétrie axiale par rapport à la parallèle à la bande passant par le centre au contact.</p>
+      <p class="formula"><i>v</i>′<sub>t</sub> = <i>v</i><sub>t</sub> &nbsp; · &nbsp; <i>v</i>′<sub>n</sub> = −0,9<i>v</i><sub>n</sub></p>
+      <p class="note">Avec <i>e</i> = 0,9, le rebond se rapproche de la direction de la bande et dissipe de l'énergie.</p>
+    </div>
+    <svg viewBox="0 0 350 190" role="img" aria-label="Trajectoire incidente et trajectoires réfléchies pour e égal à 1 et à 0,9">
+      <path d="M18 151H334" stroke="var(--line)" stroke-width="6"/><path d="M18 131H334" stroke="var(--muted)" stroke-dasharray="4 4"/>
+      <path class="track" d="M52 45L164 131"/><path class="track blue" d="M164 131L276 45" stroke-dasharray="5 4"/>
+      <path class="track gold" d="M164 131L276 54"/>
+      <text x="278" y="40">e = 1</text><text x="278" y="74">e = 0,9</text><text x="25" y="178">bande</text>
+    </svg>
+  </div>
+</section>
+
+<section class="slide" id="choc">
+  <h2>Choc oblique entre deux billes</h2>
+  <div class="grid">
+    <div>
+      <p>Au contact, les centres sont distants de 2<i>R</i>. La normale <b>n</b> suit la ligne des centres et la tangente <b>t</b> lui est perpendiculaire.</p>
+      <p>Pour deux masses égales et un choc élastique, les billes échangent leurs composantes normales. Chacune garde sa composante tangentielle.</p>
+    </div>
+    <svg viewBox="0 0 360 192" role="img" aria-label="Billes tangentes avec ligne des centres horizontale et projection de la vitesse incidente">
+      <path d="M27 114H330M145 24V174" stroke="var(--muted)" stroke-dasharray="5 4"/>
+      <circle class="cue" cx="145" cy="114" r="28"/><circle class="b1" cx="201" cy="114" r="28"/>
+      <path class="track" d="M62 167L145 114"/><path class="track gold" d="M231 114H314"/><path class="track blue" d="M145 83V30"/>
+      <text x="54" y="187">v incidente</text><text x="319" y="107">n</text><text x="154" y="34">t</text>
+    </svg>
+  </div>
+  <p class="formula">Σ <i>m</i><b>v</b> et Σ ½<i>mv</i>² sont conservées pendant le choc.</p>
+</section>
+
+<section class="slide" id="angle-droit">
+  <h2>La règle des 90°</h2>
+  <div class="grid">
+    <div>
+      <p>Si la bille objet est immobile avant le choc, elle repart selon <b>n</b>. La blanche garde la composante selon <b>t</b>.</p>
+      <p class="formula"><b>v</b>′<sub>cue</sub> · <b>v</b>′<sub>objet</sub> = 0</p>
+      <p class="note">L'angle vaut 90° si les deux vitesses de sortie sont non nulles. De face, la blanche s'arrête.</p>
+    </div>
+    <svg viewBox="0 0 350 190" role="img" aria-label="Après un choc oblique, les deux directions sont à angle droit">
+      <circle class="cue" cx="146" cy="123" r="24"/><circle class="b1" cx="194" cy="123" r="24"/>
+      <path class="track blue" d="M146 96V25"/><path class="track gold" d="M221 123H320"/>
+      <path fill="none" stroke="var(--muted)" stroke-dasharray="4 3" d="M146 97V123H221"/>
+      <path fill="none" stroke="var(--muted)" d="M146 102H167V123"/>
+      <text x="86" y="45">blanche</text><text x="248" y="109">objet</text><text x="167" y="96">90°</text>
+    </svg>
+  </div>
+</section>
+
+<section class="slide" id="fantome">
+  <h2>La bille fantôme et l'angle de coupe</h2>
+  <div class="grid">
+    <div>
+      <p>Pour envoyer l'objet de <i>B</i> vers le milieu <i>P</i> de l'ouverture, on trace <b>n</b> = (<i>P</i> − <i>B</i>)/‖<i>P</i> − <i>B</i>‖. La cible pour le centre de la blanche est <i>G</i> = <i>B</i> − 2<i>R</i><b>n</b>.</p>
+      <p class="formula"><i>v</i>′<sub>objet</sub> = <i>v</i><sub>cue</sub> cos α</p>
+      <p class="note">α est l'angle entre la vitesse entrante et <b>n</b>. La formule suppose une bille objet immobile et cos α &gt; 0.</p>
+    </div>
+    <svg viewBox="0 0 385 190" preserveAspectRatio="xMidYMid meet" role="img" aria-label="La blanche vise G, centre de la bille fantôme tangente à B sur la ligne prolongée de la poche P">
+      <path class="cushion" d="M319 18H349V44.996H319Z M319 135.004H349V172H319Z"/>
+      <circle class="pocket" cx="329" cy="90" r="46.102"/>
+      <circle class="cue" cx="42" cy="147" r="20"/><circle class="ghost" cx="137" cy="90" r="20"/><circle class="b1" cx="177" cy="90" r="20"/>
+      <path class="track" d="M64 133.8L136 90"/><path class="track gold" d="M199 90H319"/>
+      <path d="M137 90H188M137 90L185 61" stroke="var(--muted)" fill="none" stroke-dasharray="3 3"/>
+      <path d="M162 75Q167 81 167 90" stroke="var(--muted)" fill="none"/>
+      <text x="127" y="62">G</text><text x="176" y="126">B</text><text x="314" y="80">P</text><text x="174" y="77">α</text>
+    </svg>
+  </div>
+</section>
+
+<section class="slide" id="papier-1">
+  <p class="eyebrow">Méthode papier à rebours · 1 sur 3</p>
+  <h2>Partir des poches</h2>
+  <div class="grid">
+    <ol>
+      <li><strong>Poches.</strong> Viser les milieux <i>P</i>₁ = (1,27&nbsp;; 0) pour <code>b1</code> et <i>P</i>₂ = (<i>L</i> − <i>c</i>&nbsp;; <i>W</i> − <i>c</i>) ≈ (2,50&nbsp;; 1,23) pour <code>b2</code>, avec <i>c</i> = 0,1159/(2√2) m.</li>
+      <li><strong>Directions.</strong> Viser vers le bas pour <code>b1</code>, placée en (1,27&nbsp;; 0,450). Après l'impact, la blanche part à droite si sa composante horizontale est positive.</li>
+      <li><strong>Billes fantômes.</strong> On obtient <i>G</i>₁ ≈ (1,27&nbsp;; 0,507). Pour construire un exemple, placer <i>G</i>₂ à la même hauteur avec <i>x</i> = 1,80, puis avancer de 2<i>R</i> vers <i>P</i>₂. Ainsi <i>B</i>₂ ≈ (1,84&nbsp;; 0,548).</li>
+    </ol>
+    <figure>
+      <svg class="table-diagram" viewBox="-210 -105 2960 1480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Trajet de la blanche vers G1 puis horizontalement vers G2, avec b1 envoyée en bas et b2 en haut à droite">
+        <use href="#pool-table"/>
+        <circle class="cue" cx="996.89" cy="638.71" r="28.575"/>
+        <circle class="ghost" cx="1270" cy="762.85" r="28.575"/>
+        <circle class="b1" cx="1270" cy="820" r="28.575"/>
+        <circle class="ghost" cx="1800" cy="762.85" r="28.575"/>
+        <circle class="b2" cx="1839.756" cy="721.794" r="28.575"/>
+        <path class="track" d="M1030 653.76L1244 751.03"/><path class="track" d="M1303 762.85H1770"/>
+        <path class="track gold" d="M1270 855V1270"/><path class="track blue" d="M1864.1 696.65L2499.023 40.977"/>
+        <text x="1200" y="685">G₁</text><text x="1750" y="930">G₂</text>
+      </svg>
+      <figcaption>Coordonnées en m. Les résultats affichés sont arrondis à trois chiffres significatifs.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="slide" id="papier-2">
+  <p class="eyebrow">Méthode papier à rebours · 2 sur 3</p>
+  <h2>Remonter des poches aux chocs</h2>
+  <ol start="4">
+    <li><strong>Vitesses minimales.</strong> Pour <code>b1</code>, <i>d</i>₁ = 0,450 m. Pour <code>b2</code>, <i>d</i>₂ = ‖<i>P</i>₂ − <i>G</i>₂‖ − 2<i>R</i> ≈ 0,948 m. Les seuils √(2<i>ad</i>) valent 0,364 et 0,528 m/s.</li>
+    <li><strong>Chocs.</strong> Au second choc, cos α₂ ≈ 0,696. Il faut au moins 0,759 m/s à la blanche en <i>G</i>₂. Sur les 0,530 m depuis <i>G</i>₁, le frottement impose au moins 0,856 m/s à la sortie du premier choc.</li>
+  </ol>
+  <p class="formula">On choisit <b>v</b><sub>cue</sub> juste avant le premier choc = (0,880&nbsp;; −0,400) m/s.</p>
+  <p>Le premier choc donne 0,400 m/s à <code>b1</code> vers le bas et laisse 0,880 m/s à la blanche vers la droite.</p>
+</section>
+
+<section class="slide" id="papier-3">
+  <p class="eyebrow">Méthode papier à rebours · 3 sur 3</p>
+  <h2>Retrouver le tir de la blanche</h2>
+  <ol start="6">
+    <li><strong>Blanche.</strong> Placer son centre à 0,300 m en amont de <i>G</i>₁ suivant la direction (0,880&nbsp;; −0,400). On obtient <i>Q</i> ≈ (0,997&nbsp;; 0,631) m.</li>
+  </ol>
+  <p class="formula">θ ≈ −24,4° &nbsp; · &nbsp; <i>v</i>₀ = √(0,880² + 0,400² + 2<i>a</i> × 0,300) ≈ 1,01 m/s</p>
+  <ul>
+    <li>En <i>G</i>₂, la blanche arrive à 0,786 m/s et transmet 0,547 m/s à <code>b2</code>. Les deux billes sont empochées à 1,89 s et 3,69 s, aux vitesses de 0,166 et 0,143 m/s.</li>
+    <li>La blanche sort du second choc à (0,406&nbsp;; −0,393) m/s. Elle rebondit sur les bandes du bas et de droite aux points (2,29&nbsp;; 0,0286) et (2,51&nbsp;; 0,218) m, puis s'arrête en (2,47&nbsp;; 0,262) m à 4,61 s.</li>
+  </ul>
+  <p class="note">Les vérifications utilisent les valeurs avant arrondi. Les positions sont construites par les étapes 1 à 6.</p>
+</section>
+
+<section class="slide" id="impossibles">
+  <h2>Pourquoi un plan de tir peut échouer</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">Cause ou résultat</th><th scope="col">Exemple de contrainte</th></tr></thead>
+      <tbody>
+        <tr><td><code>blocked</code></td><td>Une bille intercepte le trajet vers le contact visé.</td></tr>
+        <tr><td><code>ninety_degree_rule</code></td><td>La suite voulue pour la blanche est incompatible avec la tangente après le choc.</td></tr>
+        <tr><td><code>speed_limit</code></td><td>La borne énergétique dépasse la vitesse de lancer autorisée.</td></tr>
+        <tr><td><code>cushion_frozen</code></td><td>Le centre fantôme visé se trouve au-delà d’une bande pleine.</td></tr>
+        <tr><td><code>not_found</code></td><td>Aucun tir trouvé par la recherche.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Le solveur annonce une cause seulement si elle est certifiée. Une contrainte géométrique concerne le trajet vérifié.</p>
+</section>
+
+<section class="slide" id="simulation">
+  <h2>La simulation numérique</h2>
+  <ul>
+    <li>Le moteur avance d’un événement au suivant. Par défaut, <code>dt</code> vaut 0,001 s et règle la tolérance de recherche des racines. Les images sont espacées de 0,01 s.</li>
+    <li>Avec le frottement, le moteur résout le contact avec une bille immobile en fonction de la distance parcourue. Pour deux billes mobiles, il isole les racines d’une équation du quatrième degré.</li>
+    <li>Si des contacts à 1 ns ou moins du premier impliquent une même bille, la simulation s’arrête avant de les traiter. Cela inclut les chocs entre billes, les bandes, les entrées en poche et les sorties de table. L’interface signale l’arrêt et le solveur écarte le tir.</li>
+  </ul>
+  <p class="formula">Avec la séparation initiale <b>r</b> et la vitesse relative constante <b>u</b>, le contact vérifie<br>‖<b>r</b> + τ<b>u</b>‖² = (2<i>R</i>)²<br>‖<b>u</b>‖²τ² + 2(<b>r</b> · <b>u</b>)τ + ‖<b>r</b>‖² − 4<i>R</i>² = 0</p>
+  <p>On compare Σ ½<i>mv</i>² juste avant et juste après le choc élastique, à la précision numérique près. Sur un coup entier, on compte les pertes par frottement et lors des rebonds, ainsi que l’énergie ½<i>mv</i>² emportée par chaque bille empochée ou sortie de table, calculée avec la vitesse enregistrée pour cet événement.</p>
+</section>
+
+<section class="slide" id="solveur">
+  <h2>Le solveur essaie des tirs</h2>
+  <ol>
+    <li>Explorer des couples (angle, vitesse) jusqu’à 6 m/s, sur des trajets directs ou avec un rebond avant le premier choc entre billes.</li>
+    <li>Simuler chaque candidat et lire le journal des premiers contacts, rebonds et empochages.</li>
+    <li>Retenir les tirs respectant les règles du défi. Afficher un meilleur tir avec ses événements, une cause d’échec certifiée ou « Aucun tir trouvé par la recherche ».</li>
+  </ol>
+  <p class="note">Le compteur des tirs évalués donne la taille de la recherche.</p>
+</section>
+
+<section class="slide" id="demo">
+  <h2>Démo</h2>
+  <p class="lead">Observer l'ordre des chocs, les deux empochages et l'arrêt de la blanche.</p>
+  <a class="demo" href="../web/index.html">Ouvrir le simulateur</a>
+  <p>Pour comparer avec le calcul papier, repérer la portion horizontale de la trajectoire entre les deux chocs.</p>
+</section>
+
+<section class="slide" id="angles-de-visee">
+  <h2>Quels angles mènent à la poche ?</h2>
+  <p class="lead">Pour entrer dans une poche centrale, la bille doit arriver à environ 16,6° ou plus de la bande.</p>
+  <p>Pour une ouverture de largeur <i>w</i> et une bille de rayon <i>R</i>, la mâchoire du côté de l'approche exige une marge de <i>R</i> / sin <i>α</i> le long de l'ouverture. L'autre exige une marge de <i>R</i>. L'angle minimal est arcsin(<i>R</i> / (<i>w</i> − <i>R</i>)).</p>
+  <p>Activez <strong>Angles de visée</strong> et choisissez une bille puis une poche. Le vert indique les directions d'empochage vérifiées par le moteur. L'arc derrière la bille objet montre où placer le centre de la blanche à l'impact et passe au vert quand la blanche peut y arriver directement.</p>
+</section>
+
+<section class="slide" id="projet">
+  <h2>Comment le projet a été réalisé</h2>
+  <p class="note">Bilan à la fin du tour R16. Les tours suivants figurent dans les <a href="../process/index.html">archives du projet</a>.</p>
+  <div class="cards">
+    <p class="card"><strong>Environ 70 min le 6 décembre 2026</strong> Installation de Codex CLI et connexion à 13 h 31 UTC. Première version complète fusionnée à 13 h 59 après R3. Fin de la relecture R16 à 14 h 40.</p>
+    <p class="card"><strong>Exécutions Codex</strong> 19 terminées, 1 interrompue (R2 attendait sur <code>stdin</code>). 9 tours Maker (R1, R2, R3 avec 4 Makers en parallèle, R5 avec 2, R7, R9, R11, R13, R15). 7 tours Reviewer (R4, R6, R8, R10, R12, R14, R16).</p>
+    <p class="card"><strong>18 corrections demandées</strong> R4 (6), R6 (2), R8 (2), R10 (3, dont 1 devenue caduque après le renommage du dépôt), R12 (1), R14 (3), R16 (1).</p>
+    <p class="card"><strong>1 218 939 jetons Codex</strong> Somme des lignes « tokens used ». Les exécutions terminées cumulent 3 414 s (environ 57 min). Le parallélisme réduit leur durée réelle.</p>
+    <p class="card"><strong>Claude et Codex</strong> Jetons Claude non mesurés précisément. Claude a rédigé les prompts, fusionné les branches et exécuté les commandes Git. Codex a écrit tout le code et les textes.</p>
+    <p class="card"><strong>Consignes et relecture</strong> Chaque Maker reçoit le contrat commun, son rôle, ses fichiers et ses modifications. Le Reviewer rend un verdict indépendant et numérote les corrections dans <code>process/reviews/</code>. Le Maker suivant reçoit le lien vers cette relecture.</p>
+  </div>
+  <p>R23 a mis la géométrie de la table aux dimensions WPA et recalculé les exemples. La relecture indépendante de R24 reste à faire.</p>
+  <p>R25 a ajouté les angles de visée et l'arc de la bille fantôme à la vue de dessus.</p>
+  <p class="note">Extraits des prompts. « Implement the engine exactly per the interface. » (<a href="../process/prompts/R3-engine-maker.md">Maker R3</a>) et « then a numbered list of required fixes, each with file, problem, and concrete fix » (<a href="../process/prompts/R4-reviewer.md">Reviewer R4</a>).</p>
+</section>
+
+<section class="slide" id="conclusion">
+  <h2>À vous de prévoir le coup</h2>
+  <p>La géométrie fixe les contacts à viser. Les projections et le frottement déterminent quelles vitesses peuvent les relier.</p>
+  <ol>
+    <li>Calculer la distance d'arrêt sur le tapis pour une bille lancée à 0,600 m/s.</li>
+    <li>Expliquer par un produit scalaire pourquoi les deux directions de sortie sont perpendiculaires après un choc oblique sur une bille immobile.</li>
+    <li>Garder <code>b2</code> et les poches fixes. Déplacer <code>b1</code> de 5 cm vers le haut et prédire où passe la blanche après un premier choc qui vise toujours <i>P</i>₁. Vérifier en simulation.</li>
+  </ol>
+</section>
+</main>
+<nav aria-label="Navigation du diaporama" hidden>
+  <button type="button" id="previous" aria-label="Diapositive précédente">←</button>
+  <output id="counter" aria-live="polite" aria-atomic="true"></output>
+  <button type="button" id="next" aria-label="Diapositive suivante">→</button>
+</nav>
+<script>
+  const slides = [...document.querySelectorAll('.slide')];
+  const navigation = document.querySelector('nav');
+  const previous = document.querySelector('#previous');
+  const next = document.querySelector('#next');
+  const counter = document.querySelector('#counter');
+  let current = Math.max(0, slides.findIndex(slide => '#' + slide.id === location.hash));
+
+  function show(index) {
+    current = Math.max(0, Math.min(index, slides.length - 1));
+    slides.forEach((slide, position) => { slide.hidden = position !== current; });
+    previous.disabled = current === 0;
+    next.disabled = current === slides.length - 1;
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+    history.replaceState(null, '', '#' + slides[current].id);
+    window.scrollTo(0, 0);
+  }
+
+  previous.addEventListener('click', () => show(current - 1));
+  next.addEventListener('click', () => show(current + 1));
+  document.querySelector('main').addEventListener('click', event => {
+    if (event.target.closest('.slide') && !event.target.closest('a') && !window.getSelection()?.toString()) {
+      show(current + 1);
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const target = {
+      ArrowLeft: current - 1,
+      ArrowUp: current - 1,
+      ArrowRight: current + 1,
+      ArrowDown: current + 1,
+      Home: 0,
+      End: slides.length - 1
+    }[event.key];
+    if (typeof target === 'number') {
+      event.preventDefault();
+      show(target);
+    }
+  });
+  window.addEventListener('hashchange', () => {
+    const index = slides.findIndex(slide => '#' + slide.id === location.hash);
+    if (index >= 0) show(index);
+  });
+  show(current);
+  navigation.hidden = false;
+</script>
+</body>
+</html>
+
+exec
+/bin/bash -lc "head -34 web/index.html; tail -50 web/js/view3d.js; head -32 web/js/physics.js; head -35 web/js/tables.js; rg -n 'text-align|hyphens|<p|<title' web/{css/app.css,index.html}; rg -n 'R28|R26[ab]|R27|[–—]' docs README.md process/runs.md; sed -n '88,121p' presentation/index.html; git status --short" in /home/user/lycee-biliard
+ succeeded in 0ms:
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111b17">
+  <title>Lycee Billard</title>
+  <link rel="stylesheet" href="css/app.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+  </script>
+  <script type="module" src="js/ui.js"></script>
+</head>
+<body>
+  <header class="site-header wrap">
+    <a class="wordmark" id="home-link" href="../"><span class="mark" aria-hidden="true"></span>Lycee Billard</a>
+    <div class="languages" role="group" data-i18n-aria="language" aria-label="Langue">
+      <button type="button" data-language="fr" aria-pressed="true">FR</button>
+      <button type="button" data-language="en" aria-pressed="false">EN</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <p class="eyebrow" data-i18n="course">Mathématiques et physique · Terminale</p>
+      <h1 data-i18n="title">Deux billes, un coup.</h1>
+      <p data-i18n="goal">Touchez d'abord une bille objet, puis empochez la jaune et la rouge sans empocher la blanche.</p>
+    </div>
+    <div class="workspace">
+      <div class="views" data-active="2d">
+        <div class="view-tabs" role="group" data-i18n-aria="views" aria-label="Vues de la table">
+          <button type="button" data-view="2d" aria-pressed="true">2D</button>
+          <button type="button" data-view="3d" aria-pressed="false">3D</button>
+        </div>
+        <section class="card view view-2d">
+      const angle = frame.angle;
+      const dx = Math.cos(angle);
+      const dz = -Math.sin(angle);
+      const x = worldX(cue.x);
+      const z = worldZ(cue.y);
+      controls.target.set(x + .42 * dx, R, z + .42 * dz);
+      camera.position.set(x - .29 * dx, .17, z - .29 * dz);
+    } else {
+      controls.target.set(0, 0, 0);
+      const fit = Math.max(1, 1.45 / camera.aspect) * (L + 2 * railDepth) / (TABLE.L + 2 * railDepth);
+      if (name === 'top') camera.position.set(0, 3.1 * fit, .001);
+      else if (name === 'side') camera.position.set(0, .98 * fit, 3.2 * fit);
+      else camera.position.set(2.36 * fit, 2.05 * fit, 2.48 * fit);
+    }
+    controls.update();
+    render();
+  }
+
+  function resize() {
+    const { clientWidth: width, clientHeight: height } = container;
+    if (!width || !height) return;
+    renderer.setSize(width, height, false);
+    renderer.domElement.style.width = width + 'px';
+    renderer.domElement.style.height = height + 'px';
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    render();
+  }
+
+  const observer = new ResizeObserver(resize);
+  observer.observe(container);
+  resize();
+  preset('perspective');
+  function dispose() {
+    observer.disconnect();
+    controls.dispose();
+    const resources = new Set([wood, rubber, cloth, leather]);
+    scene.traverse(object => {
+      if (object.geometry) resources.add(object.geometry);
+      if (object.material) resources.add(object.material);
+    });
+    for (const resource of resources) resource.dispose();
+    lamp.shadow.dispose();
+    renderer.dispose();
+    renderer.forceContextLoss();
+    renderer.domElement.remove();
+  }
+
+  return { draw, preset, dispose };
+}
+import { TABLE } from './tables.js';
+export { TABLE };
+
+const EPS = 1e-9;
+const SIMULTANEOUS_TOLERANCE = 1e-9; // seconds
+
+export function distanceToMouth(point, { a, b, width }) {
+  const fraction = ((point.x - a.x) * (b.x - a.x) + (point.y - a.y) * (b.y - a.y)) / width ** 2;
+  const t = Math.max(0, Math.min(1, fraction));
+  return Math.hypot(point.x - a.x - t * (b.x - a.x), point.y - a.y - t * (b.y - a.y));
+}
+
+export function createState(balls, table = TABLE) {
+  return {
+    t: 0, table,
+    balls: balls.map(({ id, x, y }) => ({ id, x, y, vx: 0, vy: 0, potted: false, out: false, pocket: null })),
+  };
+}
+
+function cloneState(state) {
+  return { ...state, balls: state.balls.map(ball => ({ ...ball })) };
+}
+
+export function isAtRest(state) {
+  return state.balls.every(ball => ball.vx === 0 && ball.vy === 0);
+}
+
+export function shoot(state, angleRad, speed) {
+  const shot = cloneState(state);
+  const cue = shot.balls.find(ball => ball.id === 'cue');
+  if (cue.out) return shot;
+  cue.vx = speed * Math.cos(angleRad);
+function makeTable(L, W, diameter, m, cornerMouth, sideMouth, noseHeight) {
+  const R = diameter / 2;
+  const cornerInset = cornerMouth / Math.SQRT2;
+
+  // The mouth joins the two cushion noses. The well extends only behind it.
+  const pockets = [0, W].flatMap(y => {
+    const inwardY = y === 0 ? 1 : -1;
+    const name = y === 0 ? 'bottom' : 'top';
+    return [0, L / 2, L].map(x => {
+      const side = x === L / 2;
+      const inwardX = x === 0 ? 1 : -1;
+      const a = side ? { x: x - sideMouth / 2, y } : { x: x + inwardX * cornerInset, y };
+      const b = side ? { x: x + sideMouth / 2, y } : { x, y: y + inwardY * cornerInset };
+      const midpoint = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      return {
+        x, y: side ? y - inwardY * R / 2 : y,
+        rc: (side ? sideMouth : cornerMouth) / 2, // nominal mouth half-width
+        name: name + (side ? '-middle' : x === 0 ? '-left' : '-right'),
+        mouth: { a, b, midpoint, width: side ? sideMouth : cornerMouth,
+          outward: side ? { x: 0, y: -inwardY } : { x: -inwardX / Math.SQRT2, y: -inwardY / Math.SQRT2 } },
+      };
+    });
+  });
+
+  const rails = [
+    { axis: 'x', edge: 0, outward: -1, name: 'left', spans: [[cornerInset, W - cornerInset]] },
+    { axis: 'x', edge: L, outward: 1, name: 'right', spans: [[cornerInset, W - cornerInset]] },
+    ...[0, W].map(edge => ({
+      axis: 'y', edge, outward: edge === 0 ? -1 : 1, name: edge === 0 ? 'bottom' : 'top',
+      spans: [[cornerInset, L / 2 - sideMouth / 2], [L / 2 + sideMouth / 2, L - cornerInset]],
+    })),
+  ].map(rail => ({ ...rail, line: rail.edge - rail.outward * R, along: rail.axis === 'x' ? 'y' : 'x' }));
+
+  return { L, W, R, m, cornerMouth, sideMouth, noseHeight, mu: .015, g: 9.81, e: .9, pockets, rails };
+}
+web/css/app.css:40:#table-3d p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 16px; text-align: center; }
+web/css/app.css:60:table { width: 100%; border-collapse: collapse; text-align: left; font-size: .86rem; }
+web/index.html:7:  <title>Lycee Billard</title>
+web/index.html:24:      <p class="eyebrow" data-i18n="course">Mathématiques et physique · Terminale</p>
+web/index.html:26:      <p data-i18n="goal">Touchez d'abord une bille objet, puis empochez la jaune et la rouge sans empocher la blanche.</p>
+web/index.html:91:      <p id="verdict" role="status"></p>
+web/index.html:92:      <p id="acceptance-result" role="status" hidden></p>
+process/runs.md:34:| R26b | maker | 2026-12-06T15:15:10Z | 2026-12-06T15:17:24Z | 134 | 57889 | rc=0 |
+process/runs.md:35:| R26a | maker | 2026-12-06T15:15:10Z | 2026-12-06T15:20:03Z | 293 | 88536 | rc=0 |
+<main>
+<section class="slide" id="titre">
+  <p class="eyebrow">Terminale · Spécialités maths et physique</p>
+  <h1>Deux billes en un coup</h1>
+  <p class="lead">Peut-on construire, calculer puis vérifier un tir de billard américain&nbsp;?</p>
+</section>
+
+<section class="slide" id="probleme">
+  <h2>Le problème</h2>
+  <div class="grid">
+    <p>Sur une table à six poches, on place trois billes. On choisit <strong>une direction et une vitesse</strong> pour la blanche afin d'empocher les deux autres en un seul coup.</p>
+    <figure>
+      <svg class="table-diagram" viewBox="-210 -105 2960 1480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Table à six poches avec une blanche, une bille jaune b1 et une bille bleue b2">
+        <use href="#pool-table"/>
+        <circle class="cue" cx="611" cy="730" r="28.575"/><text x="460" y="635">cue</text>
+        <circle class="b1" cx="1270" cy="746" r="28.575"/><text x="1180" y="635">b1</text>
+        <circle class="b2" cx="1849" cy="445" r="28.575"/><text x="1770" y="335">b2</text>
+      </svg>
+    </figure>
+  </div>
+</section>
+
+<section class="slide" id="regles">
+  <h2>Les règles du défi</h2>
+  <ul>
+    <li>La queue frappe une seule bille, la blanche <code>cue</code>.</li>
+    <li>La première bille touchée par la blanche doit être <code>b1</code> ou <code>b2</code>.</li>
+    <li>Les deux billes objets doivent tomber dans une poche. La blanche doit rester sur la table.</li>
+    <li>La vitesse de départ est limitée à 6 m/s. Les rebonds sur les bandes sont permis, même avant le premier choc entre billes.</li>
+  </ul>
+</section>
+
+<section class="slide" id="modele">
+  <h2>Le modèle et ses limites géométriques</h2>
+?? process/logs/R27-maker.log
+?? process/prompts/R27-maker.md
+
+exec
+/bin/bash -lc "head -20 web/js/ui.js; sed -n '120,136p' presentation/index.html; rg -n '[–—]' --glob '"'!process/**'"' || true; head -10 web/js/view2d.js; ls /tmp; which chromium chromium-browser google-chrome" in /home/user/lycee-biliard
+ exited 1 in 0ms:
+import { TABLE, tables } from './tables.js';
+import { clearsPockets, firstBoundaryDistance, createState, isAtRest, shoot, simulate } from './physics.js';
+import { t, number, initialLanguage, setLanguage } from './i18n.js';
+import { randomLayout, shotPresets } from './layout.js';
+import { createTopView } from './view2d.js';
+import { normalizeDegrees } from './angle.js';
+import { acceptanceRange, minimumApproachAngle } from './acceptance.js';
+
+if (typeof document === 'undefined') {
+  self.addEventListener('message', async ({ data }) => {
+    try {
+      const { solve } = await import('./solver.js');
+      const { state, maxSpeed } = data;
+      self.postMessage({ result: solve(state, { maxSpeed }) });
+    } catch (error) {
+      self.postMessage({ error: error.message });
+    }
+  });
+} else {
+  start();
+<section class="slide" id="modele">
+  <h2>Le modèle et ses limites géométriques</h2>
+  <div class="cards">
+    <p class="card"><strong>Table et billes</strong> Table WPA de 9 pieds, 100 po × 50 po (2,54 m × 1,27 m) entre les nez de bande. Billes de 2,25 po (57,15 mm) et de 0,17 kg.</p>
+    <p class="card"><strong>Bandes</strong> Le contact commence lorsque le centre est à la distance <i>R</i> de la ligne de bande. Le coefficient de restitution vaut 0,9. En 3D, le nez est à 63,5 % du diamètre au-dessus du tapis.</p>
+    <p class="card"><strong>Poches</strong> Les ouvertures entre pointes mesurent 0,1159 m (4,5625 po) en coin et 0,1286 m (5,0625 po) au milieu des grandes bandes. Les puits s'étendent derrière ces ouvertures.</p>
+    <p class="card"><strong>Entrée</strong> Une bille est empochée quand son centre traverse l'ouverture vers l'extérieur. Si elle touche d'abord une pointe de bande, elle rebondit selon la normale qui relie la pointe à son centre.</p>
+  </div>
+  <p class="note"><a href="https://www.wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf">Spécifications de la WPA</a></p>
+</section>
+
+<section class="slide" id="hypotheses">
+  <h2>Ce qu'on néglige</h2>
+  <div class="cards">
+    <p class="card"><strong>Rotation et mouvement</strong> Effet, transition du glissement au roulement et sauts. Une décélération constante représente le freinage.</p>
+    <p class="card"><strong>Traînée et Coriolis</strong> Par hypothèse, on néglige la résistance de l'air. Elle est comparable au frottement du tapis près de 6 m/s et faible devant ce frottement pour les tirs des exemples, à environ 1 m/s. On néglige aussi la force de Coriolis.</p>
+    <p class="card"><strong>Contacts</strong> Déformations des billes et des bandes, et frottement entre billes pouvant dévier la bille frappée (<i>throw</i>).</p>
+import { TABLE } from './physics.js';
+import { getTableGeometry, pocketOutline, railDepth } from './table-geometry.js';
+import { mouthCrossing } from './acceptance.js';
+
+export const ballColors = { cue: '#f7f4e9', b1: '#f8ca43', b2: '#eb514b' };
+
+export function createTopView(canvas, { onMove, canDrag }) {
+  const ctx = canvas.getContext('2d');
+  let table = TABLE;
+  let tableGeometry = getTableGeometry(table);
+cc-socks
+claude-0
+claude-preload.out
+code-sign
+codesign-mcp-config.json
+codex-bwrap-synthetic-mount-targets-0
+codex-daemon-0
+codex1.log
+codexlogin.log
+env-manager.log
+environment-manager-cse_01GDNQYtkgiHH9RuNh844KBV.lock
+environment-manager.out
+node-compile-cache
+p
+prompt1.txt
+r2.md
+r22-dom.mjs
+r23-calc.mjs
+r23-numbers
+r23detail
+r23docs.py
+r23other.py
+r23physics.py
+r23slides.py
+r23tests
+r23tests.py
+r26-browser.cjs
+r26-node.log
+r26-views.py
+r26.py
+r26b-chrome
+r26b-chrome-errors
+r26b-deck-check.html
+r3c-numbers.py
+wt-slides-check.cjs
+wt-ui-check.cjs
+wt-ui-verify.jjmgH0
+/usr/bin/google-chrome
+
+exec
+/bin/bash -lc "mkdir -p assets
+cat > assets/lang.js <<'EOF'
+const storageKey = 'lycee-billard-language';
+const isLanguage = value => value === 'fr' || value === 'en';
+const frenchText = new WeakMap();
+
+export function initialLanguage(fallback = 'fr') {
+  const requested = new URLSearchParams(location.search).get('lang');
+  if (isLanguage(requested)) return requested;
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (isLanguage(saved)) return saved;
+  } catch {
+    // Private browsing or browser settings can prevent storage access.
+  }
+  return fallback;
+}
+
+export function languageURL(path, language) {
+  const url = new URL(path, location.href);
+  url.searchParams.set('lang', language);
+  return url;
+}
+
+export function applyLanguage(language) {
+  try {
+    localStorage.setItem(storageKey, language);
+  } catch {
+    // Links and the current URL still carry the preference.
+  }
+  const url = languageURL(location.href, language);
+  if (url.href "'!== location.href) history.replaceState(history.state, '"'', url);
+  document.documentElement.lang = language;
+  for (const button of document.querySelectorAll('button[data-language]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.language === language));
+  }
+  for (const group of document.querySelectorAll('[data-language-group]')) {
+    group.setAttribute('aria-label', language === 'fr' ? 'Langue' : 'Language');
+  }
+  for (const element of document.querySelectorAll('[data-en]')) {
+    if ("'!frenchText.has(element)) frenchText.set(element, element.textContent);
+    element.textContent = language === '"'en' ? element.dataset.en : frenchText.get(element);
+  }
+  for (const link of document.querySelectorAll('[data-local-link]')) {
+    link.href = languageURL(link.dataset.localLink.replace('{lang}', language), language);
+  }
+}
+
+export function bindLanguage(render, fallback) {
+  for (const button of document.querySelectorAll('button[data-language]')) {
+    button.addEventListener('click', () => render(button.dataset.language));
+  }
+  render(initialLanguage(fallback));
+}
+EOF
+cat > assets/prose.css <<'EOF'
+html { hyphens: none; }
+p:not(.eyebrow, .formula), figcaption, .slide li { text-align: justify; }
+table p, pre, code, .katex-display, .formula { text-align: start; }
+EOF
+python3 - <<'PY'
+from pathlib import Path
+p=Path('web/js/i18n.js')
+s=p.read_text()
+s=\"import { applyLanguage } from '../../assets/lang.js';\\n\\n\"+s
+a=s.index('const storageKey')
+b=s.index(\"  for (const element of document.querySelectorAll('[data-i18n]'))\",a)
+s=s[:a]+'''let language = 'fr';
+const formatters = {};
+
+export function setLanguage(next) {
+  language = next;
+  applyLanguage(next);
+'''+s[b:]
+a=s.index('  for (const button of document.querySelectorAll')
+b=s.index('\\n}',a)
+s=s[:a]+s[b:]
+p.write_text(s)
+p=Path('web/js/ui.js');s=p.read_text().replace('number, initialLanguage, setLanguage','number, setLanguage')
+s=\"import { bindLanguage } from '../../assets/lang.js';\\n\"+s
+s=s.replace(\"    byId('home-link').href = '../?lang=' + language;\\n\",'')
+a=s.index(\"  for (const button of document.querySelectorAll('[data-language]'))\")
+b=s.index(\"  const views\",a)
+s=s[:a]+s[b:]
+p.write_text(s.replace('  showLanguage(initialLanguage());','  bindLanguage(showLanguage);'))
+p=Path('web/index.html');s=p.read_text().replace('<link rel=\"stylesheet\" href=\"css/app.css\">','<link rel=\"stylesheet\" href=\"css/app.css\">\\n  <link rel=\"stylesheet\" href=\"../assets/prose.css\">').replace('id=\"home-link\" href=\"../\"','href=\"../\" data-local-link=\"../\"');p.write_text(s)
+p=Path('docs/guide.css');s=p.read_text().replace('max-width: 70ch','max-width: 960px');p.write_text(s)
+for lang,other in [('fr','en'),('en','fr')]:
+ p=Path(f'docs/{lang}/index.html');s=p.read_text().replace('<link rel=\"stylesheet\" href=\"../guide.css\">','<link rel=\"stylesheet\" href=\"../guide.css\">\\n  <link rel=\"stylesheet\" href=\"../../assets/prose.css\">').replace('<script defer src=\"../guide.js\">','<script type=\"module\" src=\"../guide.js\">').replace('href=\"../../index.html\"','href=\"../../index.html\" data-local-link=\"../../index.html\"').replace(f'href=\"../{other}/index.html\"',f'href=\"../{other}/index.html?lang={other}\" data-doc-language=\"{other}\" aria-label=\"'+('Read the documentation in English' if other=='en' else 'Lire la documentation en français')+'\"');p.write_text(s)
+p=Path('docs/guide.js');s=p.read_text()
+s=\"import { applyLanguage, initialLanguage, languageURL } from '../assets/lang.js';\\n\\n\"+s
+a=s.index('loadGuide().catch')
+s=s[:a]+'''const pageLanguage = document.documentElement.lang;
+const language = initialLanguage(pageLanguage);
+const switchLink = document.querySelector('[data-doc-language]');
+
+if (language "'!== pageLanguage) {
+  const current = new URL(location.href);
+  const destination = new URL(switchLink.href);
+  current.pathname = destination.pathname;
+  location.replace(languageURL(current, language));
+} else {
+  applyLanguage(language);
+  // Await the deferred Markdown and math scripts even when this module loads first.
+  if (document.readyState !== '"'complete') {
+    await new Promise(resolve => window.addEventListener('load', resolve, { once: true }));
+  }
+  loadGuide().catch((error) => {
+    status.textContent = status.dataset.error;
+    console.error(error);
+  });
+}
+'''
+p.write_text(s)
+PY
+sed -i '/#table-3d p /s/; text-align: center//' web/css/app.css
+rm web/js/landing.js" in /home/user/lycee-biliard
+ succeeded in 0ms:
+exec
+/bin/bash -lc "cat > index.html <<'EOF'
+<"'!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101f19">
+  <title>Lycee Billard</title>
+  <link rel="stylesheet" href="assets/landing.css">
+  <link rel="stylesheet" href="assets/prose.css">
+  <script type="module" src="assets/landing.js"></script>
+</head>
+<body>
+  <header class="wrap masthead">
+    <a class="brand" href="./" data-local-link="./"><span class="brand-mark" aria-hidden="true"></span>Lycee Billard</a>
+    <div class="language" role="group" data-language-group aria-label="Langue">
+      <button type="button" data-language="fr" aria-pressed="true" aria-label="Français" lang="fr">FR</button>
+      <button type="button" data-language="en" aria-pressed="false" aria-label="English" lang="en">EN</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow" data-en="A high school maths and physics project">Un projet de maths et de physique en terminale</p>
+        <h1 id="hero-title" data-en="Two balls. One shot.">Deux billes. Un coup.</h1>
+        <p data-en="Can you pot two balls in one shot? Work out the trajectories, then put them to the test on a virtual pool table.">Peut-on empocher deux billes en un coup ? Calculez leurs trajectoires, puis vérifiez-les sur une table virtuelle.</p>
+        <div class="actions">
+          <a class="button primary" href="web/index.html" data-local-link="web/index.html" data-en="Launch the simulation">Lancer la simulation</a>
+          <a class="button" href="presentation/index.html" data-local-link="presentation/index.html" data-en="Presentation">Présentation</a>
+          <a class="button" href="docs/fr/index.html" data-local-link="docs/{lang}/index.html" data-en="Documentation">Documentation</a>
+        </div>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <svg viewBox="0 0 720 480" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="felt" x2=".8" y2="1">
+              <stop stop-color="#268663"/><stop offset="1" stop-color="#124632"/>
+            </linearGradient>
+            <linearGradient id="oak" x2=".8" y2="1">
+              <stop stop-color="#ac7951"/><stop offset="1" stop-color="#5d3927"/>
+            </linearGradient>
+            <linearGradient id="apron" x2="0" y2="1">
+              <stop stop-color="#51321f"/><stop offset=".42" stop-color="#301f17"/><stop offset="1" stop-color="#1b1510"/>
+            </linearGradient>
+            <radialGradient id="ivory" cx=".32" cy=".25" r=".76">
+              <stop stop-color="#fffef5"/><stop offset=".62" stop-color="#e5dfca"/><stop offset="1" stop-color="#888272"/>
+            </radialGradient>
+            <radialGradient id="gold" cx=".32" cy=".25" r=".76">
+              <stop stop-color="#fff49d"/><stop offset=".62" stop-color="#f4c242"/><stop offset="1" stop-color="#9e5a17"/>
+            </radialGradient>
+            <radialGradient id="red" cx=".32" cy=".25" r=".76">
+              <stop stop-color="#ffb18d"/><stop offset=".62" stop-color="#dd5642"/><stop offset="1" stop-color="#792717"/>
+            </radialGradient>
+            <filter id="soft-shadow" x="-.35" y="-.7" width="1.7" height="2.4"><feGaussianBlur stdDeviation="19"/></filter>
+          </defs>
+          <path d="M224 112 659 216 514 395 63 277Z" fill="#020805" opacity=".8" filter="url(#soft-shadow)" transform="translate(0 21)"/>
+          <g stroke-linejoin="round">
+            <path d="M59 251 511 355 664 182V221L513 393 59 288Z" fill="url(#apron)" stroke="#191614" stroke-width="3"/>
+            <path d="M72 274 513 376 652 217" fill="none" stroke="#9b6941" stroke-opacity=".42" stroke-width="2"/>
+            <path d="M59 251 217 79 664 182 511 355Z" fill="url(#oak)" stroke="#c19162" stroke-width="2"/>
+            <g transform="matrix(1 .23 -.78 .85 226 96)">
+              <rect width="416" height="174" rx="7" fill="url(#felt)" stroke="#173929" stroke-width="9"/>
+              <path d="M12 10H194M222 10H404M12 164H194M222 164H404M10 19V155M406 19V155" fill="none" stroke="#389175" stroke-width="5"/>
+              <g fill="#09110e" stroke="#422c1f" stroke-width="3">
+                <circle cx="3" cy="3" r="12"/><circle cx="208" cy="2" r="11"/><circle cx="413" cy="3" r="12"/>
+                <circle cx="3" cy="171" r="12"/><circle cx="208" cy="172" r="11"/><circle cx="413" cy="171" r="12"/>
+              </g>
+              <g fill="#dfb991">
+                <path d="M100 -12l4 3-4 3-4-3zm214 0 4 3-4 3-4-3zM100 181l4 3-4 3-4-3zm214 0 4 3-4 3-4-3z"/>
+              </g>
+            </g>
+            <g fill="#06271b" opacity=".7">
+              <ellipse cx="258" cy="228" rx="13" ry="5"/><ellipse cx="375" cy="243" rx="13" ry="5"/><ellipse cx="459" cy="201" rx="13" ry="5"/>
+            </g>
+            <circle cx="254" cy="219" r="10" fill="url(#ivory)"/>
+            <circle cx="371" cy="234" r="10" fill="url(#gold)"/>
+            <circle cx="455" cy="192" r="10" fill="url(#red)"/>
+          </g>
+        </svg>
+        <div class="hero-render"></div>
+      </div>
+    </section>
+
+    <section class="section about" aria-labelledby="about-title">
+      <h2 id="about-title" data-en="Why this project">Pourquoi ce projet</h2>
+      <p data-en="This project brings together the French Terminale specialities in mathematics and physics-chemistry. Vectors, Newton’s laws, oblique elastic collisions and friction let us model a real pool shot. Start with the pockets and work backwards by hand to find the cue ball’s starting direction and speed. Then replay the shot in the simulation to check your calculation.">Ce projet réunit les spécialités mathématiques et physique-chimie de terminale. Les vecteurs, les lois de Newton, les chocs obliques élastiques et le frottement permettent de modéliser un vrai coup de billard. Partez des poches et remontez le tir à la main pour retrouver la direction et la vitesse initiales de la blanche. Rejouez ensuite le coup dans la simulation pour vérifier le calcul.</p>
+    </section>
+
+    <section class="section" aria-labelledby="features-title">
+      <h2 id="features-title" data-en="What you can do">Ce que vous pouvez faire</h2>
+      <div class="features">
+        <article><h3 data-en="Simulate in 2D and 3D">Simuler en 2D et en 3D</h3><p data-en="Place the three balls, set your shot and follow the collisions from above or in perspective.">Placez les trois billes, réglez le tir et suivez les chocs de dessus ou en perspective.</p></article>
+        <article><h3 data-en="Find a shot with the solver">Trouver un tir avec le solveur</h3><p data-en="Search for an angle and speed that pot both object balls while keeping the cue ball on the table.">Cherchez un angle et une vitesse qui empochent les deux billes objets en gardant la blanche sur la table.</p></article>
+        <article><h3 data-en="Explore acceptance angles">Explorer les angles de visée</h3><p data-en="See which directions lead to a pocket and where the cue ball can make contact.">Visualisez les directions qui mènent à une poche et les points de contact que la blanche peut atteindre.</p></article>
+        <article><h3 data-en="Compare table types">Comparer les tables</h3><p data-en="Try 7, 8 and 9 ft pool tables or a 12 ft snooker table.">Essayez les tables de pool de 7, 8 et 9 pieds ou une table de snooker de 12 pieds.</p></article>
+        <article><h3 data-en="Calculate a shot by hand">Calculer un tir sur papier</h3><p data-en="Follow a worked example from the target pockets back to the cue ball’s initial speed.">Suivez un exemple détaillé, des poches visées jusqu’à la vitesse initiale de la blanche.</p></article>
+      </div>
+    </section>
+
+    <section class="section about" aria-labelledby="process-title">
+      <h2 id="process-title" data-en="How it was made">Comment il a été réalisé</h2>
+      <div>
+        <p data-en="Claude coordinated the work. Codex maker agents built the simulation and wrote the guides. Codex reviewer agents checked the changes and documented their findings.">Claude a coordonné le travail. Les agents Maker de Codex ont développé la simulation et rédigé les guides. Les agents Reviewer de Codex ont vérifié les modifications et documenté leurs conclusions.</p>
+        <div class="actions">
+          <a href="process/index.html" data-local-link="process/index.html" data-en="Project records">Archives du projet</a>
+          <a href="process/runs.md" data-en="Run log">Journal des exécutions</a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap credit">
+    <p><span data-en="Made by">Réalisé par</span> <strong>Alina Pija-Szepesi</strong></p>
+    <button id="contact" class="button" type="button" data-en="Show email address" hidden>Afficher l’adresse e-mail</button>
+    <a id="email" hidden></a>
+    <noscript><p>activez JavaScript pour afficher l'"'adresse <span lang=\"en\">/ enable JavaScript to show the email address</span></p></noscript>
+  </footer>
+</body>
+</html>
+EOF
+cat > assets/landing.css <<'EOF'
+:root {
+  color-scheme: dark;
+  --background: #101f19;
+  --panel: #162a21;
+  --line: #3b5849;
+  --text: #f2f6ed;
+  --muted: #c0d2c5;
+  --mint: #a9eac2;
+  --gold: #f3ce87;
+  font: 100%/1.65 \"Inter\", system-ui, -apple-system, \"Segoe UI\", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--background); color: var(--text); }
+.wrap { width: min(100% - 3rem, 76rem); margin-inline: auto; }
+a { color: var(--mint); text-underline-offset: .24em; }
+a:hover { color: var(--text); }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+[hidden] { display: none "'!important; }
+.masthead, .credit { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-block: 1.25rem; }
+.brand { display: inline-flex; align-items: center; gap: .65rem; color: var(--text); text-decoration: none; font-weight: 750; }
+.brand-mark { width: 1.15rem; aspect-ratio: 1; border: 2px solid var(--mint); border-radius: 50%; box-shadow: inset 0 0 0 3px var(--background); background: var(--mint); }
+.language { display: flex; gap: .2rem; border: 1px solid var(--line); border-radius: .6rem; padding: .18rem; }
+.language button { border: 0; border-radius: .45rem; padding: .35rem .65rem; background: transparent; color: var(--muted); font: inherit; font-size: .85rem; cursor: pointer; }
+.language [aria-pressed="true"] { background: var(--mint); color: #10251a; font-weight: 750; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.38fr); align-items: center; gap: clamp(1.75rem, 4vw, 4rem); padding-block: clamp(2rem, 6vw, 5rem); }
+.hero-visual { position: relative; aspect-ratio: 3 / 2; overflow: hidden; isolation: isolate; border-radius: 1.4rem; border: 1px solid var(--line); background: radial-gradient(ellipse at 52% 35%, #29483a, #0b1913 80%); }
+.hero-visual svg, .hero-render { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero-render canvas { display: block; width: 100%; height: 100%; }
+.hero-visual[data-live] svg { visibility: hidden; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { line-height: 1.1; text-wrap: balance; }
+h1 { font-size: clamp(3rem, 6.35vw, 6.1rem); letter-spacing: -.072em; margin-block: .18em .26em; }
+h2 { font-size: clamp(1.7rem, 3.4vw, 2.8rem); letter-spacing: -.04em; }
+h3 { font-size: 1.17rem; }
+p { color: var(--muted); }
+.eyebrow { color: var(--mint); font-size: .78rem; text-transform: uppercase; letter-spacing: .1em; font-weight: 750; }
+.hero-copy > p:not(.eyebrow) { max-width: 36ch; font-size: 1.08rem; }
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1rem; margin-top: 1.45rem; }
+.button { display: inline-block; border: 1px solid var(--line); border-radius: .55rem; padding: .64em .9em; background: transparent; color: var(--text); text-decoration: none; font: inherit; font-size: .92rem; font-weight: 700; cursor: pointer; }
+.button:hover { background: var(--panel); border-color: var(--mint); }
+.button.primary { background: var(--mint); border-color: var(--mint); color: #10251a; }
+.button.primary:hover { background: #d0f4de; }
+.section { padding-block: clamp(2rem, 5vw, 4.1rem); border-top: 1px solid var(--line); }
+.about { display: grid; grid-template-columns: 1fr 1.7fr; align-items: start; gap: 1rem 3rem; }
+.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .8rem; margin-top: 1.5rem; }
+.features article { padding: 1.25rem; background: var(--panel); border: 1px solid var(--line); border-radius: .8rem; }
+.features p { margin-top: .7rem; }
+.credit { flex-wrap: wrap; border-top: 1px solid var(--line); padding-block: 1.75rem; }
+.credit strong { color: var(--text); }
+@media (max-width: 48rem) {
+  .wrap { width: calc(100% - 2rem); }
+  .hero, .about { grid-template-columns: 1fr; }
+  .hero-copy > p:not(.eyebrow) { max-width: 48ch; }
+}
+EOF
+cat > assets/landing.js <<'"'EOF'
+import { applyLanguage, bindLanguage } from './lang.js';
+
+bindLanguage(applyLanguage);
+
+const contact = document.querySelector('#contact');
+const email = document.querySelector('#email');
+contact.hidden = false;
+contact.addEventListener('click', () => {
+  const address = ['alinapijaszepesi', ['gmail', 'com'].join('.')].join('@');
+  email.textContent = address;
+  email.href = 'mailto:' + address;
+  email.hidden = false;
+  email.focus();
+  contact.hidden = true;
+});
+
+const visual = document.querySelector('.hero-visual');
+const canvas = document.createElement('canvas');
+const context = canvas.getContext('webgl2', { alpha: true, antialias: true });
+if (context) {
+  import('./table-hero.js')
+    .then(({ renderHero }) => renderHero(visual, canvas, context))
+    .catch(() => { delete visual.dataset.live; });
+}
+EOF
+cat > assets/table-hero.js <<'EOF'
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { TABLE } from '../web/js/tables.js';
+import { getTableGeometry, pocketOutline, railDepth } from '../web/js/table-geometry.js';
+
+export function renderHero(visual, canvas, context) {
+  const mount = visual.querySelector('.hero-render');
+  const { L, W, R, pockets } = TABLE;
+  const { clothOutline, cushionSpans } = getTableGeometry(TABLE);
+  const renderer = new THREE.WebGLRenderer({ canvas, context, alpha: true, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+  const scene = new THREE.Scene();
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 30);
+  scene.add(new THREE.HemisphereLight('#ffedcf', '#365e51', 2.2));
+  const lamp = new THREE.DirectionalLight('#fff1db', 2.9);
+  lamp.position.set(-3, 5, 2);
+  scene.add(lamp);
+
+  const material = (color, roughness = .85) => new THREE.MeshStandardMaterial({ color, roughness });
+  const wood = material('#765035', .49);
+  const trim = material('#3c261b', .48);
+  const felt = material('#17644b');
+  const rubber = material('#123f30');
+  const leather = material('#151813');
+  const sights = material('#caaa77', .42);
+
+  function mesh(geometry, finish, x, y, height) {
+    const object = new THREE.Mesh(geometry, finish);
+    object.position.set(x - L / 2, height, W / 2 - y);
+    scene.add(object);
+    return object;
+  }
+  function box(length, width, depth, finish, x, y, height) {
+    return mesh(new THREE.BoxGeometry(length, depth, width), finish, x, y, height);
+  }
+  function surface(points, finish, height) {
+    const shape = new THREE.Shape(points.map(({ x, y }) => new THREE.Vector2(x, y)));
+    const object = mesh(new THREE.ShapeGeometry(shape), finish, 0, 0, height);
+    object.rotation.x = -Math.PI / 2;
+  }
+
+  box(L + 2 * railDepth, W + 2 * railDepth, .12, trim, L / 2, W / 2, -.117);
+  box(L + 2 * railDepth, W + 2 * railDepth, .012, wood, L / 2, W / 2, -.078);
+  surface(clothOutline, felt, 0);
+  for (const pocket of pockets) surface(pocketOutline(pocket), leather, -.017);
+  for (const { axis, edge, outward, lo, hi } of cushionSpans) {
+    const placeRail = (start, end, depth, offset, height, finish) => {
+      const middle = (start + end) / 2;
+      const across = edge + outward * offset;
+      const top = height / 2 - .052;
+      if (axis === 'x') box(depth, end - start, height, finish, across, middle, top);
+      else box(end - start, depth, height, finish, middle, across, top);
+    };
+    placeRail(lo, hi, .071, .0695, .106, wood);
+    placeRail(lo, hi, .034, .017, .086, rubber);
+    for (const fraction of [.25, .5, .75]) {
+      const center = lo + (hi - lo) * fraction;
+      placeRail(center - .007, center + .007, .013, .071, .107, sights);
+    }
+  }
+
+  const shade = document.createElement('canvas');
+  shade.width = shade.height = 32;
+  const pen = shade.getContext('2d');
+  const fade = pen.createRadialGradient(16, 16, 1, 16, 16, 16);
+  fade.addColorStop(0, '#00150dc0');
+  fade.addColorStop(1, '#00150d00');
+  pen.fillStyle = fade;
+  pen.fillRect(0, 0, 32, 32);
+  const texture = new THREE.CanvasTexture(shade);
+  const ballShadow = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false });
+  const shadowPlane = new THREE.PlaneGeometry(R * 3.4, R * 3.4);
+  const sphere = new THREE.SphereGeometry(R, 24, 16);
+  for (const [x, y, color] of [[.63, .48, '#f4efde'], [1.36, .57, '#f6bf35'], [1.78, .91, '#df4635']]) {
+    const shadow = mesh(shadowPlane, ballShadow, x + .012, y + .008, .001);
+    shadow.rotation.x = -Math.PI / 2;
+    mesh(sphere, material(color, .19), x, y, R);
+  }
+
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const duration = 4200;
+  const start = performance.now();
+  let previous = 0;
+  let frame;
+  function render(now) {
+    const { clientWidth: width, clientHeight: height } = mount;
+    if ("'!width || !height) return;
+    renderer.setSize(width, height, false);
+    const halfWidth = 1.7;
+    camera.left = -halfWidth;
+    camera.right = halfWidth;
+    camera.top = halfWidth * height / width;
+    camera.bottom = -camera.top;
+    camera.updateProjectionMatrix();
+    const phase = reducedMotion.matches ? 0 : Math.min((now - start) / duration, 1);
+    const angle = .42 - .18 * (1 - Math.cos(Math.PI * phase)) / 2;
+    camera.position.set(Math.sin(angle) * 4.4, 3.2, Math.cos(angle) * 4.4);
+    camera.lookAt(0, -.045, 0);
+    renderer.render(scene, camera);
+  }
+
+  mount.append(canvas);
+  render(start);
+  visual.dataset.live = '"'';
+  const resize = new ResizeObserver(() => render(performance.now()));
+  resize.observe(mount);
+  function animate(now) {
+    if (now - previous >= 32 || now - start >= duration) {
+      render(now);
+      previous = now;
+    }
+    if (now - start < duration && "'!reducedMotion.matches) frame = requestAnimationFrame(animate);
+  }
+  if (!reducedMotion.matches) frame = requestAnimationFrame(animate);
+  canvas.addEventListener('"'webglcontextlost', () => {
+    cancelAnimationFrame(frame);
+    resize.disconnect();
+    canvas.remove();
+    delete visual.dataset.live;
+  }, { once: true });
+}
+EOF
+node --test > /tmp/lycee-r27-tests.log" in /home/user/lycee-biliard
+ succeeded in 2868ms:
+codex
+Le nouvel accueil et la préférence de langue commune sont en place. Je termine la traduction des diapositives, y compris les légendes des schémas, puis je vérifierai le parcours entre les pages.
+exec
+/bin/bash -lc "cat > /tmp/lycee-r27-slides.py <<'PY'
+from html.parser import HTMLParser
+from html import escape
+from pathlib import Path
+
+translations = {
+'titre': [
+'A French Terminale mathematics and physics-chemistry project',
+'Two balls in one shot',
+'Can we plan, calculate and test an American pool shot?',
+],
+'probleme': [
+'The challenge',
+'Place three balls on a six-pocket table. Choose <strong>one direction and one speed</strong> for the cue ball to pot the other two in one shot.',
+],
+'regles': [
+'Challenge rules',
+'The cue strikes one ball, the cue ball <code>cue</code>.',
+'The cue ball must hit either <code>b1</code> or <code>b2</code> first.',
+'Both object balls must be potted. The cue ball must stay on the table.',
+'The initial speed is limited to 6 m/s. Cushion rebounds are allowed, including before the first collision between balls.',
+],
+'modele': [
+'The model and its geometry',
+'<strong>Table and balls</strong> A 9 ft WPA table, 100 in × 50 in (2.54 m × 1.27 m) between cushion noses. The balls measure 2.25 in (57.15 mm) and weigh 0.17 kg.',
+'<strong>Cushions</strong> Contact starts when the centre is a distance <i>R</i> from the cushion line. The coefficient of restitution is 0.9. In 3D, the nose is 63.5% of the ball diameter above the cloth.',
+'<strong>Pockets</strong> Openings between tips measure 0.1159 m (4.5625 in) at the corners and 0.1286 m (5.0625 in) midway along the long cushions. Pocket wells extend behind these openings.',
+'<strong>Entry</strong> A ball is potted when its centre crosses the opening outwards. If it hits a cushion tip first, it rebounds along the normal between the tip and its centre.',
+'<a href=\"https://www.wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf\">WPA equipment specifications</a>',
+],
+'hypotheses': [
+'What the model leaves out',
+'<strong>Spin and motion</strong> Spin, the transition from sliding to rolling and jumps. A constant deceleration represents the slowing of the ball.',
+'<strong>Air drag and Coriolis</strong> We neglect air resistance. It is comparable to cloth friction near 6 m/s and small relative to cloth friction for the example shots at about 1 m/s. We also neglect the Coriolis force.',
+'<strong>Contacts</strong> Deformation of balls and cushions, and friction between balls, which can deflect the struck ball (known as <i>throw</i>).',
+'<strong>Table</strong> Tilt, uneven cloth and other imperfections.',
+],
+'vecteurs': [
+'Coordinates and vectors',
+'The origin is at the lower left. The <i>x</i>-axis points right and the <i>y</i>-axis points up.',
+None,
+'Positions are in m and velocities in m/s. Measure θ counterclockwise from +<i>x</i>.',
+],
+'frottement': [
+'Friction and stopping distance',
+'Between contacts, the direction stays fixed and speed decreases at <i>a</i> = μ<i>g</i> = 0.14715 m/s², with μ = 0.015 and <i>g</i> = 9.81 m/s².',
+'<i>v</i>(<i>t</i>) = max(0, <i>v</i><sub>0</sub> − <i>at</i>)<br><i>v</i>² = <i>v</i><sub>0</sub>² − 2<i>ad</i> &nbsp; · &nbsp; <i>d</i><sub>stop</sub> = <i>v</i><sub>0</sub>²/(2<i>a</i>)',
+'To reach a pocket a distance <i>d</i> away, the minimum starting speed is √(2<i>ad</i>). Measure the distance up to the pocket opening.',
+],
+'rebond': [
+'Rebounding off a cushion',
+'When <i>e</i> = 1, reflect the incoming direction across the line parallel to the cushion through the ball centre at contact.',
+'<i>v</i>′<sub>t</sub> = <i>v</i><sub>t</sub> &nbsp; · &nbsp; <i>v</i>′<sub>n</sub> = −0.9<i>v</i><sub>n</sub>',
+'With <i>e</i> = 0.9, the outgoing path hugs the cushion more closely and the rebound dissipates energy.',
+],
+'choc': [
+'An oblique collision between two balls',
+'At contact the centres are 2<i>R</i> apart. The normal <b>n</b> follows the line of centres and the tangent <b>t</b> is perpendicular to it.',
+'In an elastic collision between equal masses, the balls exchange their normal velocity components. Each keeps its own tangential component.',
+'Σ <i>m</i><b>v</b> and Σ ½<i>mv</i>² are conserved during the collision.',
+],
+'angle-droit': [
+'The 90° rule',
+'If the object ball is stationary before impact, it moves along <b>n</b>. The cue ball keeps its component along <b>t</b>.',
+'<b>v</b>′<sub>cue</sub> · <b>v</b>′<sub>object</sub> = 0',
+'The angle is 90° when both outgoing velocities are nonzero. In a head-on collision, the cue ball stops.',
+],
+'fantome': [
+'The ghost ball and the cut angle',
+'To send the object ball from <i>B</i> to the midpoint <i>P</i> of the opening, draw <b>n</b> = (<i>P</i> − <i>B</i>)/‖<i>P</i> − <i>B</i>‖. The target for the cue ball centre is <i>G</i> = <i>B</i> − 2<i>R</i><b>n</b>.',
+'<i>v</i>′<sub>object</sub> = <i>v</i><sub>cue</sub> cos α',
+'α is the angle between the incoming velocity and <b>n</b>. The formula assumes the object ball is stationary and cos α &gt; 0.',
+],
+'papier-1': [
+'Working backwards by hand · 1 of 3',
+'Start with the pockets',
+'<strong>Pockets.</strong> Aim at the midpoints <i>P</i>₁ = (1.27, 0) for <code>b1</code> and <i>P</i>₂ = (<i>L</i> − <i>c</i>, <i>W</i> − <i>c</i>) ≈ (2.50, 1.23) for <code>b2</code>, where <i>c</i> = 0.1159/(2√2) m.',
+'<strong>Directions.</strong> Aim downwards for <code>b1</code>, placed at (1.27, 0.450). The cue ball moves right after impact if its horizontal component is positive.',
+'<strong>Ghost balls.</strong> This gives <i>G</i>₁ ≈ (1.27, 0.507). For this example, put <i>G</i>₂ at the same height with <i>x</i> = 1.80, then advance 2<i>R</i> towards <i>P</i>₂. This gives <i>B</i>₂ ≈ (1.84, 0.548).',
+'Coordinates are in m. Displayed results are rounded to three significant figures.',
+],
+'papier-2': [
+'Working backwards by hand · 2 of 3',
+'Work back from the pockets to the collisions',
+'<strong>Minimum speeds.</strong> For <code>b1</code>, <i>d</i>₁ = 0.450 m. For <code>b2</code>, <i>d</i>₂ = ‖<i>P</i>₂ − <i>G</i>₂‖ − 2<i>R</i> ≈ 0.948 m. The thresholds √(2<i>ad</i>) are 0.364 and 0.528 m/s.',
+'<strong>Collisions.</strong> At the second collision, cos α₂ ≈ 0.696. The cue ball needs at least 0.759 m/s at <i>G</i>₂. Over the 0.530 m from <i>G</i>₁, friction means it needs at least 0.856 m/s as it leaves the first collision.',
+'Choose <b>v</b><sub>cue</sub> just before the first collision = (0.880, −0.400) m/s.',
+'The first collision sends <code>b1</code> downwards at 0.400 m/s and leaves the cue ball moving right at 0.880 m/s.',
+],
+'papier-3': [
+'Working backwards by hand · 3 of 3',
+'Find the cue ball’s starting shot',
+'<strong>Cue ball.</strong> Place its centre 0.300 m back from <i>G</i>₁ along the direction (0.880, −0.400). This gives <i>Q</i> ≈ (0.997, 0.631) m.',
+'θ ≈ −24.4° &nbsp; · &nbsp; <i>v</i>₀ = √(0.880² + 0.400² + 2<i>a</i> × 0.300) ≈ 1.01 m/s',
+'At <i>G</i>₂, the cue ball arrives at 0.786 m/s and sends <code>b2</code> off at 0.547 m/s. The balls are potted at 1.89 s and 3.69 s, at speeds of 0.166 and 0.143 m/s.',
+'The cue ball leaves the second collision at (0.406, −0.393) m/s. It rebounds off the bottom and right cushions at (2.29, 0.0286) and (2.51, 0.218) m, then stops at (2.47, 0.262) m after 4.61 s.',
+'Checks use the unrounded values. Steps 1 through 6 give the ball positions.',
+],
+'impossibles': [
+'Why a shot plan can fail',
+'Cause or result', 'Example constraint',
+None, 'A ball blocks the path to the intended contact point.',
+None, 'The desired cue ball path is incompatible with the tangent after impact.',
+None, 'The energy bound exceeds the permitted launch speed.',
+None, 'The target ghost-ball centre lies beyond a solid cushion.',
+None, 'The search found no shot.',
+'The solver reports a cause only when it can verify it. A geometric constraint applies to the path checked.',
+],
+'simulation': [
+'The numerical simulation',
+'The engine advances from one event to the next. By default, <code>dt</code> is 0.001 s and sets the root search tolerance. Frames are spaced 0.01 s apart.',
+'With friction, the engine solves for contact with a stationary ball using distance travelled. For two moving balls, it isolates the roots of a quartic equation.',
+'If contacts within 1 ns of the first involve the same ball, the simulation stops before processing them. This includes collisions between balls, cushion contacts, pocket entries and departures from the table. The interface reports the stop and the solver rejects the shot.',
+'With initial separation <b>r</b> and constant relative velocity <b>u</b>, contact satisfies<br>‖<b>r</b> + τ<b>u</b>‖² = (2<i>R</i>)²<br>‖<b>u</b>‖²τ² + 2(<b>r</b> · <b>u</b>)τ + ‖<b>r</b>‖² − 4<i>R</i>² = 0',
+'We compare Σ ½<i>mv</i>² just before and after the elastic collision, within numerical precision. Over a full shot, we account for losses from friction and rebounds, and the energy ½<i>mv</i>² carried away by each potted or off-table ball at its recorded speed.',
+],
+'solveur': [
+'How the solver searches for shots',
+'Explore angle and speed combinations up to 6 m/s on direct paths or with one cushion rebound before the first ball collision.',
+'Simulate each candidate and read the log of first contacts, rebounds and pockets.',
+'Keep shots that meet the challenge rules. Show the best shot with its events, a verified reason for failure, or “Search found no shot.”',
+'The shot counter shows how many candidates the solver evaluated.',
+],
+'demo': [
+'Demo',
+'Watch the order of the collisions, the two pots and where the cue ball stops.',
+'Open the simulation',
+'To compare with the hand calculation, find the horizontal stretch of the path between the two collisions.',
+],
+'angles-de-visee': [
+'Which angles lead to the pocket?',
+'To enter a side pocket, the ball must approach at an angle of about 16.6° or more to the cushion.',
+'For an opening of width <i>w</i> and a ball of radius <i>R</i>, the jaw on the approach side needs a clearance of <i>R</i> / sin <i>α</i> along the opening. The other jaw needs <i>R</i>. The minimum angle is arcsin(<i>R</i> / (<i>w</i> − <i>R</i>)).',
+'Turn on <strong>Acceptance angles</strong> and choose a ball and a pocket. Green marks the potting directions verified by the engine. The arc behind the object ball shows where to place the cue ball’s centre at impact and turns green where the cue ball can reach that point directly.',
+],
+'projet': [
+'How the project was made',
+'Summary at the end of R16. Later rounds appear in the <a href=\"../process/index.html\" data-local-link=\"../process/index.html\">project records</a>.',
+'<strong>About 70 min on 6 December 2026</strong> Codex CLI setup and sign-in at 13:31 UTC. The first complete version was merged at 13:59 after R3. The R16 review finished at 14:40.',
+'<strong>Codex runs</strong> 19 completed, 1 interrupted (R2 was waiting on <code>stdin</code>). 9 Maker rounds (R1, R2, R3 with 4 Makers in parallel, R5 with 2, R7, R9, R11, R13, R15). 7 Reviewer rounds (R4, R6, R8, R10, R12, R14, R16).',
+'<strong>18 changes requested</strong> R4 (6), R6 (2), R8 (2), R10 (3, one superseded by the repository rename), R12 (1), R14 (3), R16 (1).',
+'<strong>1,218,939 Codex tokens</strong> Sum of the “tokens used” lines. Completed runs total 3,414 s (about 57 min). Parallel runs reduced elapsed time.',
+'<strong>Claude and Codex</strong> Claude’s token use was not measured precisely. Claude wrote the prompts, merged branches and ran Git commands. Codex wrote the code and text.',
+'<strong>Instructions and review</strong> Each Maker receives the shared contract, role, files and requested changes. The Reviewer issues an independent verdict and numbers the fixes in <code>process/reviews/</code>. The next Maker receives a link to that review.',
+'R23 updated the table to WPA dimensions and recalculated the examples. R24 independently reviewed these changes.',
+'R25 added acceptance angles and the ghost-ball arc to the overhead view.',
+'Prompt excerpts. “Implement the engine exactly per the interface.” (<a href=\"../process/prompts/R3-engine-maker.md\">Maker R3</a>) and “then a numbered list of required fixes, each with file, problem, and concrete fix” (<a href=\"../process/prompts/R4-reviewer.md\">Reviewer R4</a>).',
+],
+'conclusion': [
+'Predict the shot yourself',
+'Geometry determines where the balls should meet. Projections and friction determine which speeds can connect those points.',
+'Calculate the stopping distance on the cloth for a ball launched at 0.600 m/s.',
+'Use a dot product to explain why the two outgoing directions are perpendicular after an oblique collision with a stationary ball.',
+'Keep <code>b2</code> and the pockets fixed. Move <code>b1</code> up by 5 cm and predict the cue ball’s path after a first collision still aimed at <i>P</i>₁. Check it in the simulation.',
+],
+}
+
+labels = {
+'probleme': 'Six-pocket table with a cue ball, a yellow ball b1 and a blue ball b2',
+'vecteurs': 'Coordinate axes with x pointing right, y pointing up and a diagonal velocity vector',
+'rebond': 'Incoming path and rebound paths for e equal to 1 and 0.9',
+'choc': 'Touching balls with a horizontal line of centres and the incoming velocity projection',
+'angle-droit': 'After an oblique collision, the two outgoing directions are at right angles',
+'fantome': 'The cue ball aims at G, the ghost ball centre, tangent to B along the line to pocket P',
+'papier-1': 'Cue ball path to G1, then horizontally to G2, sending b1 downwards and b2 to the top right',
+}
+svg_text = {'e = 0,9': 'e = 0.9', 'bande': 'cushion', 'v incidente': 'incoming v', 'blanche': 'cue ball', 'objet': 'object ball'}
+
+p = Path('presentation/index.html')
+source = p.read_text().replace('La relecture indépendante de R24 reste à faire.', 'R24 a relu ces modifications de manière indépendante.')
+offsets = [0]
+for line in source.splitlines(keepends=True):
+    offsets.append(offsets[-1] + len(line))
+edits = []
+
+class Slides(HTMLParser):
+    slide = None
+    index = 0
+    svg_label = False
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        line, column = self.getpos()
+        position = offsets[line - 1] + column + len(self.get_starttag_text()) - 1
+        if tag == 'section':
+            self.slide = attrs['id']
+            self.index = 0
+        if not self.slide:
+            return
+        translated = None
+        attribute = 'data-en-html'
+        if tag in {'h1', 'h2', 'p', 'li', 'th', 'td', 'figcaption'} or attrs.get('class') == 'demo':
+            translated = translations[self.slide][self.index]
+            self.index += 1
+        elif tag == 'svg':
+            translated = labels[self.slide]
+            attribute = 'data-en-label'
+        elif tag == 'text':
+            value = source[position + 1:].split('</text>', 1)[0]
+            translated = svg_text.get(value)
+            attribute = 'data-en'
+        if translated is not None:
+            edits.append((position, f' {attribute}=\"{escape(translated, quote=True)}\"'))
+
+    def handle_endtag(self, tag):
+        if tag == 'section':
+            assert self.index == len(translations[self.slide]), self.slide
+            self.slide = None
+
+Slides().feed(source)
+for position, value in sorted(edits, reverse=True):
+    source = source[:position] + value + source[position:]
+source = source.replace('<title>', '<title data-en=\"Two balls in one shot | Maths and physics\">')
+source = source.replace('<style>', '<link rel=\"stylesheet\" href=\"../assets/prose.css\">\\n<style>', 1)
+source = source.replace('href=\"../web/index.html\"', 'href=\"../web/index.html\" data-local-link=\"../web/index.html\"')
+source = source.replace('href=\"../process/index.html\">archives', 'href=\"../process/index.html\" data-local-link=\"../process/index.html\">archives')
+source = source.replace('<nav aria-label=\"Navigation du diaporama\" hidden>', '<nav aria-label=\"Navigation du diaporama\" data-en-label=\"Slide navigation\" hidden>')
+source = source.replace('aria-label=\"Diapositive précédente\"', 'aria-label=\"Diapositive précédente\" data-en-label=\"Previous slide\"')
+source = source.replace('aria-label=\"Diapositive suivante\"', 'aria-label=\"Diapositive suivante\" data-en-label=\"Next slide\"')
+source = source.replace('</nav>\\n<script>', '''  <div class=\"language\" role=\"group\" data-language-group aria-label=\"Langue\">
+    <button type=\"button\" data-language=\"fr\" aria-pressed=\"true\" aria-label=\"Français\" lang=\"fr\">FR</button>
+    <button type=\"button\" data-language=\"en\" aria-pressed=\"false\" aria-label=\"English\" lang=\"en\">EN</button>
+  </div>
+</nav>
+<script type=\"module\">
+  import { applyLanguage, bindLanguage } from '../assets/lang.js';
+
+  const translations = [...document.querySelectorAll('[data-en-html], [data-en-label]')].map(element => {
+    const isLabel = element.hasAttribute('data-en-label');
+    return {
+      element,
+      isLabel,
+      fr: isLabel ? element.getAttribute('aria-label') : element.innerHTML,
+      en: isLabel ? element.dataset.enLabel : element.dataset.enHtml,
+    };
+  });
+  bindLanguage(language => {
+    for (const translation of translations) {
+      if (translation.isLabel) translation.element.setAttribute('aria-label', translation[language]);
+      else translation.element.innerHTML = translation[language];
+    }
+    applyLanguage(language);
+  });
+''')
+source = source.replace('button:disabled', '.language{display:flex;gap:.25rem;border-left:1px solid var(--line);padding-left:.5rem}\\n.language button{font-size:.84rem;background:var(--panel);color:var(--ink)}\\n.language button[aria-pressed=\"true\"]{background:var(--mint);color:#0a2119}\\nbutton:disabled')
+p.write_text(source)
+PY
+python3 /tmp/lycee-r27-slides.py" in /home/user/lycee-biliard
+ succeeded in 0ms:
+exec
+/bin/bash -lc "cat web/index.html; rg -n 'data-local-link|lang|text-align' presentation/index.html | tail -24; head -20 process/reviews/R24-review.md; git status --short; ls -l /opt/node-tools/node_modules/playwright" in /home/user/lycee-biliard
+ succeeded in 0ms:
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111b17">
+  <title>Lycee Billard</title>
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="../assets/prose.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+  </script>
+  <script type="module" src="js/ui.js"></script>
+</head>
+<body>
+  <header class="site-header wrap">
+    <a class="wordmark" href="../" data-local-link="../"><span class="mark" aria-hidden="true"></span>Lycee Billard</a>
+    <div class="languages" role="group" data-i18n-aria="language" aria-label="Langue">
+      <button type="button" data-language="fr" aria-pressed="true">FR</button>
+      <button type="button" data-language="en" aria-pressed="false">EN</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <p class="eyebrow" data-i18n="course">Mathématiques et physique · Terminale</p>
+      <h1 data-i18n="title">Deux billes, un coup.</h1>
+      <p data-i18n="goal">Touchez d'abord une bille objet, puis empochez la jaune et la rouge sans empocher la blanche.</p>
+    </div>
+    <div class="workspace">
+      <div class="views" data-active="2d">
+        <div class="view-tabs" role="group" data-i18n-aria="views" aria-label="Vues de la table">
+          <button type="button" data-view="2d" aria-pressed="true">2D</button>
+          <button type="button" data-view="3d" aria-pressed="false">3D</button>
+        </div>
+        <section class="card view view-2d">
+          <div class="view-header"><h2 data-i18n="top">Vue de dessus</h2><span id="table-dimensions">2,54 × 1,27 m</span></div>
+          <canvas id="table-2d" data-i18n-aria="canvas2d" aria-label="Table de billard vue de dessus"></canvas>
+          <div class="acceptance-controls">
+            <button type="button" id="acceptance-toggle" aria-pressed="false" aria-controls="acceptance-options" data-i18n="acceptance">Angles de visée</button>
+            <div id="acceptance-options" hidden>
+              <label for="acceptance-ball" data-i18n="objectBall">Bille objet</label>
+              <select id="acceptance-ball">
+                <option value="" data-i18n="noObjectBall">Aucune</option>
+                <option value="b1" data-i18n="b1">Jaune</option>
+                <option value="b2" data-i18n="b2">Rouge</option>
+              </select>
+              <label for="acceptance-pocket" data-i18n="targetPocket">Poche cible</label>
+              <select id="acceptance-pocket"></select>
+            </div>
+          </div>
+          <div class="view-footer" data-i18n="drag">Faites glisser les billes avant le tir ou après la lecture pour modifier leurs positions de départ.</div>
+        </section>
+        <section class="card view view-3d">
+          <div class="view-header"><h2 data-i18n="three">Vue en perspective</h2><span>3D</span></div>
+          <div id="table-3d" data-i18n-aria="canvas3d" aria-label="Table de billard en trois dimensions"></div>
+          <div class="view-footer camera" role="group" data-i18n-aria="camera" aria-label="Caméra">
+            <button type="button" data-camera="top" data-i18n="cameraTop">Dessus</button>
+            <button type="button" data-camera="side" data-i18n="cameraSide">Côté</button>
+            <button type="button" data-camera="cue" data-i18n="cameraCue">Bille blanche</button>
+          </div>
+        </section>
+      </div>
+      <aside class="card controls">
+        <h2 data-i18n="settings">Réglages du tir</h2>
+        <label for="table-type" data-i18n="tableType">Type de table</label>
+        <select id="table-type"></select>
+        <label for="preset" data-i18n="layout">Placement</label>
+        <select id="preset">
+          <option value="solvable" data-i18n="solvable">Coup réalisable</option>
+          <option value="impossible" data-i18n="impossible">Coup impossible</option>
+          <option hidden value="custom" data-i18n="custom">Personnalisé</option>
+        </select>
+        <button type="button" id="random-layout" data-i18n="random">Placement aléatoire</button>
+        <div class="angle-heading">
+          <label for="angle" data-i18n="angle">Angle de tir</label>
+          <div class="angle-value"><input id="angle-number" type="number" value="45" step="any" data-i18n-aria="angle" aria-label="Angle de tir"><span>°</span></div>
+        </div>
+        <input id="angle" type="range" min="0" max="360" value="45" step="any">
+        <div class="field-heading"><label for="speed" data-i18n="speed">Vitesse initiale</label><output id="speed-value" for="speed">1,15 m/s</output></div>
+        <input id="speed" type="range" min="0" max="6" value="1.15" step="any">
+        <div class="field-heading"><label for="rate" data-i18n="rate">Lecture</label><output id="rate-value" for="rate">1×</output></div>
+        <input id="rate" type="range" min="0.25" max="2" value="1" step="0.25">
+        <div class="actions">
+          <button type="button" id="shoot" class="primary" data-i18n="shoot">Tirer</button>
+          <button type="button" id="solve" data-i18n="solve">Résoudre</button>
+          <button type="button" id="reset" data-i18n="reset">Réinitialiser</button>
+        </div>
+      </aside>
+    </div>
+    <section class="card results" aria-labelledby="results-title">
+      <div class="results-header"><h2 id="results-title" data-i18n="results">Résultats</h2><output id="time">0,00 s</output></div>
+      <p id="verdict" role="status"></p>
+      <p id="acceptance-result" role="status" hidden></p>
+      <div class="event-scroll">
+        <table id="event-table" hidden>
+          <thead><tr><th scope="col" data-i18n="time">Temps</th><th scope="col" data-i18n="event">Événement</th><th scope="col" data-i18n="details">Détails</th></tr></thead>
+          <tbody id="events"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
+2:<html lang="fr">
+45:.language{display:flex;gap:.25rem;border-left:1px solid var(--line);padding-left:.5rem}
+46:.language button{font-size:.84rem;background:var(--panel);color:var(--ink)}
+47:.language button[aria-pressed="true"]{background:var(--mint);color:#0a2119}
+51:output{min-width:4.8ch;text-align:center;font-variant-numeric:tabular-nums}
+54:td,th{text-align:left;padding:.24em .5em;border-bottom:1px solid var(--line)}
+336:  <a class="demo" href="../web/index.html" data-local-link="../web/index.html" data-en-html="Open the simulation">Ouvrir le simulateur</a>
+349:  <p class="note" data-en-html="Summary at the end of R16. Later rounds appear in the &lt;a href=&quot;../process/index.html&quot; data-local-link=&quot;../process/index.html&quot;&gt;project records&lt;/a&gt;.">Bilan à la fin du tour R16. Les tours suivants figurent dans les <a href="../process/index.html" data-local-link="../process/index.html">archives du projet</a>.</p>
+377:  <div class="language" role="group" data-language-group aria-label="Langue">
+378:    <button type="button" data-language="fr" aria-pressed="true" aria-label="Français" lang="fr">FR</button>
+379:    <button type="button" data-language="en" aria-pressed="false" aria-label="English" lang="en">EN</button>
+383:  import { applyLanguage, bindLanguage } from '../assets/lang.js';
+394:  bindLanguage(language => {
+396:      if (translation.isLabel) translation.element.setAttribute('aria-label', translation[language]);
+397:      else translation.element.innerHTML = translation[language];
+399:    applyLanguage(language);
+# Verdict: APPROVED
+
+## Required fixes
+
+None.
+
+## Verification
+
+- **R22 follow-up.** R22 listed no required fixes. A DOM harness confirmed that entering −45° sets the angle slider to 315°. Replaying the updated guide layout at 1.15 m/s with either entry pots both objects and leaves the cue at rest. The harness also verified that random placement switches to a custom layout and restores the 6 m/s cap.
+- **Geometry and physics.** `node --test` passed. Running the two files directly reported 27 passing tests. The 2.54 × 1.27 m nose rectangle, 57.15 mm balls, 0.1159 m corner mouths, 0.1286 m side mouths and 63.5% nose height match the chosen WPA dimensions at the stated precision. Both views use the engine's rail gaps and mouth endpoints, with wells drawn behind the mouths. The engine tests the swept centre path against the mouth, the radius-offset rail faces and the radius-`R` jaw tips. A jaw impact before the mouth crossing reflects the normal component with restitution 0.9. I checked the equal-mass normal exchange and conservation of momentum and kinetic energy, tangential velocity retention at cushions, analytic friction stopping distance and finite-radius contact detection for two moving balls at large `dt`. [WPA Equipment Specifications](https://www.wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf)
+- **Solver and replay.** The default layout's best candidate, 44.98° at 0.975 m/s, replayed through the UI angle conversion and potted both objects at 0.880 s and 4.427 s, with the cue at rest on the table. Eight seeded random layouts also produced successful replays. The 0.750 m/s preset returns the certified `speed_limit` diagnosis.
+- **Guides and slides.** The EN and FR guides cover equivalent material, and the French is clear. I found no wrong worked numbers at the displayed precision. From the exact geometry and friction equations, the guide launch threshold is 1.105469 m/s and the pots at 1.15 m/s occur at 0.961247 s and 3.392617 s. The two reduced-cap bounds are 0.652867 and 0.800436 m/s. The slide shot is 1.011281 m/s at −24.443955°. It pots at 1.893378 s and 3.687472 s. The cue rebounds off the bottom and right cushions and stops at (2.465340, 0.262499) m at 4.614439 s. The R16 totals are explicitly dated.
+- **Pages and presentation.** Local imports match exports, referenced DOM IDs exist, the locale dictionaries share all 72 keys and all 105 checked local references resolve under `/lycee-biliard/`. The pinned Three.js build and OrbitControls module paths match r170. All 20 slides passed DOM navigation checks for buttons, keyboard, click and hash links. [Three.js build on jsDelivr](https://cdn.jsdelivr.net/npm/three@0.170.0/build/) · [OrbitControls r170 source](https://github.com/mrdoob/three.js/blob/r170/examples/jsm/controls/OrbitControls.js)
+- **Browser verification limit.** The sandbox denied the local HTTP socket and Chromium startup. Automatic approval review rejected both retries. The deployed Pages URL was inaccessible to the web lookup. Live rendering, browser console output, WebGL and OrbitControls interaction remain unverified.
+
+## Optional suggestions
+
+- Add the French slide example as a preset so students can replay the two cushion rebounds from the exact coordinates.
+- Name the point-tip jaw and immediate mouth capture as simplifications of physical pocket facings and shelves.
+ M docs/en/index.html
+ M docs/fr/index.html
+ M docs/guide.css
+ M docs/guide.js
+ M index.html
+ M presentation/index.html
+ M web/css/app.css
+ M web/index.html
+ M web/js/i18n.js
+ D web/js/landing.js
+ M web/js/ui.js
+?? assets/
+?? process/logs/R27-maker.log
+?? process/prompts/R27-maker.md
+total 80
+-rw-r--r--  1 root root 11601 Jan  2  1980 LICENSE
+-rw-r--r--  1 root root   254 Jan  2  1980 NOTICE
+-rw-r--r--  1 root root 11282 Jan  2  1980 README.md
+-rw-r--r--  1 root root   705 Jan  2  1980 ThirdPartyNotices.txt
+-rwxr-xr-x  1 root root   698 Jan  2  1980 cli.js
+-rw-r--r--  1 root root   636 Jan  2  1980 index.d.ts
+-rw-r--r--  1 root root   648 Jan  2  1980 index.js
+-rw-r--r--  1 root root   704 Jan  2  1980 index.mjs
+-rw-r--r--  1 root root   942 Jan  2  1980 jsx-runtime.js
+-rw-r--r--  1 root root   764 Jan  2  1980 jsx-runtime.mjs
+drwxr-xr-x 11 root root  4096 Jan  2  1980 lib
+-rw-r--r--  1 root root  1359 Jan  2  1980 package.json
+-rw-r--r--  1 root root   673 Jan  2  1980 test.d.ts
+-rw-r--r--  1 root root   806 Jan  2  1980 test.js
+-rw-r--r--  1 root root  1400 Jan  2  1980 test.mjs
+drwxr-xr-x  2 root root  4096 Jan  2  1980 types
+
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+p=Path('docs/guide.js')
+s=p.read_text()
+a=s.index('  // Await the deferred')
+s=s[:a]+'''  function showGuide() {
+    loadGuide().catch(error => {
+      status.textContent = status.dataset.error;
+      console.error(error);
+    });
+  }
+  // The existing Markdown and math libraries are loaded by deferred scripts.
+  if (document.readyState === 'complete') showGuide();
+  else window.addEventListener('load', showGuide, { once: true });
+}
+'''
+p.write_text(s)
+p=Path('process/index.html');s=p.read_text()
+s=s.replace('lang=\"en\"', 'lang=\"fr\"', 1).replace('<title>Lycee Billiard | Project records</title>', '<title data-en=\"Lycee Billard | Project records\">Lycee Billard | Archives du projet</title>')
+s=s.replace('<link rel=\"stylesheet\" href=\"../docs/guide.css\">','''<link rel=\"stylesheet\" href=\"../docs/guide.css\">
+  <link rel=\"stylesheet\" href=\"../assets/prose.css\">
+  <script type=\"module\">
+    import { applyLanguage, bindLanguage } from '../assets/lang.js';
+    bindLanguage(applyLanguage);
+  </script>''')
+s=s.replace('<nav><a href=\"../index.html\">Home</a></nav>', '''<nav>
+    <a href=\"../index.html\" data-local-link=\"../index.html\" data-en=\"Home\">Accueil</a>
+    <div role=\"group\" data-language-group aria-label=\"Langue\">
+      <button type=\"button\" data-language=\"fr\" aria-pressed=\"true\" aria-label=\"Français\" lang=\"fr\">FR</button>
+      <button type=\"button\" data-language=\"en\" aria-pressed=\"false\" aria-label=\"English\" lang=\"en\">EN</button>
+    </div>
+  </nav>''')
+s=s.replace('<h1>Project records</h1>', '<h1 data-en=\"Project records\">Archives du projet</h1>')
+s=s.replace('<p>R23 updated the geometry to WPA dimensions, replayed the examples and verified the presets. R24 independent review is pending.</p>', '<p data-en=\"R23 updated the table to WPA dimensions, replayed the examples and verified the presets. R24 approved the changes after independent review.\">R23 a mis la table aux dimensions WPA, rejoué les exemples et vérifié les placements prédéfinis. R24 a validé ces changements après une relecture indépendante.</p>')
+s=s.replace('<p>R25 added the 2D pocket acceptance overlay, ghost-ball reachability and engine consistency tests.</p>', '''<p data-en=\"R25 added the 2D acceptance overlay, ghost-ball reachability and engine consistency tests. R26 added table sizes, 3D pocket animations and corrected the presentation diagrams.\">R25 a ajouté les angles de visée en 2D, l’arc accessible de la bille fantôme et des tests de cohérence avec le moteur. R26 a ajouté des tailles de table et des animations de chute en 3D, puis corrigé les schémas du diaporama.</p>
+    <p data-en=\"R27 redesigned the home page, added a shared language preference across the site and improved the layout of explanatory text.\">R27 a refait l’accueil, harmonisé le choix de langue sur tout le site et amélioré la mise en page des explications.</p>''')
+for en,fr in [('Prompts','Consignes'),('Reviews','Relectures'),('Runs','Exécutions')]:
+ s=s.replace(f'<h2>{en}</h2>',f'<h2 data-en=\"{en}\">{fr}</h2>')
+for kind,last,entries in [
+ ('prompts', 'R23-maker.md', ['R24-reviewer.md','R25-maker.md','R26a-maker.md','R26b-maker.md','R27-maker.md']),
+ ('reviews','R22-review.md',['R24-review.md']),
+ ('logs','R23-maker.log',['R24-reviewer.log','R25-maker.log','R26a-maker.log','R26b-maker.log','R27-maker.log']),
+]:
+ original=f'<li><a href=\"{kind}/{last}\">{last}</a></li>'
+ added=''.join(f'\\n      <li><a href=\"{kind}/{name}\">{name}</a></li>' for name in entries if Path('process',kind,name).exists())
+ s=s.replace(original,original+added)
+p.write_text(s)
+for file, entries in [
+ ('docs/en/design.md', [
+  '26. **R26.** R26a added four selectable table geometries, scaled presets, cross-table solver tests and animated 3D drop pockets. R26b corrected the presentation diagrams to match the 9 ft geometry and keep pockets round at any display size.',
+  '27. **R27.** The Maker redesigned the bilingual landing page with a lightweight 3D preview and an SVG fallback, shared language selection across all pages, translated the presentation and project records index, and updated prose alignment and guide width.',
+  '28. **R28.** Independent review of R27 is pending.',
+ ]),
+ ('docs/fr/conception.md', [
+  '26. **R26.** R26a a ajouté quatre types de table, des placements adaptés à leurs dimensions, des tests du solveur sur chaque table et des poches 3D avec animation de chute. R26b a corrigé les schémas du diaporama pour respecter la géométrie de la table de 9 pieds et garder les poches rondes à toutes les tailles d’affichage.',
+  '27. **R27.** Le Maker a refait l’accueil bilingue avec un aperçu 3D léger et un dessin SVG de secours. Il a harmonisé le choix de langue sur toutes les pages, traduit le diaporama et l’index des archives, justifié les paragraphes et élargi les guides.',
+  '28. **R28.** La relecture indépendante de R27 est en attente.',
+ ]),
+]:
+ p=Path(file);s=p.read_text()
+ start=s.index('26. **R26.**')
+ end=s.index('\\n',start)
+ p.write_text(s[:start]+'\\n'.join(entries)+s[end:])
+PY
+python3 - <<'PY'
+from pathlib import Path
+p=Path('web/index.html')
+s=p.read_text().replace('data-language=\"fr\" aria-pressed','data-language=\"fr\" lang=\"fr\" aria-label=\"Français\" aria-pressed').replace('data-language=\"en\" aria-pressed','data-language=\"en\" lang=\"en\" aria-label=\"English\" aria-pressed')
+s=s.replace('<div class=\"view-footer\" data-i18n=\"drag\">Faites glisser les billes avant le tir ou après la lecture pour modifier leurs positions de départ.</div>', '<p class=\"view-footer\" data-i18n=\"drag\">Faites glisser les billes avant le tir ou après la lecture pour modifier leurs positions de départ.</p>')
+p.write_text(s)
+p=Path('web/js/i18n.js')
+s=p.read_text().replace(\"  }\\n\\n}\\n\\nexport function t\", \"  }\\n}\\n\\nexport function t\")
+p.write_text(s)
+PY
+git diff --check
+node --test" in /home/user/lycee-biliard
+ succeeded in 2736ms:
+TAP version 13
+# Subtest: tests/acceptance.test.mjs
+ok 1 - tests/acceptance.test.mjs
+  ---
+  duration_ms: 80.143016
+  type: 'test'
+  ...
+# Subtest: tests/engine.test.mjs
+ok 2 - tests/engine.test.mjs
+  ---
+  duration_ms: 2634.749121
+  type: 'test'
+  ...
+# Subtest: tests/layout.test.mjs
+ok 3 - tests/layout.test.mjs
+  ---
+  duration_ms: 65.034819
+  type: 'test'
+  ...
+# Subtest: tests/tables.test.mjs
+ok 4 - tests/tables.test.mjs
+  ---
+  duration_ms: 1210.163366
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2671.321033
+
+exec
+/bin/bash -lc "rg -n 'fallback|unavailable|view3d|3d' web/js/ui.js; cat > /tmp/lycee-r27-browser.cjs <<'EOF'
+const { chromium } = require('/opt/node-tools/node_modules/playwright');
+const http = require('node:http');
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const root = '/home/user/lycee-biliard';
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  let file = root + url.pathname.replace(/"'^'"\\/lycee-biliard/, '');
+  if (url.pathname.endsWith('/')) file += 'index.html';
+  try {
+    const format = { html: 'text/html', js: 'text/javascript', css: 'text/css' }[file.split('.').at(-1)] || 'text/plain';
+    res.writeHead(200, { 'Content-Type': format + '; charset=utf-8' }).end(fs.readFileSync(file));
+  } catch {
+    res.writeHead(404).end();
+  }
+});
+(async () => {
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  let browser;
+  try {
+    browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome',
+      args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader'] });
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, ignoreHTTPSErrors: true });
+    page.setDefaultTimeout(8000);
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const origin = 'http://127.0.0.1:' + server.address().port + '/lycee-biliard/';
+    const lang = () => page.locator('html').getAttribute('lang');
+    const stored = () => page.evaluate(() => localStorage.getItem('lycee-billard-language'));
+    const css = (selector, property) => page.locator(selector).first().evaluate((el, prop) => getComputedStyle(el)[prop], property);
+    await page.goto(origin + '?lang=en');
+    assert.equal(await lang(), 'en');
+    assert.equal(await stored(), 'en');
+    assert.equal(await css('.hero-copy p:not(.eyebrow)', 'textAlign'), 'justify');
+    assert.equal(await page.locator('#email').isHidden(), true);
+    await page.locator('#contact').click();
+    assert.equal(await page.locator('#email').getAttribute('href'), 'mailto:alinapijaszepesi@gmail.com');
+    await page.locator('.hero-visual[data-live] canvas').waitFor();
+    await page.screenshot({ path: '/tmp/lycee-r27-landing.png' });
+    await page.getByRole('link', {name:'Launch the simulation'}).click();
+    await page.locator('[data-language=fr]').click();
+    assert.equal(await stored(), 'fr');
+    assert.equal(await css('.view-footer', 'textAlign'), 'justify');
+    await page.goto(origin + 'presentation/index.html#papier-2');
+    assert.equal(await lang(), 'fr');
+    await page.locator('[data-language=en]').click();
+    assert.match(await page.locator('.slide:visible h2').textContent(), /collisions/);
+    assert.equal(new URL(page.url()).hash, '#papier-2');
+    await page.locator('#next').click();
+    assert.equal(await page.locator('.slide:visible').getAttribute('id'), 'papier-3');
+    assert.equal(await css('.slide:visible .formula', 'textAlign'), 'start');
+    await page.locator('[data-language=fr]').click();
+    assert.match(await page.locator('.slide:visible h2').textContent(), /blanche/);
+    await page.goto(origin + 'process/index.html?lang=en');
+    assert.equal(await page.locator('h1').textContent(), 'Project records');
+    await page.locator('[data-language=fr]').click();
+    assert.equal(await stored(), 'fr');
+    assert.equal(await page.locator('h1').textContent(), 'Archives du projet');
+    await page.goto(origin + 'docs/en/index.html');
+    await page.waitForURL('**/docs/fr/index.html?lang=fr');
+    await page.locator('#status').waitFor({state:'hidden'});
+    assert.equal(await css('body', 'maxWidth'), '960px');
+    await page.getByRole('link', {name:'Read the documentation in English'}).click();
+    await page.waitForURL('**/docs/en/index.html?lang=en');
+    await page.locator('#status').waitFor({state:'hidden'});
+    assert.equal(await stored(), 'en');
+    assert.equal(await css('main p', 'hyphens'), 'none');
+    await page.goto(origin + 'docs/en/?lang=fr');
+    await page.waitForURL('**/docs/fr/index.html?lang=fr');
+    assert.equal(await stored(), 'fr');
+    await page.goto(origin + 'presentation/?lang=en#projet');
+    await page.setViewportSize({width: 360, height: 740});
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    const fallback = await browser.newPage({ viewport: { width: 375, height: 812 } });
+    await fallback.addInitScript(() => {
+      const getContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function(type, ...params) {
+        return type === 'webgl2' ? null : getContext.call(this, type, ...params);
+      };
+    });
+    await fallback.goto(origin);
+    assert.equal(await fallback.locator('.hero-visual svg').isVisible(), true);
+    assert.equal(await fallback.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    assert.deepEqual(errors, []);
+    console.log('Browser checks passed');
+  } finally {
+    await browser?.close();
+    server.close();
+  }
+})().catch(error => { console.error(error); server.close(); process.exitCode = 1; });
+EOF
+node /tmp/lycee-r27-browser.cjs" in /home/user/lycee-biliard
+ exited 1 in 60ms:
+78:    perspective = perspectiveModule.createPerspectiveView(byId('table-3d'), table);
+80:  import('./view3d.js').then(module => {
+87:    const container = byId('table-3d');
+89:    message.dataset.i18n = 'no3d';
+90:    message.textContent = t('no3d');
+node:events:497
+      throw er; // Unhandled 'error' event
+      ^
+
+Error: listen EPERM: operation not permitted 127.0.0.1
+    at Server.setupListenHandle [as _listen2] (node:net:1919:21)
+    at listenInCluster (node:net:1998:12)
+    at node:net:2207:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:89:21)
+Emitted 'error' event on Server instance at:
+    at emitErrorNT (node:net:1977:8)
+    at process.processTicksAndRejections (node:internal/process/task_queues:89:21) {
+  code: 'EPERM',
+  errno: -1,
+  syscall: 'listen',
+  address: '127.0.0.1'
+}
+
+Node.js v22.23.5
+
+exec
+/bin/bash -lc 'node /tmp/lycee-r27-browser.cjs' in /home/user/lycee-biliard
+2026-12-06T15:26:39.720783Z ERROR codex_app_server::bespoke_event_handling: client approval request failed
+ exited 1:
+2026-12-06T15:26:39.722810Z ERROR codex_core::tools::router: error=exec_command failed: CreateProcess { message: "Rejected(\"approval request failed\")" }
+exec
+/bin/bash -lc 'ls /opt/node-tools/node_modules' in /home/user/lycee-biliard
+ succeeded in 0ms:
+@cspotcode
+@eslint
+@eslint-community
+@humanfs
+@humanwhocodes
+@jridgewell
+@testim
+@tootallnate
+@tsconfig
+@types
+@zeit
+acorn
+acorn-jsx
+acorn-walk
+agent-base
+ajv
+ansi-align
+ansi-regex
+ansi-styles
+anymatch
+arch
+arg
+ast-types
+async
+async-function
+async-generator-function
+asynckit
+axios
+balanced-match
+basic-auth
+basic-ftp
+binary-extensions
+boxen
+brace-expansion
+braces
+buffer-crc32
+bytes
+call-bind-apply-helpers
+call-bound
+camelcase
+chalk
+chalk-template
+chokidar
+chromedriver
+cli-boxes
+clipboardy
+color-convert
+color-name
+combined-stream
+compare-versions
+compressible
+compression
+content-disposition
+core-util-is
+corser
+create-require
+cross-spawn
+data-uri-to-buffer
+debug
+deep-extend
+deep-is
+degenerator
+delayed-stream
+diff
+docx
+dunder-proto
+eastasianwidth
+emoji-regex
+end-of-stream
+es-define-property
+es-errors
+es-object-atoms
+es-set-tostringtag
+escape-string-regexp
+escodegen
+eslint
+eslint-scope
+eslint-visitor-keys
+espree
+esprima
+esquery
+esrecurse
+estraverse
+esutils
+eventemitter3
+execa
+extract-zip
+fast-deep-equal
+fast-json-stable-stringify
+fast-levenshtein
+fast-uri
+fd-slicer
+file-entry-cache
+fill-range
+find-up
+flat-cache
+flatted
+follow-redirects
+form-data
+function-bind
+generator-function
+get-intrinsic
+get-proto
+get-stream
+get-uri
+glob-parent
+gopd
+has-flag
+has-symbols
+has-tostringtag
+hash.js
+hasown
+he
+html-encoding-sniffer
+http-proxy
+http-proxy-agent
+http-server
+https-proxy-agent
+human-signals
+iconv-lite
+ignore
+ignore-by-default
+immediate
+imurmurhash
+inherits
+ini
+ip-address
+ip-regex
+is-binary-path
+is-docker
+is-extglob
+is-fullwidth-code-point
+is-glob
+is-number
+is-port-reachable
+is-stream
+is-url
+is-wsl
+is2
+isarray
+isexe
+json-buffer
+json-schema-traverse
+json-stable-stringify-without-jsonify
+jszip
+keyv
+levn
+lie
+locate-path
+lru-cache
+make-error
+math-intrinsics
+merge-stream
+mime
+mime-db
+mime-types
+mimic-fn
+minimalistic-assert
+minimatch
+minimist
+ms
+nanoid
+natural-compare
+negotiator
+netmask
+nodemon
+normalize-path
+npm-run-path
+object-inspect
+on-headers
+once
+onetime
+opener
+optionator
+p-limit
+p-locate
+pac-proxy-agent
+pac-resolver
+pako
+path-exists
+path-is-inside
+path-key
+path-to-regexp
+pend
+picomatch
+playwright
+playwright-core
+pnpm
+portfinder
+prelude-ls
+prettier
+process-nextick-args
+proxy-agent
+proxy-from-env
+pstree.remy
+pump
+punycode
+qs
+range-parser
+rc
+readable-stream
+readdirp
+registry-auth-token
+registry-url
+require-from-string
+requires-port
+safe-buffer
+safer-buffer
+sax
+secure-compare
+semver
+serve
+serve-handler
+setimmediate
+shebang-command
+shebang-regex
+side-channel
+side-channel-list
+side-channel-map
+side-channel-weakmap
+signal-exit
+simple-update-notifier
+smart-buffer
+socks
+socks-proxy-agent
+source-map
+string-width
+string_decoder
+strip-ansi
+strip-final-newline
+strip-json-comments
+supports-color
+tcp-port-used
+to-regex-range
+touch
+ts-node
+tslib
+type-check
+type-fest
+typescript
+undefsafe
+undici-types
+union
+update-check
+uri-js
+url-join
+util-deprecate
+v8-compile-cache-lib
+vary
+whatwg-encoding
+which
+widest-line
+word-wrap
+wrap-ansi
+wrappy
+xml
+xml-js
+yarn
+yauzl
+yn
+yocto-queue
+
+exec
+/bin/bash -lc "rg -n 'view-footer|p \\{' web/css/app.css; rg -n 'landingIntro|openSimulation|openPresentation|openDocs|openRecords|resources' web/js/i18n.js" in /home/user/lycee-biliard
+ succeeded in 0ms:
+13:.wrap { width: min(1520px, calc(100% - 64px)); margin-inline: auto; }
+34:.view-header span, .view-footer, output { color: var(--muted); font-size: .78rem; }
+40:#table-3d p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 16px; }
+41:.view-footer { min-height: 53px; display: flex; align-items: center; padding: 8px 12px; }
+71:  .wrap { width: calc(100% - 28px); }
+4:  language: 'Langue', resources: 'Ressources',
+5:  landingIntro: 'Explorez le billard américain et les lois du mouvement avec une simulation à trois billes.',
+6:  openSimulation: 'Ouvrir la simulation', openPresentation: 'Voir la présentation',
+7:  openDocs: 'Lire la documentation', openRecords: 'Consulter le suivi du projet',
+55:  language: 'Language', resources: 'Resources',
+56:  landingIntro: 'Explore American pool and the laws of motion with a three-ball simulation.',
+57:  openSimulation: 'Open the simulation', openPresentation: 'View the presentation',
+58:  openDocs: 'Read the documentation', openRecords: 'Browse the project records',
+
+exec
+/bin/bash -lc "cat /tmp/r22-dom.mjs | head -45; git diff --stat; git diff --check; rg -n '[–—]' assets index.html presentation/index.html docs web process/index.html || true" in /home/user/lycee-biliard
+ succeeded in 0ms:
+import assert from 'node:assert/strict';
+import {readFileSync as read} from 'node:fs';
+import {resolve} from 'node:path';
+import vm from 'node:vm';
+import { pathToFileURL } from 'node:url';
+import {randomLayout} from '/home/user/lycee-biliard/web/js/layout.js';
+const listeners = () => ({handlers:{},addEventListener(k,f){this.handlers[k]=f},fire(k,e={}){this.handlers[k]?.(e)}});
+const el=(dataset={})=>Object.assign(listeners(),{dataset,attrs:{},setAttribute(key,v){this.attrs[key]=v},replaceChildren(...children){this.children=children},append(){},querySelector(){return this.option??={}},get valueAsNumber(){return Number(this.value)}});
+const root=process.cwd(), imp=f=>import(pathToFileURL(resolve(root,f)).href);
+const setup=(file,query)=>{
+ const html=read(file,'utf8'), nodes=[...html.matchAll(/<([\w-]+)\s+([^<>]*)>/g)].map(([,tag,attrs])=>{
+ const attr=Object.fromEntries([...attrs.matchAll(/([\w-]+)="([^"]*)"/g)].map(([,k,v])=>[k,v]));
+ return Object.assign(el(Object.fromEntries(Object.entries(attr).filter(([k])=>k.startsWith('data-')).map(([k,v])=>[k.slice(5).replace(/-([a-z])/g,(_,s)=>s.toUpperCase()),v]))),attr,{tag});
+ });
+ const ids=Object.fromEntries(nodes.filter(n=>n.id).map(n=>[n.id,n]));
+ globalThis.location=new URL('https://example.test/lycee-biliard/'+file+query);
+ globalThis.history={replaceState:(s,x,url)=>{globalThis.location=new URL(url,location)}};
+ globalThis.document=Object.assign(listeners(),{documentElement:{},getElementById:k=>ids[k],querySelectorAll:s=>nodes.filter(n=>s.slice(1,-1) in n),querySelector:s=>s==='.views'?nodes.find(n=>n.class==='views'):null,createElement:()=>el(),createDocumentFragment:()=>el()});
+ return {nodes,ids};
+};
+globalThis.localStorage={value:'fr',getItem(){return this.value},setItem(k,v){this.value=v}};
+const landing=setup('index.html','?lang=en');
+await imp('web/js/landing.js');
+const labels={en:['Open the simulation','View the presentation','Read the documentation','Browse the project records'],fr:['Ouvrir la simulation','Voir la présentation','Lire la documentation','Consulter le suivi du projet']};
+for(const lang of ['en','fr','en']){
+ landing.nodes.find(n=>n.dataset.language===lang).fire('click');
+ assert.equal(document.documentElement.lang,lang);
+ assert.deepEqual(landing.nodes.filter(n=>n.tag==='a').map(n=>n.textContent),labels[lang]);
+ assert.deepEqual(landing.nodes.filter(n=>n.tag==='a').map(n=>n.href),['web/index.html?lang='+lang,'presentation/index.html?lang='+lang,'docs/'+lang+'/index.html','process/index.html?lang='+lang]);
+}
+const {ids}=setup('web/index.html','');
+assert(!('min' in ids['angle-number']));
+const canvas=ids['table-2d'];
+let arcs=[];
+const ctx=new Proxy({arc(...p){arcs.push(p)},clearRect(){arcs=[]},createLinearGradient(){return {addColorStop(){}}},createRadialGradient(){return {addColorStop(){}}},measureText(){return{width:1}}},{get:(o,k)=>o[k]??(()=>{})});
+Object.assign(canvas,{clientWidth:800,clientHeight:450,getContext:()=>ctx,getBoundingClientRect:()=>({left:0,top:0}),setPointerCapture(){}});
+globalThis.window={devicePixelRatio:1};
+globalThis.ResizeObserver=class{observe(){}};
+let raf=0, cancelled;
+globalThis.requestAnimationFrame=()=>++raf;
+globalThis.cancelAnimationFrame=id=>{cancelled=id};
+await imp('web/js/ui.js');
+assert.equal(document.documentElement.lang,'en');
+Object.defineProperty(ids["angle-number"], "valueAsNumber", {get(){return Number(this.value)}});
+ids["angle-number"].value=-45;
+ docs/en/design.md       |   4 +-
+ docs/en/index.html      |   7 +-
+ docs/fr/conception.md   |   4 +-
+ docs/fr/index.html      |   7 +-
+ docs/guide.css          |   2 +-
+ docs/guide.js           |  27 ++++-
+ index.html              | 124 ++++++++++++++++++----
+ presentation/index.html | 269 ++++++++++++++++++++++++++----------------------
+ process/index.html      |  41 ++++++--
+ web/css/app.css         |   2 +-
+ web/index.html          |   9 +-
+ web/js/i18n.js          |  28 +----
+ web/js/landing.js       |  14 ---
+ web/js/ui.js            |   9 +-
+ 14 files changed, 333 insertions(+), 214 deletions(-)
+
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+p=Path('web/js/i18n.js')
+s=p.read_text()
+for lang in ['Langue','Language']:
+ start=s.index(f\"  language: '{lang}', resources:\")
+ end=s.index('\\n', s.index('  openDocs:', start))
+ s=s[:start]+f\"  language: '{lang}',\"+s[end:]
+p.write_text(s)
+p=Path('web/css/app.css');s=p.read_text().replace('.view-footer { min-height:', '.view-footer { margin: 0; min-height:');p.write_text(s)
+p=Path('process/index.html');s=p.read_text();s=''.join(line for line in s.splitlines(keepends=True) if 'R27-maker.' not in line);p.write_text(s)
+p=Path('assets/table-hero.js');s=p.read_text()
+s=s.replace('  function render(now) {','  function resizeView() {').replace('    camera.updateProjectionMatrix();\\n    const phase', '    camera.updateProjectionMatrix();\\n    render(performance.now());\\n  }\\n\\n  function render(now) {')
+s=s.replace('  render(start);','  resizeView();').replace('new ResizeObserver(() => render(performance.now()))','new ResizeObserver(resizeView)')
+p.write_text(s)
+PY
+cat > /tmp/lycee-r27-dom.mjs <<'EOF'
+import assert from 'node:assert/strict';
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
+
+const imports = (file) => import(pathToFileURL(resolve(file)).href);
+const { bindLanguage, applyLanguage, initialLanguage } = await imports('assets/lang.js');
+const listeners = () => ({
+  attrs: {},
+  events: {},
+  setAttribute(name, value) { this.attrs[name] = value; },
+  addEventListener(name, callback) { this.events[name] = callback; },
+  click() { this.events.click(); },
+  focus() { this.focused = true; },
+});
+const languageButton = language => Object.assign(listeners(), { dataset: { language } });
+const fr = languageButton('fr'), en = languageButton('en');
+const group = listeners();
+const headline = { textContent: 'Deux billes. Un coup.', dataset: { en: 'Two balls. One shot.' } };
+const docs = { dataset: { localLink: 'docs/{lang}/index.html' } };
+const contact = Object.assign(listeners(), { hidden: true });
+const email = Object.assign(listeners(), { hidden: true });
+const selectors = {
+  'button[data-language]': [fr, en],
+  '[data-language-group]': [group],
+  '[data-en]': [headline],
+  '[data-local-link]': [docs],
+  '#contact': [contact],
+  '#email': [email],
+  '.hero-visual': [{}],
+};
+const setURL = (suffix) => { globalThis.location = new URL('https://example.test/lycee-biliard/' + suffix); };
+setURL('?lang=en#test');
+let preference = 'fr';
+globalThis.localStorage = {
+  getItem(key) { assert.equal(key, 'lycee-billard-language'); return preference; },
+  setItem(key, value) { assert.equal(key, 'lycee-billard-language'); preference = value; },
+};
+globalThis.history = { replaceState(state, unused, url) { globalThis.location = new URL(url); } };
+globalThis.document = {
+  documentElement: {},
+  querySelectorAll(selector) { return selectors[selector] ?? []; },
+  querySelector(selector) { return selectors[selector]?.[0]; },
+  createElement() { return { getContext() { return null; } }; },
+};
+await imports('assets/landing.js');
+assert.equal(preference, 'en');
+assert.equal(headline.textContent, 'Two balls. One shot.');
+assert.equal(en.attrs['aria-pressed'], 'true');
+assert.equal(group.attrs['aria-label'], 'Language');
+assert.match(String(docs.href), /lycee-biliard\\/docs\\/en\\/index.html\\?lang=en"'$/);
+assert.equal(email.hidden, true);
+contact.click();
+assert.equal(email.href, '"'mailto:alinapijaszepesi@gmail.com');
+assert.equal(email.focused, true);
+fr.click();
+assert.equal(headline.textContent, 'Deux billes. Un coup.');
+assert.equal(preference, 'fr');
+assert.equal(location.search, '?lang=fr');
+assert.equal(location.hash, '#test');
+
+setURL('presentation/index.html?other=kept#papier-2');
+assert.equal(initialLanguage(), 'fr');
+bindLanguage(applyLanguage);
+en.click();
+assert.equal(preference, 'en');
+assert.equal(location.searchParams.get('other'), 'kept');
+assert.equal(location.hash, '#papier-2');
+
+setURL('docs/fr/?lang=invalid');
+document.documentElement.lang = 'fr';
+const switchLink = { href: 'https://example.test/lycee-biliard/docs/en/index.html?lang=en' };
+document.querySelector = selector => selector === '[data-doc-language]' ? switchLink : {};
+let redirected;
+location.replace = value => { redirected = value; };
+await imports('docs/guide.js');
+assert.equal(String(redirected), 'https://example.test/lycee-biliard/docs/en/index.html?lang=en');
+
+setURL('?lang=fr');
+globalThis.localStorage = { getItem() { throw Error(); }, setItem() { throw Error(); } };
+applyLanguage(initialLanguage());
+assert.equal(document.documentElement.lang, 'fr');
+assert.equal(initialLanguage(), 'fr');
+console.log('Language preference, docs redirect and contact DOM checks passed');
+EOF
+node /tmp/lycee-r27-dom.mjs
+git diff --check
+node --test" in /home/user/lycee-biliard
+ succeeded in 3108ms:
+Language preference, docs redirect and contact DOM checks passed
+TAP version 13
+# Subtest: tests/acceptance.test.mjs
+ok 1 - tests/acceptance.test.mjs
+  ---
+  duration_ms: 93.951393
+  type: 'test'
+  ...
+# Subtest: tests/engine.test.mjs
+ok 2 - tests/engine.test.mjs
+  ---
+  duration_ms: 3068.445286
+  type: 'test'
+  ...
+# Subtest: tests/layout.test.mjs
+ok 3 - tests/layout.test.mjs
+  ---
+  duration_ms: 90.615727
+  type: 'test'
+  ...
+# Subtest: tests/tables.test.mjs
+ok 4 - tests/tables.test.mjs
+  ---
+  duration_ms: 1305.539964
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3097.852447
+
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+from html.parser import HTMLParser
+from urllib.parse import urlsplit
+
+class CheckLinks(HTMLParser):
+    def handle_starttag(self, tag, attrs):
+        for key, value in attrs:
+            if key not in ('href','src') or not value:
+                continue
+            url = urlsplit(value)
+            if url.scheme or not url.path:
+                continue
+            dest = self.page.parent / url.path
+            assert dest.exists(), (self.page, value)
+
+for page in map(Path, ('index.html','docs/en/index.html','docs/fr/index.html','process/index.html','web/index.html','presentation/index.html')):
+    source = page.read_text()
+    assert '\\u2013' not in source and '\\u2014' not in source, page
+    parser = CheckLinks()
+    parser.page = page
+    parser.feed(source)
+assert 'alinapijaszepesi@gmail.com' not in Path('index.html').read_text()
+print('Local HTML links, punctuation and contact source checks passed')
+PY
+git status --short
+git diff --check
+node --check assets/table-hero.js" in /home/user/lycee-biliard
+ exited 1 in 0ms:
+Local HTML links, punctuation and contact source checks passed
+ M docs/en/design.md
+ M docs/en/index.html
+ M docs/fr/conception.md
+ M docs/fr/index.html
+ M docs/guide.css
+ M docs/guide.js
+ M index.html
+ M presentation/index.html
+ M process/index.html
+ M web/css/app.css
+ M web/index.html
+ M web/js/i18n.js
+ D web/js/landing.js
+ M web/js/ui.js
+?? assets/
+?? process/logs/R27-maker.log
+?? process/prompts/R27-maker.md
+/home/user/lycee-biliard/assets/table-hero.js:97
+  function render(now) { = reducedMotion.matches ? 0 : Math.min((now - start) / duration, 1);
+                         ^
+
+SyntaxError: Unexpected token '='
+    at checkSyntax (node:internal/main/check_syntax:74:5)
+
+Node.js v22.23.5
+
+exec
+/bin/bash -lc "sed -i 's/function render(now) { = reducedMotion/function render(now) {\\n    const phase = reducedMotion/' assets/table-hero.js
+sed -n '72,135p' assets/table-hero.js
+for f in assets/*.js docs/guide.js web/js/{i18n,ui}.js; do node --check \""'$f" || exit; done
+node /tmp/lycee-r27-dom.mjs
+git diff --check
+node --test' in /home/user/lycee-biliard
+ succeeded in 3706ms:
+  const sphere = new THREE.SphereGeometry(R, 24, 16);
+  for (const [x, y, color] of [[.63, .48, '#f4efde'], [1.36, .57, '#f6bf35'], [1.78, .91, '#df4635']]) {
+    const shadow = mesh(shadowPlane, ballShadow, x + .012, y + .008, .001);
+    shadow.rotation.x = -Math.PI / 2;
+    mesh(sphere, material(color, .19), x, y, R);
+  }
+
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const duration = 4200;
+  const start = performance.now();
+  let previous = 0;
+  let frame;
+  function resizeView() {
+    const { clientWidth: width, clientHeight: height } = mount;
+    if (!width || !height) return;
+    renderer.setSize(width, height, false);
+    const halfWidth = 1.7;
+    camera.left = -halfWidth;
+    camera.right = halfWidth;
+    camera.top = halfWidth * height / width;
+    camera.bottom = -camera.top;
+    camera.updateProjectionMatrix();
+    render(performance.now());
+  }
+
+  function render(now) {
+    const phase = reducedMotion.matches ? 0 : Math.min((now - start) / duration, 1);
+    const angle = .42 - .18 * (1 - Math.cos(Math.PI * phase)) / 2;
+    camera.position.set(Math.sin(angle) * 4.4, 3.2, Math.cos(angle) * 4.4);
+    camera.lookAt(0, -.045, 0);
+    renderer.render(scene, camera);
+  }
+
+  mount.append(canvas);
+  resizeView();
+  visual.dataset.live = '';
+  const resize = new ResizeObserver(resizeView);
+  resize.observe(mount);
+  function animate(now) {
+    if (now - previous >= 32 || now - start >= duration) {
+      render(now);
+      previous = now;
+    }
+    if (now - start < duration && !reducedMotion.matches) frame = requestAnimationFrame(animate);
+  }
+  if (!reducedMotion.matches) frame = requestAnimationFrame(animate);
+  canvas.addEventListener('webglcontextlost', () => {
+    cancelAnimationFrame(frame);
+    resize.disconnect();
+    canvas.remove();
+    delete visual.dataset.live;
+  }, { once: true });
+}
+Language preference, docs redirect and contact DOM checks passed
+TAP version 13
+# Subtest: tests/acceptance.test.mjs
+ok 1 - tests/acceptance.test.mjs
+  ---
+  duration_ms: 104.681065
+  type: 'test'
+  ...
+# Subtest: tests/engine.test.mjs
+ok 2 - tests/engine.test.mjs
+  ---
+  duration_ms: 3574.038103
+  type: 'test'
+  ...
+# Subtest: tests/layout.test.mjs
+ok 3 - tests/layout.test.mjs
+  ---
+  duration_ms: 80.659813
+  type: 'test'
+  ...
+# Subtest: tests/tables.test.mjs
+ok 4 - tests/tables.test.mjs
+  ---
+  duration_ms: 1385.55224
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3605.763952
+
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+from html.parser import HTMLParser
+
+class Modules(HTMLParser):
+    def handle_starttag(self, tag, attrs):
+        self.in_module = tag == 'script' and dict(attrs).get('type') == 'module' and 'src' not in dict(attrs)
+    def handle_data(self, data):
+        if self.in_module:
+            Path('/tmp/r27-' + self.page.parent.name + '.mjs').write_text(data)
+for page in map(Path, ('presentation/index.html','process/index.html')):
+    parser = Modules()
+    parser.page = page
+    parser.feed(page.read_text())
+PY
+node --check /tmp/r27-presentation.mjs
+node --check /tmp/r27-process.mjs" in /home/user/lycee-biliard
+ exited 1 in 0ms:
+Traceback (most recent call last):
+  File "<stdin>", line 13, in <module>
+  File "/usr/local/lib/python3.13/html/parser.py", line 187, in feed
+    self.goahead(0)
+    ~~~~~~~~~~~~^^^
+  File "/usr/local/lib/python3.13/html/parser.py", line 271, in goahead
+    self.handle_data(unescape(rawdata[i:j]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<stdin>", line 8, in handle_data
+AttributeError: 'Modules' object has no attribute 'in_module'
+node:internal/modules/cjs/loader:1433
+  throw err;
+  ^
+
+Error: Cannot find module '/tmp/r27-presentation.mjs'
+    at node:internal/modules/cjs/loader:1430:15
+    at node:internal/main/check_syntax:33:20 {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: []
+}
+
+Node.js v22.23.5
+node:internal/modules/cjs/loader:1433
+  throw err;
+  ^
+
+Error: Cannot find module '/tmp/r27-process.mjs'
+    at node:internal/modules/cjs/loader:1430:15
+    at node:internal/main/check_syntax:33:20 {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: []
+}
+
+Node.js v22.23.5
+
+exec
+/bin/bash -lc "python3 - <<'PY'
+import re, subprocess
+from pathlib import Path
+for base in ('presentation', 'process'):
+    source = Path(base, 'index.html').read_text()
+    script = re.search(r'<script type=\"module\">(.*?)</script>', source, re.S)[1]
+    subprocess.run(['node', '--input-type=module', '--check'], input=script, text=True, check=True)
+print('Inline modules passed syntax checks')
+PY
+git diff --check" in /home/user/lycee-biliard
+ succeeded in 0ms:
+Inline modules passed syntax checks
+
+codex
+Redesigned the bilingual landing page with a lightweight Three.js table preview, an inline SVG fallback, and click-to-reveal email contact. The address is assembled in JavaScript.
+
+All pages now share one FR/EN preference. A valid `?lang=` override is remembered, and the documentation opens the matching language edition. The presentation and project records index are bilingual.
+
+Running prose is justified without automatic hyphenation, and the documentation column is capped at 960 px. Both guides now record R26 and R27 and mark the R28 review as pending.
+
+`node --test` passed all four suites. Additional checks passed for language persistence, documentation redirects, contact reveal, and local links. The sandbox blocked the local browser test, and the approval request was rejected, so the live WebGL rendering remains unverified. No commit was made.
+tokens used
+83,197
+Redesigned the bilingual landing page with a lightweight Three.js table preview, an inline SVG fallback, and click-to-reveal email contact. The address is assembled in JavaScript.
+
+All pages now share one FR/EN preference. A valid `?lang=` override is remembered, and the documentation opens the matching language edition. The presentation and project records index are bilingual.
+
+Running prose is justified without automatic hyphenation, and the documentation column is capped at 960 px. Both guides now record R26 and R27 and mark the R28 review as pending.
+
+`node --test` passed all four suites. Additional checks passed for language persistence, documentation redirects, contact reveal, and local links. The sandbox blocked the local browser test, and the approval request was rejected, so the live WebGL rendering remains unverified. No commit was made.

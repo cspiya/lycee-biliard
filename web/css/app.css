@@ -37,8 +37,8 @@ h2 { margin: 0; font-size: 1rem; letter-spacing: -.015em; }
 #table-2d { touch-action: none; }
 #table-3d { position: relative; }
 #table-3d canvas { display: block; touch-action: none; }
-#table-3d p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 16px; text-align: center; }
-.view-footer { min-height: 53px; display: flex; align-items: center; padding: 8px 12px; }
+#table-3d p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 16px; }
+.view-footer { margin: 0; min-height: 53px; display: flex; align-items: center; padding: 8px 12px; }
 .camera { gap: 5px; flex-wrap: wrap; }
 .camera button { padding: 5px 7px; }
 .controls { padding: 16px; }

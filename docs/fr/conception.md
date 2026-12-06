@@ -154,7 +154,9 @@ Claude (Anthropic) a coordonné le projet et défini l’interface commune. Code
 23. **R23.** À la demande du commanditaire, le Maker a aligné la physique, le solveur et les vues sur les ouvertures WPA, puis vérifié les exemples et les dispositions prédéfinies.
 24. **R24.** La relecture indépendante de la géométrie est en attente.
 25. **R25.** Le Maker a ajouté les angles de visée en 2D, l'arc accessible de la bille fantôme et les tests de cohérence avec le moteur.
-26. **R26.** Le Maker a ajouté quatre types de table, des placements adaptés à leurs dimensions, des tests du solveur sur chaque table et des poches 3D avec animation de chute.
+26. **R26.** R26a a ajouté quatre types de table, des placements adaptés à leurs dimensions, des tests du solveur sur chaque table et des poches 3D avec animation de chute. R26b a corrigé les schémas du diaporama pour respecter la géométrie de la table de 9 pieds et garder les poches rondes à toutes les tailles d’affichage.
+27. **R27.** Le Maker a refait l’accueil bilingue avec un aperçu 3D léger et un dessin SVG de secours. Il a harmonisé le choix de langue sur toutes les pages, traduit le diaporama et l’index des archives, justifié les paragraphes et élargi les guides.
+28. **R28.** La relecture indépendante de R27 est en attente.
 
 Les archives regroupent les prompts exacts, les relectures et le journal qui indique la durée et le nombre de jetons de chaque exécution de Codex. [Archives du projet](../../process/index.html)
 

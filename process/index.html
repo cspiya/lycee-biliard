@@ -1,18 +1,30 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Lycee Billiard | Project records</title>
+  <title data-en="Lycee Billard | Project records">Lycee Billard | Archives du projet</title>
   <link rel="stylesheet" href="../docs/guide.css">
+  <link rel="stylesheet" href="../assets/prose.css">
+  <script type="module">
+    import { applyLanguage, bindLanguage } from '../assets/lang.js';
+    bindLanguage(applyLanguage);
+  </script>
 </head>
 <body>
-  <nav><a href="../index.html">Home</a></nav>
+  <nav>
+    <a href="../index.html" data-local-link="../index.html" data-en="Home">Accueil</a>
+    <div role="group" data-language-group aria-label="Langue">
+      <button type="button" data-language="fr" aria-pressed="true" aria-label="Français" lang="fr">FR</button>
+      <button type="button" data-language="en" aria-pressed="false" aria-label="English" lang="en">EN</button>
+    </div>
+  </nav>
   <main>
-    <h1>Project records</h1>
-    <p>R23 updated the geometry to WPA dimensions, replayed the examples and verified the presets. R24 independent review is pending.</p>
-    <p>R25 added the 2D pocket acceptance overlay, ghost-ball reachability and engine consistency tests.</p>
-    <h2>Prompts</h2>
+    <h1 data-en="Project records">Archives du projet</h1>
+    <p data-en="R23 updated the table to WPA dimensions, replayed the examples and verified the presets. R24 approved the changes after independent review.">R23 a mis la table aux dimensions WPA, rejoué les exemples et vérifié les placements prédéfinis. R24 a validé ces changements après une relecture indépendante.</p>
+    <p data-en="R25 added the 2D acceptance overlay, ghost-ball reachability and engine consistency tests. R26 added table sizes, 3D pocket animations and corrected the presentation diagrams.">R25 a ajouté les angles de visée en 2D, l’arc accessible de la bille fantôme et des tests de cohérence avec le moteur. R26 a ajouté des tailles de table et des animations de chute en 3D, puis corrigé les schémas du diaporama.</p>
+    <p data-en="R27 redesigned the home page, added a shared language preference across the site and improved the layout of explanatory text.">R27 a refait l’accueil, harmonisé le choix de langue sur tout le site et amélioré la mise en page des explications.</p>
+    <h2 data-en="Prompts">Consignes</h2>
     <ul>
       <li><a href="prompts/R1-maker.md">R1-maker.md</a></li>
       <li><a href="prompts/R2-maker.md">R2-maker.md</a></li>
@@ -40,8 +52,12 @@
       <li><a href="prompts/R20-reviewer.md">R20-reviewer.md</a></li>
       <li><a href="prompts/R21-maker.md">R21-maker.md</a></li>
       <li><a href="prompts/R23-maker.md">R23-maker.md</a></li>
+      <li><a href="prompts/R24-reviewer.md">R24-reviewer.md</a></li>
+      <li><a href="prompts/R25-maker.md">R25-maker.md</a></li>
+      <li><a href="prompts/R26a-maker.md">R26a-maker.md</a></li>
+      <li><a href="prompts/R26b-maker.md">R26b-maker.md</a></li>
     </ul>
-    <h2>Reviews</h2>
+    <h2 data-en="Reviews">Relectures</h2>
     <ul>
       <li><a href="reviews/R4-review.md">R4-review.md</a></li>
       <li><a href="reviews/R6-review.md">R6-review.md</a></li>
@@ -53,8 +69,9 @@
       <li><a href="reviews/R18-review.md">R18-review.md</a></li>
       <li><a href="reviews/R20-review.md">R20-review.md</a></li>
       <li><a href="reviews/R22-review.md">R22-review.md</a></li>
+      <li><a href="reviews/R24-review.md">R24-review.md</a></li>
     </ul>
-    <h2>Runs</h2>
+    <h2 data-en="Runs">Exécutions</h2>
     <ul>
       <li><a href="runs.md">runs.md</a></li>
       <li><a href="logs/R1-maker.log">R1-maker.log</a></li>
@@ -84,6 +101,10 @@
       <li><a href="logs/R21-maker.log">R21-maker.log</a></li>
       <li><a href="logs/R22-reviewer.log">R22-reviewer.log</a></li>
       <li><a href="logs/R23-maker.log">R23-maker.log</a></li>
+      <li><a href="logs/R24-reviewer.log">R24-reviewer.log</a></li>
+      <li><a href="logs/R25-maker.log">R25-maker.log</a></li>
+      <li><a href="logs/R26a-maker.log">R26a-maker.log</a></li>
+      <li><a href="logs/R26b-maker.log">R26b-maker.log</a></li>
     </ul>
   </main>
 </body>

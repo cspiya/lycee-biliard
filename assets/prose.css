@@ -1,0 +1,3 @@
+html { hyphens: none; }
+p:not(.eyebrow, .formula), figcaption, .slide li { text-align: justify; }
+table p, pre, code, .katex-display, .formula { text-align: start; }

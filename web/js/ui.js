@@ -1,6 +1,7 @@
+import { bindLanguage } from '../../assets/lang.js';
 import { TABLE, tables } from './tables.js';
 import { clearsPockets, firstBoundaryDistance, createState, isAtRest, shoot, simulate } from './physics.js';
-import { t, number, initialLanguage, setLanguage } from './i18n.js';
+import { t, number, setLanguage } from './i18n.js';
 import { randomLayout, shotPresets } from './layout.js';
 import { createTopView } from './view2d.js';
 import { normalizeDegrees } from './angle.js';
@@ -452,14 +453,10 @@ function start() {
   function showLanguage(language) {
     setLanguage(language);
     updateDimensions();
-    byId('home-link').href = '../?lang=' + language;
     updateReadouts();
     showVerdict();
     renderEvents();
     if (overlayEnabled) updateAcceptance();
-  }
-  for (const button of document.querySelectorAll('[data-language]')) {
-    button.addEventListener('click', () => showLanguage(button.dataset.language));
   }
   const views = document.querySelector('.views');
   const viewButtons = [...document.querySelectorAll('[data-view]')];
@@ -469,6 +466,6 @@ function start() {
       for (const choice of viewButtons) choice.setAttribute('aria-pressed', String(choice === button));
     });
   }
-  showLanguage(initialLanguage());
+  bindLanguage(showLanguage);
   load(home);
 }

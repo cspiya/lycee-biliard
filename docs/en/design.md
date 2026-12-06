@@ -154,7 +154,9 @@ Claude (Anthropic) coordinated the project and defined the shared interface. Cod
 23. **R23.** After owner feedback, the Maker aligned the physics, solver and views with the WPA mouths, reran the examples and verified the presets.
 24. **R24.** Independent review of the geometry is pending.
 25. **R25.** The Maker added the 2D pocket acceptance overlay, ghost-ball reachability and engine consistency tests.
-26. **R26.** The Maker added four selectable table geometries, scaled presets, cross-table solver tests and animated 3D drop pockets.
+26. **R26.** R26a added four selectable table geometries, scaled presets, cross-table solver tests and animated 3D drop pockets. R26b corrected the presentation diagrams to match the 9 ft geometry and keep pockets round at any display size.
+27. **R27.** The Maker redesigned the bilingual landing page with a lightweight 3D preview and an SVG fallback, shared language selection across all pages, translated the presentation and project records index, and updated prose alignment and guide width.
+28. **R28.** Independent review of R27 is pending.
 
 The project records include the exact prompts, reviews and the run log with elapsed time and Codex token counts. [Project records](../../process/index.html)
 

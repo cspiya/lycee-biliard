@@ -1,7 +1,7 @@
 body {
   margin: 0 auto;
   padding: 1.5rem 1rem 3rem;
-  max-width: 70ch;
+  max-width: 960px;
   color: #152820;
   background: #f8fbf9;
   font: 1rem/1.65 system-ui, sans-serif;

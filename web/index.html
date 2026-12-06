@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#111b17">
   <title>Lycee Billard</title>
   <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="../assets/prose.css">
   <script type="importmap">
     {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
   </script>
@@ -13,10 +14,10 @@
 </head>
 <body>
   <header class="site-header wrap">
-    <a class="wordmark" id="home-link" href="../"><span class="mark" aria-hidden="true"></span>Lycee Billard</a>
+    <a class="wordmark" href="../" data-local-link="../"><span class="mark" aria-hidden="true"></span>Lycee Billard</a>
     <div class="languages" role="group" data-i18n-aria="language" aria-label="Langue">
-      <button type="button" data-language="fr" aria-pressed="true">FR</button>
-      <button type="button" data-language="en" aria-pressed="false">EN</button>
+      <button type="button" data-language="fr" lang="fr" aria-label="Français" aria-pressed="true">FR</button>
+      <button type="button" data-language="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
     </div>
   </header>
   <main class="wrap">
@@ -47,7 +48,7 @@
               <select id="acceptance-pocket"></select>
             </div>
           </div>
-          <div class="view-footer" data-i18n="drag">Faites glisser les billes avant le tir ou après la lecture pour modifier leurs positions de départ.</div>
+          <p class="view-footer" data-i18n="drag">Faites glisser les billes avant le tir ou après la lecture pour modifier leurs positions de départ.</p>
         </section>
         <section class="card view view-3d">
           <div class="view-header"><h2 data-i18n="three">Vue en perspective</h2><span>3D</span></div>

@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Deux billes en un coup | Maths et physique</title>
+<title data-en="Two balls in one shot | Maths and physics">Deux billes en un coup | Maths et physique</title>
+<link rel="stylesheet" href="../assets/prose.css">
 <style>
 :root{color-scheme:dark;--ink:#effaf4;--muted:#b9d0c6;--bg:#0a1b19;--panel:#102b25;--line:#44695c;--mint:#8af0c2;--gold:#ffcf79;--blue:#a4c9ff}
 *{box-sizing:border-box}
@@ -41,6 +42,9 @@ svg text{font:600 15px system-ui,sans-serif;fill:var(--ink)}
 .ghost{fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:4 3}
 nav{position:fixed;bottom:.8rem;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.6rem;padding:.35rem .5rem;border:1px solid var(--line);border-radius:.8rem;background:var(--bg);white-space:nowrap}
 button,.demo{background:var(--mint);color:#0a2119;font:inherit;font-weight:700;border:0;border-radius:.45rem;padding:.35em .65em;cursor:pointer}
+.language{display:flex;gap:.25rem;border-left:1px solid var(--line);padding-left:.5rem}
+.language button{font-size:.84rem;background:var(--panel);color:var(--ink)}
+.language button[aria-pressed="true"]{background:var(--mint);color:#0a2119}
 button:disabled{opacity:.42;cursor:default}
 button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .demo{align-self:flex-start;display:inline-block}
@@ -87,17 +91,17 @@ nav{display:none}.demo{background:#fff;color:#075639}
 </svg>
 <main>
 <section class="slide" id="titre">
-  <p class="eyebrow">Terminale · Spécialités maths et physique</p>
-  <h1>Deux billes en un coup</h1>
-  <p class="lead">Peut-on construire, calculer puis vérifier un tir de billard américain&nbsp;?</p>
+  <p class="eyebrow" data-en-html="A French Terminale mathematics and physics-chemistry project">Terminale · Spécialités maths et physique</p>
+  <h1 data-en-html="Two balls in one shot">Deux billes en un coup</h1>
+  <p class="lead" data-en-html="Can we plan, calculate and test an American pool shot?">Peut-on construire, calculer puis vérifier un tir de billard américain&nbsp;?</p>
 </section>
 
 <section class="slide" id="probleme">
-  <h2>Le problème</h2>
+  <h2 data-en-html="The challenge">Le problème</h2>
   <div class="grid">
-    <p>Sur une table à six poches, on place trois billes. On choisit <strong>une direction et une vitesse</strong> pour la blanche afin d'empocher les deux autres en un seul coup.</p>
+    <p data-en-html="Place three balls on a six-pocket table. Choose &lt;strong&gt;one direction and one speed&lt;/strong&gt; for the cue ball to pot the other two in one shot.">Sur une table à six poches, on place trois billes. On choisit <strong>une direction et une vitesse</strong> pour la blanche afin d'empocher les deux autres en un seul coup.</p>
     <figure>
-      <svg class="table-diagram" viewBox="-210 -105 2960 1480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Table à six poches avec une blanche, une bille jaune b1 et une bille bleue b2">
+      <svg class="table-diagram" viewBox="-210 -105 2960 1480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Table à six poches avec une blanche, une bille jaune b1 et une bille bleue b2" data-en-label="Six-pocket table with a cue ball, a yellow ball b1 and a blue ball b2">
         <use href="#pool-table"/>
         <circle class="cue" cx="611" cy="730" r="28.575"/><text x="460" y="635">cue</text>
         <circle class="b1" cx="1270" cy="746" r="28.575"/><text x="1180" y="635">b1</text>
@@ -108,45 +112,45 @@ nav{display:none}.demo{background:#fff;color:#075639}
 </section>
 
 <section class="slide" id="regles">
-  <h2>Les règles du défi</h2>
+  <h2 data-en-html="Challenge rules">Les règles du défi</h2>
   <ul>
-    <li>La queue frappe une seule bille, la blanche <code>cue</code>.</li>
-    <li>La première bille touchée par la blanche doit être <code>b1</code> ou <code>b2</code>.</li>
-    <li>Les deux billes objets doivent tomber dans une poche. La blanche doit rester sur la table.</li>
-    <li>La vitesse de départ est limitée à 6 m/s. Les rebonds sur les bandes sont permis, même avant le premier choc entre billes.</li>
+    <li data-en-html="The cue strikes one ball, the cue ball &lt;code&gt;cue&lt;/code&gt;.">La queue frappe une seule bille, la blanche <code>cue</code>.</li>
+    <li data-en-html="The cue ball must hit either &lt;code&gt;b1&lt;/code&gt; or &lt;code&gt;b2&lt;/code&gt; first.">La première bille touchée par la blanche doit être <code>b1</code> ou <code>b2</code>.</li>
+    <li data-en-html="Both object balls must be potted. The cue ball must stay on the table.">Les deux billes objets doivent tomber dans une poche. La blanche doit rester sur la table.</li>
+    <li data-en-html="The initial speed is limited to 6 m/s. Cushion rebounds are allowed, including before the first collision between balls.">La vitesse de départ est limitée à 6 m/s. Les rebonds sur les bandes sont permis, même avant le premier choc entre billes.</li>
   </ul>
 </section>
 
 <section class="slide" id="modele">
-  <h2>Le modèle et ses limites géométriques</h2>
+  <h2 data-en-html="The model and its geometry">Le modèle et ses limites géométriques</h2>
   <div class="cards">
-    <p class="card"><strong>Table et billes</strong> Table WPA de 9 pieds, 100 po × 50 po (2,54 m × 1,27 m) entre les nez de bande. Billes de 2,25 po (57,15 mm) et de 0,17 kg.</p>
-    <p class="card"><strong>Bandes</strong> Le contact commence lorsque le centre est à la distance <i>R</i> de la ligne de bande. Le coefficient de restitution vaut 0,9. En 3D, le nez est à 63,5 % du diamètre au-dessus du tapis.</p>
-    <p class="card"><strong>Poches</strong> Les ouvertures entre pointes mesurent 0,1159 m (4,5625 po) en coin et 0,1286 m (5,0625 po) au milieu des grandes bandes. Les puits s'étendent derrière ces ouvertures.</p>
-    <p class="card"><strong>Entrée</strong> Une bille est empochée quand son centre traverse l'ouverture vers l'extérieur. Si elle touche d'abord une pointe de bande, elle rebondit selon la normale qui relie la pointe à son centre.</p>
+    <p class="card" data-en-html="&lt;strong&gt;Table and balls&lt;/strong&gt; A 9 ft WPA table, 100 in × 50 in (2.54 m × 1.27 m) between cushion noses. The balls measure 2.25 in (57.15 mm) and weigh 0.17 kg."><strong>Table et billes</strong> Table WPA de 9 pieds, 100 po × 50 po (2,54 m × 1,27 m) entre les nez de bande. Billes de 2,25 po (57,15 mm) et de 0,17 kg.</p>
+    <p class="card" data-en-html="&lt;strong&gt;Cushions&lt;/strong&gt; Contact starts when the centre is a distance &lt;i&gt;R&lt;/i&gt; from the cushion line. The coefficient of restitution is 0.9. In 3D, the nose is 63.5% of the ball diameter above the cloth."><strong>Bandes</strong> Le contact commence lorsque le centre est à la distance <i>R</i> de la ligne de bande. Le coefficient de restitution vaut 0,9. En 3D, le nez est à 63,5 % du diamètre au-dessus du tapis.</p>
+    <p class="card" data-en-html="&lt;strong&gt;Pockets&lt;/strong&gt; Openings between tips measure 0.1159 m (4.5625 in) at the corners and 0.1286 m (5.0625 in) midway along the long cushions. Pocket wells extend behind these openings."><strong>Poches</strong> Les ouvertures entre pointes mesurent 0,1159 m (4,5625 po) en coin et 0,1286 m (5,0625 po) au milieu des grandes bandes. Les puits s'étendent derrière ces ouvertures.</p>
+    <p class="card" data-en-html="&lt;strong&gt;Entry&lt;/strong&gt; A ball is potted when its centre crosses the opening outwards. If it hits a cushion tip first, it rebounds along the normal between the tip and its centre."><strong>Entrée</strong> Une bille est empochée quand son centre traverse l'ouverture vers l'extérieur. Si elle touche d'abord une pointe de bande, elle rebondit selon la normale qui relie la pointe à son centre.</p>
   </div>
-  <p class="note"><a href="https://www.wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf">Spécifications de la WPA</a></p>
+  <p class="note" data-en-html="&lt;a href=&quot;https://www.wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf&quot;&gt;WPA equipment specifications&lt;/a&gt;"><a href="https://www.wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf">Spécifications de la WPA</a></p>
 </section>
 
 <section class="slide" id="hypotheses">
-  <h2>Ce qu'on néglige</h2>
+  <h2 data-en-html="What the model leaves out">Ce qu'on néglige</h2>
   <div class="cards">
-    <p class="card"><strong>Rotation et mouvement</strong> Effet, transition du glissement au roulement et sauts. Une décélération constante représente le freinage.</p>
-    <p class="card"><strong>Traînée et Coriolis</strong> Par hypothèse, on néglige la résistance de l'air. Elle est comparable au frottement du tapis près de 6 m/s et faible devant ce frottement pour les tirs des exemples, à environ 1 m/s. On néglige aussi la force de Coriolis.</p>
-    <p class="card"><strong>Contacts</strong> Déformations des billes et des bandes, et frottement entre billes pouvant dévier la bille frappée (<i>throw</i>).</p>
-    <p class="card"><strong>Table</strong> Pente, irrégularités du tapis et autres défauts.</p>
+    <p class="card" data-en-html="&lt;strong&gt;Spin and motion&lt;/strong&gt; Spin, the transition from sliding to rolling and jumps. A constant deceleration represents the slowing of the ball."><strong>Rotation et mouvement</strong> Effet, transition du glissement au roulement et sauts. Une décélération constante représente le freinage.</p>
+    <p class="card" data-en-html="&lt;strong&gt;Air drag and Coriolis&lt;/strong&gt; We neglect air resistance. It is comparable to cloth friction near 6 m/s and small relative to cloth friction for the example shots at about 1 m/s. We also neglect the Coriolis force."><strong>Traînée et Coriolis</strong> Par hypothèse, on néglige la résistance de l'air. Elle est comparable au frottement du tapis près de 6 m/s et faible devant ce frottement pour les tirs des exemples, à environ 1 m/s. On néglige aussi la force de Coriolis.</p>
+    <p class="card" data-en-html="&lt;strong&gt;Contacts&lt;/strong&gt; Deformation of balls and cushions, and friction between balls, which can deflect the struck ball (known as &lt;i&gt;throw&lt;/i&gt;)."><strong>Contacts</strong> Déformations des billes et des bandes, et frottement entre billes pouvant dévier la bille frappée (<i>throw</i>).</p>
+    <p class="card" data-en-html="&lt;strong&gt;Table&lt;/strong&gt; Tilt, uneven cloth and other imperfections."><strong>Table</strong> Pente, irrégularités du tapis et autres défauts.</p>
   </div>
 </section>
 
 <section class="slide" id="vecteurs">
-  <h2>Repère et vecteurs</h2>
+  <h2 data-en-html="Coordinates and vectors">Repère et vecteurs</h2>
   <div class="grid">
     <div>
-      <p>Origine au coin inférieur gauche. L'axe <i>x</i> pointe vers la droite et l'axe <i>y</i> vers le haut.</p>
+      <p data-en-html="The origin is at the lower left. The &lt;i&gt;x&lt;/i&gt;-axis points right and the &lt;i&gt;y&lt;/i&gt;-axis points up.">Origine au coin inférieur gauche. L'axe <i>x</i> pointe vers la droite et l'axe <i>y</i> vers le haut.</p>
       <p class="formula"><b>v</b> = (<i>v</i><sub>x</sub>, <i>v</i><sub>y</sub>)<br><b>v</b><sub>0</sub> = <i>v</i><sub>0</sub> (cos θ, sin θ)</p>
-      <p class="note">Positions en m, vitesses en m/s. θ est mesuré depuis +<i>x</i> dans le sens trigonométrique.</p>
+      <p class="note" data-en-html="Positions are in m and velocities in m/s. Measure θ counterclockwise from +&lt;i&gt;x&lt;/i&gt;.">Positions en m, vitesses en m/s. θ est mesuré depuis +<i>x</i> dans le sens trigonométrique.</p>
     </div>
-    <svg class="table-diagram" viewBox="-210 -105 2960 1480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Repère avec x vers la droite, y vers le haut et vecteur vitesse oblique">
+    <svg class="table-diagram" viewBox="-210 -105 2960 1480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Repère avec x vers la droite, y vers le haut et vecteur vitesse oblique" data-en-label="Coordinate axes with x pointing right, y pointing up and a diagonal velocity vector">
       <use href="#pool-table"/>
       <path class="track" d="M0 1270H2500"/><path class="track" d="M0 1270V20"/>
       <circle class="cue" cx="798" cy="912" r="28.575"/>
@@ -159,73 +163,73 @@ nav{display:none}.demo{background:#fff;color:#075639}
 </section>
 
 <section class="slide" id="frottement">
-  <h2>Frottement et distance d'arrêt</h2>
-  <p>Entre deux contacts, la direction reste fixe et la vitesse scalaire décroît avec <i>a</i> = μ<i>g</i> = 0,14715 m/s², pour μ = 0,015 et <i>g</i> = 9,81 m/s².</p>
-  <p class="formula"><i>v</i>(<i>t</i>) = max(0, <i>v</i><sub>0</sub> − <i>at</i>)<br><i>v</i>² = <i>v</i><sub>0</sub>² − 2<i>ad</i> &nbsp; · &nbsp; <i>d</i><sub>arrêt</sub> = <i>v</i><sub>0</sub>²/(2<i>a</i>)</p>
-  <p>Pour atteindre une poche à la distance utile <i>d</i>, le seuil de départ est √(2<i>ad</i>). La distance utile s'arrête au segment d'ouverture.</p>
+  <h2 data-en-html="Friction and stopping distance">Frottement et distance d'arrêt</h2>
+  <p data-en-html="Between contacts, the direction stays fixed and speed decreases at &lt;i&gt;a&lt;/i&gt; = μ&lt;i&gt;g&lt;/i&gt; = 0.14715 m/s², with μ = 0.015 and &lt;i&gt;g&lt;/i&gt; = 9.81 m/s².">Entre deux contacts, la direction reste fixe et la vitesse scalaire décroît avec <i>a</i> = μ<i>g</i> = 0,14715 m/s², pour μ = 0,015 et <i>g</i> = 9,81 m/s².</p>
+  <p class="formula" data-en-html="&lt;i&gt;v&lt;/i&gt;(&lt;i&gt;t&lt;/i&gt;) = max(0, &lt;i&gt;v&lt;/i&gt;&lt;sub&gt;0&lt;/sub&gt; − &lt;i&gt;at&lt;/i&gt;)&lt;br&gt;&lt;i&gt;v&lt;/i&gt;² = &lt;i&gt;v&lt;/i&gt;&lt;sub&gt;0&lt;/sub&gt;² − 2&lt;i&gt;ad&lt;/i&gt; &amp;nbsp; · &amp;nbsp; &lt;i&gt;d&lt;/i&gt;&lt;sub&gt;stop&lt;/sub&gt; = &lt;i&gt;v&lt;/i&gt;&lt;sub&gt;0&lt;/sub&gt;²/(2&lt;i&gt;a&lt;/i&gt;)"><i>v</i>(<i>t</i>) = max(0, <i>v</i><sub>0</sub> − <i>at</i>)<br><i>v</i>² = <i>v</i><sub>0</sub>² − 2<i>ad</i> &nbsp; · &nbsp; <i>d</i><sub>arrêt</sub> = <i>v</i><sub>0</sub>²/(2<i>a</i>)</p>
+  <p data-en-html="To reach a pocket a distance &lt;i&gt;d&lt;/i&gt; away, the minimum starting speed is √(2&lt;i&gt;ad&lt;/i&gt;). Measure the distance up to the pocket opening.">Pour atteindre une poche à la distance utile <i>d</i>, le seuil de départ est √(2<i>ad</i>). La distance utile s'arrête au segment d'ouverture.</p>
 </section>
 
 <section class="slide" id="rebond">
-  <h2>Rebond sur une bande</h2>
+  <h2 data-en-html="Rebounding off a cushion">Rebond sur une bande</h2>
   <div class="grid">
     <div>
-      <p>Quand <i>e</i> = 1, la direction réfléchie est l'image de la direction incidente par symétrie axiale par rapport à la parallèle à la bande passant par le centre au contact.</p>
-      <p class="formula"><i>v</i>′<sub>t</sub> = <i>v</i><sub>t</sub> &nbsp; · &nbsp; <i>v</i>′<sub>n</sub> = −0,9<i>v</i><sub>n</sub></p>
-      <p class="note">Avec <i>e</i> = 0,9, le rebond se rapproche de la direction de la bande et dissipe de l'énergie.</p>
+      <p data-en-html="When &lt;i&gt;e&lt;/i&gt; = 1, reflect the incoming direction across the line parallel to the cushion through the ball centre at contact.">Quand <i>e</i> = 1, la direction réfléchie est l'image de la direction incidente par symétrie axiale par rapport à la parallèle à la bande passant par le centre au contact.</p>
+      <p class="formula" data-en-html="&lt;i&gt;v&lt;/i&gt;′&lt;sub&gt;t&lt;/sub&gt; = &lt;i&gt;v&lt;/i&gt;&lt;sub&gt;t&lt;/sub&gt; &amp;nbsp; · &amp;nbsp; &lt;i&gt;v&lt;/i&gt;′&lt;sub&gt;n&lt;/sub&gt; = −0.9&lt;i&gt;v&lt;/i&gt;&lt;sub&gt;n&lt;/sub&gt;"><i>v</i>′<sub>t</sub> = <i>v</i><sub>t</sub> &nbsp; · &nbsp; <i>v</i>′<sub>n</sub> = −0,9<i>v</i><sub>n</sub></p>
+      <p class="note" data-en-html="With &lt;i&gt;e&lt;/i&gt; = 0.9, the outgoing path hugs the cushion more closely and the rebound dissipates energy.">Avec <i>e</i> = 0,9, le rebond se rapproche de la direction de la bande et dissipe de l'énergie.</p>
     </div>
-    <svg viewBox="0 0 350 190" role="img" aria-label="Trajectoire incidente et trajectoires réfléchies pour e égal à 1 et à 0,9">
+    <svg viewBox="0 0 350 190" role="img" aria-label="Trajectoire incidente et trajectoires réfléchies pour e égal à 1 et à 0,9" data-en-label="Incoming path and rebound paths for e equal to 1 and 0.9">
       <path d="M18 151H334" stroke="var(--line)" stroke-width="6"/><path d="M18 131H334" stroke="var(--muted)" stroke-dasharray="4 4"/>
       <path class="track" d="M52 45L164 131"/><path class="track blue" d="M164 131L276 45" stroke-dasharray="5 4"/>
       <path class="track gold" d="M164 131L276 54"/>
-      <text x="278" y="40">e = 1</text><text x="278" y="74">e = 0,9</text><text x="25" y="178">bande</text>
+      <text x="278" y="40">e = 1</text><text x="278" y="74" data-en="e = 0.9">e = 0,9</text><text x="25" y="178" data-en="cushion">bande</text>
     </svg>
   </div>
 </section>
 
 <section class="slide" id="choc">
-  <h2>Choc oblique entre deux billes</h2>
+  <h2 data-en-html="An oblique collision between two balls">Choc oblique entre deux billes</h2>
   <div class="grid">
     <div>
-      <p>Au contact, les centres sont distants de 2<i>R</i>. La normale <b>n</b> suit la ligne des centres et la tangente <b>t</b> lui est perpendiculaire.</p>
-      <p>Pour deux masses égales et un choc élastique, les billes échangent leurs composantes normales. Chacune garde sa composante tangentielle.</p>
+      <p data-en-html="At contact the centres are 2&lt;i&gt;R&lt;/i&gt; apart. The normal &lt;b&gt;n&lt;/b&gt; follows the line of centres and the tangent &lt;b&gt;t&lt;/b&gt; is perpendicular to it.">Au contact, les centres sont distants de 2<i>R</i>. La normale <b>n</b> suit la ligne des centres et la tangente <b>t</b> lui est perpendiculaire.</p>
+      <p data-en-html="In an elastic collision between equal masses, the balls exchange their normal velocity components. Each keeps its own tangential component.">Pour deux masses égales et un choc élastique, les billes échangent leurs composantes normales. Chacune garde sa composante tangentielle.</p>
     </div>
-    <svg viewBox="0 0 360 192" role="img" aria-label="Billes tangentes avec ligne des centres horizontale et projection de la vitesse incidente">
+    <svg viewBox="0 0 360 192" role="img" aria-label="Billes tangentes avec ligne des centres horizontale et projection de la vitesse incidente" data-en-label="Touching balls with a horizontal line of centres and the incoming velocity projection">
       <path d="M27 114H330M145 24V174" stroke="var(--muted)" stroke-dasharray="5 4"/>
       <circle class="cue" cx="145" cy="114" r="28"/><circle class="b1" cx="201" cy="114" r="28"/>
       <path class="track" d="M62 167L145 114"/><path class="track gold" d="M231 114H314"/><path class="track blue" d="M145 83V30"/>
-      <text x="54" y="187">v incidente</text><text x="319" y="107">n</text><text x="154" y="34">t</text>
+      <text x="54" y="187" data-en="incoming v">v incidente</text><text x="319" y="107">n</text><text x="154" y="34">t</text>
     </svg>
   </div>
-  <p class="formula">Σ <i>m</i><b>v</b> et Σ ½<i>mv</i>² sont conservées pendant le choc.</p>
+  <p class="formula" data-en-html="Σ &lt;i&gt;m&lt;/i&gt;&lt;b&gt;v&lt;/b&gt; and Σ ½&lt;i&gt;mv&lt;/i&gt;² are conserved during the collision.">Σ <i>m</i><b>v</b> et Σ ½<i>mv</i>² sont conservées pendant le choc.</p>
 </section>
 
 <section class="slide" id="angle-droit">
-  <h2>La règle des 90°</h2>
+  <h2 data-en-html="The 90° rule">La règle des 90°</h2>
   <div class="grid">
     <div>
-      <p>Si la bille objet est immobile avant le choc, elle repart selon <b>n</b>. La blanche garde la composante selon <b>t</b>.</p>
-      <p class="formula"><b>v</b>′<sub>cue</sub> · <b>v</b>′<sub>objet</sub> = 0</p>
-      <p class="note">L'angle vaut 90° si les deux vitesses de sortie sont non nulles. De face, la blanche s'arrête.</p>
+      <p data-en-html="If the object ball is stationary before impact, it moves along &lt;b&gt;n&lt;/b&gt;. The cue ball keeps its component along &lt;b&gt;t&lt;/b&gt;.">Si la bille objet est immobile avant le choc, elle repart selon <b>n</b>. La blanche garde la composante selon <b>t</b>.</p>
+      <p class="formula" data-en-html="&lt;b&gt;v&lt;/b&gt;′&lt;sub&gt;cue&lt;/sub&gt; · &lt;b&gt;v&lt;/b&gt;′&lt;sub&gt;object&lt;/sub&gt; = 0"><b>v</b>′<sub>cue</sub> · <b>v</b>′<sub>objet</sub> = 0</p>
+      <p class="note" data-en-html="The angle is 90° when both outgoing velocities are nonzero. In a head-on collision, the cue ball stops.">L'angle vaut 90° si les deux vitesses de sortie sont non nulles. De face, la blanche s'arrête.</p>
     </div>
-    <svg viewBox="0 0 350 190" role="img" aria-label="Après un choc oblique, les deux directions sont à angle droit">
+    <svg viewBox="0 0 350 190" role="img" aria-label="Après un choc oblique, les deux directions sont à angle droit" data-en-label="After an oblique collision, the two outgoing directions are at right angles">
       <circle class="cue" cx="146" cy="123" r="24"/><circle class="b1" cx="194" cy="123" r="24"/>
       <path class="track blue" d="M146 96V25"/><path class="track gold" d="M221 123H320"/>
       <path fill="none" stroke="var(--muted)" stroke-dasharray="4 3" d="M146 97V123H221"/>
       <path fill="none" stroke="var(--muted)" d="M146 102H167V123"/>
-      <text x="86" y="45">blanche</text><text x="248" y="109">objet</text><text x="167" y="96">90°</text>
+      <text x="86" y="45" data-en="cue ball">blanche</text><text x="248" y="109" data-en="object ball">objet</text><text x="167" y="96">90°</text>
     </svg>
   </div>
 </section>
 
 <section class="slide" id="fantome">
-  <h2>La bille fantôme et l'angle de coupe</h2>
+  <h2 data-en-html="The ghost ball and the cut angle">La bille fantôme et l'angle de coupe</h2>
   <div class="grid">
     <div>
-      <p>Pour envoyer l'objet de <i>B</i> vers le milieu <i>P</i> de l'ouverture, on trace <b>n</b> = (<i>P</i> − <i>B</i>)/‖<i>P</i> − <i>B</i>‖. La cible pour le centre de la blanche est <i>G</i> = <i>B</i> − 2<i>R</i><b>n</b>.</p>
-      <p class="formula"><i>v</i>′<sub>objet</sub> = <i>v</i><sub>cue</sub> cos α</p>
-      <p class="note">α est l'angle entre la vitesse entrante et <b>n</b>. La formule suppose une bille objet immobile et cos α &gt; 0.</p>
+      <p data-en-html="To send the object ball from &lt;i&gt;B&lt;/i&gt; to the midpoint &lt;i&gt;P&lt;/i&gt; of the opening, draw &lt;b&gt;n&lt;/b&gt; = (&lt;i&gt;P&lt;/i&gt; − &lt;i&gt;B&lt;/i&gt;)/‖&lt;i&gt;P&lt;/i&gt; − &lt;i&gt;B&lt;/i&gt;‖. The target for the cue ball centre is &lt;i&gt;G&lt;/i&gt; = &lt;i&gt;B&lt;/i&gt; − 2&lt;i&gt;R&lt;/i&gt;&lt;b&gt;n&lt;/b&gt;.">Pour envoyer l'objet de <i>B</i> vers le milieu <i>P</i> de l'ouverture, on trace <b>n</b> = (<i>P</i> − <i>B</i>)/‖<i>P</i> − <i>B</i>‖. La cible pour le centre de la blanche est <i>G</i> = <i>B</i> − 2<i>R</i><b>n</b>.</p>
+      <p class="formula" data-en-html="&lt;i&gt;v&lt;/i&gt;′&lt;sub&gt;object&lt;/sub&gt; = &lt;i&gt;v&lt;/i&gt;&lt;sub&gt;cue&lt;/sub&gt; cos α"><i>v</i>′<sub>objet</sub> = <i>v</i><sub>cue</sub> cos α</p>
+      <p class="note" data-en-html="α is the angle between the incoming velocity and &lt;b&gt;n&lt;/b&gt;. The formula assumes the object ball is stationary and cos α &amp;gt; 0.">α est l'angle entre la vitesse entrante et <b>n</b>. La formule suppose une bille objet immobile et cos α &gt; 0.</p>
     </div>
-    <svg viewBox="0 0 385 190" preserveAspectRatio="xMidYMid meet" role="img" aria-label="La blanche vise G, centre de la bille fantôme tangente à B sur la ligne prolongée de la poche P">
+    <svg viewBox="0 0 385 190" preserveAspectRatio="xMidYMid meet" role="img" aria-label="La blanche vise G, centre de la bille fantôme tangente à B sur la ligne prolongée de la poche P" data-en-label="The cue ball aims at G, the ghost ball centre, tangent to B along the line to pocket P">
       <path class="cushion" d="M319 18H349V44.996H319Z M319 135.004H349V172H319Z"/>
       <circle class="pocket" cx="329" cy="90" r="46.102"/>
       <circle class="cue" cx="42" cy="147" r="20"/><circle class="ghost" cx="137" cy="90" r="20"/><circle class="b1" cx="177" cy="90" r="20"/>
@@ -238,16 +242,16 @@ nav{display:none}.demo{background:#fff;color:#075639}
 </section>
 
 <section class="slide" id="papier-1">
-  <p class="eyebrow">Méthode papier à rebours · 1 sur 3</p>
-  <h2>Partir des poches</h2>
+  <p class="eyebrow" data-en-html="Working backwards by hand · 1 of 3">Méthode papier à rebours · 1 sur 3</p>
+  <h2 data-en-html="Start with the pockets">Partir des poches</h2>
   <div class="grid">
     <ol>
-      <li><strong>Poches.</strong> Viser les milieux <i>P</i>₁ = (1,27&nbsp;; 0) pour <code>b1</code> et <i>P</i>₂ = (<i>L</i> − <i>c</i>&nbsp;; <i>W</i> − <i>c</i>) ≈ (2,50&nbsp;; 1,23) pour <code>b2</code>, avec <i>c</i> = 0,1159/(2√2) m.</li>
-      <li><strong>Directions.</strong> Viser vers le bas pour <code>b1</code>, placée en (1,27&nbsp;; 0,450). Après l'impact, la blanche part à droite si sa composante horizontale est positive.</li>
-      <li><strong>Billes fantômes.</strong> On obtient <i>G</i>₁ ≈ (1,27&nbsp;; 0,507). Pour construire un exemple, placer <i>G</i>₂ à la même hauteur avec <i>x</i> = 1,80, puis avancer de 2<i>R</i> vers <i>P</i>₂. Ainsi <i>B</i>₂ ≈ (1,84&nbsp;; 0,548).</li>
+      <li data-en-html="&lt;strong&gt;Pockets.&lt;/strong&gt; Aim at the midpoints &lt;i&gt;P&lt;/i&gt;₁ = (1.27, 0) for &lt;code&gt;b1&lt;/code&gt; and &lt;i&gt;P&lt;/i&gt;₂ = (&lt;i&gt;L&lt;/i&gt; − &lt;i&gt;c&lt;/i&gt;, &lt;i&gt;W&lt;/i&gt; − &lt;i&gt;c&lt;/i&gt;) ≈ (2.50, 1.23) for &lt;code&gt;b2&lt;/code&gt;, where &lt;i&gt;c&lt;/i&gt; = 0.1159/(2√2) m."><strong>Poches.</strong> Viser les milieux <i>P</i>₁ = (1,27&nbsp;; 0) pour <code>b1</code> et <i>P</i>₂ = (<i>L</i> − <i>c</i>&nbsp;; <i>W</i> − <i>c</i>) ≈ (2,50&nbsp;; 1,23) pour <code>b2</code>, avec <i>c</i> = 0,1159/(2√2) m.</li>
+      <li data-en-html="&lt;strong&gt;Directions.&lt;/strong&gt; Aim downwards for &lt;code&gt;b1&lt;/code&gt;, placed at (1.27, 0.450). The cue ball moves right after impact if its horizontal component is positive."><strong>Directions.</strong> Viser vers le bas pour <code>b1</code>, placée en (1,27&nbsp;; 0,450). Après l'impact, la blanche part à droite si sa composante horizontale est positive.</li>
+      <li data-en-html="&lt;strong&gt;Ghost balls.&lt;/strong&gt; This gives &lt;i&gt;G&lt;/i&gt;₁ ≈ (1.27, 0.507). For this example, put &lt;i&gt;G&lt;/i&gt;₂ at the same height with &lt;i&gt;x&lt;/i&gt; = 1.80, then advance 2&lt;i&gt;R&lt;/i&gt; towards &lt;i&gt;P&lt;/i&gt;₂. This gives &lt;i&gt;B&lt;/i&gt;₂ ≈ (1.84, 0.548)."><strong>Billes fantômes.</strong> On obtient <i>G</i>₁ ≈ (1,27&nbsp;; 0,507). Pour construire un exemple, placer <i>G</i>₂ à la même hauteur avec <i>x</i> = 1,80, puis avancer de 2<i>R</i> vers <i>P</i>₂. Ainsi <i>B</i>₂ ≈ (1,84&nbsp;; 0,548).</li>
     </ol>
     <figure>
-      <svg class="table-diagram" viewBox="-210 -105 2960 1480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Trajet de la blanche vers G1 puis horizontalement vers G2, avec b1 envoyée en bas et b2 en haut à droite">
+      <svg class="table-diagram" viewBox="-210 -105 2960 1480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Trajet de la blanche vers G1 puis horizontalement vers G2, avec b1 envoyée en bas et b2 en haut à droite" data-en-label="Cue ball path to G1, then horizontally to G2, sending b1 downwards and b2 to the top right">
         <use href="#pool-table"/>
         <circle class="cue" cx="996.89" cy="638.71" r="28.575"/>
         <circle class="ghost" cx="1270" cy="762.85" r="28.575"/>
@@ -258,120 +262,143 @@ nav{display:none}.demo{background:#fff;color:#075639}
         <path class="track gold" d="M1270 855V1270"/><path class="track blue" d="M1864.1 696.65L2499.023 40.977"/>
         <text x="1200" y="685">G₁</text><text x="1750" y="930">G₂</text>
       </svg>
-      <figcaption>Coordonnées en m. Les résultats affichés sont arrondis à trois chiffres significatifs.</figcaption>
+      <figcaption data-en-html="Coordinates are in m. Displayed results are rounded to three significant figures.">Coordonnées en m. Les résultats affichés sont arrondis à trois chiffres significatifs.</figcaption>
     </figure>
   </div>
 </section>
 
 <section class="slide" id="papier-2">
-  <p class="eyebrow">Méthode papier à rebours · 2 sur 3</p>
-  <h2>Remonter des poches aux chocs</h2>
+  <p class="eyebrow" data-en-html="Working backwards by hand · 2 of 3">Méthode papier à rebours · 2 sur 3</p>
+  <h2 data-en-html="Work back from the pockets to the collisions">Remonter des poches aux chocs</h2>
   <ol start="4">
-    <li><strong>Vitesses minimales.</strong> Pour <code>b1</code>, <i>d</i>₁ = 0,450 m. Pour <code>b2</code>, <i>d</i>₂ = ‖<i>P</i>₂ − <i>G</i>₂‖ − 2<i>R</i> ≈ 0,948 m. Les seuils √(2<i>ad</i>) valent 0,364 et 0,528 m/s.</li>
-    <li><strong>Chocs.</strong> Au second choc, cos α₂ ≈ 0,696. Il faut au moins 0,759 m/s à la blanche en <i>G</i>₂. Sur les 0,530 m depuis <i>G</i>₁, le frottement impose au moins 0,856 m/s à la sortie du premier choc.</li>
+    <li data-en-html="&lt;strong&gt;Minimum speeds.&lt;/strong&gt; For &lt;code&gt;b1&lt;/code&gt;, &lt;i&gt;d&lt;/i&gt;₁ = 0.450 m. For &lt;code&gt;b2&lt;/code&gt;, &lt;i&gt;d&lt;/i&gt;₂ = ‖&lt;i&gt;P&lt;/i&gt;₂ − &lt;i&gt;G&lt;/i&gt;₂‖ − 2&lt;i&gt;R&lt;/i&gt; ≈ 0.948 m. The thresholds √(2&lt;i&gt;ad&lt;/i&gt;) are 0.364 and 0.528 m/s."><strong>Vitesses minimales.</strong> Pour <code>b1</code>, <i>d</i>₁ = 0,450 m. Pour <code>b2</code>, <i>d</i>₂ = ‖<i>P</i>₂ − <i>G</i>₂‖ − 2<i>R</i> ≈ 0,948 m. Les seuils √(2<i>ad</i>) valent 0,364 et 0,528 m/s.</li>
+    <li data-en-html="&lt;strong&gt;Collisions.&lt;/strong&gt; At the second collision, cos α₂ ≈ 0.696. The cue ball needs at least 0.759 m/s at &lt;i&gt;G&lt;/i&gt;₂. Over the 0.530 m from &lt;i&gt;G&lt;/i&gt;₁, friction means it needs at least 0.856 m/s as it leaves the first collision."><strong>Chocs.</strong> Au second choc, cos α₂ ≈ 0,696. Il faut au moins 0,759 m/s à la blanche en <i>G</i>₂. Sur les 0,530 m depuis <i>G</i>₁, le frottement impose au moins 0,856 m/s à la sortie du premier choc.</li>
   </ol>
-  <p class="formula">On choisit <b>v</b><sub>cue</sub> juste avant le premier choc = (0,880&nbsp;; −0,400) m/s.</p>
-  <p>Le premier choc donne 0,400 m/s à <code>b1</code> vers le bas et laisse 0,880 m/s à la blanche vers la droite.</p>
+  <p class="formula" data-en-html="Choose &lt;b&gt;v&lt;/b&gt;&lt;sub&gt;cue&lt;/sub&gt; just before the first collision = (0.880, −0.400) m/s.">On choisit <b>v</b><sub>cue</sub> juste avant le premier choc = (0,880&nbsp;; −0,400) m/s.</p>
+  <p data-en-html="The first collision sends &lt;code&gt;b1&lt;/code&gt; downwards at 0.400 m/s and leaves the cue ball moving right at 0.880 m/s.">Le premier choc donne 0,400 m/s à <code>b1</code> vers le bas et laisse 0,880 m/s à la blanche vers la droite.</p>
 </section>
 
 <section class="slide" id="papier-3">
-  <p class="eyebrow">Méthode papier à rebours · 3 sur 3</p>
-  <h2>Retrouver le tir de la blanche</h2>
+  <p class="eyebrow" data-en-html="Working backwards by hand · 3 of 3">Méthode papier à rebours · 3 sur 3</p>
+  <h2 data-en-html="Find the cue ball’s starting shot">Retrouver le tir de la blanche</h2>
   <ol start="6">
-    <li><strong>Blanche.</strong> Placer son centre à 0,300 m en amont de <i>G</i>₁ suivant la direction (0,880&nbsp;; −0,400). On obtient <i>Q</i> ≈ (0,997&nbsp;; 0,631) m.</li>
+    <li data-en-html="&lt;strong&gt;Cue ball.&lt;/strong&gt; Place its centre 0.300 m back from &lt;i&gt;G&lt;/i&gt;₁ along the direction (0.880, −0.400). This gives &lt;i&gt;Q&lt;/i&gt; ≈ (0.997, 0.631) m."><strong>Blanche.</strong> Placer son centre à 0,300 m en amont de <i>G</i>₁ suivant la direction (0,880&nbsp;; −0,400). On obtient <i>Q</i> ≈ (0,997&nbsp;; 0,631) m.</li>
   </ol>
-  <p class="formula">θ ≈ −24,4° &nbsp; · &nbsp; <i>v</i>₀ = √(0,880² + 0,400² + 2<i>a</i> × 0,300) ≈ 1,01 m/s</p>
+  <p class="formula" data-en-html="θ ≈ −24.4° &amp;nbsp; · &amp;nbsp; &lt;i&gt;v&lt;/i&gt;₀ = √(0.880² + 0.400² + 2&lt;i&gt;a&lt;/i&gt; × 0.300) ≈ 1.01 m/s">θ ≈ −24,4° &nbsp; · &nbsp; <i>v</i>₀ = √(0,880² + 0,400² + 2<i>a</i> × 0,300) ≈ 1,01 m/s</p>
   <ul>
-    <li>En <i>G</i>₂, la blanche arrive à 0,786 m/s et transmet 0,547 m/s à <code>b2</code>. Les deux billes sont empochées à 1,89 s et 3,69 s, aux vitesses de 0,166 et 0,143 m/s.</li>
-    <li>La blanche sort du second choc à (0,406&nbsp;; −0,393) m/s. Elle rebondit sur les bandes du bas et de droite aux points (2,29&nbsp;; 0,0286) et (2,51&nbsp;; 0,218) m, puis s'arrête en (2,47&nbsp;; 0,262) m à 4,61 s.</li>
+    <li data-en-html="At &lt;i&gt;G&lt;/i&gt;₂, the cue ball arrives at 0.786 m/s and sends &lt;code&gt;b2&lt;/code&gt; off at 0.547 m/s. The balls are potted at 1.89 s and 3.69 s, at speeds of 0.166 and 0.143 m/s.">En <i>G</i>₂, la blanche arrive à 0,786 m/s et transmet 0,547 m/s à <code>b2</code>. Les deux billes sont empochées à 1,89 s et 3,69 s, aux vitesses de 0,166 et 0,143 m/s.</li>
+    <li data-en-html="The cue ball leaves the second collision at (0.406, −0.393) m/s. It rebounds off the bottom and right cushions at (2.29, 0.0286) and (2.51, 0.218) m, then stops at (2.47, 0.262) m after 4.61 s.">La blanche sort du second choc à (0,406&nbsp;; −0,393) m/s. Elle rebondit sur les bandes du bas et de droite aux points (2,29&nbsp;; 0,0286) et (2,51&nbsp;; 0,218) m, puis s'arrête en (2,47&nbsp;; 0,262) m à 4,61 s.</li>
   </ul>
-  <p class="note">Les vérifications utilisent les valeurs avant arrondi. Les positions sont construites par les étapes 1 à 6.</p>
+  <p class="note" data-en-html="Checks use the unrounded values. Steps 1 through 6 give the ball positions.">Les vérifications utilisent les valeurs avant arrondi. Les positions sont construites par les étapes 1 à 6.</p>
 </section>
 
 <section class="slide" id="impossibles">
-  <h2>Pourquoi un plan de tir peut échouer</h2>
+  <h2 data-en-html="Why a shot plan can fail">Pourquoi un plan de tir peut échouer</h2>
   <div class="table-wrap">
     <table>
-      <thead><tr><th scope="col">Cause ou résultat</th><th scope="col">Exemple de contrainte</th></tr></thead>
+      <thead><tr><th scope="col" data-en-html="Cause or result">Cause ou résultat</th><th scope="col" data-en-html="Example constraint">Exemple de contrainte</th></tr></thead>
       <tbody>
-        <tr><td><code>blocked</code></td><td>Une bille intercepte le trajet vers le contact visé.</td></tr>
-        <tr><td><code>ninety_degree_rule</code></td><td>La suite voulue pour la blanche est incompatible avec la tangente après le choc.</td></tr>
-        <tr><td><code>speed_limit</code></td><td>La borne énergétique dépasse la vitesse de lancer autorisée.</td></tr>
-        <tr><td><code>cushion_frozen</code></td><td>Le centre fantôme visé se trouve au-delà d’une bande pleine.</td></tr>
-        <tr><td><code>not_found</code></td><td>Aucun tir trouvé par la recherche.</td></tr>
+        <tr><td><code>blocked</code></td><td data-en-html="A ball blocks the path to the intended contact point.">Une bille intercepte le trajet vers le contact visé.</td></tr>
+        <tr><td><code>ninety_degree_rule</code></td><td data-en-html="The desired cue ball path is incompatible with the tangent after impact.">La suite voulue pour la blanche est incompatible avec la tangente après le choc.</td></tr>
+        <tr><td><code>speed_limit</code></td><td data-en-html="The energy bound exceeds the permitted launch speed.">La borne énergétique dépasse la vitesse de lancer autorisée.</td></tr>
+        <tr><td><code>cushion_frozen</code></td><td data-en-html="The target ghost-ball centre lies beyond a solid cushion.">Le centre fantôme visé se trouve au-delà d’une bande pleine.</td></tr>
+        <tr><td><code>not_found</code></td><td data-en-html="The search found no shot.">Aucun tir trouvé par la recherche.</td></tr>
       </tbody>
     </table>
   </div>
-  <p class="note">Le solveur annonce une cause seulement si elle est certifiée. Une contrainte géométrique concerne le trajet vérifié.</p>
+  <p class="note" data-en-html="The solver reports a cause only when it can verify it. A geometric constraint applies to the path checked.">Le solveur annonce une cause seulement si elle est certifiée. Une contrainte géométrique concerne le trajet vérifié.</p>
 </section>
 
 <section class="slide" id="simulation">
-  <h2>La simulation numérique</h2>
+  <h2 data-en-html="The numerical simulation">La simulation numérique</h2>
   <ul>
-    <li>Le moteur avance d’un événement au suivant. Par défaut, <code>dt</code> vaut 0,001 s et règle la tolérance de recherche des racines. Les images sont espacées de 0,01 s.</li>
-    <li>Avec le frottement, le moteur résout le contact avec une bille immobile en fonction de la distance parcourue. Pour deux billes mobiles, il isole les racines d’une équation du quatrième degré.</li>
-    <li>Si des contacts à 1 ns ou moins du premier impliquent une même bille, la simulation s’arrête avant de les traiter. Cela inclut les chocs entre billes, les bandes, les entrées en poche et les sorties de table. L’interface signale l’arrêt et le solveur écarte le tir.</li>
+    <li data-en-html="The engine advances from one event to the next. By default, &lt;code&gt;dt&lt;/code&gt; is 0.001 s and sets the root search tolerance. Frames are spaced 0.01 s apart.">Le moteur avance d’un événement au suivant. Par défaut, <code>dt</code> vaut 0,001 s et règle la tolérance de recherche des racines. Les images sont espacées de 0,01 s.</li>
+    <li data-en-html="With friction, the engine solves for contact with a stationary ball using distance travelled. For two moving balls, it isolates the roots of a quartic equation.">Avec le frottement, le moteur résout le contact avec une bille immobile en fonction de la distance parcourue. Pour deux billes mobiles, il isole les racines d’une équation du quatrième degré.</li>
+    <li data-en-html="If contacts within 1 ns of the first involve the same ball, the simulation stops before processing them. This includes collisions between balls, cushion contacts, pocket entries and departures from the table. The interface reports the stop and the solver rejects the shot.">Si des contacts à 1 ns ou moins du premier impliquent une même bille, la simulation s’arrête avant de les traiter. Cela inclut les chocs entre billes, les bandes, les entrées en poche et les sorties de table. L’interface signale l’arrêt et le solveur écarte le tir.</li>
   </ul>
-  <p class="formula">Avec la séparation initiale <b>r</b> et la vitesse relative constante <b>u</b>, le contact vérifie<br>‖<b>r</b> + τ<b>u</b>‖² = (2<i>R</i>)²<br>‖<b>u</b>‖²τ² + 2(<b>r</b> · <b>u</b>)τ + ‖<b>r</b>‖² − 4<i>R</i>² = 0</p>
-  <p>On compare Σ ½<i>mv</i>² juste avant et juste après le choc élastique, à la précision numérique près. Sur un coup entier, on compte les pertes par frottement et lors des rebonds, ainsi que l’énergie ½<i>mv</i>² emportée par chaque bille empochée ou sortie de table, calculée avec la vitesse enregistrée pour cet événement.</p>
+  <p class="formula" data-en-html="With initial separation &lt;b&gt;r&lt;/b&gt; and constant relative velocity &lt;b&gt;u&lt;/b&gt;, contact satisfies&lt;br&gt;‖&lt;b&gt;r&lt;/b&gt; + τ&lt;b&gt;u&lt;/b&gt;‖² = (2&lt;i&gt;R&lt;/i&gt;)²&lt;br&gt;‖&lt;b&gt;u&lt;/b&gt;‖²τ² + 2(&lt;b&gt;r&lt;/b&gt; · &lt;b&gt;u&lt;/b&gt;)τ + ‖&lt;b&gt;r&lt;/b&gt;‖² − 4&lt;i&gt;R&lt;/i&gt;² = 0">Avec la séparation initiale <b>r</b> et la vitesse relative constante <b>u</b>, le contact vérifie<br>‖<b>r</b> + τ<b>u</b>‖² = (2<i>R</i>)²<br>‖<b>u</b>‖²τ² + 2(<b>r</b> · <b>u</b>)τ + ‖<b>r</b>‖² − 4<i>R</i>² = 0</p>
+  <p data-en-html="We compare Σ ½&lt;i&gt;mv&lt;/i&gt;² just before and after the elastic collision, within numerical precision. Over a full shot, we account for losses from friction and rebounds, and the energy ½&lt;i&gt;mv&lt;/i&gt;² carried away by each potted or off-table ball at its recorded speed.">On compare Σ ½<i>mv</i>² juste avant et juste après le choc élastique, à la précision numérique près. Sur un coup entier, on compte les pertes par frottement et lors des rebonds, ainsi que l’énergie ½<i>mv</i>² emportée par chaque bille empochée ou sortie de table, calculée avec la vitesse enregistrée pour cet événement.</p>
 </section>
 
 <section class="slide" id="solveur">
-  <h2>Le solveur essaie des tirs</h2>
+  <h2 data-en-html="How the solver searches for shots">Le solveur essaie des tirs</h2>
   <ol>
-    <li>Explorer des couples (angle, vitesse) jusqu’à 6 m/s, sur des trajets directs ou avec un rebond avant le premier choc entre billes.</li>
-    <li>Simuler chaque candidat et lire le journal des premiers contacts, rebonds et empochages.</li>
-    <li>Retenir les tirs respectant les règles du défi. Afficher un meilleur tir avec ses événements, une cause d’échec certifiée ou « Aucun tir trouvé par la recherche ».</li>
+    <li data-en-html="Explore angle and speed combinations up to 6 m/s on direct paths or with one cushion rebound before the first ball collision.">Explorer des couples (angle, vitesse) jusqu’à 6 m/s, sur des trajets directs ou avec un rebond avant le premier choc entre billes.</li>
+    <li data-en-html="Simulate each candidate and read the log of first contacts, rebounds and pockets.">Simuler chaque candidat et lire le journal des premiers contacts, rebonds et empochages.</li>
+    <li data-en-html="Keep shots that meet the challenge rules. Show the best shot with its events, a verified reason for failure, or “Search found no shot.”">Retenir les tirs respectant les règles du défi. Afficher un meilleur tir avec ses événements, une cause d’échec certifiée ou « Aucun tir trouvé par la recherche ».</li>
   </ol>
-  <p class="note">Le compteur des tirs évalués donne la taille de la recherche.</p>
+  <p class="note" data-en-html="The shot counter shows how many candidates the solver evaluated.">Le compteur des tirs évalués donne la taille de la recherche.</p>
 </section>
 
 <section class="slide" id="demo">
-  <h2>Démo</h2>
-  <p class="lead">Observer l'ordre des chocs, les deux empochages et l'arrêt de la blanche.</p>
-  <a class="demo" href="../web/index.html">Ouvrir le simulateur</a>
-  <p>Pour comparer avec le calcul papier, repérer la portion horizontale de la trajectoire entre les deux chocs.</p>
+  <h2 data-en-html="Demo">Démo</h2>
+  <p class="lead" data-en-html="Watch the order of the collisions, the two pots and where the cue ball stops.">Observer l'ordre des chocs, les deux empochages et l'arrêt de la blanche.</p>
+  <a class="demo" href="../web/index.html" data-local-link="../web/index.html" data-en-html="Open the simulation">Ouvrir le simulateur</a>
+  <p data-en-html="To compare with the hand calculation, find the horizontal stretch of the path between the two collisions.">Pour comparer avec le calcul papier, repérer la portion horizontale de la trajectoire entre les deux chocs.</p>
 </section>
 
 <section class="slide" id="angles-de-visee">
-  <h2>Quels angles mènent à la poche ?</h2>
-  <p class="lead">Pour entrer dans une poche centrale, la bille doit arriver à environ 16,6° ou plus de la bande.</p>
-  <p>Pour une ouverture de largeur <i>w</i> et une bille de rayon <i>R</i>, la mâchoire du côté de l'approche exige une marge de <i>R</i> / sin <i>α</i> le long de l'ouverture. L'autre exige une marge de <i>R</i>. L'angle minimal est arcsin(<i>R</i> / (<i>w</i> − <i>R</i>)).</p>
-  <p>Activez <strong>Angles de visée</strong> et choisissez une bille puis une poche. Le vert indique les directions d'empochage vérifiées par le moteur. L'arc derrière la bille objet montre où placer le centre de la blanche à l'impact et passe au vert quand la blanche peut y arriver directement.</p>
+  <h2 data-en-html="Which angles lead to the pocket?">Quels angles mènent à la poche ?</h2>
+  <p class="lead" data-en-html="To enter a side pocket, the ball must approach at an angle of about 16.6° or more to the cushion.">Pour entrer dans une poche centrale, la bille doit arriver à environ 16,6° ou plus de la bande.</p>
+  <p data-en-html="For an opening of width &lt;i&gt;w&lt;/i&gt; and a ball of radius &lt;i&gt;R&lt;/i&gt;, the jaw on the approach side needs a clearance of &lt;i&gt;R&lt;/i&gt; / sin &lt;i&gt;α&lt;/i&gt; along the opening. The other jaw needs &lt;i&gt;R&lt;/i&gt;. The minimum angle is arcsin(&lt;i&gt;R&lt;/i&gt; / (&lt;i&gt;w&lt;/i&gt; − &lt;i&gt;R&lt;/i&gt;)).">Pour une ouverture de largeur <i>w</i> et une bille de rayon <i>R</i>, la mâchoire du côté de l'approche exige une marge de <i>R</i> / sin <i>α</i> le long de l'ouverture. L'autre exige une marge de <i>R</i>. L'angle minimal est arcsin(<i>R</i> / (<i>w</i> − <i>R</i>)).</p>
+  <p data-en-html="Turn on &lt;strong&gt;Acceptance angles&lt;/strong&gt; and choose a ball and a pocket. Green marks the potting directions verified by the engine. The arc behind the object ball shows where to place the cue ball’s centre at impact and turns green where the cue ball can reach that point directly.">Activez <strong>Angles de visée</strong> et choisissez une bille puis une poche. Le vert indique les directions d'empochage vérifiées par le moteur. L'arc derrière la bille objet montre où placer le centre de la blanche à l'impact et passe au vert quand la blanche peut y arriver directement.</p>
 </section>
 
 <section class="slide" id="projet">
-  <h2>Comment le projet a été réalisé</h2>
-  <p class="note">Bilan à la fin du tour R16. Les tours suivants figurent dans les <a href="../process/index.html">archives du projet</a>.</p>
+  <h2 data-en-html="How the project was made">Comment le projet a été réalisé</h2>
+  <p class="note" data-en-html="Summary at the end of R16. Later rounds appear in the &lt;a href=&quot;../process/index.html&quot; data-local-link=&quot;../process/index.html&quot;&gt;project records&lt;/a&gt;.">Bilan à la fin du tour R16. Les tours suivants figurent dans les <a href="../process/index.html" data-local-link="../process/index.html">archives du projet</a>.</p>
   <div class="cards">
-    <p class="card"><strong>Environ 70 min le 6 décembre 2026</strong> Installation de Codex CLI et connexion à 13 h 31 UTC. Première version complète fusionnée à 13 h 59 après R3. Fin de la relecture R16 à 14 h 40.</p>
-    <p class="card"><strong>Exécutions Codex</strong> 19 terminées, 1 interrompue (R2 attendait sur <code>stdin</code>). 9 tours Maker (R1, R2, R3 avec 4 Makers en parallèle, R5 avec 2, R7, R9, R11, R13, R15). 7 tours Reviewer (R4, R6, R8, R10, R12, R14, R16).</p>
-    <p class="card"><strong>18 corrections demandées</strong> R4 (6), R6 (2), R8 (2), R10 (3, dont 1 devenue caduque après le renommage du dépôt), R12 (1), R14 (3), R16 (1).</p>
-    <p class="card"><strong>1 218 939 jetons Codex</strong> Somme des lignes « tokens used ». Les exécutions terminées cumulent 3 414 s (environ 57 min). Le parallélisme réduit leur durée réelle.</p>
-    <p class="card"><strong>Claude et Codex</strong> Jetons Claude non mesurés précisément. Claude a rédigé les prompts, fusionné les branches et exécuté les commandes Git. Codex a écrit tout le code et les textes.</p>
-    <p class="card"><strong>Consignes et relecture</strong> Chaque Maker reçoit le contrat commun, son rôle, ses fichiers et ses modifications. Le Reviewer rend un verdict indépendant et numérote les corrections dans <code>process/reviews/</code>. Le Maker suivant reçoit le lien vers cette relecture.</p>
+    <p class="card" data-en-html="&lt;strong&gt;About 70 min on 6 December 2026&lt;/strong&gt; Codex CLI setup and sign-in at 13:31 UTC. The first complete version was merged at 13:59 after R3. The R16 review finished at 14:40."><strong>Environ 70 min le 6 décembre 2026</strong> Installation de Codex CLI et connexion à 13 h 31 UTC. Première version complète fusionnée à 13 h 59 après R3. Fin de la relecture R16 à 14 h 40.</p>
+    <p class="card" data-en-html="&lt;strong&gt;Codex runs&lt;/strong&gt; 19 completed, 1 interrupted (R2 was waiting on &lt;code&gt;stdin&lt;/code&gt;). 9 Maker rounds (R1, R2, R3 with 4 Makers in parallel, R5 with 2, R7, R9, R11, R13, R15). 7 Reviewer rounds (R4, R6, R8, R10, R12, R14, R16)."><strong>Exécutions Codex</strong> 19 terminées, 1 interrompue (R2 attendait sur <code>stdin</code>). 9 tours Maker (R1, R2, R3 avec 4 Makers en parallèle, R5 avec 2, R7, R9, R11, R13, R15). 7 tours Reviewer (R4, R6, R8, R10, R12, R14, R16).</p>
+    <p class="card" data-en-html="&lt;strong&gt;18 changes requested&lt;/strong&gt; R4 (6), R6 (2), R8 (2), R10 (3, one superseded by the repository rename), R12 (1), R14 (3), R16 (1)."><strong>18 corrections demandées</strong> R4 (6), R6 (2), R8 (2), R10 (3, dont 1 devenue caduque après le renommage du dépôt), R12 (1), R14 (3), R16 (1).</p>
+    <p class="card" data-en-html="&lt;strong&gt;1,218,939 Codex tokens&lt;/strong&gt; Sum of the “tokens used” lines. Completed runs total 3,414 s (about 57 min). Parallel runs reduced elapsed time."><strong>1 218 939 jetons Codex</strong> Somme des lignes « tokens used ». Les exécutions terminées cumulent 3 414 s (environ 57 min). Le parallélisme réduit leur durée réelle.</p>
+    <p class="card" data-en-html="&lt;strong&gt;Claude and Codex&lt;/strong&gt; Claude’s token use was not measured precisely. Claude wrote the prompts, merged branches and ran Git commands. Codex wrote the code and text."><strong>Claude et Codex</strong> Jetons Claude non mesurés précisément. Claude a rédigé les prompts, fusionné les branches et exécuté les commandes Git. Codex a écrit tout le code et les textes.</p>
+    <p class="card" data-en-html="&lt;strong&gt;Instructions and review&lt;/strong&gt; Each Maker receives the shared contract, role, files and requested changes. The Reviewer issues an independent verdict and numbers the fixes in &lt;code&gt;process/reviews/&lt;/code&gt;. The next Maker receives a link to that review."><strong>Consignes et relecture</strong> Chaque Maker reçoit le contrat commun, son rôle, ses fichiers et ses modifications. Le Reviewer rend un verdict indépendant et numérote les corrections dans <code>process/reviews/</code>. Le Maker suivant reçoit le lien vers cette relecture.</p>
   </div>
-  <p>R23 a mis la géométrie de la table aux dimensions WPA et recalculé les exemples. La relecture indépendante de R24 reste à faire.</p>
-  <p>R25 a ajouté les angles de visée et l'arc de la bille fantôme à la vue de dessus.</p>
-  <p class="note">Extraits des prompts. « Implement the engine exactly per the interface. » (<a href="../process/prompts/R3-engine-maker.md">Maker R3</a>) et « then a numbered list of required fixes, each with file, problem, and concrete fix » (<a href="../process/prompts/R4-reviewer.md">Reviewer R4</a>).</p>
+  <p data-en-html="R23 updated the table to WPA dimensions and recalculated the examples. R24 independently reviewed these changes.">R23 a mis la géométrie de la table aux dimensions WPA et recalculé les exemples. R24 a relu ces modifications de manière indépendante.</p>
+  <p data-en-html="R25 added acceptance angles and the ghost-ball arc to the overhead view.">R25 a ajouté les angles de visée et l'arc de la bille fantôme à la vue de dessus.</p>
+  <p class="note" data-en-html="Prompt excerpts. “Implement the engine exactly per the interface.” (&lt;a href=&quot;../process/prompts/R3-engine-maker.md&quot;&gt;Maker R3&lt;/a&gt;) and “then a numbered list of required fixes, each with file, problem, and concrete fix” (&lt;a href=&quot;../process/prompts/R4-reviewer.md&quot;&gt;Reviewer R4&lt;/a&gt;).">Extraits des prompts. « Implement the engine exactly per the interface. » (<a href="../process/prompts/R3-engine-maker.md">Maker R3</a>) et « then a numbered list of required fixes, each with file, problem, and concrete fix » (<a href="../process/prompts/R4-reviewer.md">Reviewer R4</a>).</p>
 </section>
 
 <section class="slide" id="conclusion">
-  <h2>À vous de prévoir le coup</h2>
-  <p>La géométrie fixe les contacts à viser. Les projections et le frottement déterminent quelles vitesses peuvent les relier.</p>
+  <h2 data-en-html="Predict the shot yourself">À vous de prévoir le coup</h2>
+  <p data-en-html="Geometry determines where the balls should meet. Projections and friction determine which speeds can connect those points.">La géométrie fixe les contacts à viser. Les projections et le frottement déterminent quelles vitesses peuvent les relier.</p>
   <ol>
-    <li>Calculer la distance d'arrêt sur le tapis pour une bille lancée à 0,600 m/s.</li>
-    <li>Expliquer par un produit scalaire pourquoi les deux directions de sortie sont perpendiculaires après un choc oblique sur une bille immobile.</li>
-    <li>Garder <code>b2</code> et les poches fixes. Déplacer <code>b1</code> de 5 cm vers le haut et prédire où passe la blanche après un premier choc qui vise toujours <i>P</i>₁. Vérifier en simulation.</li>
+    <li data-en-html="Calculate the stopping distance on the cloth for a ball launched at 0.600 m/s.">Calculer la distance d'arrêt sur le tapis pour une bille lancée à 0,600 m/s.</li>
+    <li data-en-html="Use a dot product to explain why the two outgoing directions are perpendicular after an oblique collision with a stationary ball.">Expliquer par un produit scalaire pourquoi les deux directions de sortie sont perpendiculaires après un choc oblique sur une bille immobile.</li>
+    <li data-en-html="Keep &lt;code&gt;b2&lt;/code&gt; and the pockets fixed. Move &lt;code&gt;b1&lt;/code&gt; up by 5 cm and predict the cue ball’s path after a first collision still aimed at &lt;i&gt;P&lt;/i&gt;₁. Check it in the simulation.">Garder <code>b2</code> et les poches fixes. Déplacer <code>b1</code> de 5 cm vers le haut et prédire où passe la blanche après un premier choc qui vise toujours <i>P</i>₁. Vérifier en simulation.</li>
   </ol>
 </section>
 </main>
-<nav aria-label="Navigation du diaporama" hidden>
-  <button type="button" id="previous" aria-label="Diapositive précédente">←</button>
+<nav aria-label="Navigation du diaporama" data-en-label="Slide navigation" hidden>
+  <button type="button" id="previous" aria-label="Diapositive précédente" data-en-label="Previous slide">←</button>
   <output id="counter" aria-live="polite" aria-atomic="true"></output>
-  <button type="button" id="next" aria-label="Diapositive suivante">→</button>
+  <button type="button" id="next" aria-label="Diapositive suivante" data-en-label="Next slide">→</button>
+  <div class="language" role="group" data-language-group aria-label="Langue">
+    <button type="button" data-language="fr" aria-pressed="true" aria-label="Français" lang="fr">FR</button>
+    <button type="button" data-language="en" aria-pressed="false" aria-label="English" lang="en">EN</button>
+  </div>
 </nav>
-<script>
+<script type="module">
+  import { applyLanguage, bindLanguage } from '../assets/lang.js';
+
+  const translations = [...document.querySelectorAll('[data-en-html], [data-en-label]')].map(element => {
+    const isLabel = element.hasAttribute('data-en-label');
+    return {
+      element,
+      isLabel,
+      fr: isLabel ? element.getAttribute('aria-label') : element.innerHTML,
+      en: isLabel ? element.dataset.enLabel : element.dataset.enHtml,
+    };
+  });
+  bindLanguage(language => {
+    for (const translation of translations) {
+      if (translation.isLabel) translation.element.setAttribute('aria-label', translation[language]);
+      else translation.element.innerHTML = translation[language];
+    }
+    applyLanguage(language);
+  });
+
   const slides = [...document.querySelectorAll('.slide')];
   const navigation = document.querySelector('nav');
   const previous = document.querySelector('#previous');

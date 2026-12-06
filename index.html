@@ -3,33 +3,115 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111b17">
+  <meta name="theme-color" content="#101f19">
   <title>Lycee Billard</title>
-  <link rel="stylesheet" href="web/css/app.css">
-  <script type="module" src="web/js/landing.js"></script>
+  <link rel="stylesheet" href="assets/landing.css">
+  <link rel="stylesheet" href="assets/prose.css">
+  <script type="module" src="assets/landing.js"></script>
 </head>
 <body>
-  <header class="site-header wrap">
-    <span class="wordmark"><span class="mark" aria-hidden="true"></span>Lycee Billard</span>
-    <div class="languages" role="group" data-i18n-aria="language" aria-label="Langue">
-      <button type="button" data-language="fr" aria-pressed="true">FR</button>
-      <button type="button" data-language="en" aria-pressed="false">EN</button>
+  <header class="wrap masthead">
+    <a class="brand" href="./" data-local-link="./"><span class="brand-mark" aria-hidden="true"></span>Lycee Billard</a>
+    <div class="language" role="group" data-language-group aria-label="Langue">
+      <button type="button" data-language="fr" aria-pressed="true" aria-label="Français" lang="fr">FR</button>
+      <button type="button" data-language="en" aria-pressed="false" aria-label="English" lang="en">EN</button>
     </div>
   </header>
   <main class="wrap">
-    <div class="intro">
-      <p class="eyebrow" data-i18n="course">Mathématiques et physique · Terminale</p>
-      <h1 data-i18n="title">Deux billes, un coup.</h1>
-      <p data-i18n="landingIntro">Explorez le billard américain et les lois du mouvement avec une simulation à trois billes.</p>
-    </div>
-    <nav data-i18n-aria="resources" aria-label="Ressources">
-      <ul class="landing-links">
-        <li><a href="web/index.html" data-lang-link="web/index.html" data-i18n="openSimulation">Ouvrir la simulation</a></li>
-        <li><a href="presentation/index.html" data-lang-link="presentation/index.html" data-i18n="openPresentation">Voir la présentation</a></li>
-        <li><a href="docs/fr/index.html" id="docs-link" data-i18n="openDocs">Lire la documentation</a></li>
-        <li><a href="process/index.html" data-lang-link="process/index.html" data-i18n="openRecords">Consulter le suivi du projet</a></li>
-      </ul>
-    </nav>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow" data-en="A high school maths and physics project">Un projet de maths et de physique en terminale</p>
+        <h1 id="hero-title" data-en="Two balls. One shot.">Deux billes. Un coup.</h1>
+        <p data-en="Can you pot two balls in one shot? Work out the trajectories, then put them to the test on a virtual pool table.">Peut-on empocher deux billes en un coup ? Calculez leurs trajectoires, puis vérifiez-les sur une table virtuelle.</p>
+        <div class="actions">
+          <a class="button primary" href="web/index.html" data-local-link="web/index.html" data-en="Launch the simulation">Lancer la simulation</a>
+          <a class="button" href="presentation/index.html" data-local-link="presentation/index.html" data-en="Presentation">Présentation</a>
+          <a class="button" href="docs/fr/index.html" data-local-link="docs/{lang}/index.html" data-en="Documentation">Documentation</a>
+        </div>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <svg viewBox="0 0 720 480" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="felt" x2=".8" y2="1">
+              <stop stop-color="#268663"/><stop offset="1" stop-color="#124632"/>
+            </linearGradient>
+            <linearGradient id="oak" x2=".8" y2="1">
+              <stop stop-color="#ac7951"/><stop offset="1" stop-color="#5d3927"/>
+            </linearGradient>
+            <linearGradient id="apron" x2="0" y2="1">
+              <stop stop-color="#51321f"/><stop offset=".42" stop-color="#301f17"/><stop offset="1" stop-color="#1b1510"/>
+            </linearGradient>
+            <radialGradient id="ivory" cx=".32" cy=".25" r=".76">
+              <stop stop-color="#fffef5"/><stop offset=".62" stop-color="#e5dfca"/><stop offset="1" stop-color="#888272"/>
+            </radialGradient>
+            <radialGradient id="gold" cx=".32" cy=".25" r=".76">
+              <stop stop-color="#fff49d"/><stop offset=".62" stop-color="#f4c242"/><stop offset="1" stop-color="#9e5a17"/>
+            </radialGradient>
+            <radialGradient id="red" cx=".32" cy=".25" r=".76">
+              <stop stop-color="#ffb18d"/><stop offset=".62" stop-color="#dd5642"/><stop offset="1" stop-color="#792717"/>
+            </radialGradient>
+            <filter id="soft-shadow" x="-.35" y="-.7" width="1.7" height="2.4"><feGaussianBlur stdDeviation="19"/></filter>
+          </defs>
+          <path d="M224 112 659 216 514 395 63 277Z" fill="#020805" opacity=".8" filter="url(#soft-shadow)" transform="translate(0 21)"/>
+          <g stroke-linejoin="round">
+            <path d="M59 251 511 355 664 182V221L513 393 59 288Z" fill="url(#apron)" stroke="#191614" stroke-width="3"/>
+            <path d="M72 274 513 376 652 217" fill="none" stroke="#9b6941" stroke-opacity=".42" stroke-width="2"/>
+            <path d="M59 251 217 79 664 182 511 355Z" fill="url(#oak)" stroke="#c19162" stroke-width="2"/>
+            <g transform="matrix(1 .23 -.78 .85 226 96)">
+              <rect width="416" height="174" rx="7" fill="url(#felt)" stroke="#173929" stroke-width="9"/>
+              <path d="M12 10H194M222 10H404M12 164H194M222 164H404M10 19V155M406 19V155" fill="none" stroke="#389175" stroke-width="5"/>
+              <g fill="#09110e" stroke="#422c1f" stroke-width="3">
+                <circle cx="3" cy="3" r="12"/><circle cx="208" cy="2" r="11"/><circle cx="413" cy="3" r="12"/>
+                <circle cx="3" cy="171" r="12"/><circle cx="208" cy="172" r="11"/><circle cx="413" cy="171" r="12"/>
+              </g>
+              <g fill="#dfb991">
+                <path d="M100 -12l4 3-4 3-4-3zm214 0 4 3-4 3-4-3zM100 181l4 3-4 3-4-3zm214 0 4 3-4 3-4-3z"/>
+              </g>
+            </g>
+            <g fill="#06271b" opacity=".7">
+              <ellipse cx="258" cy="228" rx="13" ry="5"/><ellipse cx="375" cy="243" rx="13" ry="5"/><ellipse cx="459" cy="201" rx="13" ry="5"/>
+            </g>
+            <circle cx="254" cy="219" r="10" fill="url(#ivory)"/>
+            <circle cx="371" cy="234" r="10" fill="url(#gold)"/>
+            <circle cx="455" cy="192" r="10" fill="url(#red)"/>
+          </g>
+        </svg>
+        <div class="hero-render"></div>
+      </div>
+    </section>
+
+    <section class="section about" aria-labelledby="about-title">
+      <h2 id="about-title" data-en="Why this project">Pourquoi ce projet</h2>
+      <p data-en="This project brings together the French Terminale specialities in mathematics and physics-chemistry. Vectors, Newton’s laws, oblique elastic collisions and friction let us model a real pool shot. Start with the pockets and work backwards by hand to find the cue ball’s starting direction and speed. Then replay the shot in the simulation to check your calculation.">Ce projet réunit les spécialités mathématiques et physique-chimie de terminale. Les vecteurs, les lois de Newton, les chocs obliques élastiques et le frottement permettent de modéliser un vrai coup de billard. Partez des poches et remontez le tir à la main pour retrouver la direction et la vitesse initiales de la blanche. Rejouez ensuite le coup dans la simulation pour vérifier le calcul.</p>
+    </section>
+
+    <section class="section" aria-labelledby="features-title">
+      <h2 id="features-title" data-en="What you can do">Ce que vous pouvez faire</h2>
+      <div class="features">
+        <article><h3 data-en="Simulate in 2D and 3D">Simuler en 2D et en 3D</h3><p data-en="Place the three balls, set your shot and follow the collisions from above or in perspective.">Placez les trois billes, réglez le tir et suivez les chocs de dessus ou en perspective.</p></article>
+        <article><h3 data-en="Find a shot with the solver">Trouver un tir avec le solveur</h3><p data-en="Search for an angle and speed that pot both object balls while keeping the cue ball on the table.">Cherchez un angle et une vitesse qui empochent les deux billes objets en gardant la blanche sur la table.</p></article>
+        <article><h3 data-en="Explore acceptance angles">Explorer les angles de visée</h3><p data-en="See which directions lead to a pocket and where the cue ball can make contact.">Visualisez les directions qui mènent à une poche et les points de contact que la blanche peut atteindre.</p></article>
+        <article><h3 data-en="Compare table types">Comparer les tables</h3><p data-en="Try 7, 8 and 9 ft pool tables or a 12 ft snooker table.">Essayez les tables de pool de 7, 8 et 9 pieds ou une table de snooker de 12 pieds.</p></article>
+        <article><h3 data-en="Calculate a shot by hand">Calculer un tir sur papier</h3><p data-en="Follow a worked example from the target pockets back to the cue ball’s initial speed.">Suivez un exemple détaillé, des poches visées jusqu’à la vitesse initiale de la blanche.</p></article>
+      </div>
+    </section>
+
+    <section class="section about" aria-labelledby="process-title">
+      <h2 id="process-title" data-en="How it was made">Comment il a été réalisé</h2>
+      <div>
+        <p data-en="Claude coordinated the work. Codex maker agents built the simulation and wrote the guides. Codex reviewer agents checked the changes and documented their findings.">Claude a coordonné le travail. Les agents Maker de Codex ont développé la simulation et rédigé les guides. Les agents Reviewer de Codex ont vérifié les modifications et documenté leurs conclusions.</p>
+        <div class="actions">
+          <a href="process/index.html" data-local-link="process/index.html" data-en="Project records">Archives du projet</a>
+          <a href="process/runs.md" data-en="Run log">Journal des exécutions</a>
+        </div>
+      </div>
+    </section>
   </main>
+  <footer class="wrap credit">
+    <p><span data-en="Made by">Réalisé par</span> <strong>Alina Pija-Szepesi</strong></p>
+    <button id="contact" class="button" type="button" data-en="Show email address" hidden>Afficher l’adresse e-mail</button>
+    <a id="email" hidden></a>
+    <noscript><p>activez JavaScript pour afficher l'adresse <span lang="en">/ enable JavaScript to show the email address</span></p></noscript>
+  </footer>
 </body>
 </html>
