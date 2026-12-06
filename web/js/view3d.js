@@ -80,14 +80,14 @@ export function createPerspectiveView(container) {
     frame = next;
     for (const ball of frame.balls) {
       const object = balls[ball.id];
-      object.visible = !ball.potted;
+      object.visible = !ball.potted && !ball.out;
       object.position.set(worldX(ball.x), R, worldZ(ball.y));
     }
     render();
   }
 
   function preset(name) {
-    const cue = frame?.balls.find(ball => ball.id === 'cue' && !ball.potted);
+    const cue = frame?.balls.find(ball => ball.id === 'cue' && !ball.potted && !ball.out);
     if (name === 'cue' && cue) {
       const angle = frame.angle;
       const dx = Math.cos(angle);

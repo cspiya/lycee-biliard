@@ -98,11 +98,17 @@ function start() {
     const cue = balls.find(ball => ball.id === 'cue');
     const dx = Math.cos(toRadians(angle));
     const dy = Math.sin(toRadians(angle));
-    const edge = (origin, direction, span) => {
+    const boundaryDistance = (origin, direction, span) => {
       if (Math.abs(direction) < 1e-12) return Infinity;
-      return ((direction > 0 ? span - R : R) - origin) / direction;
+      const edge = direction > 0 ? span : 0;
+      const line = direction > 0 ? edge - R : R;
+      const contact = (line - origin) / direction;
+      const x = cue.x + contact * dx;
+      const y = cue.y + contact * dy;
+      const inMouth = pockets.some(pocket => Math.hypot(x - pocket.x, y - pocket.y) < pocket.rc + R);
+      return inMouth ? (edge - origin) / direction : contact;
     };
-    let distance = Math.min(edge(cue.x, dx, L), edge(cue.y, dy, W));
+    let distance = Math.min(boundaryDistance(cue.x, dx, L), boundaryDistance(cue.y, dy, W));
     const stoppingDistance = speed ** 2 / (2 * TABLE.mu * TABLE.g);
     distance = Math.min(distance, stoppingDistance);
     for (const pocket of pockets) {
@@ -219,7 +225,7 @@ function start() {
     const cue = final.balls.find(ball => ball.id === 'cue');
     const potted = id => final.balls.some(ball => ball.id === id && ball.potted);
     if (cue.potted) verdict = { key: 'scratched' };
-    else if (!(cue.x >= 0 && cue.x <= L && cue.y >= 0 && cue.y <= W)) verdict = { key: 'cueOffTable' };
+    else if (cue.out || !(cue.x >= 0 && cue.x <= L && cue.y >= 0 && cue.y <= W)) verdict = { key: 'cueOffTable' };
     else if (!first?.ids.includes('cue') || !first.ids.some(id => id === 'b1' || id === 'b2')) {
       verdict = { key: 'firstContact' };
     }
@@ -239,7 +245,7 @@ function start() {
     const fraction = b ? (time - a.t) / (b.t - a.t) : 0;
     draw(a.balls.map(ball => {
       const next = b?.balls.find(item => item.id === ball.id);
-      if (!next || ball.potted || next.potted) return ball;
+      if (!next || ball.potted || ball.out || next.potted || next.out) return ball;
       const vx = (next.x - ball.x) / (b.t - a.t);
       const vy = (next.y - ball.y) / (b.t - a.t);
       return { ...ball, x: ball.x + (next.x - ball.x) * fraction, y: ball.y + (next.y - ball.y) * fraction, vx, vy };

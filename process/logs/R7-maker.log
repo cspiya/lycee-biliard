@@ -1,0 +1,1327 @@
+Reading additional input from stdin...
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.174.0
+--------
+workdir: /home/user/lycee-biliard
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a24baf-751a-7620-94db-241697f469f8
+--------
+user
+ROLE: MAKER (round R7). The independent reviewer requested changes in process/reviews/R6-review.md. Fix both required items exactly as described there (item 1: pocket mouth: let capture run through the opening, a genuine mouth miss becomes a separate 'out' event at the table edge and the ball is out of play; solver and UI treat a cue ball out of play as failure; any object ball out of play is not potted; keep R4 regressions and add the capture-after-crossing test; update the boundary-condition text in docs/en/design.md, docs/fr/conception.md, presentation/index.html consistently; item 2: wording in both guides). Also add the 'out' event to the UI event list and i18n (FR/EN). Run node --test until green. No em-dashes or en-dashes. Do not commit. Do not edit process/.
+warning: Codex could not find bubblewrap on PATH. Install bubblewrap with your OS package manager. See the sandbox prerequisites: https://developers.openai.com/codex/concepts/sandboxing#prerequisites. Codex will use the bundled bubblewrap in the meantime.
+codex
+I’ll read the R6 review and trace the pocket-mouth behavior before updating the code, docs, and tests.
+exec
+/bin/bash -lc "git status --short && rg --files -g 'AGENTS.md' -g '"'!node_modules'"' && cat process/reviews/R6-review.md" in /home/user/lycee-biliard
+ exited 1 in 0ms:
+?? process/logs/R7-maker.log
+?? process/prompts/R7-maker.md
+
+exec
+/bin/bash -lc "cat process/reviews/R6-review.md; rg --files -g '"'!process/**'"'" in /home/user/lycee-biliard
+ succeeded in 0ms:
+# Verdict: CHANGES REQUESTED
+
+## Required fixes
+
+1. **Blocking | Pocket-mouth repair prevents valid pots.** `web/js/physics.js:220–233`, `tests/engine.test.mjs:63–100`, `docs/en/design.md:15`, `docs/fr/conception.md:15`, `presentation/index.html:100–107`. Put the cue at (1.325, 0.250) m and shoot at −90° and 0.400 m/s. At the bottom cushion contact line, the centre is 0.06198 m from the side-pocket centre, inside the 0.088575 m mouth but outside the 0.060 m capture circle. The agreed model skips that rebound and the ball reaches the capture circle at y = 0.02398 m. The engine instead reflects at y = 0.028575 m. Restore the mouth check and let capture run through the opening. Resolve a genuine mouth miss with a separate boundary event, such as an out-of-play event at the table edge, and enforce that outcome in the solver and UI. Keep regressions for the two R4 escape paths and add this capture-after-crossing case.
+2. **Medium | Both collision derivations call pairs of numbers roots.** `docs/en/design.md:31`, `docs/fr/conception.md:31`. State that each pair consists of the two roots of the same polynomial, counted with multiplicity. In French, “Les deux couples sont donc formés des mêmes racines, éventuellement dans l’ordre inverse.”
+
+## Verification
+
+- **R4 recheck.** The mouth change prevents both original escapes and the solver and UI have cue-in-play checks. Item 1 records the remaining boundary defect. The top-bank regression now finds and replays a valid bank-first candidate, and the UI checks the first ball collision. The root guide links and prompt index use relative paths with Jekyll disabled. Failure messaging now distinguishes the certified energy bound from an inconclusive search. Both guides have corrected TeX and the French distance wording, and the deck describes event stepping and the quadratic and quartic cases.
+- **Engine and solver.** `node --test` passed. The equal-mass impulse exchanges the normal components and preserves each tangential component, conserving vector momentum and kinetic energy. Analytic friction stops, normal-only cushion restitution, swept capture before the contact line and the high-speed moving-ball no-tunnelling case passed. Independent replay of the default best shot (45°, 1.025 m/s) potted b1 top-middle and b2 top-right and left the cue stopped on the table. The 0.750 m/s preset correctly returns `speed_limit` from a 0.792701 m/s lower bound. The solver searches direct and single-bank approaches before the first collision, so an inconclusive result does not rule out a shot.
+- **Numbers and French.** Recomputed the guide and slide constructions, speeds, event sequences and rest points, along with the three failed direct routes and both lower-cap bounds. The guide's launch threshold is 1.108755 m/s and the deck's worked launch is 1.011281 m/s. The deck's two cue rebounds and rest point round to the published coordinates. No incorrect reported number found at the stated precision. The guides cover equivalent content, including the excluded effects, backward method, impossible routes and project history. The French reads correctly apart from the mathematical wording in item 2.
+- **Web and deck.** Local imports match exports, queried DOM IDs exist, and the EN/FR dictionaries cover the UI keys. Relative HTML links and assets resolve with the `/lycee-biliard/` prefix. The 20-slide script passed button, keyboard and hash navigation checks with a mocked DOM. The Three.js import map matches the published r170 module and OrbitControls paths. [Three.js r170](https://raw.githubusercontent.com/mrdoob/three.js/r170/build/three.module.js) · [OrbitControls r170](https://raw.githubusercontent.com/mrdoob/three.js/r170/examples/jsm/controls/OrbitControls.js)
+- The sandbox denied the Python server socket and Chromium failed on sandbox-host socket shutdown. Both escalation requests were rejected by automatic approval. Browser rendering, Canvas/WebGL interaction, rendered guide equations, live CDN loads and page-console output remain unverified.
+
+## Optional suggestions
+
+- Add a preset for the deck example so readers can replay the exact coordinates, angle and speed from the demo slide.
+- Update the project records index with the R5 and R6 artifacts and fill in the totals once the review rounds are complete.
+docs/guide.js
+docs/guide.css
+docs/fr/conception.md
+docs/fr/index.html
+docs/en/index.html
+docs/en/design.md
+package.json
+tests/engine.test.mjs
+LICENSE
+index.html
+README.md
+web/js/solver.js
+web/js/physics.js
+web/js/view2d.js
+web/js/view3d.js
+web/js/ui.js
+web/js/i18n.js
+web/css/app.css
+web/index.html
+presentation/index.html
+
+exec
+/bin/bash -lc "ls -a; cat web/js/physics.js; rg -n 'potted|inPlay|pocket|cushion' web/js/{solver,ui,i18n,view2d,view3d}.js; cat tests/engine.test.mjs; rg -n 'racines|roots|boundary|capture|embouchure' docs/{en/design,fr/conception}.md presentation/index.html" in /home/user/lycee-biliard
+ succeeded in 0ms:
+.
+..
+.agents
+.aws
+.codex
+.git
+.nojekyll
+LICENSE
+README.md
+docs
+index.html
+package.json
+presentation
+process
+tests
+web
+const L = 2.54;
+const W = 1.27;
+const R = 0.028575;
+
+export const TABLE = {
+  L, W, R, m: 0.17, mu: 0.015, g: 9.81, e: 0.9,
+  pockets: [
+    { x: 0, y: 0, rc: 0.055, name: 'bottom-left' },
+    { x: L / 2, y: 0, rc: 0.06, name: 'bottom-middle' },
+    { x: L, y: 0, rc: 0.055, name: 'bottom-right' },
+    { x: 0, y: W, rc: 0.055, name: 'top-left' },
+    { x: L / 2, y: W, rc: 0.06, name: 'top-middle' },
+    { x: L, y: W, rc: 0.055, name: 'top-right' },
+  ],
+};
+
+const EPS = 1e-9;
+const DIAMETER = 2 * R;
+const rails = [
+  { axis: 'x', line: R, outward: -1, name: 'left' },
+  { axis: 'x', line: L - R, outward: 1, name: 'right' },
+  { axis: 'y', line: R, outward: -1, name: 'bottom' },
+  { axis: 'y', line: W - R, outward: 1, name: 'top' },
+];
+
+export function createState(balls) {
+  return {
+    t: 0,
+    balls: balls.map(({ id, x, y }) => ({ id, x, y, vx: 0, vy: 0, potted: false, pocket: null })),
+  };
+}
+
+function cloneState(state) {
+  return { t: state.t, balls: state.balls.map(ball => ({ ...ball })) };
+}
+
+export function shoot(state, angleRad, speed) {
+  const shot = cloneState(state);
+  const cue = shot.balls.find(ball => ball.id === 'cue');
+  cue.vx = speed * Math.cos(angleRad);
+  cue.vy = speed * Math.sin(angleRad);
+  return shot;
+}
+
+function motion(ball, deceleration) {
+  const speed = Math.hypot(ball.vx, ball.vy);
+  return speed > 0
+    ? { speed, x: ball.vx / speed, y: ball.vy / speed, stop: speed / deceleration }
+    : { speed: 0, x: 0, y: 0, stop: Infinity };
+}
+
+function distance(move, t, deceleration) {
+  const elapsed = Math.min(t, move.stop);
+  return elapsed * (move.speed - 0.5 * deceleration * elapsed);
+}
+
+function travelTime(length, speed, deceleration) {
+  if (length <= 0) return 0;
+  const remaining = speed * speed - 2 * deceleration * length;
+  if (speed === 0 || remaining < -EPS) return Infinity;
+  return 2 * length / (speed + Math.sqrt(Math.max(0, remaining)));
+}
+
+function circleEntry(x, y, ux, uy, radius) {
+  const gap = x * x + y * y - radius * radius;
+  if (gap <= 0) return 0;
+  const toward = -(x * ux + y * uy);
+  const discriminant = toward * toward - gap;
+  if (toward <= 0 || discriminant < 0) return Infinity;
+  return gap / (toward + Math.sqrt(discriminant));
+}
+
+function polynomial(coefficients, t) {
+  return coefficients.reduceRight((value, term) => value * t + term, 0);
+}
+
+// Derivative roots partition a polynomial into monotone intervals.
+function roots(coefficients, end, tolerance) {
+  while (coefficients.length > 1 && coefficients.at(-1) === 0) coefficients.pop();
+  if (coefficients.length === 1) return [];
+  if (coefficients.length === 2) {
+    const root = -coefficients[0] / coefficients[1];
+    return root > 0 && root < end ? [root] : [];
+  }
+  const derivative = coefficients.slice(1).map((term, i) => term * (i + 1));
+  const points = [0, ...roots(derivative, end, tolerance), end];
+  const result = [];
+  for (let i = 1; i < points.length; i++) {
+    let lo = points[i - 1];
+    let hi = points[i];
+    const left = polynomial(coefficients, lo);
+    const right = polynomial(coefficients, hi);
+    if (i > 1 && Math.abs(left) <= 1e-14) result.push(lo);
+    if (left * right >= 0) continue;
+    while (hi - lo > tolerance) {
+      const mid = (lo + hi) / 2;
+      if (mid === lo || mid === hi) break;
+      if (Math.sign(polynomial(coefficients, mid)) === Math.sign(left)) lo = mid;
+      else hi = mid;
+    }
+    result.push((lo + hi) / 2);
+  }
+  return result;
+}
+
+function contactTime(a, b, ma, mb, horizon, deceleration, tolerance) {
+  const x = b.x - a.x;
+  const y = b.y - a.y;
+  const gap = x * x + y * y - DIAMETER * DIAMETER;
+  const vx = b.vx - a.vx;
+  const vy = b.vy - a.vy;
+  const approach = x * vx + y * vy;
+  if (gap <= EPS && approach < -EPS) return 0;
+  if (!ma.speed || !mb.speed) {
+    if (!ma.speed && !mb.speed) return Infinity;
+    if (gap <= 0) return Infinity;
+    const mx = ma.speed ? -ma.x : mb.x;
+    const my = ma.speed ? -ma.y : mb.y;
+    return travelTime(circleEntry(x, y, mx, my, DIAMETER), ma.speed || mb.speed, deceleration);
+  }
+
+  const reach = DIAMETER + distance(ma, horizon, deceleration) + distance(mb, horizon, deceleration);
+  if (x * x + y * y > reach * reach) return Infinity;
+  const ax = 0.5 * deceleration * (ma.x - mb.x);
+  const ay = 0.5 * deceleration * (ma.y - mb.y);
+  const coefficients = [
+    gap, 2 * approach, vx * vx + vy * vy + 2 * (x * ax + y * ay),
+    2 * (vx * ax + vy * ay), ax * ax + ay * ay,
+  ];
+  const derivative = coefficients.slice(1).map((term, i) => term * (i + 1));
+  const time = roots(coefficients, horizon, tolerance).find(t => polynomial(derivative, t) < -EPS);
+  if (time !== undefined) return time;
+  if (Math.abs(polynomial(coefficients, horizon)) <= 1e-12 && polynomial(derivative, horizon) < -EPS) {
+    return horizon;
+  }
+  return Infinity;
+}
+
+function velocity(ball) {
+  return { vx: ball.vx, vy: ball.vy, speed: Math.hypot(ball.vx, ball.vy) };
+}
+
+function resolve(event, t) {
+  const { type, ball, other, pocket, rail } = event;
+  const result = { t, type, ids: other ? [ball.id, other.id] : [ball.id] };
+  if (type === 'ball') {
+    const separation = Math.hypot(other.x - ball.x, other.y - ball.y);
+    const x = (other.x - ball.x) / separation;
+    const y = (other.y - ball.y) / separation;
+    const impulse = (ball.vx - other.vx) * x + (ball.vy - other.vy) * y;
+    if (!(impulse > EPS)) return null;
+    const before = [velocity(ball), velocity(other)];
+    const striker = before[0].speed ? 0 : 1;
+    const incoming = before[striker];
+    const projection = (incoming.vx * x + incoming.vy * y) * (striker === 0 ? 1 : -1);
+    ball.vx -= impulse * x;
+    ball.vy -= impulse * y;
+    other.vx += impulse * x;
+    other.vy += impulse * y;
+    for (const member of [ball, other]) {
+      if (Math.hypot(member.vx, member.vy) < EPS) member.vx = member.vy = 0;
+    }
+    result.data = {
+      normal: { x, y }, before, after: [velocity(ball), velocity(other)],
+      cutAngle: Math.acos(Math.max(-1, Math.min(1, projection / incoming.speed))),
+      positions: [{ x: ball.x, y: ball.y }, { x: other.x, y: other.y }],
+    };
+  } else if (type === 'cushion') {
+    const before = velocity(ball);
+    ball[rail.axis] = rail.line;
+    ball['v' + rail.axis] *= -TABLE.e;
+    result.data = { rail: rail.name, before, after: velocity(ball) };
+  } else {
+    if (type === 'pocket') {
+      const move = velocity(ball);
+      const miss = move.speed
+        ? Math.abs((pocket.x - ball.x) * move.vy - (pocket.y - ball.y) * move.vx) / move.speed
+        : Math.hypot(pocket.x - ball.x, pocket.y - ball.y);
+      result.pocket = ball.pocket = pocket.name;
+      result.data = { margin: Math.max(0, pocket.rc - miss), speed: move.speed };
+      ball.potted = true;
+    }
+    ball.vx = ball.vy = 0;
+  }
+  return result;
+}
+
+export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = {}) {
+  const final = cloneState(state);
+  const { balls } = final;
+  const frames = [];
+  const events = [];
+  const end = final.t + tMax;
+  const deceleration = TABLE.mu * TABLE.g;
+  const tolerance = dt > 0 ? Math.max(1e-13, Math.min(1e-10, dt * 1e-6)) : 1e-10;
+  const frame = () => ({
+    t: final.t, balls: balls.map(({ id, x, y, potted }) => ({ id, x, y, potted })),
+  });
+  const recording = Number.isFinite(recordEvery) && recordEvery > 0;
+  const start = final.t;
+  let sample = 0;
+  if (recording) frames.push(frame());
+
+  // Advance between physical events. Frame sampling never changes the trajectory.
+  while (true) {
+    const moves = balls.map(ball => motion(ball, deceleration));
+    let horizon = Math.min(Math.max(0, end - final.t), ...moves.map(move => move.stop));
+    let next = null;
+    const select = (time, priority, event) => {
+      if (time > horizon + EPS || !Number.isFinite(time)) return;
+      if (next && time >= horizon - EPS && priority >= next.priority) return;
+      horizon = Math.max(0, Math.min(time, end - final.t));
+      next = { ...event, priority };
+    };
+
+    for (let i = 0; i < balls.length; i++) {
+      const ball = balls[i];
+      const move = moves[i];
+      if (ball.potted) continue;
+      for (const pocket of TABLE.pockets) {
+        const length = circleEntry(ball.x - pocket.x, ball.y - pocket.y, move.x, move.y, pocket.rc);
+        select(travelTime(length, move.speed, deceleration), 0, { type: 'pocket', ball, pocket });
+      }
+      if (!move.speed) continue;
+      select(move.stop, 3, { type: 'stop', ball });
+      for (const rail of rails) {
+        const component = move[rail.axis];
+        if (component * rail.outward <= 0) continue;
+        const length = Math.max(0, (rail.line - ball[rail.axis]) / component);
+        // A pocket entry wins any tie with the cushion. Outside the capture
+        // circle the mouth jaw reflects the ball like the rest of the rail.
+        select(travelTime(length, move.speed, deceleration), 2, { type: 'cushion', ball, rail });
+      }
+    }
+
+    for (let i = 0; i < balls.length; i++) {
+      if (balls[i].potted) continue;
+      for (let j = i + 1; j < balls.length; j++) {
+        if (balls[j].potted) continue;
+        const time = contactTime(balls[i], balls[j], moves[i], moves[j], horizon, deceleration, tolerance);
+        if (time <= horizon + EPS) {
+          const dx = balls[j].x + moves[j].x * distance(moves[j], time, deceleration)
+            - balls[i].x - moves[i].x * distance(moves[i], time, deceleration);
+          const dy = balls[j].y + moves[j].y * distance(moves[j], time, deceleration)
+            - balls[i].y - moves[i].y * distance(moves[i], time, deceleration);
+          const s1 = Math.max(0, moves[i].speed - deceleration * time);
+          const s2 = Math.max(0, moves[j].speed - deceleration * time);
+          if (dx * (s1 * moves[i].x - s2 * moves[j].x)
+              + dy * (s1 * moves[i].y - s2 * moves[j].y) > EPS) {
+            select(time, 1, { type: 'ball', ball: balls[i], other: balls[j] });
+          }
+        }
+      }
+    }
+
+    if (!next && !moves.some(move => move.speed)) break;
+    if (recording) {
+      for (let t = start + (sample + 1) * recordEvery; t < final.t + horizon - EPS;
+        t = start + (sample + 1) * recordEvery) {
+        frames.push({
+          t,
+          balls: balls.map(({ id, x, y, potted }, i) => {
+            const length = distance(moves[i], t - final.t, deceleration);
+            return { id, x: x + length * moves[i].x, y: y + length * moves[i].y, potted };
+          }),
+        });
+        sample++;
+      }
+    }
+
+    balls.forEach((ball, i) => {
+      const move = moves[i];
+      const length = distance(move, horizon, deceleration);
+      ball.x += length * move.x;
+      ball.y += length * move.y;
+      const remaining = Math.max(0, move.speed - deceleration * horizon);
+      ball.vx = remaining * move.x;
+      ball.vy = remaining * move.y;
+    });
+    final.t += horizon;
+    if (next) {
+      const event = resolve(next, final.t);
+      if (event) events.push(event);
+    }
+    balls.forEach((ball, i) => {
+      if (ball === next?.ball || ball === next?.other || !moves[i].speed) return;
+      if (horizon >= moves[i].stop - EPS) {
+        ball.vx = ball.vy = 0;
+        events.push({ t: final.t, type: 'stop', ids: [ball.id] });
+      }
+    });
+    if (recording && start + (sample + 1) * recordEvery <= final.t + EPS) {
+      frames.push(frame());
+      sample++;
+    }
+    if (!next || final.t >= end) break;
+  }
+  if (recording && frames.at(-1).t < final.t) frames.push(frame());
+  for (const ball of balls) {
+    if (!ball.potted && !(ball.x >= -EPS && ball.x <= L + EPS && ball.y >= -EPS && ball.y <= W + EPS)) {
+      throw new Error('Ball left the table: ' + ball.id);
+    }
+  }
+  return { frames, events, final };
+}
+web/js/solver.js:7:export function ghostBall(objectBall, pocket) {
+web/js/solver.js:8:  const dx = pocket.x - objectBall.x;
+web/js/solver.js:9:  const dy = pocket.y - objectBall.y;
+web/js/solver.js:18:export function cutAngle(cueBall, objectBall, pocket) {
+web/js/solver.js:19:  const ghost = ghostBall(objectBall, pocket);
+web/js/solver.js:22:  const ox = pocket.x - objectBall.x;
+web/js/solver.js:23:  const oy = pocket.y - objectBall.y;
+web/js/solver.js:38:    const ghosts = TABLE.pockets.map(pocket => ghostBall(ball, pocket));
+web/js/solver.js:41:      // account for the loss of normal speed at the cushion.
+web/js/solver.js:77:  if (!cue || objects.length !== 2 || cue.potted || objects.some(ball => ball.potted)) {
+web/js/solver.js:85:  // combined distance: the cue must make contact and each object must reach a pocket.
+web/js/solver.js:87:    Math.min(...TABLE.pockets.map(pocket => Math.hypot(ball.x - pocket.x, ball.y - pocket.y) - pocket.rc))), 0);
+web/js/solver.js:107:    const pots = events.filter(event => event.type === 'pocket' && event.ids[0] !== 'cue');
+web/js/solver.js:110:    const cueOnTable = !finalCue.potted && finalCue.x >= 0 && finalCue.x <= TABLE.L &&
+web/js/solver.js:115:        event.type === 'pocket' ? event.ids[0] + '>' + event.pocket : event.ids.join('+')
+web/js/view3d.js:7:  const { L, W, R, pockets } = TABLE;
+web/js/view3d.js:64:  for (const { x, y, rc } of pockets) {
+web/js/view3d.js:65:    const pocket = mesh(new THREE.CircleGeometry(rc, 40), hole, x, .001, y, false);
+web/js/view3d.js:66:    pocket.rotation.x = -Math.PI / 2;
+web/js/view3d.js:83:      object.visible = !ball.potted;
+web/js/view3d.js:90:    const cue = frame?.balls.find(ball => ball.id === 'cue' && !ball.potted);
+web/js/view2d.js:7:  const { L, W, R, pockets } = TABLE;
+web/js/view2d.js:45:    for (const pocket of pockets) {
+web/js/view2d.js:46:      circle(pocket, pocket.rc, '#101814', '#946f50', .007);
+web/js/view2d.js:56:      if (ball.potted) continue;
+web/js/view2d.js:114:      if (ball.potted || distance >= nearest) continue;
+web/js/i18n.js:15:  ball: 'Choc entre billes', cushion: 'Rebond sur une bande', pocket: 'Empochage', stop: 'Arrêt',
+web/js/i18n.js:48:  ball: 'Ball collision', cushion: 'Cushion rebound', pocket: 'Pot', stop: 'Stop',
+web/js/i18n.js:52:  won: 'Successful shot. Both object balls were potted and the cue ball stayed in play.',
+web/js/i18n.js:53:  scratched: 'Foul. The cue ball was potted.',
+web/js/i18n.js:56:  missed: 'Missed shot. Both object balls must be potted.',
+web/js/ui.js:21:  const { L, W, R, pockets } = TABLE;
+web/js/ui.js:108:    for (const pocket of pockets) {
+web/js/ui.js:109:      const x = pocket.x - cue.x;
+web/js/ui.js:110:      const y = pocket.y - cue.y;
+web/js/ui.js:112:      const discriminant = pocket.rc ** 2 - (x * dy - y * dx) ** 2;
+web/js/ui.js:187:    if (pockets.some(pocket => Math.hypot(x - pocket.x, y - pocket.y) <= pocket.rc)) return;
+web/js/ui.js:220:    const potted = id => final.balls.some(ball => ball.id === id && ball.potted);
+web/js/ui.js:221:    if (cue.potted) verdict = { key: 'scratched' };
+web/js/ui.js:226:    else if (potted('b1') && potted('b2')) verdict = { key: 'won', success: true };
+web/js/ui.js:242:      if (!next || ball.potted || next.potted) return ball;
+web/js/ui.js:323:      if (event.pocket) details.push(t(event.pocket));
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { TABLE, createState, shoot, simulate } from '../web/js/physics.js';
+import { cutAngle, ghostBall, solve } from '../web/js/solver.js';
+
+const acceleration = TABLE.mu * TABLE.g;
+
+function near(actual, expected, tolerance = 1e-8) {
+  assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} differs from ${expected}`);
+}
+
+function obliqueImpact() {
+  const state = createState([
+    { id: 'cue', x: 0.4, y: 0.6 },
+    { id: 'b1', x: 0.8, y: 0.63 },
+    { id: 'b2', x: 2, y: 0.8 },
+  ]);
+  const shot = shoot(state, 0, 2);
+  const event = simulate(shot).events.find(event => event.type === 'ball');
+  assert.deepEqual(event.ids, ['cue', 'b1']);
+  assert.equal(state.balls[0].vx, 0);
+  assert.equal(shot.balls[0].vx, 2);
+  return event.data;
+}
+
+test('an oblique collision conserves vector momentum and kinetic energy', () => {
+  const { before, after } = obliqueImpact();
+  const momentum = (pair, axis) => TABLE.m * (pair[0][axis] + pair[1][axis]);
+  const energy = pair => 0.5 * TABLE.m * (pair[0].speed ** 2 + pair[1].speed ** 2);
+  near(momentum(before, 'vx'), momentum(after, 'vx'));
+  near(momentum(before, 'vy'), momentum(after, 'vy'));
+  near(energy(before), energy(after));
+});
+
+test('outgoing velocities are perpendicular after an oblique hit on a stationary ball', () => {
+  const { after: [cue, object], cutAngle: angle } = obliqueImpact();
+  assert.ok(cue.speed > 0 && object.speed > 0);
+  near(cue.vx * object.vx + cue.vy * object.vy, 0);
+  near(angle, Math.asin(0.03 / (2 * TABLE.R)));
+});
+
+test('a cushion reverses and scales only the normal component', () => {
+  const state = createState([{ id: 'cue', x: 0.2, y: 0.6 }]);
+  const event = simulate(shoot(state, Math.PI - 0.25, 1)).events.find(event => event.type === 'cushion');
+  assert.deepEqual(event.ids, ['cue']);
+  assert.equal(event.data.rail, 'left');
+  near(event.data.after.vx, -TABLE.e * event.data.before.vx);
+  near(event.data.after.vy, event.data.before.vy);
+});
+
+test('friction stops a ball at the analytic distance and time', () => {
+  const state = createState([{ id: 'cue', x: 0.3, y: 0.6 }]);
+  const speed = 0.4;
+  const result = simulate(shoot(state, 0, speed), { recordEvery: 0.03 });
+  near(result.final.balls[0].x, 0.3 + speed ** 2 / (2 * acceleration));
+  near(result.final.t, speed / acceleration);
+  assert.equal(result.final.balls[0].vx, 0);
+  assert.deepEqual(result.events.map(event => event.type), ['stop']);
+  near(result.frames[1].t, 0.03);
+  near(result.frames.at(-1).t, result.final.t);
+});
+
+test('a side pocket captures a ball that reaches its circle before the cushion line', () => {
+  const state = createState([{ id: 'cue', x: TABLE.L / 2 + 0.05, y: 0.25 }]);
+  const result = simulate(shoot(state, -Math.PI / 2, 1), { dt: 0.5 });
+  assert.deepEqual(result.events.map(event => event.type), ['pocket']);
+  assert.equal(result.events[0].pocket, 'bottom-middle');
+  const ball = result.final.balls[0];
+  assert.equal(ball.potted, true);
+  assert.ok(ball.y > TABLE.R);
+  near(Math.hypot(ball.x - TABLE.L / 2, ball.y), 0.06);
+});
+
+function assertOnTable(ball) {
+  assert.equal(ball.potted, false);
+  assert.ok(ball.x >= 0 && ball.x <= TABLE.L);
+  assert.ok(ball.y >= 0 && ball.y <= TABLE.W);
+}
+
+test('a cue ball that misses the bottom-middle capture circle rebounds at the jaw', () => {
+  const state = createState([{ id: 'cue', x: 1.340, y: 0.250 }]);
+  const result = simulate(shoot(state, -Math.PI / 2, 1));
+  assert.equal(result.events[0].type, 'cushion');
+  assert.equal(result.events[0].data.rail, 'bottom');
+  assertOnTable(result.final.balls[0]);
+});
+
+test('a double pot with a top pocket-mouth miss leaves the cue on the table', () => {
+  const state = createState([
+    { id: 'cue', x: 0.987157287525381, y: 0.782842712474619 },
+    { id: 'b1', x: 1.27, y: 0.44285 },
+    { id: 'b2', x: 1.780597779607492, y: 0.4699271165795223 },
+  ]);
+  const { events, final } = simulate(shoot(state, -Math.PI / 4, 3.25));
+  assert.deepEqual(events.filter(event => event.type === 'pocket').map(event => event.ids[0]), ['b1', 'b2']);
+  const rebound = events.find(event => event.type === 'cushion');
+  assert.deepEqual(rebound.ids, ['cue']);
+  assert.equal(rebound.data.rail, 'top');
+  assertOnTable(final.balls[0]);
+});
+
+test('two moving balls collide at finite-radius contact even with a large dt', () => {
+  const state = createState([{ id: 'cue', x: 0.4, y: 0.6 }, { id: 'b1', x: 1, y: 0.62 }]);
+  state.balls[0].vx = 6;
+  state.balls[1].vx = -4;
+  const event = simulate(state, { dt: 0.5, tMax: 0.1 }).events[0];
+  assert.equal(event.type, 'ball');
+  const [a, b] = event.data.positions;
+  near(Math.hypot(a.x - b.x, a.y - b.y), 2 * TABLE.R);
+  const closingDistance = 0.6 - Math.sqrt((2 * TABLE.R) ** 2 - 0.02 ** 2);
+  near(10 * event.t - acceleration * event.t ** 2, closingDistance);
+});
+
+function doublePotLayout() {
+  const b2 = { id: 'b2', x: 2, y: 0.32 };
+  const secondGhost = ghostBall(b2, TABLE.pockets[2]);
+  return createState([
+    { id: 'cue', x: 0.95, y: secondGhost.y - 0.32 },
+    { id: 'b1', x: 1.27, y: secondGhost.y + 2 * TABLE.R },
+    b2,
+  ]);
+}
+
+test('the solver finds a verified two-pocket shot', () => {
+  const state = doublePotLayout();
+  const [cue, b1] = state.balls;
+  near(cutAngle(cue, b1, TABLE.pockets[4]), Math.PI / 4);
+  const solution = solve(state);
+  assert.equal(solution.success, true);
+  assert.equal(solution.reason, null);
+  assert.ok(solution.best.speed <= 6);
+  const replay = simulate(shoot(state, solution.best.angle, solution.best.speed));
+  assert.equal(replay.events[0].type, 'ball');
+  assert.ok(replay.events[0].ids.includes('cue'));
+  assert.deepEqual(replay.final.balls.map(ball => ball.potted), [false, true, true]);
+});
+
+test('the solver finds a top-cushion-first route on the reviewer layout', () => {
+  const cornerDistance = Math.hypot(0.54, 0.5);
+  const state = createState([
+    { id: 'cue', x: 0.39478205367551006, y: 1.0927661707505667 },
+    { id: 'b1', x: 1.27, y: 0.5 - 2 * TABLE.R },
+    { id: 'b2', x: 2 + 2 * TABLE.R * 0.54 / cornerDistance, y: 0.5 - TABLE.R / cornerDistance },
+  ]);
+  const speed = 1.3227685283110455;
+  const referenceAngle = 48.012787504183336 * Math.PI / 180;
+  const solution = solve(state, { maxSpeed: speed, speedStep: 1 });
+  assert.equal(solution.success, true);
+  const bank = solution.candidates.find(candidate => candidate.events[0].data?.rail === 'top');
+  assert.ok(bank);
+  for (const shot of [shoot(state, referenceAngle, speed), shoot(state, bank.angle, bank.speed)]) {
+    const { events, final } = simulate(shot);
+    assert.equal(events[0].type, 'cushion');
+    assert.equal(events[0].data.rail, 'top');
+    assert.deepEqual(events.find(event => event.type === 'ball').ids, ['cue', 'b1']);
+    assert.deepEqual(events.filter(event => event.type === 'pocket').map(event => event.ids[0]), ['b1', 'b2']);
+    assertOnTable(final.balls[0]);
+  }
+});
+
+test('an inconclusive search does not diagnose a rail-touching object as frozen', () => {
+  const state = createState([
+    { id: 'cue', x: 0.30, y: TABLE.W / 2 },
+    { id: 'b1', x: TABLE.L / 2, y: TABLE.R },
+    { id: 'b2', x: TABLE.L - 0.30, y: TABLE.W / 2 },
+  ]);
+  const solution = solve(state, { tMax: 0.01 });
+  assert.ok(solution.stats.evaluated > 0);
+  assert.equal(solution.reason, 'not_found');
+});
+
+test('the solver diagnoses an impossible shot under a speed cap', () => {
+  const state = createState([
+    { id: 'cue', x: 0.30, y: TABLE.W / 2 },
+    { id: 'b1', x: TABLE.L / 2, y: TABLE.W / 2 },
+    { id: 'b2', x: TABLE.L - 0.30, y: TABLE.W / 2 },
+  ]);
+  const solution = solve(state, { maxSpeed: 0.75 });
+  assert.equal(solution.success, false);
+  assert.equal(solution.best, null);
+  assert.equal(solution.reason, 'speed_limit');
+  assert.equal(solution.stats.evaluated, 0);
+});
+presentation/index.html:105:    <p class="card"><strong>Poches</strong> Le centre entre dans un disque de capture de rayon 0,055 m en coin ou 0,060 m au milieu d'une grande bande.</p>
+presentation/index.html:143:  <p>Pour atteindre une poche à la distance utile <i>d</i>, le seuil de départ est √(2<i>ad</i>). La distance utile s'arrête à l'entrée du disque de capture.</p>
+presentation/index.html:284:    <li>Le moteur avance d’un événement au suivant. Par défaut, <code>dt</code> vaut 0,001 s et règle la tolérance de recherche des racines. Les images sont espacées de 0,01 s.</li>
+presentation/index.html:285:    <li>Avec le frottement, le moteur résout le contact avec une bille immobile en fonction de la distance parcourue. Pour deux billes mobiles, il isole les racines d’une équation du quatrième degré.</li>
+docs/fr/conception.md:9:La table est horizontale. La surface de jeu mesure $L=2{,}54\ \mathrm m$ sur $W=1{,}27\ \mathrm m$. L'origine est au coin inférieur gauche, l'axe $x$ est orienté vers la droite et l'axe $y$ vers le haut. On suit les centres des billes dans ce plan. Chaque bille a un rayon $R=0{,}028575\ \mathrm m$ et une masse $m=0{,}17\ \mathrm{kg}$. On place les billes au repos sur la surface de jeu, sans chevauchement et hors des zones de capture. Au lancer, seule la blanche reçoit une vitesse, $v_0(\cos\alpha,\sin\alpha)$, où $\alpha$ est mesuré à partir de l'axe $+x$.
+docs/fr/conception.md:15:Les centres des poches sont $(0,0)$, $(L/2,0)$, $(L,0)$, $(0,W)$, $(L/2,W)$ et $(L,W)$. Une bille sort du jeu lorsque son centre atteint le cercle de capture de rayon $r_c=0{,}055\ \mathrm m$ dans un coin ou $0{,}060\ \mathrm m$ au milieu d'une grande bande. On désactive le rebond si le centre de la bille est à moins de $r_c+R$ du centre d'une poche. La simulation s'arrête quand toutes les billes encore en jeu sont au repos ou quand la durée maximale est atteinte, par défaut $20\ \mathrm s$.
+docs/fr/conception.md:31:La bille 1 arrive sur la bille 2. Au contact, le vecteur unitaire $\mathbf n=(\mathbf r_2-\mathbf r_1)/(2R)$ pointe du centre 1 vers le centre 2. On choisit un vecteur $\boldsymbol\tau$ unitaire perpendiculaire à $\mathbf n$. On décompose chaque vitesse suivant ces deux directions. L'impulsion est dirigée suivant $\mathbf n$, donc chaque bille garde sa composante tangentielle. On note $p,q$ les composantes normales avant le choc et $p',q'$ celles après le choc. Les masses sont égales et la conservation de la quantité de mouvement donne $p'+q'=p+q$. La conservation de l'énergie cinétique donne $p'^2+q'^2=p^2+q^2$, car les termes tangentiels se simplifient. En soustrayant la somme des carrés au carré de la somme, on obtient $p'q'=pq$. Les deux paires sont donc les racines de $X^2-(p+q)X+pq=0$. Les billes se rapprochent si $p>q$ et doivent s'écarter après le choc. On en déduit $p'=q$ et $q'=p$.
+docs/fr/conception.md:41:1. **Partez de la dernière poche.** Si $P$ est son centre et $O$ le centre de la dernière bille objet, visez suivant $\mathbf n=(P-O)/\|P-O\|$. La distance jusqu'à l'entrée dans le cercle de capture vaut $\|P-O\|-r_c$. Prenez une vitesse minimale nulle à cette limite et remontez jusqu'à la vitesse de départ requise pour la bille objet. En pratique, prévoyez une vitesse d'entrée positive.
+docs/fr/conception.md:66:Avant le premier choc, $b2$ reste à au moins $0{,}773$ du trajet de la blanche. Après ce choc, la blanche et $b1$ s'écartent sur des demi-droites perpendiculaires. Avant le deuxième choc, la blanche approche $b2$ par la gauche et atteint la distance $2R$ pour la première fois en $G_2$. Les trajets des billes objets sont séparés horizontalement d'au moins $0{,}772$ et $b1$ est déjà empochée au deuxième choc. Après celui-ci, la blanche et $b2$ s'écartent sur des demi-droites perpendiculaires. Les deux billes objets entrent dans leurs cercles de capture avant d'atteindre une droite de contact avec une bande. La blanche reste entre les droites de contact pendant tout le coup.
+docs/fr/conception.md:78:On peut aussi prouver l'impossibilité d'une disposition entière pour un coup joué à vitesse réduite. Avant le premier choc, la blanche doit parcourir au moins la distance au centre de la bille objet la plus proche diminuée de $2R$. Chaque bille objet doit parcourir au moins la distance au bord du cercle de capture le plus proche. Si $D$ est la somme de ces trois distances minimales, le frottement dissipe au moins $\mu mgD$. Toute vitesse initiale inférieure à $\sqrt{2\mu gD}$ est donc insuffisante, quels que soient les poches et les rebonds choisis.
+docs/fr/conception.md:85:Le simulateur avance d'un événement physique au suivant et échantillonne la trajectoire toutes les $0{,}01\ \mathrm s$ par défaut. Le paramètre de temps `dt`, qui vaut $0{,}001\ \mathrm s$ par défaut, sert à régler la tolérance de recherche des racines. Au début d'un intervalle, on pose $\mathbf q=\mathbf r_2-\mathbf r_1$ et $\mathbf w=\mathbf v_2-\mathbf v_1$. Si le mouvement est rectiligne uniforme pendant cet intervalle, on développe $\|\mathbf q+t\mathbf w\|^2=(2R)^2$. L'instant du contact est donné par la première racine comprise dans l'intervalle pour laquelle les billes se rapprochent.
+docs/en/design.md:7:## Model assumptions and boundary conditions
+docs/en/design.md:9:The table is horizontal. Its playing area is $L=2.54\ \mathrm m$ by $W=1.27\ \mathrm m$, with the origin at the bottom-left corner, $x$ to the right and $y$ up. Track the centres in this plane. Each ball has radius $R=0.028575\ \mathrm m$ and mass $m=0.17\ \mathrm{kg}$. Place the balls at rest at distinct, non-overlapping positions on the playing surface outside the capture zones. The shot sets only the cue velocity, to $v_0(\cos\alpha,\sin\alpha)$, with $\alpha$ measured from $+x$.
+docs/en/design.md:15:Pocket centres are $(0,0)$, $(L/2,0)$, $(L,0)$, $(0,W)$, $(L/2,W)$ and $(L,W)$. A ball is removed from play when its centre reaches the capture circle of radius $r_c=0.055\ \mathrm m$ at a corner or $0.060\ \mathrm m$ at a side pocket. Skip cushion reflection when the centre is within $r_c+R$ of a pocket centre. The run ends when every ball still in play is at rest or when the time limit is reached, by default $20\ \mathrm s$.
+docs/en/design.md:31:Let ball 1 approach ball 2. At contact let $\mathbf n=(\mathbf r_2-\mathbf r_1)/(2R)$ point from centre 1 to centre 2 and let $\boldsymbol\tau$ be perpendicular to it. Decompose each velocity into normal and tangential components. The impulse is along $\mathbf n$, so each ball keeps its tangential component. Write the incoming normal components as $p,q$ and the outgoing ones as $p',q'$. Equal masses and conservation of momentum give $p'+q'=p+q$. Conservation of kinetic energy gives $p'^2+q'^2=p^2+q^2$, because the tangential terms cancel. Squaring the sum and subtracting the sum of squares gives $p'q'=pq$. Thus both pairs are roots of $X^2-(p+q)X+pq=0$. An approaching pair has $p>q$ and must separate after contact, so $p'=q$ and $q'=p$.
+docs/en/design.md:41:1. **Start at the last pocket.** For its centre $P$ and the last object at $O$, aim along $\mathbf n=(P-O)/\|P-O\|$. The distance to capture along this centre-aimed path is $\|P-O\|-r_c$. Set the minimum speed at the capture boundary to zero and work backward to the object's required departure speed. For a practical shot, leave a positive speed at entry.
+docs/en/design.md:66:Before the first hit, $b2$ is at least $0.773$ from the cue's path. After that hit the cue and $b1$ separate on perpendicular rays. Before the second hit, the cue approaches $b2$ from the left and reaches $2R$ for the first time at $G_2$. The objects' paths are separated horizontally by at least $0.772$, and $b1$ is already potted at the second impact. After the second impact the cue and $b2$ separate on perpendicular rays. Both objects enter their capture circles before reaching a cushion contact line, and the cue stays within the cushion lines throughout.
+docs/en/design.md:76:A required ghost centre beyond a solid cushion contact line can rule out a direct approach to a rail-frozen object (`cushion_frozen`). The pocket mouths are exceptions to the solid boundary. These geometric diagnoses describe specific routes and require a verified constraint. The solver can certify `speed_limit` for the whole layout with the energy bound below. If it finds no successful shot and has no certified cause, it reports “no shot found by the search” (`not_found`).
+docs/en/design.md:78:A lower launch cap also gives examples where every shot is impossible. Before the first impact, the cue must travel at least the distance to the nearest object centre minus $2R$. Each object must travel at least its distance to the nearest capture circle. Let $D$ be the sum of these three minimum distances. Friction dissipates at least $\mu mgD$, so any launch speed below $\sqrt{2\mu gD}$ is insufficient, regardless of pocket choice or rebounds.
+
+exec
+/bin/bash -lc "sed -n '72,130p' web/js/solver.js; sed -n '210,258p;310,337p' web/js/ui.js; cat web/js/i18n.js; sed -n '98,109p' presentation/index.html; ls -l .agents; rg -n 'mouth|escape|sortie' process/reviews/R4*" in /home/user/lycee-biliard
+ succeeded in 0ms:
+  const stats = { evaluated: 0 };
+  const candidates = [];
+  const failure = reason => ({ success: false, best: null, candidates, reason, stats });
+  const cue = state.balls.find(ball => ball.id === 'cue');
+  const objects = state.balls.filter(ball => ball.id === 'b1' || ball.id === 'b2');
+  if (!cue || objects.length !== 2 || cue.potted || objects.some(ball => ball.potted)) {
+    return failure('not_found');
+  }
+
+  const a = TABLE.mu * TABLE.g;
+  const minDistance = Math.max(0, Math.min(...objects.map(ball =>
+    Math.hypot(ball.x - cue.x, ball.y - cue.y) - 2 * TABLE.R)));
+  // Even lossless transfers of the launch energy cannot cover less than this
+  // combined distance: the cue must make contact and each object must reach a pocket.
+  const minTravel = minDistance + objects.reduce((sum, ball) => sum + Math.max(0,
+    Math.min(...TABLE.pockets.map(pocket => Math.hypot(ball.x - pocket.x, ball.y - pocket.y) - pocket.rc))), 0);
+  const minSpeed = Math.sqrt(2 * a * minTravel);
+  if (maxSpeed < minSpeed || maxSpeed <= 0) return failure('speed_limit');
+
+  const seen = new Set();
+  const promising = new Map();
+  function evaluate(angle, speed) {
+    angle = ((angle % TURN) + TURN) % TURN;
+    if (speed < minSpeed - 1e-9 || speed <= 0 || speed > maxSpeed + 1e-9) return;
+    speed = Math.min(maxSpeed, speed);
+    const key = angle.toFixed(8) + '/' + speed.toFixed(6);
+    if (seen.has(key)) return;
+    seen.add(key);
+    stats.evaluated++;
+    const { events, final } = simulate(shoot(state, angle, speed), {
+      tMax: opts.tMax ?? 20, recordEvery: 0,
+    });
+    const impacts = events.filter(event => event.type === 'ball');
+    const first = impacts[0];
+    if (!first?.ids.includes('cue') || !first.ids.some(id => objects.some(ball => ball.id === id))) return;
+    const pots = events.filter(event => event.type === 'pocket' && event.ids[0] !== 'cue');
+    const touched = new Set(impacts.flatMap(event => event.ids).filter(id => id !== 'cue')).size;
+    const finalCue = final.balls.find(ball => ball.id === 'cue');
+    const cueOnTable = !finalCue.potted && finalCue.x >= 0 && finalCue.x <= TABLE.L &&
+      finalCue.y >= 0 && finalCue.y <= TABLE.W;
+    const margin = pots.length ? Math.min(...pots.map(event => event.data.margin)) : 0;
+    if (pots.length === 2 && cueOnTable) {
+      const pattern = events.filter(event => event.type !== 'stop').map(event =>
+        event.type === 'pocket' ? event.ids[0] + '>' + event.pocket : event.ids.join('+')
+      ).join(' / ');
+      candidates.push({ angle, speed, events, pattern, margin });
+      candidates.sort(compare);
+      if (candidates.length > 12) candidates.pop();
+    }
+    if (cueOnTable && (pots.length || touched === 2)) {
+      const bucket = Math.round(angle / angleStep) + '/' + Math.round(speed / speedStep);
+      const entry = { angle, speed, rank: 3 * pots.length + touched + margin };
+      if ((promising.get(bucket)?.rank ?? 0) < entry.rank) promising.set(bucket, entry);
+    }
+  }
+
+  const speeds = [minSpeed, maxSpeed];
+  for (let speed = speedStep; speed < maxSpeed; speed += speedStep) {
+    if (speed >= minSpeed) speeds.push(speed);
+    renderEvents();
+    verdict = { key: 'ready' };
+    showVerdict();
+    preview();
+  }
+
+  function finishShot() {
+    const { events, final } = simulation;
+    const first = events.find(event => event.type === 'ball');
+    const cue = final.balls.find(ball => ball.id === 'cue');
+    const potted = id => final.balls.some(ball => ball.id === id && ball.potted);
+    if (cue.potted) verdict = { key: 'scratched' };
+    else if (!(cue.x >= 0 && cue.x <= L && cue.y >= 0 && cue.y <= W)) verdict = { key: 'cueOffTable' };
+    else if (!first?.ids.includes('cue') || !first.ids.some(id => id === 'b1' || id === 'b2')) {
+      verdict = { key: 'firstContact' };
+    }
+    else if (potted('b1') && potted('b2')) verdict = { key: 'won', success: true };
+    else verdict = { key: 'missed' };
+    showVerdict();
+  }
+
+  function play(now) {
+    const frames = simulation.frames;
+    const end = frames.at(-1).t;
+    time = Math.min(end, time + (now - animation.last) / 1000 * Number(rateRange.value));
+    animation.last = now;
+    while (animation.index + 1 < frames.length && frames[animation.index + 1].t <= time) animation.index++;
+    const a = frames[animation.index];
+    const b = frames[animation.index + 1];
+    const fraction = b ? (time - a.t) / (b.t - a.t) : 0;
+    draw(a.balls.map(ball => {
+      const next = b?.balls.find(item => item.id === ball.id);
+      if (!next || ball.potted || next.potted) return ball;
+      const vx = (next.x - ball.x) / (b.t - a.t);
+      const vy = (next.y - ball.y) / (b.t - a.t);
+      return { ...ball, x: ball.x + (next.x - ball.x) * fraction, y: ball.y + (next.y - ball.y) * fraction, vx, vy };
+    }));
+    updateReadouts();
+    if (time < end) animation.id = requestAnimationFrame(play);
+    else {
+      animation = null;
+      draw(simulation.final.balls);
+      finishShot();
+    }
+  }
+
+  function runShot() {
+    clearRun();
+    const initial = shoot(createState(balls), toRadians(angle), speed);
+      settle(null);
+    }
+  }
+
+  function renderEvents() {
+    const table = byId('event-table');
+    const body = byId('events');
+    const events = simulation?.events ?? solverEvents;
+    table.hidden = !events.length;
+    const fragment = document.createDocumentFragment();
+    for (const event of events) {
+      const row = document.createElement('tr');
+      const details = event.ids.map(t);
+      if (event.pocket) details.push(t(event.pocket));
+      const { cutAngle, before, after, speed: entrySpeed } = event.data ?? {};
+      if (Number.isFinite(cutAngle)) details.push(t('cut') + ' ' + number(toDegrees(cutAngle), 1) + '°');
+      for (const [label, velocities] of [['before', before], ['after', after]]) {
+        if (!velocities) continue;
+        const values = (Array.isArray(velocities) ? velocities : [velocities])
+          .map(velocity => velocity?.speed ?? Math.hypot(velocity?.vx, velocity?.vy));
+        if (values.every(Number.isFinite)) {
+          details.push(t(label) + ' ' + values.map(value => number(value, 3) + ' m/s').join(' / '));
+        }
+      }
+      if (Number.isFinite(entrySpeed)) details.push(number(entrySpeed, 3) + ' m/s');
+      for (const value of [number(event.t, 3) + ' s', t(event.type), details.join(' · ')]) {
+        const cell = document.createElement('td');
+        cell.textContent = value;
+const fr = {
+  course: 'Mathématiques et physique · Terminale',
+  title: 'Deux billes, un coup.',
+  goal: "La blanche doit toucher une bille objet au premier choc entre billes. Les rebonds sur les bandes sont permis. Empochez la jaune et la rouge en gardant la blanche sur la table.",
+  top: 'Vue de dessus', three: 'Vue en perspective', dimensions: '2,54 × 1,27 m',
+  drag: 'Faites glisser les billes pour modifier leur position.',
+  canvas2d: 'Table de billard vue de dessus', canvas3d: 'Table de billard en trois dimensions',
+  camera: 'Caméra', cameraTop: 'Dessus', cameraSide: 'Côté', cameraCue: 'Bille blanche',
+  settings: 'Réglages du tir', layout: 'Placement', solvable: 'Coup réalisable',
+  impossible: 'Coup impossible à 0,75 m/s max.', custom: 'Personnalisé',
+  angle: 'Angle de tir', speed: 'Vitesse initiale', rate: 'Lecture',
+  shoot: 'Tirer', solve: 'Résoudre', reset: 'Réinitialiser',
+  results: 'Résultats', time: 'Temps', event: 'Événement', details: 'Détails',
+  cue: 'Blanche', b1: 'Jaune', b2: 'Rouge',
+  ball: 'Choc entre billes', cushion: 'Rebond sur une bande', pocket: 'Empochage', stop: 'Arrêt',
+  cut: 'Angle de coupe', before: 'Avant', after: 'Après',
+  ready: 'Tirez pour observer les chocs, ou lancez le solveur.',
+  running: 'Tir en cours…', searching: 'Recherche en cours…',
+  won: 'Coup réussi. Les deux billes objet sont empochées et la blanche reste en jeu.',
+  scratched: 'Faute. La bille blanche est empochée.',
+  cueOffTable: 'Faute. La bille blanche a quitté la table.',
+  firstContact: "Faute. Le premier choc entre billes doit opposer la blanche à une bille objet.",
+  missed: 'Coup manqué. Les deux billes objet doivent être empochées.',
+  found: 'Solution trouvée. Les réglages ont été appliqués.',
+  views: 'Vues de la table',
+  speed_limit: 'La vitesse maximale est inférieure au minimum imposé par les pertes dues au frottement.',
+  not_found: "Aucun coup trouvé par la recherche.",
+  evaluated: 'Tirs évalués', error: 'Le calcul a échoué.',
+  no3d: 'La vue 3D est indisponible. La vue de dessus reste utilisable.',
+  'bottom-left': 'Bas gauche', 'bottom-middle': 'Bas milieu', 'bottom-right': 'Bas droite',
+  'top-left': 'Haut gauche', 'top-middle': 'Haut milieu', 'top-right': 'Haut droite'
+};
+
+const en = {
+  course: 'Mathematics and physics · Terminale',
+  title: 'Two balls, one shot.',
+  goal: 'The first ball collision must be between the cue ball and an object ball. Cushion rebounds are allowed. Pot the yellow and red balls and keep the cue ball on the table.',
+  top: 'Top view', three: 'Perspective view', dimensions: '2.54 × 1.27 m',
+  drag: 'Drag the balls to change their positions.',
+  canvas2d: 'Top view of the billiard table', canvas3d: 'Three-dimensional billiard table',
+  camera: 'Camera', cameraTop: 'Top', cameraSide: 'Side', cameraCue: 'Cue ball',
+  settings: 'Shot settings', layout: 'Layout', solvable: 'Solvable shot',
+  impossible: 'Impossible shot at 0.75 m/s max', custom: 'Custom',
+  angle: 'Shot angle', speed: 'Initial speed', rate: 'Playback',
+  shoot: 'Shoot', solve: 'Solve', reset: 'Reset',
+  results: 'Results', time: 'Time', event: 'Event', details: 'Details',
+  cue: 'Cue ball', b1: 'Yellow', b2: 'Red',
+  ball: 'Ball collision', cushion: 'Cushion rebound', pocket: 'Pot', stop: 'Stop',
+  cut: 'Cut angle', before: 'Before', after: 'After',
+  ready: 'Shoot to observe the collisions, or run the solver.',
+  running: 'Shot in progress…', searching: 'Searching…',
+  won: 'Successful shot. Both object balls were potted and the cue ball stayed in play.',
+  scratched: 'Foul. The cue ball was potted.',
+  cueOffTable: 'Foul. The cue ball left the table.',
+  firstContact: 'Foul. The first ball collision must be between the cue ball and an object ball.',
+  missed: 'Missed shot. Both object balls must be potted.',
+  found: 'Solution found. The shot settings have been applied.',
+  views: 'Table views',
+  speed_limit: 'The speed cap is below the minimum required to overcome friction.',
+  not_found: 'The search found no valid shot.',
+  evaluated: 'Shots evaluated', error: 'The calculation failed.',
+  no3d: 'The 3D view is unavailable. You can still use the top view.',
+  'bottom-left': 'Bottom left', 'bottom-middle': 'Bottom middle', 'bottom-right': 'Bottom right',
+  'top-left': 'Top left', 'top-middle': 'Top middle', 'top-right': 'Top right'
+};
+
+const dictionaries = { fr, en };
+let language = 'fr';
+const formatters = {};
+
+export function setLanguage(next) {
+  language = next;
+  document.documentElement.lang = next;
+  for (const element of document.querySelectorAll('[data-i18n]')) {
+    element.textContent = t(element.dataset.i18n);
+  }
+  for (const element of document.querySelectorAll('[data-i18n-aria]')) {
+    element.setAttribute('aria-label', t(element.dataset.i18nAria));
+  }
+  for (const button of document.querySelectorAll('[data-language]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.language === next));
+  }
+}
+
+export function t(key) {
+  return dictionaries[language][key] ?? key;
+}
+
+export function number(value, digits = 2) {
+  const key = language + digits;
+  formatters[key] ??= new Intl.NumberFormat(language, { maximumFractionDigits: digits });
+  return formatters[key].format(value);
+}
+</section>
+
+<section class="slide" id="modele">
+  <h2>Le modèle et ses limites géométriques</h2>
+  <div class="cards">
+    <p class="card"><strong>Table et billes</strong> Surface de jeu de 2,54 m × 1,27 m. Trois disques de rayon <i>R</i> = 0,028575 m et de masse <i>m</i> = 0,17 kg.</p>
+    <p class="card"><strong>Bandes</strong> Le contact commence lorsque le centre est à la distance <i>R</i> de la ligne de bande. Le coefficient de restitution vaut 0,9.</p>
+    <p class="card"><strong>Poches</strong> Le centre entre dans un disque de capture de rayon 0,055 m en coin ou 0,060 m au milieu d'une grande bande.</p>
+    <p class="card"><strong>Ouverture</strong> La bande est ignorée si le centre de la bille est à moins de <i>r</i><sub>c</sub> + <i>R</i> du centre de la poche.</p>
+  </div>
+</section>
+
+total 0
+5:1. **Blocking - Ball escapes through a pocket mouth and can count as a win.** `web/js/physics.js:220-236`, `web/js/solver.js:98-114`, `web/js/ui.js:219-228`. From cue centre (1.340, 0.250), shoot at −90° and 1 m/s. The path passes 0.070 m from the bottom-middle pocket, clears the 0.060 m capture circle and skips the cushion inside its mouth. The cue stops at y = −3.148 m with `potted: false`. A false win is reproducible with cue (0.987157287525381, 0.782842712474619), b1 (1.27, 0.44285), b2 (1.780597779607492, 0.4699271165795223), −45°, 3.25 m/s. Both objects pot and the cue stops beyond the top edge at y = 1.280178 m. Define a pocket-mouth miss boundary condition, resolve it as an event, and ensure an out-of-play cue cannot pass the solver or UI success check. Keep capture tied to the specified circle. Add regressions for both paths.
+
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+p = Path('web/js/physics.js')
+s = p.read_text()
+for rail, edge in [('left', '0'), ('right', 'L'), ('bottom', '0'), ('top', 'W')]:
+    s = s.replace(f\"name: '{rail}'\", f\"edge: {edge}, name: '{rail}'\")
+s = s.replace('potted: false, pocket:', 'potted: false, out: false, pocket:')
+s = s.replace(\"  cue.vx = speed\", \"  if (cue.out) return shot;\\n  cue.vx = speed\", 1)
+s = s.replace('      ball.potted = true;\\n    }', \"      ball.potted = true;\\n    } else if (type === 'out') {\\n      ball[rail.axis] = rail.edge;\\n      ball.out = true;\\n      result.data = { rail: rail.name };\\n    }\")
+s = s.replace('id, x, y, potted', 'id, x, y, potted, out')
+s = s.replace('y: y + length * moves[i].y, potted', 'y: y + length * moves[i].y, potted, out')
+s = s.replace('if (ball.potted) continue;', 'if (ball.potted || ball.out) continue;')
+for index in ['i', 'j']:
+    s = s.replace(f'if (balls[{index}].potted) continue;', f'if (balls[{index}].potted || balls[{index}].out) continue;')
+start = s.index('        const length = Math.max(0, (rail.line')
+end = s.index('\\n      }', start)
+s = s[:start] + \"\"\"        const edgeLength = (rail.edge - ball[rail.axis]) / component;
+        select(travelTime(edgeLength, move.speed, deceleration), 1, { type: 'out', ball, rail });
+
+        const length = (rail.line - ball[rail.axis]) / component;
+        if (length < -EPS) continue;
+        const x = ball.x + Math.max(0, length) * move.x;
+        const y = ball.y + Math.max(0, length) * move.y;
+        const inMouth = TABLE.pockets.some(pocket => Math.hypot(x - pocket.x, y - pocket.y) < pocket.rc + R);
+        if (inMouth) continue;
+        select(travelTime(length, move.speed, deceleration), 2, { type: 'cushion', ball, rail });\"\"\" + s[end:]
+p.write_text(s)
+
+p = Path('web/js/solver.js')
+s = p.read_text().replace('cue.potted || objects.some(ball => ball.potted)', 'cue.potted || cue.out ||\\n      objects.some(ball => ball.potted || ball.out)')
+s = s.replace(\"event.type === 'pocket' && event.ids[0] "'!== '"'cue'\", \"event.type === 'pocket' && objects.some(ball => ball.id === event.ids[0])\")
+s = s.replace('"'!finalCue.potted &&'"', '"'!finalCue.potted && !finalCue.out &&'"')
+p.write_text(s)
+
+for path, replacements in {
+    'ui': [
+        ('else if ("'!(cue.x'"', 'else if (cue.out || "'!(cue.x'"'),
+        ('ball.potted || next.potted', 'ball.potted || ball.out || next.potted || next.out'),
+    ],
+    'view2d': [('ball.potted', 'ball.potted || ball.out')],
+    'view3d': [('"'!ball.potted'"', '"'!ball.potted && !ball.out'"')],
+    'i18n': [(\"pocket: 'Empochage',\", \"pocket: 'Empochage', out: 'Sortie de table',\"),
+             (\"pocket: 'Pot',\", \"pocket: 'Pot', out: 'Off the table',\")],
+}.items():
+    p = Path(f'web/js/{path}.js')
+    s = p.read_text()
+    for old, new in replacements:
+        s = s.replace(old, new)
+    p.write_text(s)
+PY
+git diff --stat" in /home/user/lycee-biliard
+ succeeded in 0ms:
+ web/js/i18n.js    |  4 ++--
+ web/js/physics.js | 39 +++++++++++++++++++++++++--------------
+ web/js/solver.js  |  7 ++++---
+ web/js/ui.js      |  4 ++--
+ web/js/view2d.js  |  4 ++--
+ web/js/view3d.js  |  4 ++--
+ 6 files changed, 37 insertions(+), 25 deletions(-)
+
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+p = Path('tests/engine.test.mjs')
+s = p.read_text()
+start = s.index('function assertOnTable')
+s = s[:start] + \"\"\"test('a side pocket captures a ball after it crosses the cushion line through the mouth', () => {
+  const state = createState([{ id: 'cue', x: 1.325, y: 0.250 }]);
+  const result = simulate(shoot(state, -Math.PI / 2, 0.400), { dt: 0.5 });
+  assert.deepEqual(result.events.map(event => event.type), ['pocket']);
+  assert.equal(result.events[0].pocket, 'bottom-middle');
+  const ball = result.final.balls[0];
+  assert.equal(ball.potted, true);
+  assert.equal(ball.out, false);
+  assert.ok(ball.y > 0 && ball.y < TABLE.R);
+  near(ball.y, Math.sqrt(0.06 ** 2 - 0.055 ** 2));
+});
+
+\"\"\" + s[start:]
+s = s.replace('  assert.equal(ball.potted, false);\\n  assert.ok', '  assert.equal(ball.potted, false);\\n  assert.equal(ball.out, false);\\n  assert.ok', 1)
+s = s.replace(\"test('a cue ball that misses the bottom-middle capture circle rebounds at the jaw'\", \"test('a cue ball that misses through the bottom-middle mouth goes out at the edge'\")
+s = s.replace(\"\"\"  assert.equal(result.events[0].type, 'cushion');
+  assert.equal(result.events[0].data.rail, 'bottom');
+  assertOnTable(result.final.balls[0]);\"\"\", \"\"\"  assert.deepEqual(result.events.map(event => event.type), ['out']);
+  assert.equal(result.events[0].data.rail, 'bottom');
+  const ball = result.final.balls[0];
+  assert.equal(ball.out, true);
+  assert.equal(ball.potted, false);
+  near(ball.y, 0);
+  near(Math.hypot(ball.vx, ball.vy), 0);
+  assert.equal(result.frames.at(-1).balls[0].out, true);\"\"\")
+s = s.replace(\"test('a double pot with a top pocket-mouth miss leaves the cue on the table'\", \"test('a double pot can still send the cue out through the top pocket mouth'\")
+s = s.replace(\"\"\"  const rebound = events.find(event => event.type === 'cushion');
+  assert.deepEqual(rebound.ids, ['cue']);
+  assert.equal(rebound.data.rail, 'top');
+  assertOnTable(final.balls[0]);\"\"\", \"\"\"  const exit = events.find(event => event.type === 'out');
+  assert.deepEqual(exit.ids, ['cue']);
+  assert.equal(exit.data.rail, 'top');
+  const cue = final.balls[0];
+  assert.equal(cue.out, true);
+  assert.equal(cue.potted, false);
+  near(cue.y, TABLE.W);\"\"\")
+s = s.replace(\"  assert.deepEqual(replay.final.balls.map(ball => ball.potted), [false, true, true]);\", \"  assert.deepEqual(replay.final.balls.map(ball => ball.potted), [false, true, true]);\\n  assertOnTable(replay.final.balls[0]);\")
+p.write_text(s)
+
+for path, replacements in {
+    'docs/en/design.md': [
+        ('Skip cushion reflection when the centre is within "'$r_c+R$ of a pocket centre.'"',
+         'At the cushion contact line, skip the rebound if the ball centre is less than "'$r_c+R$ from a pocket centre. The ball can then enter the capture circle through the opening. If its centre reaches the table edge heading outward before capture, the ball goes out of play with an `out` event. An object ball that goes out does not count as a pot, and a cue ball that goes out makes the shot a foul.'"'),
+        ('Thus both pairs are roots of "'$X''^2-(p+q)X+pq=0$.'"',
+         'Each pair therefore consists of the two roots of the same polynomial "'$X''^2-(p+q)X+pq$, counted with multiplicity.'"'),
+    ],
+    'docs/fr/conception.md': [
+        (\"On désactive le rebond si le centre de la bille est à moins de "'$r_c+R$ du centre d'"'une poche.\",
+         \"Sur la droite de contact avec la bande, on ignore le rebond si le centre de la bille est à moins de "'$r_c+R$ du centre d'"'une poche. La bille peut alors entrer dans le cercle de capture par l'ouverture. Si son centre atteint le bord de la table en se dirigeant vers l'extérieur avant la capture, la bille sort du jeu et le moteur enregistre un événement "'`out`. Une bille objet sortie ne compte pas comme empochée. Une sortie de la blanche est une faute."),
+        ('"'Les deux paires sont donc les racines de "'$X''^2-(p+q)X+pq=0$.'"',
+         'Chaque couple contient les deux racines du même polynôme "'$X''^2-(p+q)X+pq$, comptées avec leur multiplicité. Les deux couples sont donc formés des mêmes racines, éventuellement dans l’ordre inverse.'"'),
+    ],
+    'presentation/index.html': [
+        ('La bande est ignorée si le centre de la bille est à moins de <i>r</i><sub>c</sub> + <i>R</i> du centre de la poche.',
+         \"Sur la droite de contact, la bille ne rebondit pas si son centre est à moins de <i>r</i><sub>c</sub> + <i>R</i> du centre de la poche. Elle peut entrer dans le disque de capture par l’ouverture. Si son centre atteint le bord de la table en se dirigeant vers l’extérieur avant la capture, elle est hors jeu (<code>out</code>). Une bille objet sortie ne compte pas comme empochée. Une sortie de la blanche est une faute.\"),
+    ],
+}.items():
+    p = Path(path)
+    s = p.read_text()
+    for old, new in replacements:
+        assert old in s
+        s = s.replace(old, new)
+    p.write_text(s)
+PY
+node --test" in /home/user/lycee-biliard
+ succeeded in 267ms:
+TAP version 13
+# Subtest: tests/engine.test.mjs
+ok 1 - tests/engine.test.mjs
+  ---
+  duration_ms: 312.980481
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 330.189075
+
+codex
+The requested shot now pots after crossing the cushion line, and both R4 paths produce an `out` event at the edge. The test suite is green. I’ll review the diff for scope and punctuation.
+exec
+/bin/bash -lc "git diff --check && git diff -- web/js/physics.js web/js/solver.js web/js/ui.js && git status --short; git diff --unified=0 | rg '"'^'"\\+["'^+].*[–—]'"'" in /home/user/lycee-biliard
+ exited 1 in 0ms:
+diff --git a/web/js/physics.js b/web/js/physics.js
+index c8f5afb..7f8ef51 100644
+--- a/web/js/physics.js
++++ b/web/js/physics.js
+@@ -17,16 +17,16 @@ export const TABLE = {
+ const EPS = 1e-9;
+ const DIAMETER = 2 * R;
+ const rails = [
+-  { axis: 'x', line: R, outward: -1, name: 'left' },
+-  { axis: 'x', line: L - R, outward: 1, name: 'right' },
+-  { axis: 'y', line: R, outward: -1, name: 'bottom' },
+-  { axis: 'y', line: W - R, outward: 1, name: 'top' },
++  { axis: 'x', line: R, outward: -1, edge: 0, name: 'left' },
++  { axis: 'x', line: L - R, outward: 1, edge: L, name: 'right' },
++  { axis: 'y', line: R, outward: -1, edge: 0, name: 'bottom' },
++  { axis: 'y', line: W - R, outward: 1, edge: W, name: 'top' },
+ ];
+ 
+ export function createState(balls) {
+   return {
+     t: 0,
+-    balls: balls.map(({ id, x, y }) => ({ id, x, y, vx: 0, vy: 0, potted: false, pocket: null })),
++    balls: balls.map(({ id, x, y }) => ({ id, x, y, vx: 0, vy: 0, potted: false, out: false, pocket: null })),
+   };
+ }
+ 
+@@ -37,6 +37,7 @@ function cloneState(state) {
+ export function shoot(state, angleRad, speed) {
+   const shot = cloneState(state);
+   const cue = shot.balls.find(ball => ball.id === 'cue');
++  if (cue.out) return shot;
+   cue.vx = speed * Math.cos(angleRad);
+   cue.vy = speed * Math.sin(angleRad);
+   return shot;
+@@ -179,6 +180,10 @@ function resolve(event, t) {
+       result.pocket = ball.pocket = pocket.name;
+       result.data = { margin: Math.max(0, pocket.rc - miss), speed: move.speed };
+       ball.potted = true;
++    } else if (type === 'out') {
++      ball[rail.axis] = rail.edge;
++      ball.out = true;
++      result.data = { rail: rail.name };
+     }
+     ball.vx = ball.vy = 0;
+   }
+@@ -194,7 +199,7 @@ export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } =
+   const deceleration = TABLE.mu * TABLE.g;
+   const tolerance = dt > 0 ? Math.max(1e-13, Math.min(1e-10, dt * 1e-6)) : 1e-10;
+   const frame = () => ({
+-    t: final.t, balls: balls.map(({ id, x, y, potted }) => ({ id, x, y, potted })),
++    t: final.t, balls: balls.map(({ id, x, y, potted, out }) => ({ id, x, y, potted, out })),
+   });
+   const recording = Number.isFinite(recordEvery) && recordEvery > 0;
+   const start = final.t;
+@@ -216,7 +221,7 @@ export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } =
+     for (let i = 0; i < balls.length; i++) {
+       const ball = balls[i];
+       const move = moves[i];
+-      if (ball.potted) continue;
++      if (ball.potted || ball.out) continue;
+       for (const pocket of TABLE.pockets) {
+         const length = circleEntry(ball.x - pocket.x, ball.y - pocket.y, move.x, move.y, pocket.rc);
+         select(travelTime(length, move.speed, deceleration), 0, { type: 'pocket', ball, pocket });
+@@ -226,17 +231,23 @@ export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } =
+       for (const rail of rails) {
+         const component = move[rail.axis];
+         if (component * rail.outward <= 0) continue;
+-        const length = Math.max(0, (rail.line - ball[rail.axis]) / component);
+-        // A pocket entry wins any tie with the cushion. Outside the capture
+-        // circle the mouth jaw reflects the ball like the rest of the rail.
++        const edgeLength = (rail.edge - ball[rail.axis]) / component;
++        select(travelTime(edgeLength, move.speed, deceleration), 1, { type: 'out', ball, rail });
++
++        const length = (rail.line - ball[rail.axis]) / component;
++        if (length < -EPS) continue;
++        const x = ball.x + Math.max(0, length) * move.x;
++        const y = ball.y + Math.max(0, length) * move.y;
++        const inMouth = TABLE.pockets.some(pocket => Math.hypot(x - pocket.x, y - pocket.y) < pocket.rc + R);
++        if (inMouth) continue;
+         select(travelTime(length, move.speed, deceleration), 2, { type: 'cushion', ball, rail });
+       }
+     }
+ 
+     for (let i = 0; i < balls.length; i++) {
+-      if (balls[i].potted) continue;
++      if (balls[i].potted || balls[i].out) continue;
+       for (let j = i + 1; j < balls.length; j++) {
+-        if (balls[j].potted) continue;
++        if (balls[j].potted || balls[j].out) continue;
+         const time = contactTime(balls[i], balls[j], moves[i], moves[j], horizon, deceleration, tolerance);
+         if (time <= horizon + EPS) {
+           const dx = balls[j].x + moves[j].x * distance(moves[j], time, deceleration)
+@@ -259,9 +270,9 @@ export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } =
+         t = start + (sample + 1) * recordEvery) {
+         frames.push({
+           t,
+-          balls: balls.map(({ id, x, y, potted }, i) => {
++          balls: balls.map(({ id, x, y, potted, out }, i) => {
+             const length = distance(moves[i], t - final.t, deceleration);
+-            return { id, x: x + length * moves[i].x, y: y + length * moves[i].y, potted };
++            return { id, x: x + length * moves[i].x, y: y + length * moves[i].y, potted, out };
+           }),
+         });
+         sample++;
+diff --git a/web/js/solver.js b/web/js/solver.js
+index dcde0d8..65dea58 100644
+--- a/web/js/solver.js
++++ b/web/js/solver.js
+@@ -74,7 +74,8 @@ export function solve(state, opts = {}) {
+   const failure = reason => ({ success: false, best: null, candidates, reason, stats });
+   const cue = state.balls.find(ball => ball.id === 'cue');
+   const objects = state.balls.filter(ball => ball.id === 'b1' || ball.id === 'b2');
+-  if (!cue || objects.length !== 2 || cue.potted || objects.some(ball => ball.potted)) {
++  if (!cue || objects.length !== 2 || cue.potted || cue.out ||
++      objects.some(ball => ball.potted || ball.out)) {
+     return failure('not_found');
+   }
+ 
+@@ -104,10 +105,10 @@ export function solve(state, opts = {}) {
+     const impacts = events.filter(event => event.type === 'ball');
+     const first = impacts[0];
+     if (!first?.ids.includes('cue') || !first.ids.some(id => objects.some(ball => ball.id === id))) return;
+-    const pots = events.filter(event => event.type === 'pocket' && event.ids[0] !== 'cue');
++    const pots = events.filter(event => event.type === 'pocket' && objects.some(ball => ball.id === event.ids[0]));
+     const touched = new Set(impacts.flatMap(event => event.ids).filter(id => id !== 'cue')).size;
+     const finalCue = final.balls.find(ball => ball.id === 'cue');
+-    const cueOnTable = !finalCue.potted && finalCue.x >= 0 && finalCue.x <= TABLE.L &&
++    const cueOnTable = !finalCue.potted && !finalCue.out && finalCue.x >= 0 && finalCue.x <= TABLE.L &&
+       finalCue.y >= 0 && finalCue.y <= TABLE.W;
+     const margin = pots.length ? Math.min(...pots.map(event => event.data.margin)) : 0;
+     if (pots.length === 2 && cueOnTable) {
+diff --git a/web/js/ui.js b/web/js/ui.js
+index e7d9d60..8eef7fb 100644
+--- a/web/js/ui.js
++++ b/web/js/ui.js
+@@ -219,7 +219,7 @@ function start() {
+     const cue = final.balls.find(ball => ball.id === 'cue');
+     const potted = id => final.balls.some(ball => ball.id === id && ball.potted);
+     if (cue.potted) verdict = { key: 'scratched' };
+-    else if (!(cue.x >= 0 && cue.x <= L && cue.y >= 0 && cue.y <= W)) verdict = { key: 'cueOffTable' };
++    else if (cue.out || !(cue.x >= 0 && cue.x <= L && cue.y >= 0 && cue.y <= W)) verdict = { key: 'cueOffTable' };
+     else if (!first?.ids.includes('cue') || !first.ids.some(id => id === 'b1' || id === 'b2')) {
+       verdict = { key: 'firstContact' };
+     }
+@@ -239,7 +239,7 @@ function start() {
+     const fraction = b ? (time - a.t) / (b.t - a.t) : 0;
+     draw(a.balls.map(ball => {
+       const next = b?.balls.find(item => item.id === ball.id);
+-      if (!next || ball.potted || next.potted) return ball;
++      if (!next || ball.potted || ball.out || next.potted || next.out) return ball;
+       const vx = (next.x - ball.x) / (b.t - a.t);
+       const vy = (next.y - ball.y) / (b.t - a.t);
+       return { ...ball, x: ball.x + (next.x - ball.x) * fraction, y: ball.y + (next.y - ball.y) * fraction, vx, vy };
+ M docs/en/design.md
+ M docs/fr/conception.md
+ M presentation/index.html
+ M tests/engine.test.mjs
+ M web/js/i18n.js
+ M web/js/physics.js
+ M web/js/solver.js
+ M web/js/ui.js
+ M web/js/view2d.js
+ M web/js/view3d.js
+?? process/logs/R7-maker.log
+?? process/prompts/R7-maker.md
+
+exec
+/bin/bash -lc "sed -n '78,132p' web/js/ui.js; rg -n '[–—]' docs/{en/design,fr/conception}.md presentation/index.html tests/engine.test.mjs web/js/{physics,solver,ui,i18n,view2d,view3d}.js" in /home/user/lycee-biliard
+ exited 1 in 0ms:
+    const container = byId('table-3d');
+    const message = document.createElement('p');
+    message.dataset.i18n = 'no3d';
+    message.textContent = t('no3d');
+    container.replaceChildren(message);
+  });
+
+  function updateReadouts() {
+    byId('speed-value').textContent = number(speed, 3) + ' m/s';
+    byId('rate-value').textContent = number(Number(rateRange.value)) + '×';
+    byId('time').textContent = number(time, 3) + ' s';
+  }
+
+  function draw(frameBalls, aim = null) {
+    current = { balls: frameBalls, aim, angle: toRadians(angle) };
+    top.draw(current);
+    perspective?.draw(current);
+  }
+
+  function aimLine() {
+    const cue = balls.find(ball => ball.id === 'cue');
+    const dx = Math.cos(toRadians(angle));
+    const dy = Math.sin(toRadians(angle));
+    const edge = (origin, direction, span) => {
+      if (Math.abs(direction) < 1e-12) return Infinity;
+      return ((direction > 0 ? span - R : R) - origin) / direction;
+    };
+    let distance = Math.min(edge(cue.x, dx, L), edge(cue.y, dy, W));
+    const stoppingDistance = speed ** 2 / (2 * TABLE.mu * TABLE.g);
+    distance = Math.min(distance, stoppingDistance);
+    for (const pocket of pockets) {
+      const x = pocket.x - cue.x;
+      const y = pocket.y - cue.y;
+      const axial = x * dx + y * dy;
+      const discriminant = pocket.rc ** 2 - (x * dy - y * dx) ** 2;
+      if (axial > 0 && discriminant >= 0) distance = Math.min(distance, axial - Math.sqrt(discriminant));
+    }
+    let ghost = false;
+    for (const object of balls.filter(ball => ball.id !== 'cue')) {
+      const x = object.x - cue.x;
+      const y = object.y - cue.y;
+      const axial = x * dx + y * dy;
+      const discriminant = (2 * R) ** 2 - (x * dy - y * dx) ** 2;
+      if (axial <= 0 || discriminant < 0) continue;
+      const hit = Math.max(0, axial - Math.sqrt(discriminant));
+      if (hit <= distance) {
+        distance = hit;
+        ghost = true;
+      }
+    }
+    return { from: cue, to: { x: cue.x + distance * dx, y: cue.y + distance * dy }, ghost };
+  }
+
+  function preview() {
+    draw(balls, aimLine());
+
+exec
+/bin/bash -lc "head -n 8 web/js/ui.js; python3 - <<'PY'
+from pathlib import Path
+p=Path('web/js/ui.js')
+s=p.read_text()
+start=s.index('    const edge = (origin, direction, span) =>')
+end=s.index('    const stoppingDistance', start)
+s=s[:start]+\"\"\"    const boundaryDistance = (origin, direction, span) => {
+      if (Math.abs(direction) < 1e-12) return Infinity;
+      const edge = direction > 0 ? span : 0;
+      const line = direction > 0 ? edge - R : R;
+      const contact = (line - origin) / direction;
+      const x = cue.x + contact * dx;
+      const y = cue.y + contact * dy;
+      const inMouth = pockets.some(pocket => Math.hypot(x - pocket.x, y - pocket.y) < pocket.rc + R);
+      return inMouth ? (edge - origin) / direction : contact;
+    };
+    let distance = Math.min(boundaryDistance(cue.x, dx, L), boundaryDistance(cue.y, dy, W));
+\"\"\"+s[end:]
+p.write_text(s)
+PY
+node --check web/js/ui.js && node --test && git diff --check" in /home/user/lycee-biliard
+ succeeded in 393ms:
+import { TABLE, createState, shoot, simulate } from './physics.js';
+import { t, number, setLanguage } from './i18n.js';
+import { createTopView } from './view2d.js';
+
+if (typeof document === 'undefined') {
+  self.addEventListener('message', async ({ data }) => {
+    try {
+      const { solve } = await import('./solver.js');
+TAP version 13
+# Subtest: tests/engine.test.mjs
+ok 1 - tests/engine.test.mjs
+  ---
+  duration_ms: 398.953897
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 421.199332
+
+codex
+Fixed both R6 review items. Balls can now cross the cushion contact line through a pocket mouth and still be captured. A ball that reaches the table edge first produces an `out` event and leaves play. The solver and UI reject shots where the cue ball goes out. Object balls that go out do not count as pots.
+
+Kept both R4 regression scenarios and added the capture-after-crossing test. Added English and French labels for `out` in the event list, updated the boundary rules in both guides and the presentation, and corrected the polynomial-root wording in both guides.
+
+`node --test` and `git diff --check` passed. Browser behavior was not verified. No commit was made, and `process/` was untouched.
+tokens used
+47,410
+Fixed both R6 review items. Balls can now cross the cushion contact line through a pocket mouth and still be captured. A ball that reaches the table edge first produces an `out` event and leaves play. The solver and UI reject shots where the cue ball goes out. Object balls that go out do not count as pots.
+
+Kept both R4 regression scenarios and added the capture-after-crossing test. Added English and French labels for `out` in the event list, updated the boundary rules in both guides and the presentation, and corrected the polynomial-root wording in both guides.
+
+`node --test` and `git diff --check` passed. Browser behavior was not verified. No commit was made, and `process/` was untouched.

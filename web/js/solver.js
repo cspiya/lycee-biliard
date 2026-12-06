@@ -74,7 +74,8 @@ export function solve(state, opts = {}) {
   const failure = reason => ({ success: false, best: null, candidates, reason, stats });
   const cue = state.balls.find(ball => ball.id === 'cue');
   const objects = state.balls.filter(ball => ball.id === 'b1' || ball.id === 'b2');
-  if (!cue || objects.length !== 2 || cue.potted || objects.some(ball => ball.potted)) {
+  if (!cue || objects.length !== 2 || cue.potted || cue.out ||
+      objects.some(ball => ball.potted || ball.out)) {
     return failure('not_found');
   }
 
@@ -104,10 +105,10 @@ export function solve(state, opts = {}) {
     const impacts = events.filter(event => event.type === 'ball');
     const first = impacts[0];
     if (!first?.ids.includes('cue') || !first.ids.some(id => objects.some(ball => ball.id === id))) return;
-    const pots = events.filter(event => event.type === 'pocket' && event.ids[0] !== 'cue');
+    const pots = events.filter(event => event.type === 'pocket' && objects.some(ball => ball.id === event.ids[0]));
     const touched = new Set(impacts.flatMap(event => event.ids).filter(id => id !== 'cue')).size;
     const finalCue = final.balls.find(ball => ball.id === 'cue');
-    const cueOnTable = !finalCue.potted && finalCue.x >= 0 && finalCue.x <= TABLE.L &&
+    const cueOnTable = !finalCue.potted && !finalCue.out && finalCue.x >= 0 && finalCue.x <= TABLE.L &&
       finalCue.y >= 0 && finalCue.y <= TABLE.W;
     const margin = pots.length ? Math.min(...pots.map(event => event.data.margin)) : 0;
     if (pots.length === 2 && cueOnTable) {

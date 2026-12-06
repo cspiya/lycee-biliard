@@ -17,16 +17,16 @@ export const TABLE = {
 const EPS = 1e-9;
 const DIAMETER = 2 * R;
 const rails = [
-  { axis: 'x', line: R, outward: -1, name: 'left' },
-  { axis: 'x', line: L - R, outward: 1, name: 'right' },
-  { axis: 'y', line: R, outward: -1, name: 'bottom' },
-  { axis: 'y', line: W - R, outward: 1, name: 'top' },
+  { axis: 'x', line: R, outward: -1, edge: 0, name: 'left' },
+  { axis: 'x', line: L - R, outward: 1, edge: L, name: 'right' },
+  { axis: 'y', line: R, outward: -1, edge: 0, name: 'bottom' },
+  { axis: 'y', line: W - R, outward: 1, edge: W, name: 'top' },
 ];
 
 export function createState(balls) {
   return {
     t: 0,
-    balls: balls.map(({ id, x, y }) => ({ id, x, y, vx: 0, vy: 0, potted: false, pocket: null })),
+    balls: balls.map(({ id, x, y }) => ({ id, x, y, vx: 0, vy: 0, potted: false, out: false, pocket: null })),
   };
 }
 
@@ -37,6 +37,7 @@ function cloneState(state) {
 export function shoot(state, angleRad, speed) {
   const shot = cloneState(state);
   const cue = shot.balls.find(ball => ball.id === 'cue');
+  if (cue.out) return shot;
   cue.vx = speed * Math.cos(angleRad);
   cue.vy = speed * Math.sin(angleRad);
   return shot;
@@ -179,6 +180,10 @@ function resolve(event, t) {
       result.pocket = ball.pocket = pocket.name;
       result.data = { margin: Math.max(0, pocket.rc - miss), speed: move.speed };
       ball.potted = true;
+    } else if (type === 'out') {
+      ball[rail.axis] = rail.edge;
+      ball.out = true;
+      result.data = { rail: rail.name };
     }
     ball.vx = ball.vy = 0;
   }
@@ -194,7 +199,7 @@ export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = 
   const deceleration = TABLE.mu * TABLE.g;
   const tolerance = dt > 0 ? Math.max(1e-13, Math.min(1e-10, dt * 1e-6)) : 1e-10;
   const frame = () => ({
-    t: final.t, balls: balls.map(({ id, x, y, potted }) => ({ id, x, y, potted })),
+    t: final.t, balls: balls.map(({ id, x, y, potted, out }) => ({ id, x, y, potted, out })),
   });
   const recording = Number.isFinite(recordEvery) && recordEvery > 0;
   const start = final.t;
@@ -216,7 +221,7 @@ export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = 
     for (let i = 0; i < balls.length; i++) {
       const ball = balls[i];
       const move = moves[i];
-      if (ball.potted) continue;
+      if (ball.potted || ball.out) continue;
       for (const pocket of TABLE.pockets) {
         const length = circleEntry(ball.x - pocket.x, ball.y - pocket.y, move.x, move.y, pocket.rc);
         select(travelTime(length, move.speed, deceleration), 0, { type: 'pocket', ball, pocket });
@@ -226,17 +231,23 @@ export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = 
       for (const rail of rails) {
         const component = move[rail.axis];
         if (component * rail.outward <= 0) continue;
-        const length = Math.max(0, (rail.line - ball[rail.axis]) / component);
-        // A pocket entry wins any tie with the cushion. Outside the capture
-        // circle the mouth jaw reflects the ball like the rest of the rail.
+        const edgeLength = (rail.edge - ball[rail.axis]) / component;
+        select(travelTime(edgeLength, move.speed, deceleration), 1, { type: 'out', ball, rail });
+
+        const length = (rail.line - ball[rail.axis]) / component;
+        if (length < -EPS) continue;
+        const x = ball.x + Math.max(0, length) * move.x;
+        const y = ball.y + Math.max(0, length) * move.y;
+        const inMouth = TABLE.pockets.some(pocket => Math.hypot(x - pocket.x, y - pocket.y) < pocket.rc + R);
+        if (inMouth) continue;
         select(travelTime(length, move.speed, deceleration), 2, { type: 'cushion', ball, rail });
       }
     }
 
     for (let i = 0; i < balls.length; i++) {
-      if (balls[i].potted) continue;
+      if (balls[i].potted || balls[i].out) continue;
       for (let j = i + 1; j < balls.length; j++) {
-        if (balls[j].potted) continue;
+        if (balls[j].potted || balls[j].out) continue;
         const time = contactTime(balls[i], balls[j], moves[i], moves[j], horizon, deceleration, tolerance);
         if (time <= horizon + EPS) {
           const dx = balls[j].x + moves[j].x * distance(moves[j], time, deceleration)
@@ -259,9 +270,9 @@ export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = 
         t = start + (sample + 1) * recordEvery) {
         frames.push({
           t,
-          balls: balls.map(({ id, x, y, potted }, i) => {
+          balls: balls.map(({ id, x, y, potted, out }, i) => {
             const length = distance(moves[i], t - final.t, deceleration);
-            return { id, x: x + length * moves[i].x, y: y + length * moves[i].y, potted };
+            return { id, x: x + length * moves[i].x, y: y + length * moves[i].y, potted, out };
           }),
         });
         sample++;

@@ -53,7 +53,7 @@ export function createTopView(canvas, { onMove, canDrag }) {
       ctx.setLineDash([]);
     }
     for (const ball of frame.balls) {
-      if (ball.potted) continue;
+      if (ball.potted || ball.out) continue;
       circle({ x: ball.x + .006, y: ball.y - .008 }, R * 1.1, '#06150e77');
       circle(ball, R, ballColors[ball.id], '#10241f', .005);
       circle({ x: ball.x - .008, y: ball.y + .011 }, R * .27, '#ffffff88');
@@ -111,7 +111,7 @@ export function createTopView(canvas, { onMove, canDrag }) {
     let nearest = Math.max(1.6 * R, 9 / geometry.s);
     for (const ball of frame.balls) {
       const distance = Math.hypot(ball.x - x, ball.y - y);
-      if (ball.potted || distance >= nearest) continue;
+      if (ball.potted || ball.out || distance >= nearest) continue;
       hit = ball;
       nearest = distance;
     }

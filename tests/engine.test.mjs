@@ -71,21 +71,39 @@ test('a side pocket captures a ball that reaches its circle before the cushion l
   near(Math.hypot(ball.x - TABLE.L / 2, ball.y), 0.06);
 });
 
+test('a side pocket captures a ball after it crosses the cushion line through the mouth', () => {
+  const state = createState([{ id: 'cue', x: 1.325, y: 0.250 }]);
+  const result = simulate(shoot(state, -Math.PI / 2, 0.400), { dt: 0.5 });
+  assert.deepEqual(result.events.map(event => event.type), ['pocket']);
+  assert.equal(result.events[0].pocket, 'bottom-middle');
+  const ball = result.final.balls[0];
+  assert.equal(ball.potted, true);
+  assert.equal(ball.out, false);
+  assert.ok(ball.y > 0 && ball.y < TABLE.R);
+  near(ball.y, Math.sqrt(0.06 ** 2 - 0.055 ** 2));
+});
+
 function assertOnTable(ball) {
   assert.equal(ball.potted, false);
+  assert.equal(ball.out, false);
   assert.ok(ball.x >= 0 && ball.x <= TABLE.L);
   assert.ok(ball.y >= 0 && ball.y <= TABLE.W);
 }
 
-test('a cue ball that misses the bottom-middle capture circle rebounds at the jaw', () => {
+test('a cue ball that misses through the bottom-middle mouth goes out at the edge', () => {
   const state = createState([{ id: 'cue', x: 1.340, y: 0.250 }]);
   const result = simulate(shoot(state, -Math.PI / 2, 1));
-  assert.equal(result.events[0].type, 'cushion');
+  assert.deepEqual(result.events.map(event => event.type), ['out']);
   assert.equal(result.events[0].data.rail, 'bottom');
-  assertOnTable(result.final.balls[0]);
+  const ball = result.final.balls[0];
+  assert.equal(ball.out, true);
+  assert.equal(ball.potted, false);
+  near(ball.y, 0);
+  near(Math.hypot(ball.vx, ball.vy), 0);
+  assert.equal(result.frames.at(-1).balls[0].out, true);
 });
 
-test('a double pot with a top pocket-mouth miss leaves the cue on the table', () => {
+test('a double pot can still send the cue out through the top pocket mouth', () => {
   const state = createState([
     { id: 'cue', x: 0.987157287525381, y: 0.782842712474619 },
     { id: 'b1', x: 1.27, y: 0.44285 },
@@ -93,10 +111,13 @@ test('a double pot with a top pocket-mouth miss leaves the cue on the table', ()
   ]);
   const { events, final } = simulate(shoot(state, -Math.PI / 4, 3.25));
   assert.deepEqual(events.filter(event => event.type === 'pocket').map(event => event.ids[0]), ['b1', 'b2']);
-  const rebound = events.find(event => event.type === 'cushion');
-  assert.deepEqual(rebound.ids, ['cue']);
-  assert.equal(rebound.data.rail, 'top');
-  assertOnTable(final.balls[0]);
+  const exit = events.find(event => event.type === 'out');
+  assert.deepEqual(exit.ids, ['cue']);
+  assert.equal(exit.data.rail, 'top');
+  const cue = final.balls[0];
+  assert.equal(cue.out, true);
+  assert.equal(cue.potted, false);
+  near(cue.y, TABLE.W);
 });
 
 test('two moving balls collide at finite-radius contact even with a large dt', () => {
@@ -133,6 +154,7 @@ test('the solver finds a verified two-pocket shot', () => {
   assert.equal(replay.events[0].type, 'ball');
   assert.ok(replay.events[0].ids.includes('cue'));
   assert.deepEqual(replay.final.balls.map(ball => ball.potted), [false, true, true]);
+  assertOnTable(replay.final.balls[0]);
 });
 
 test('the solver finds a top-cushion-first route on the reviewer layout', () => {
