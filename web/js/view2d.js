@@ -19,10 +19,11 @@ export function createTopView(canvas, { onMove, canDrag }) {
     if (table !== selected) {
       table = selected;
       tableGeometry = getTableGeometry(table);
-      canvas.style.aspectRatio = `${table.L + 2 * railDepth} / ${table.W + 2 * railDepth}`;
+      const { padding } = tableGeometry;
+      canvas.style.aspectRatio = `${table.L + 2 * padding} / ${table.W + 2 * padding}`;
     }
     const { L, W, R } = table;
-    const { clothOutline, cushionSpans, pocketCircles } = tableGeometry;
+    const { clothOutline, cushionSpans, pocketCircles, padding } = tableGeometry;
     const outerLength = L + 2 * railDepth;
     const outerWidth = W + 2 * railDepth;
     const { width, height } = canvas.getBoundingClientRect();
@@ -37,7 +38,7 @@ export function createTopView(canvas, { onMove, canDrag }) {
     // Compensate for independent integer rounding in the backing bitmap.
     ctx.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
     ctx.clearRect(0, 0, width, height);
-    const s = .95 * Math.min(width / outerLength, height / outerWidth);
+    const s = .95 * Math.min(width / (L + 2 * padding), height / (W + 2 * padding));
     const left = (width - L * s) / 2;
     const bottom = (height + W * s) / 2;
     geometry = { s, left, bottom };

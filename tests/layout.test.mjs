@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { randomLayout } from '../web/js/layout.js';
+import { impossiblePresetLabel, setLanguage } from '../web/js/i18n.js';
+import { randomLayout, shotPresets } from '../web/js/layout.js';
 import { TABLE, distanceToMouth } from '../web/js/physics.js';
+import { tables } from '../web/js/tables.js';
 
 function seededRng(seed) {
   return () => {
@@ -32,4 +34,22 @@ test('random placement is reproducible from a seed and varies between seeds', ()
   const layout = randomLayout(seededRng(19));
   assert.deepEqual(layout, randomLayout(seededRng(19)));
   assert.notDeepEqual(layout, randomLayout(seededRng(20)));
+});
+
+test('impossible preset labels use each table cap in both languages', t => {
+  const { document, location } = globalThis;
+  globalThis.document = { documentElement: {}, querySelectorAll: () => [] };
+  globalThis.location = { href: 'https://example.test/?lang=fr' };
+  t.after(() => { Object.assign(globalThis, { document, location }); });
+
+  const caps = { 'pool-7': '0.662', 'pool-8': '0.704', 'pool-9': '0.75', 'snooker-12': '0.889' };
+  for (const [id, table] of Object.entries(tables)) {
+    const { maxSpeed } = shotPresets(table).impossible;
+    globalThis.location.href = 'https://example.test/?lang=en';
+    setLanguage('en');
+    assert.equal(impossiblePresetLabel(maxSpeed), `Impossible shot at ${caps[id]} m/s max`);
+    globalThis.location.href = 'https://example.test/?lang=fr';
+    setLanguage('fr');
+    assert.equal(impossiblePresetLabel(maxSpeed), `Coup impossible à ${caps[id].replace('.', ',')} m/s max.`);
+  }
 });

@@ -11,7 +11,7 @@ const fr = {
   camera: 'Caméra', cameraTop: 'Dessus', cameraSide: 'Côté', cameraCue: 'Bille blanche',
   tableType: 'Type de table',
   settings: 'Réglages du tir', layout: 'Placement', solvable: 'Coup réalisable',
-  impossible: 'Coup impossible à 0,75 m/s max.', custom: 'Personnalisé',
+  impossible: 'Coup impossible à {cap} m/s max.', custom: 'Personnalisé',
   random: 'Placement aléatoire',
   angle: 'Angle de tir', speed: 'Vitesse initiale', rate: 'Lecture',
   shoot: 'Tirer', solve: 'Résoudre', reset: 'Réinitialiser',
@@ -63,7 +63,7 @@ const en = {
   camera: 'Camera', cameraTop: 'Top', cameraSide: 'Side', cameraCue: 'Cue ball',
   tableType: 'Table type',
   settings: 'Shot settings', layout: 'Layout', solvable: 'Solvable shot',
-  impossible: 'Impossible shot at 0.75 m/s max', custom: 'Custom',
+  impossible: 'Impossible shot at {cap} m/s max', custom: 'Custom',
   random: 'Random placement',
   angle: 'Shot angle', speed: 'Initial speed', rate: 'Playback',
   shoot: 'Shoot', solve: 'Solve', reset: 'Reset',
@@ -127,4 +127,8 @@ export function number(value, digits = 2) {
   const key = language + digits;
   formatters[key] ??= new Intl.NumberFormat(language, { maximumFractionDigits: digits });
   return formatters[key].format(value);
+}
+
+export function impossiblePresetLabel(cap) {
+  return t('impossible').replace('{cap}', number(cap, 3));
 }

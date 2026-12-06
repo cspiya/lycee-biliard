@@ -10,8 +10,17 @@ export function svgElement(name, attributes) {
 
 export function drawTableSvg(group, table) {
   const { L, W } = table;
-  const { clothOutline, cushionSpans, pocketCircles } = getTableGeometry(table);
+  const { clothOutline, cushionSpans, pocketCircles, padding } = getTableGeometry(table);
   const mm = svgUnitsPerMetre;
+  // When drawing directly into an SVG, include the wells in its current frame.
+  const viewBox = group.viewBox?.baseVal;
+  if (viewBox) {
+    const x = Math.min(viewBox.x, -padding * mm);
+    const y = Math.min(viewBox.y, -padding * mm);
+    const right = Math.max(viewBox.x + viewBox.width, (L + padding) * mm);
+    const bottom = Math.max(viewBox.y + viewBox.height, (W + padding) * mm);
+    group.setAttribute('viewBox', [x, y, right - x, bottom - y].join(' '));
+  }
   const rect = (x, y, width, height, style) => svgElement('rect', {
     x: x * mm, y: (W - y - height) * mm, width: width * mm, height: height * mm, ...style,
   });
