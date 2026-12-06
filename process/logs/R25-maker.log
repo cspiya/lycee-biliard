@@ -2962,3 +2962,1069 @@ index 7e47b82caf1334f9c4202f9bbd3e523322c2db0f..21d88c5f931170ba6b4b379393115172
      ctx.beginPath();
      ctx.moveTo(first.x, first.y);
 
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+docs = {
+    'docs/en/design.md': (\"\"\"## Pocket acceptance angles
+
+Turn on **Acceptance angles** and choose a pocket and an object ball. Draw rays from the ball centre to the two ends of the mouth. For each ray inside that fan, mark where it crosses the mouth. The centre's segment to that crossing must stay at least one ball radius "'$R$ from each jaw and clear the cushions. A stationary ball needs clearance of $2R$.
+
+For a side pocket of width $w$, let $'"\\\\alpha"'$ be the acute angle between the travel direction and the cushion line. If the crossing lies $s$ along the mouth from the jaw on the approach side, the closest pass to that jaw is $s'"\\\\sin\\\\alpha"'$. The other jaw is $w-s$ away at the crossing. The conditions $s'"\\\\sin\\\\alpha\\\\ge R"'$ and $w-s'"\\\\ge R"'$ give $'"\\\\alpha_{\\\\min}=\\\\arcsin(R/(w-R))"'$. With $w=128.6$ mm and $R=28.575$ mm, this is about 16.6°. Choose **None** for the object ball to see this limit as a cone.
+
+The overlay samples the mouth fan and checks that the engine'"'s first event is a pot in the selected pocket. Green shows accepted directions and red shows rejected rays. For each accepted direction "'$'"\\\\mathbf u"'$, the ghost centre is $2R$ behind the object ball along $-'"\\\\mathbf u"'$. Its arc is green where the cue ball has a clear straight path to that centre and the cut angle is under 90°. The displayed ranges are approximate and the direct-shot check concerns geometry.
+
+""", '"'## Impossible configurations', '25. **R25.** The Maker added the 2D pocket acceptance overlay, ghost-ball reachability and engine consistency tests.'),
+    'docs/fr/conception.md': (\"\"\"## Angles de visée des poches
+
+Activez **Angles de visée**, puis choisissez une poche et une bille objet. Tracez les rayons du centre de la bille vers les deux extrémités de l'ouverture. Pour chaque rayon dans cet éventail, marquez le point de traversée de l'ouverture. Le segment parcouru par le centre doit passer à au moins un rayon "'$R$ de chaque mâchoire et éviter les bandes. Pour une bille immobile, la distance minimale est de $2R$.
+
+Pour une poche centrale de largeur $w$, notez $'"\\\\alpha"'$ l'"'angle aigu entre la direction du mouvement et la bande. Si le point de traversée est à une distance "'$s$ de la mâchoire du côté de l'"'approche, la distance minimale à cette mâchoire est "'$s'"\\\\sin\\\\alpha"'$. L'"'autre mâchoire est à "'$w-s$ au point de traversée. Les conditions $s'"\\\\sin\\\\alpha\\\\ge R"'$ et $w-s'"\\\\ge R"'$ donnent $'"\\\\alpha_{\\\\min}=\\\\arcsin(R/(w-R))"'$. Avec $w=128{,}6$ mm et $R=28{,}575$ mm, on obtient environ 16,6°. Choisissez **Aucune** comme bille objet pour visualiser cette limite sous forme de cône.
+
+La vue échantillonne les directions vers l'"'ouverture et vérifie que le premier événement du moteur est un empochage dans la poche choisie. Les directions acceptées sont en vert et les rayons rejetés en rouge. Pour chaque direction acceptée "'$'"\\\\mathbf u"'$, le centre de la bille fantôme se trouve à $2R$ derrière la bille objet dans la direction $-'"\\\\mathbf u"'$. Son arc est vert là où la blanche peut atteindre ce centre en ligne droite sans obstacle et avec un angle de coupe inférieur à 90°. Les intervalles affichés sont approximatifs et la vérification du coup direct porte sur la géométrie.
+
+""", '"'## Configurations impossibles', \"25. **R25.** Le Maker a ajouté les angles de visée en 2D, l'arc accessible de la bille fantôme et les tests de cohérence avec le moteur.\")
+}
+for filename, (section, before, record) in docs.items():
+    path = Path(filename)
+    contents = path.read_text().replace(before, section + before, 1)
+    lines = contents.splitlines(keepends=True)
+    position = next(i for i, line in enumerate(lines) if line.startswith('24. **R24.'))
+    lines.insert(position + 1, record + '\\n')
+    path.write_text(''.join(lines))
+PY
+" in /home/user/wt-acc
+ succeeded in 0ms:
+apply patch
+patch: completed
+/home/user/wt-acc/presentation/index.html
+/home/user/wt-acc/process/index.html
+diff --git a/presentation/index.html b/presentation/index.html
+index 9d1d74545f9f50c44fc46bb5bb3db3cdaca06a84..9e453d334ca286d0d13d8f302d60f7833bd689e1
+--- a/presentation/index.html
++++ b/presentation/index.html
+@@ -313,6 +313,13 @@
+   <p>Pour comparer avec le calcul papier, repérer la portion horizontale de la trajectoire entre les deux chocs.</p>
+ </section>
+ 
++<section class="slide" id="angles-de-visee">
++  <h2>Quels angles mènent à la poche ?</h2>
++  <p class="lead">Pour entrer dans une poche centrale, la bille doit arriver à environ 16,6° ou plus de la bande.</p>
++  <p>Pour une ouverture de largeur <i>w</i> et une bille de rayon <i>R</i>, la mâchoire du côté de l'approche exige une marge de <i>R</i> / sin <i>α</i> le long de l'ouverture. L'autre exige une marge de <i>R</i>. L'angle minimal est arcsin(<i>R</i> / (<i>w</i> − <i>R</i>)).</p>
++  <p>Activez <strong>Angles de visée</strong> et choisissez une bille puis une poche. Le vert indique les directions d'empochage vérifiées par le moteur. L'arc derrière la bille objet montre où placer le centre de la blanche à l'impact et passe au vert quand la blanche peut y arriver directement.</p>
++</section>
++
+ <section class="slide" id="projet">
+   <h2>Comment le projet a été réalisé</h2>
+   <p class="note">Bilan à la fin du tour R16. Les tours suivants figurent dans les <a href="../process/index.html">archives du projet</a>.</p>
+@@ -325,6 +332,7 @@
+     <p class="card"><strong>Consignes et relecture</strong> Chaque Maker reçoit le contrat commun, son rôle, ses fichiers et ses modifications. Le Reviewer rend un verdict indépendant et numérote les corrections dans <code>process/reviews/</code>. Le Maker suivant reçoit le lien vers cette relecture.</p>
+   </div>
+   <p>R23 a mis la géométrie de la table aux dimensions WPA et recalculé les exemples. La relecture indépendante de R24 reste à faire.</p>
++  <p>R25 a ajouté les angles de visée et l'arc de la bille fantôme à la vue de dessus.</p>
+   <p class="note">Extraits des prompts. « Implement the engine exactly per the interface. » (<a href="../process/prompts/R3-engine-maker.md">Maker R3</a>) et « then a numbered list of required fixes, each with file, problem, and concrete fix » (<a href="../process/prompts/R4-reviewer.md">Reviewer R4</a>).</p>
+ </section>
+ 
+diff --git a/process/index.html b/process/index.html
+index c37239023b9a73c1755927c2ef984361c4dfea44..aefc7a0f619a0386fe6fb655331b5c39985c9d28
+--- a/process/index.html
++++ b/process/index.html
+@@ -11,6 +11,7 @@
+   <main>
+     <h1>Project records</h1>
+     <p>R23 updated the geometry to WPA dimensions, replayed the examples and verified the presets. R24 independent review is pending.</p>
++    <p>R25 added the 2D pocket acceptance overlay, ghost-ball reachability and engine consistency tests.</p>
+     <h2>Prompts</h2>
+     <ul>
+       <li><a href="prompts/R1-maker.md">R1-maker.md</a></li>
+diff --git a/tests/acceptance.test.mjs b/tests/acceptance.test.mjs
+index 5ea9f61be10044b1bc993735d8bc17eb929a0698..5ef7fdcf3541b5082b958939005cadd9d0582b36
+--- a/tests/acceptance.test.mjs
++++ b/tests/acceptance.test.mjs
+@@ -35,13 +35,10 @@
+   assert.equal(minimumApproachAngle('bottom-left'), null);
+ });
+ 
+-test('blocked centre ray splits the range and reported directions agree with simulate', () => {
++test('ball obstruction limits the range and reported directions agree with simulate', () => {
+   const state = createState([
+-    ball('b1', 1.27, .53), ball('b2', 1.27, 1.17), ball('cue', 1.27, .25)
++    ball('b1', 1.27, .53), ball('b2', 1.319, 1.17), ball('cue', 1.27, .25)
+   ]);
+-  // The central collision corridor can fill the mouth when close to it.
+-  // Move the blocker across the mouth fan to exercise both outcomes.
+-  state.balls[1].x += .049;
+   const range = acceptanceRange(state, 'b1', side);
+   assert.ok(range.intervals.length > 0);
+   assert.ok(range.rejected.some(interval => interval.reason === 'blocked'));
+diff --git a/web/css/app.css b/web/css/app.css
+index 3f499d8dce5b70d51f2fdd4f093c00943ee72c31..2618401f2cdffbe5f8d2edf014403244a295cac0
+--- a/web/css/app.css
++++ b/web/css/app.css
+@@ -78,6 +78,10 @@
+ .landing-links a { display: block; padding: 14px 16px; color: var(--accent); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; text-decoration: none; }
+ .landing-links a:hover { border-color: var(--accent); }
+ #verdict span { display: block; }
++.acceptance-controls { padding: 8px 12px 0; font-size: .82rem; }
++#acceptance-options:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; margin-top: 8px; }
++#acceptance-options select { width: 100%; padding: 5px; }
++#acceptance-result { margin: 14px 16px; line-height: 1.45; }
+ .view-tabs { display: none; }
+ @media (max-width: 650px) {
+   .view-tabs { display: flex; gap: 5px; }
+diff --git a/web/index.html b/web/index.html
+index d17467759e386116b2476843ad05a4a1b15d1796..f8c1721a0c69dcc7b50a2925296fcbbcfb946781
+--- a/web/index.html
++++ b/web/index.html
+@@ -34,6 +34,19 @@
+         <section class="card view view-2d">
+           <div class="view-header"><h2 data-i18n="top">Vue de dessus</h2><span data-i18n="dimensions">2,54 × 1,27 m</span></div>
+           <canvas id="table-2d" data-i18n-aria="canvas2d" aria-label="Table de billard vue de dessus"></canvas>
++          <div class="acceptance-controls">
++            <button type="button" id="acceptance-toggle" aria-pressed="false" aria-controls="acceptance-options" data-i18n="acceptance">Angles de visée</button>
++            <div id="acceptance-options" hidden>
++              <label for="acceptance-ball" data-i18n="objectBall">Bille objet</label>
++              <select id="acceptance-ball">
++                <option value="" data-i18n="noObjectBall">Aucune</option>
++                <option value="b1" data-i18n="b1">Jaune</option>
++                <option value="b2" data-i18n="b2">Rouge</option>
++              </select>
++              <label for="acceptance-pocket" data-i18n="targetPocket">Poche cible</label>
++              <select id="acceptance-pocket"></select>
++            </div>
++          </div>
+           <div class="view-footer" data-i18n="drag">Faites glisser les billes avant le tir ou après la lecture pour modifier leurs positions de départ.</div>
+         </section>
+         <section class="card view view-3d">
+@@ -74,6 +87,7 @@
+     <section class="card results" aria-labelledby="results-title">
+       <div class="results-header"><h2 id="results-title" data-i18n="results">Résultats</h2><output id="time">0,00 s</output></div>
+       <p id="verdict" role="status"></p>
++      <p id="acceptance-result" role="status" hidden></p>
+       <div class="event-scroll">
+         <table id="event-table" hidden>
+           <thead><tr><th scope="col" data-i18n="time">Temps</th><th scope="col" data-i18n="event">Événement</th><th scope="col" data-i18n="details">Détails</th></tr></thead>
+diff --git a/web/js/acceptance.js b/web/js/acceptance.js
+index bc66a89b5c4b584f8e1ec75e43c2e6dc854e7e49..5ff8bb408b6670cedac1376c516b0fc3ac996ea8
+--- a/web/js/acceptance.js
++++ b/web/js/acceptance.js
+@@ -79,18 +79,39 @@
+   const normalAngle = Math.atan2(mouth.outward.y, mouth.outward.x);
+   const relativeAngle = jaw => {
+     const delta = offset(jaw, ball);
+-    return Math.atan2(mouth.outward.x * delta.y - mouth.outward.y * delta.x, depth);
++    return Math.atan2(mouth.outward.x * delta.y - mouth.outward.y * delta.x, dot(delta, mouth.outward));
+   };
+   const ends = [relativeAngle(mouth.a), relativeAngle(mouth.b)].sort((a, b) => a - b);
+   const start = normalAngle + ends[0];
+   const end = normalAngle + ends[1];
++  const bearing = point => normalAngle + relativeAngle(point);
++  const limits = [start, end];
++  // Include geometric transitions so a narrow opening between shadows is sampled.
++  for (const [point, radius] of [
++    [mouth.a, R], [mouth.b, R],
++    ...active.filter(item => item !== ball).map(item => [item, 2 * R])
++  ]) {
++    const distance = Math.hypot(point.x - ball.x, point.y - ball.y);
++    if (distance < radius) continue;
++    const spread = Math.asin(radius / distance);
++    for (const sign of [-1, 1]) {
++      const angle = bearing(point) + sign * spread;
++      if (angle > start && angle < end) limits.push(angle);
++    }
++  }
++  for (const [a, b] of [[mouth.a, mouth.b], [mouth.b, mouth.a]]) {
++    limits.push(bearing(advance(a, offset(b, a), R / mouth.width)));
++  }
++  limits.sort((a, b) => a - b);
+   const count = Math.max(2, 2 * Math.ceil((end - start) / (2 * step)));
++  const angles = limits.slice(1).map((angle, i) => (limits[i] + angle) / 2);
++  for (let i = 1; i <= count; i++) angles.push(start + (end - start) * i / count);
++  angles.sort((a, b) => a - b);
+   const segments = [];
+   let previous = start;
+   let segmentStart = start;
+   let kind = classify(start);
+-  for (let i = 1; i <= count; i++) {
+-    const angle = start + (end - start) * i / count;
++  for (const angle of angles) {
+     const next = classify(angle);
+     if (next !== kind) {
+       let lo = previous;
+diff --git a/web/js/i18n.js b/web/js/i18n.js
+index d27c7a7932a9236197f1af071e859798b53a10b4..c3b25aa1ce74b8af954d608f4a33bc23a81ab1e8
+--- a/web/js/i18n.js
++++ b/web/js/i18n.js
+@@ -15,6 +15,14 @@
+   random: 'Placement aléatoire',
+   angle: 'Angle de tir', speed: 'Vitesse initiale', rate: 'Lecture',
+   shoot: 'Tirer', solve: 'Résoudre', reset: 'Réinitialiser',
++  acceptance: 'Angles de visée', objectBall: 'Bille objet', noObjectBall: 'Aucune', targetPocket: 'Poche cible',
++  minimumApproach: 'Angle minimal avec la bande', selectBallForRange: 'Sélectionnez une bille pour voir ses angles de visée.',
++  possibleDirections: 'Directions possibles', noDirections: 'Aucune direction possible',
++  directShot: 'Coup direct depuis la blanche ?', yes: 'Oui', no: 'Non',
++  rejections: 'Trajectoires rejetées', acceptance_jaw: 'mâchoire ou bande',
++  acceptance_blocked: 'bille sur le trajet', acceptance_flat: 'angle trop rasant',
++  acceptance_simultaneous: 'contacts simultanés',
++  ghostLegend: 'Arc de la bille fantôme en vert si accessible, en rouge sinon.',
+   results: 'Résultats', time: 'Temps', event: 'Événement', details: 'Détails',
+   cue: 'Blanche', b1: 'Jaune', b2: 'Rouge',
+   ball: 'Choc entre billes', cushion: 'Rebond sur une bande', pocket: 'Empochage', out: 'Sortie de table', stop: 'Arrêt',
+@@ -57,6 +65,14 @@
+   random: 'Random placement',
+   angle: 'Shot angle', speed: 'Initial speed', rate: 'Playback',
+   shoot: 'Shoot', solve: 'Solve', reset: 'Reset',
++  acceptance: 'Acceptance angles', objectBall: 'Object ball', noObjectBall: 'None', targetPocket: 'Target pocket',
++  minimumApproach: 'Minimum angle to the cushion', selectBallForRange: 'Select a ball to see its acceptance angles.',
++  possibleDirections: 'Possible directions', noDirections: 'No possible directions',
++  directShot: 'Direct shot from the cue ball?', yes: 'Yes', no: 'No',
++  rejections: 'Rejected paths', acceptance_jaw: 'jaw or cushion',
++  acceptance_blocked: 'ball in the way', acceptance_flat: 'angle too shallow',
++  acceptance_simultaneous: 'simultaneous contacts',
++  ghostLegend: 'The ghost-ball arc is green where reachable and red elsewhere.',
+   results: 'Results', time: 'Time', event: 'Event', details: 'Details',
+   cue: 'Cue ball', b1: 'Yellow', b2: 'Red',
+   ball: 'Ball collision', cushion: 'Cushion rebound', pocket: 'Pot', out: 'Off the table', stop: 'Stop',
+diff --git a/web/js/ui.js b/web/js/ui.js
+index 2d0db08261c9326c99ff4f014c280a2d8288e2af..de25219b1fbb5c8a8768d8ed1fc13ae33e641372
+--- a/web/js/ui.js
++++ b/web/js/ui.js
+@@ -3,6 +3,7 @@
+ import { randomLayout, shotPresets } from './layout.js';
+ import { createTopView } from './view2d.js';
+ import { normalizeDegrees } from './angle.js';
++import { acceptanceRange, minimumApproachAngle } from './acceptance.js';
+ 
+ if (typeof document === 'undefined') {
+   self.addEventListener('message', async ({ data }) => {
+@@ -32,6 +33,18 @@
+   const rateRange = byId('rate');
+   const shootButton = byId('shoot');
+   const solveButton = byId('solve');
++  const acceptanceToggle = byId('acceptance-toggle');
++  const acceptanceBall = byId('acceptance-ball');
++  const acceptancePocket = byId('acceptance-pocket');
++  const acceptanceResult = byId('acceptance-result');
++  let overlayEnabled = false;
++  let acceptance;
++  for (const { name } of TABLE.pockets) {
++    const option = new Option(name, name);
++    option.dataset.i18n = name;
++    acceptancePocket.add(option);
++  }
++  acceptancePocket.value = 'top-middle';
+   const cameraButtons = [...document.querySelectorAll('[data-camera]')];
+   let home = 'solvable';
+   let balls = [];
+@@ -72,7 +85,7 @@
+   }
+ 
+   function draw(frameBalls, aim = null) {
+-    current = { balls: frameBalls, aim, angle: toRadians(angle) };
++    current = { balls: frameBalls, aim, angle: toRadians(angle), acceptance: aim && acceptance };
+     top.draw(current);
+     perspective?.draw(current);
+   }
+@@ -100,10 +113,44 @@
+   }
+ 
+   function preview() {
++    updateAcceptance();
+     draw(balls, aimLine());
+     updateReadouts();
+   }
+ 
++  function updateAcceptance() {
++    if (!overlayEnabled) {
++      acceptance = null;
++      return;
++    }
++    const pocket = TABLE.pockets.find(item => item.name === acceptancePocket.value);
++    const ball = balls.find(item => item.id === acceptanceBall.value);
++    if (acceptance?.layout !== balls || acceptance?.pocket !== pocket || acceptance?.ball !== ball) {
++      acceptance = { layout: balls, pocket, ball, minimum: minimumApproachAngle(pocket.name),
++        range: ball && acceptanceRange(createState(balls), ball.id, pocket.name) };
++    }
++    const { minimum, range } = acceptance;
++    const degrees = value => number(toDegrees(value), 1) + '°';
++    if (!range) {
++      acceptanceResult.textContent = t(pocket.name) + ' · ' +
++        (minimum === null ? t('selectBallForRange') : t('minimumApproach') + ' ' + degrees(minimum));
++      return;
++    }
++    const intervals = range.intervals.map(({ start, end }) => {
++      const first = normalizeDegrees(toDegrees(start));
++      const last = first + toDegrees(end - start);
++      return number(first, 1) + '° → ' + number(last > 360 ? last - 360 : last, 1) + '°';
++    });
++    const directions = intervals.length ? t('possibleDirections') + ' ' + intervals.join(', ') : t('noDirections');
++    const reasons = [...new Set(range.rejected.map(({ reason }) => t('acceptance_' + reason)))];
++    acceptanceResult.textContent = [
++      ball.id + ' → ' + t(pocket.name) + ' · ' + directions,
++      t('directShot') + ' ' + t(range.direct ? 'yes' : 'no'),
++      reasons.length && t('rejections') + ' ' + reasons.join(', '),
++      intervals.length && t('ghostLegend')
++    ].filter(Boolean).join(' · ');
++  }
++
+   function showVerdict() {
+     const element = byId('verdict');
+     const messages = [solverVerdict, verdict].filter(Boolean);
+@@ -345,12 +392,26 @@
+   shootButton.addEventListener('click', runShot);
+   solveButton.addEventListener('click', runSolver);
+   byId('reset').addEventListener('click', () => load(home));
++  acceptanceToggle.addEventListener('click', () => {
++    overlayEnabled = !overlayEnabled;
++    acceptanceToggle.setAttribute('aria-pressed', String(overlayEnabled));
++    byId('acceptance-options').hidden = acceptanceResult.hidden = !overlayEnabled;
++    if (animation) updateAcceptance();
++    else preview();
++  });
++  for (const select of [acceptanceBall, acceptancePocket]) {
++    select.addEventListener('change', () => {
++      if (animation) updateAcceptance();
++      else preview();
++    });
++  }
+   function showLanguage(language) {
+     setLanguage(language);
+     byId('home-link').href = '../?lang=' + language;
+     updateReadouts();
+     showVerdict();
+     renderEvents();
++    if (overlayEnabled) updateAcceptance();
+   }
+   for (const button of document.querySelectorAll('[data-language]')) {
+     button.addEventListener('click', () => showLanguage(button.dataset.language));
+diff --git a/web/js/view2d.js b/web/js/view2d.js
+index 7e47b82caf1334f9c4202f9bbd3e523322c2db0f..21d88c5f931170ba6b4b379393115172a815d1cc
+--- a/web/js/view2d.js
++++ b/web/js/view2d.js
+@@ -1,5 +1,6 @@
+ import { TABLE } from './physics.js';
+ import { clothOutline, cushionSpans, pocketOutline, railDepth } from './table-geometry.js';
++import { mouthCrossing } from './acceptance.js';
+ 
+ export const ballColors = { cue: '#f7f4e9', b1: '#f8ca43', b2: '#eb514b' };
+ 
+@@ -48,6 +49,7 @@
+       else ctx.fillRect(lo, start, hi - lo, depth);
+     }
+     for (const pocket of pockets) polygon(pocketOutline(pocket), '#101814');
++    if (frame.acceptance) drawAcceptance(frame.acceptance);
+     if (frame.aim) {
+       const { from, to, ghost } = frame.aim;
+       ctx.setLineDash([.036, .025]);
+@@ -67,6 +69,50 @@
+     ctx.restore();
+   }
+ 
++  function drawAcceptance({ pocket, ball, minimum, range }) {
++    const { mouth } = pocket;
++    const green = '#b9ff85';
++    const red = '#ffaaa7';
++    line(mouth.a, mouth.b, green, .009);
++    if (!ball) {
++      if (minimum === null) return;
++      const axis = Math.atan2(-mouth.outward.y, -mouth.outward.x);
++      const spread = Math.PI / 2 - minimum;
++      const tip = angle => ({ x: mouth.midpoint.x + .26 * Math.cos(angle),
++        y: mouth.midpoint.y + .26 * Math.sin(angle) });
++      const start = tip(axis - spread);
++      const end = tip(axis + spread);
++      ctx.beginPath();
++      ctx.moveTo(mouth.midpoint.x, mouth.midpoint.y);
++      ctx.arc(mouth.midpoint.x, mouth.midpoint.y, .26, axis - spread, axis + spread);
++      ctx.closePath();
++      ctx.fillStyle = '#b9ff8555';
++      ctx.fill();
++      line(mouth.midpoint, start, green, .006);
++      line(mouth.midpoint, end, green, .006);
++      return;
++    }
++    ctx.save();
++    ctx.beginPath();
++    clothOutline.forEach(({ x, y }, i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
++    ctx.closePath();
++    ctx.clip();
++    for (const [intervals, fill] of [[range.rejected, '#ff817973'], [range.intervals, '#b9ff8580']]) {
++      for (const { start, end } of intervals) {
++        polygon([ball, mouthCrossing(ball, mouth, start), mouthCrossing(ball, mouth, end)], fill);
++      }
++    }
++    for (const { start, end, direct } of range.ghostIntervals) {
++      ctx.beginPath();
++      ctx.arc(ball.x, ball.y, 2 * R, start + Math.PI, end + Math.PI);
++      ctx.lineWidth = .012;
++      ctx.lineCap = 'round';
++      ctx.strokeStyle = direct ? green : red;
++      ctx.stroke();
++    }
++    ctx.restore();
++  }
++
+   function polygon([first, ...rest], fill) {
+     ctx.beginPath();
+     ctx.moveTo(first.x, first.y);
+
+codex
+The tests are green so far, and the hand calculation is in both design guides and the new slide. I’ll use the cloud-desktop skill to verify the controls and results in a browser.
+exec
+/bin/bash -lc 'cat /root/.codex/plugins/cache/openai-curated-remote/cloud-environment/0.2.6/skills/cloud-desktop/SKILL.md; ls /opt/pw-browsers' in /home/user/wt-acc
+ succeeded in 0ms:
+---
+name: cloud-desktop
+description: Open an app in shared Chrome, test a user flow, inspect a Linux window, capture the screen, or hand control to the user. Diagnose missing Cloud desktop tools and Browser Use errors.
+---
+
+The Cloud desktop is the remote Cloud computer’s graphical interface, separate from the user’s Codex desktop app, web, or mobile client. You can interact with its shared Chrome session and Linux applications, inspect what is visibly rendered, or let the user watch and take control through the viewer. You can also use the project’s test runner, headless browser automation, or service-level checks.
+
+Choose the method that provides the evidence the task needs. Visible UI state or a native application may require the Cloud desktop. Repeatable assertions or a suite may be better served by automation. Combine methods when that helps diagnose or verify the result, and report what you actually observed. Honor any browser, tab, device, or test mode the user specifies. Cloud-local URLs can be opened inside shared Chrome without forwarding them to the user's device.
+
+## Open and inspect
+
+Use the running app if it is ready. To start it, follow the environment’s **Start skill** and its readiness check when available, or use the project’s usual command and verify it responds. When starting an app, avoid managed browser ports such as `8000` and `8085`, even if they appear free. If the app’s port conflicts, use the project’s supported port override and verify the app responds on the new port. For a UI fix, reproduce the problem when possible and repeat those steps after the change. Use the Linux desktop for native windows, file pickers, or flows that cross apps. For example, open an exported PDF to check its layout.
+
+For the Cloud desktop, follow the first-call instructions on the desktop JavaScript tool offered for this turn (usually `cua_repl.js`). To open a new tab in shared Chrome, use `await cua.createBrowserTab("cdp", url)` when offered. To find an existing tab, use `await cua.getState()` and follow the tool’s tab selection or claiming instructions. For a native window or a screenshot of the whole desktop, follow the same tool’s computer-use instructions. Inspect what loaded before reporting success.
+
+When the user asks to see a visual result, or an image or video would help communicate the outcome, capture or export the relevant visual to a file on the Cloud computer. Keep credentials and unrelated sensitive content out of shared captures. Verify the saved result and include it in the final chat reply using a supported inline media format or a clickable link to its absolute path. A screenshot visible only in a tool trace does not deliver the visual to the user.
+
+If the user requests a recording, use a recorder that can capture the chosen tab or window. Keep sign-in and credentials out of the footage. Play back the saved video to verify it shows the requested steps, then link the file in this chat.
+
+## Let the user watch or take over
+
+When the user wants to watch or interact with the Cloud desktop, open the viewer with `open_in_codex({"target":{"type":"cloud-desktop"}})` if offered. In supported Codex desktop chats, the user can also choose **New tab (+) → Desktop** in the right panel. For sign-in or another handoff, have the user select **Take over** and pause your input. After they select **Return control**, inspect the same screen before continuing. Closing the panel leaves the desktop running.
+
+## Preview or share an app
+
+If the user wants a preview or link to an app running on the Cloud computer, use this plugin’s `cloud-environment-runtime` Skill and read its Service previews reference. For a website the user wants to share with other people, use Codex Sites when available and set the intended audience through its publishing workflow.
+
+## If Browser Use can't load its permissions
+
+On `Browser Use could not read requirements` or `Cannot retrieve cloud browser requirements`, try using Chrome as a regular desktop app. Follow the computer-use instructions from the same JavaScript tool (usually `cua_repl.js`) to inspect the Chrome window and continue with the mouse and keyboard. Follow the tool's permissions. Never switch tools to get around a denied site or action.
+
+If the task needs a browser-only feature, tell the user which step is blocked and how to retry it. Check this Cloud computer’s internet settings. If internet access is off or ChatGPT is blocked, include the next step even when the user asks to keep settings unchanged. For example, “I can click and type in Chrome, but to inspect the page structure I need to check browser permissions with ChatGPT. If you want me to retry, allow `chatgpt.com` under **Internet access** in this Cloud environment’s settings. Other sites can stay blocked.”
+
+Leave settings unchanged unless the user wants help applying the change. Then follow [Environment changes](../runtime/references/environment-changes.md) to request approval. If access is already allowed, retry once without broadening it.
+
+If Chrome itself won't start, native windows may still work. If a page won't load, check the app's port or compare the same URL with the shell's configured HTTP client before suggesting a network change.
+
+## If you can't control the desktop
+
+Check `cloud_environment.environment_status({})` for the matching `environment_id` if available. Once the environment is running, check whether this chat offers its desktop JavaScript tool. If `capabilities[].remote_desktop.enabled` is explicitly `false`, explain that the desktop is disabled here and offer a project test. Respect any separate restriction on agent control.
+
+A missing desktop entry or `state: unknown` doesn't tell you whether the desktop works. Status can stay unknown after startup. Try the desktop tool or viewer when offered. Either can start an idle display. Check what opens instead of polling for readiness.
+
+If the tool is missing with no explicit restriction, check for these files in the Cloud shell.
+
+```sh
+ls -Ld /usr/local/bin/cloud-agent-browser-runtime \
+  /opt/codex/marketplaces/openai-bundled/plugins/unified-computer-use/.codex-plugin/plugin.json
+```
+
+- **“No such file or directory.”** If the user needs desktop control, offer a fresh environment in plain language. For example, “This Cloud environment may have been created before desktop control was available. To try it, start a new chat and choose **Cloud → Default**, or create a new environment with your project settings. Your work stays here, and the new chat has its own workspace.”
+- **Both files exist, or you can't inspect them.** The plugin can be installed without being enabled for this chat. If `observations_current` is true and status reports `browser_setup_failed`, explain that browser setup failed and suggest a new chat with the same environment, keeping this one open. Otherwise say “I can’t click or type on this Cloud computer in this chat.” Don't try to enable the plugin or recommend rebuilding.
+
+Lead with what you can still do in plain language. Keep internal tool names and file paths out of the explanation. If the viewer works, offer to open it and name the step they can do with **Take over**. If a project test can answer their question, run it and say what it verified. If still blocked, give them the failed step, short error and environment ID for support.
+chromium
+chromium-1243
+chromium_headless_shell
+chromium_headless_shell-1243
+ffmpeg-1011
+headless_shell_as_downloaded
+network-process-on-tmp.sh
+
+exec
+/bin/bash -lc 'node --test; git diff --check; git status --short' in /home/user/wt-acc
+ succeeded in 2358ms:
+TAP version 13
+# Subtest: tests/acceptance.test.mjs
+ok 1 - tests/acceptance.test.mjs
+  ---
+  duration_ms: 77.362027
+  type: 'test'
+  ...
+# Subtest: tests/engine.test.mjs
+ok 2 - tests/engine.test.mjs
+  ---
+  duration_ms: 2402.541262
+  type: 'test'
+  ...
+# Subtest: tests/layout.test.mjs
+ok 3 - tests/layout.test.mjs
+  ---
+  duration_ms: 66.010914
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2423.307644
+ M docs/en/design.md
+ M docs/fr/conception.md
+ M presentation/index.html
+ M process/index.html
+ M web/css/app.css
+ M web/index.html
+ M web/js/i18n.js
+ M web/js/ui.js
+ M web/js/view2d.js
+?? tests/acceptance.test.mjs
+?? web/js/acceptance.js
+
+exec
+/bin/bash -lc 'readlink -f "$(command -v playwright)"
+find /opt/pw-browsers/chromium_headless_shell-1243 -name chrome-headless-shell' in /home/user/wt-acc
+ succeeded in 0ms:
+/opt/node-tools/node_modules/playwright/cli.js
+/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell
+
+exec
+/bin/bash -lc "node --input-type=commonjs <<'JS'
+const { chromium } = require('/opt/node-tools/node_modules/playwright');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+(async () => {
+  const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell' });
+  try {
+    const page = await browser.newPage({viewport: {width: 1200, height: 900}});
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route('**/*', route => {
+      const url = new URL(route.request().url());
+      if (url.origin "'!== '"'http://billiards.test') return route.abort();
+      return route.fulfill({path: path.join(process.cwd(), url.pathname)});
+    });
+    await page.goto('http://billiards.test/web/index.html?lang=en');
+    const result = page.locator('#acceptance-result');
+    const toggle = page.getByRole('button', {name: 'Acceptance angles'});
+    assert.equal(await result.isVisible(), false);
+    await toggle.click();
+    assert.match(await result.innerText(), /Minimum angle to the cushion 16.6°/);
+    await page.selectOption('#acceptance-ball', 'b1');
+    assert.match(await result.innerText(), /b1 → Top middle.*Direct shot from the cue ball\\?/);
+    await page.selectOption('#acceptance-pocket', 'top-left');
+    assert.match(await result.innerText(), /b1 → Top left/);
+    await page.getByRole('button', {name: 'FR'}).click();
+    assert.match(await result.innerText(), /Haut gauche.*Coup direct depuis la blanche/);
+    await page.getByRole('button', {name: 'Angles de visée'}).click();
+    assert.equal(await result.isVisible(), false);
+    assert.deepEqual(errors, []);
+    console.log('Chromium overlay smoke test passed');
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });
+JS" in /home/user/wt-acc
+ exited 1 in 88ms:
+browserType.launch: Target page, context or browser has been closed
+Browser logs:
+
+<launching> /opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,Translate,AutoDeElevate,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --user-data-dir=/tmp/playwright_chromiumdev_profile-bfDXYX --remote-debugging-pipe --no-startup-window
+<launched> pid=14
+[pid=14][err] [1206/151404.578811:FATAL:content/browser/sandbox_host_linux.cc:41] Check failed: . shutdown: Operation not permitted (1)
+Call log:
+[2m  - <launching> /opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,Translate,AutoDeElevate,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --user-data-dir=/tmp/playwright_chromiumdev_profile-bfDXYX --remote-debugging-pipe --no-startup-window[22m
+[2m  - <launched> pid=14[22m
+[2m  - [pid=14][err] [1206/151404.578811:FATAL:content/browser/sandbox_host_linux.cc:41] Check failed: . shutdown: Operation not permitted (1)[22m
+[2m  - [pid=14] <gracefully close start>[22m
+[2m  - [pid=14] <kill>[22m
+[2m  - [pid=14] <will force kill>[22m
+[2m  - [pid=14] <process did exit: exitCode=null, signal=SIGTRAP>[22m
+[2m  - [pid=14] starting temporary directories cleanup[22m
+[2m  - [pid=14] finished temporary directories cleanup[22m
+[2m  - [pid=14] <gracefully close end>[22m
+
+    at [stdin]:5:34
+    at [stdin]:34:3
+    at [stdin]-wrapper:6:24 {
+  log: [
+    '  - <launching> /opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,Translate,AutoDeElevate,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --user-data-dir=/tmp/playwright_chromiumdev_profile-bfDXYX --remote-debugging-pipe --no-startup-window',
+    '  - <launched> pid=14',
+    '  - [pid=14][err] [1206/151404.578811:FATAL:content/browser/sandbox_host_linux.cc:41] Check failed: . shutdown: Operation not permitted (1)',
+    '  - [pid=14] <gracefully close start>',
+    '  - [pid=14] <kill>',
+    '  - [pid=14] <will force kill>',
+    '  - [pid=14] <process did exit: exitCode=null, signal=SIGTRAP>',
+    '  - [pid=14] starting temporary directories cleanup',
+    '  - [pid=14] finished temporary directories cleanup',
+    '  - [pid=14] <gracefully close end>'
+  ]
+}
+
+exec
+/bin/bash -lc "node --input-type=commonjs <<'JS'
+const { chromium } = require('/opt/node-tools/node_modules/playwright');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+(async () => {
+  const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell' });
+  try {
+    const page = await browser.newPage({viewport: {width: 1200, height: 900}});
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route('**/*', route => {
+      const url = new URL(route.request().url());
+      if (url.origin "'!== '"'http://billiards.test') return route.abort();
+      return route.fulfill({path: path.join(process.cwd(), url.pathname)});
+    });
+    await page.goto('http://billiards.test/web/index.html?lang=en');
+    const result = page.locator('#acceptance-result');
+    const toggle = page.getByRole('button', {name: 'Acceptance angles'});
+    assert.equal(await result.isVisible(), false);
+    await toggle.click();
+    assert.match(await result.innerText(), /Minimum angle to the cushion 16.6°/);
+    await page.selectOption('#acceptance-ball', 'b1');
+    assert.match(await result.innerText(), /b1 → Top middle.*Direct shot from the cue ball\\?/);
+    await page.selectOption('#acceptance-pocket', 'top-left');
+    assert.match(await result.innerText(), /b1 → Top left/);
+    await page.getByRole('button', {name: 'FR'}).click();
+    assert.match(await result.innerText(), /Haut gauche.*Coup direct depuis la blanche/);
+    await page.getByRole('button', {name: 'Angles de visée'}).click();
+    assert.equal(await result.isVisible(), false);
+    assert.deepEqual(errors, []);
+    console.log('Chromium overlay smoke test passed');
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });
+JS" in /home/user/wt-acc
+2026-12-06T15:14:18.785217Z ERROR codex_app_server::bespoke_event_handling: client approval request failed
+ exited 1:
+2026-12-06T15:14:18.787187Z ERROR codex_core::tools::router: error=exec_command failed: CreateProcess { message: "Rejected(\"approval request failed\")" }
+apply patch
+patch: completed
+/home/user/wt-acc/tests/acceptance.test.mjs
+diff --git a/presentation/index.html b/presentation/index.html
+index 9d1d74545f9f50c44fc46bb5bb3db3cdaca06a84..9e453d334ca286d0d13d8f302d60f7833bd689e1
+--- a/presentation/index.html
++++ b/presentation/index.html
+@@ -313,6 +313,13 @@
+   <p>Pour comparer avec le calcul papier, repérer la portion horizontale de la trajectoire entre les deux chocs.</p>
+ </section>
+ 
++<section class="slide" id="angles-de-visee">
++  <h2>Quels angles mènent à la poche ?</h2>
++  <p class="lead">Pour entrer dans une poche centrale, la bille doit arriver à environ 16,6° ou plus de la bande.</p>
++  <p>Pour une ouverture de largeur <i>w</i> et une bille de rayon <i>R</i>, la mâchoire du côté de l'approche exige une marge de <i>R</i> / sin <i>α</i> le long de l'ouverture. L'autre exige une marge de <i>R</i>. L'angle minimal est arcsin(<i>R</i> / (<i>w</i> − <i>R</i>)).</p>
++  <p>Activez <strong>Angles de visée</strong> et choisissez une bille puis une poche. Le vert indique les directions d'empochage vérifiées par le moteur. L'arc derrière la bille objet montre où placer le centre de la blanche à l'impact et passe au vert quand la blanche peut y arriver directement.</p>
++</section>
++
+ <section class="slide" id="projet">
+   <h2>Comment le projet a été réalisé</h2>
+   <p class="note">Bilan à la fin du tour R16. Les tours suivants figurent dans les <a href="../process/index.html">archives du projet</a>.</p>
+@@ -325,6 +332,7 @@
+     <p class="card"><strong>Consignes et relecture</strong> Chaque Maker reçoit le contrat commun, son rôle, ses fichiers et ses modifications. Le Reviewer rend un verdict indépendant et numérote les corrections dans <code>process/reviews/</code>. Le Maker suivant reçoit le lien vers cette relecture.</p>
+   </div>
+   <p>R23 a mis la géométrie de la table aux dimensions WPA et recalculé les exemples. La relecture indépendante de R24 reste à faire.</p>
++  <p>R25 a ajouté les angles de visée et l'arc de la bille fantôme à la vue de dessus.</p>
+   <p class="note">Extraits des prompts. « Implement the engine exactly per the interface. » (<a href="../process/prompts/R3-engine-maker.md">Maker R3</a>) et « then a numbered list of required fixes, each with file, problem, and concrete fix » (<a href="../process/prompts/R4-reviewer.md">Reviewer R4</a>).</p>
+ </section>
+ 
+diff --git a/process/index.html b/process/index.html
+index c37239023b9a73c1755927c2ef984361c4dfea44..aefc7a0f619a0386fe6fb655331b5c39985c9d28
+--- a/process/index.html
++++ b/process/index.html
+@@ -11,6 +11,7 @@
+   <main>
+     <h1>Project records</h1>
+     <p>R23 updated the geometry to WPA dimensions, replayed the examples and verified the presets. R24 independent review is pending.</p>
++    <p>R25 added the 2D pocket acceptance overlay, ghost-ball reachability and engine consistency tests.</p>
+     <h2>Prompts</h2>
+     <ul>
+       <li><a href="prompts/R1-maker.md">R1-maker.md</a></li>
+diff --git a/tests/acceptance.test.mjs b/tests/acceptance.test.mjs
+index 5ea9f61be10044b1bc993735d8bc17eb929a0698..28cbc628d002458bd9c3400ba359a4263ab60531
+--- a/tests/acceptance.test.mjs
++++ b/tests/acceptance.test.mjs
+@@ -23,6 +23,10 @@
+   assert.equal(range.intervals.length, 0);
+   assert.ok(range.rejected.some(interval => interval.reason === 'flat'));
+   assert.ok(Math.abs(minimumApproachAngle(side) * 180 / Math.PI - 16.6) < .1);
++  const angle = Math.atan2(TABLE.W - 1.15, TABLE.L / 2 - .3);
++  state.balls[0].vx = 2 * Math.cos(angle);
++  state.balls[0].vy = 2 * Math.sin(angle);
++  assert.equal(simulate(state, { recordEvery: 0 }).events[0].type, 'cushion');
+ });
+ 
+ test('a nearby corner pocket has a wide range', () => {
+@@ -35,13 +39,10 @@
+   assert.equal(minimumApproachAngle('bottom-left'), null);
+ });
+ 
+-test('blocked centre ray splits the range and reported directions agree with simulate', () => {
++test('ball obstruction limits the range and reported directions agree with simulate', () => {
+   const state = createState([
+-    ball('b1', 1.27, .53), ball('b2', 1.27, 1.17), ball('cue', 1.27, .25)
++    ball('b1', 1.27, .53), ball('b2', 1.319, 1.17), ball('cue', 1.27, .25)
+   ]);
+-  // The central collision corridor can fill the mouth when close to it.
+-  // Move the blocker across the mouth fan to exercise both outcomes.
+-  state.balls[1].x += .049;
+   const range = acceptanceRange(state, 'b1', side);
+   assert.ok(range.intervals.length > 0);
+   assert.ok(range.rejected.some(interval => interval.reason === 'blocked'));
+diff --git a/web/css/app.css b/web/css/app.css
+index 3f499d8dce5b70d51f2fdd4f093c00943ee72c31..2618401f2cdffbe5f8d2edf014403244a295cac0
+--- a/web/css/app.css
++++ b/web/css/app.css
+@@ -78,6 +78,10 @@
+ .landing-links a { display: block; padding: 14px 16px; color: var(--accent); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; text-decoration: none; }
+ .landing-links a:hover { border-color: var(--accent); }
+ #verdict span { display: block; }
++.acceptance-controls { padding: 8px 12px 0; font-size: .82rem; }
++#acceptance-options:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; margin-top: 8px; }
++#acceptance-options select { width: 100%; padding: 5px; }
++#acceptance-result { margin: 14px 16px; line-height: 1.45; }
+ .view-tabs { display: none; }
+ @media (max-width: 650px) {
+   .view-tabs { display: flex; gap: 5px; }
+diff --git a/web/index.html b/web/index.html
+index d17467759e386116b2476843ad05a4a1b15d1796..f8c1721a0c69dcc7b50a2925296fcbbcfb946781
+--- a/web/index.html
++++ b/web/index.html
+@@ -34,6 +34,19 @@
+         <section class="card view view-2d">
+           <div class="view-header"><h2 data-i18n="top">Vue de dessus</h2><span data-i18n="dimensions">2,54 × 1,27 m</span></div>
+           <canvas id="table-2d" data-i18n-aria="canvas2d" aria-label="Table de billard vue de dessus"></canvas>
++          <div class="acceptance-controls">
++            <button type="button" id="acceptance-toggle" aria-pressed="false" aria-controls="acceptance-options" data-i18n="acceptance">Angles de visée</button>
++            <div id="acceptance-options" hidden>
++              <label for="acceptance-ball" data-i18n="objectBall">Bille objet</label>
++              <select id="acceptance-ball">
++                <option value="" data-i18n="noObjectBall">Aucune</option>
++                <option value="b1" data-i18n="b1">Jaune</option>
++                <option value="b2" data-i18n="b2">Rouge</option>
++              </select>
++              <label for="acceptance-pocket" data-i18n="targetPocket">Poche cible</label>
++              <select id="acceptance-pocket"></select>
++            </div>
++          </div>
+           <div class="view-footer" data-i18n="drag">Faites glisser les billes avant le tir ou après la lecture pour modifier leurs positions de départ.</div>
+         </section>
+         <section class="card view view-3d">
+@@ -74,6 +87,7 @@
+     <section class="card results" aria-labelledby="results-title">
+       <div class="results-header"><h2 id="results-title" data-i18n="results">Résultats</h2><output id="time">0,00 s</output></div>
+       <p id="verdict" role="status"></p>
++      <p id="acceptance-result" role="status" hidden></p>
+       <div class="event-scroll">
+         <table id="event-table" hidden>
+           <thead><tr><th scope="col" data-i18n="time">Temps</th><th scope="col" data-i18n="event">Événement</th><th scope="col" data-i18n="details">Détails</th></tr></thead>
+diff --git a/web/js/acceptance.js b/web/js/acceptance.js
+index bc66a89b5c4b584f8e1ec75e43c2e6dc854e7e49..5ff8bb408b6670cedac1376c516b0fc3ac996ea8
+--- a/web/js/acceptance.js
++++ b/web/js/acceptance.js
+@@ -79,18 +79,39 @@
+   const normalAngle = Math.atan2(mouth.outward.y, mouth.outward.x);
+   const relativeAngle = jaw => {
+     const delta = offset(jaw, ball);
+-    return Math.atan2(mouth.outward.x * delta.y - mouth.outward.y * delta.x, depth);
++    return Math.atan2(mouth.outward.x * delta.y - mouth.outward.y * delta.x, dot(delta, mouth.outward));
+   };
+   const ends = [relativeAngle(mouth.a), relativeAngle(mouth.b)].sort((a, b) => a - b);
+   const start = normalAngle + ends[0];
+   const end = normalAngle + ends[1];
++  const bearing = point => normalAngle + relativeAngle(point);
++  const limits = [start, end];
++  // Include geometric transitions so a narrow opening between shadows is sampled.
++  for (const [point, radius] of [
++    [mouth.a, R], [mouth.b, R],
++    ...active.filter(item => item !== ball).map(item => [item, 2 * R])
++  ]) {
++    const distance = Math.hypot(point.x - ball.x, point.y - ball.y);
++    if (distance < radius) continue;
++    const spread = Math.asin(radius / distance);
++    for (const sign of [-1, 1]) {
++      const angle = bearing(point) + sign * spread;
++      if (angle > start && angle < end) limits.push(angle);
++    }
++  }
++  for (const [a, b] of [[mouth.a, mouth.b], [mouth.b, mouth.a]]) {
++    limits.push(bearing(advance(a, offset(b, a), R / mouth.width)));
++  }
++  limits.sort((a, b) => a - b);
+   const count = Math.max(2, 2 * Math.ceil((end - start) / (2 * step)));
++  const angles = limits.slice(1).map((angle, i) => (limits[i] + angle) / 2);
++  for (let i = 1; i <= count; i++) angles.push(start + (end - start) * i / count);
++  angles.sort((a, b) => a - b);
+   const segments = [];
+   let previous = start;
+   let segmentStart = start;
+   let kind = classify(start);
+-  for (let i = 1; i <= count; i++) {
+-    const angle = start + (end - start) * i / count;
++  for (const angle of angles) {
+     const next = classify(angle);
+     if (next !== kind) {
+       let lo = previous;
+diff --git a/web/js/i18n.js b/web/js/i18n.js
+index d27c7a7932a9236197f1af071e859798b53a10b4..c3b25aa1ce74b8af954d608f4a33bc23a81ab1e8
+--- a/web/js/i18n.js
++++ b/web/js/i18n.js
+@@ -15,6 +15,14 @@
+   random: 'Placement aléatoire',
+   angle: 'Angle de tir', speed: 'Vitesse initiale', rate: 'Lecture',
+   shoot: 'Tirer', solve: 'Résoudre', reset: 'Réinitialiser',
++  acceptance: 'Angles de visée', objectBall: 'Bille objet', noObjectBall: 'Aucune', targetPocket: 'Poche cible',
++  minimumApproach: 'Angle minimal avec la bande', selectBallForRange: 'Sélectionnez une bille pour voir ses angles de visée.',
++  possibleDirections: 'Directions possibles', noDirections: 'Aucune direction possible',
++  directShot: 'Coup direct depuis la blanche ?', yes: 'Oui', no: 'Non',
++  rejections: 'Trajectoires rejetées', acceptance_jaw: 'mâchoire ou bande',
++  acceptance_blocked: 'bille sur le trajet', acceptance_flat: 'angle trop rasant',
++  acceptance_simultaneous: 'contacts simultanés',
++  ghostLegend: 'Arc de la bille fantôme en vert si accessible, en rouge sinon.',
+   results: 'Résultats', time: 'Temps', event: 'Événement', details: 'Détails',
+   cue: 'Blanche', b1: 'Jaune', b2: 'Rouge',
+   ball: 'Choc entre billes', cushion: 'Rebond sur une bande', pocket: 'Empochage', out: 'Sortie de table', stop: 'Arrêt',
+@@ -57,6 +65,14 @@
+   random: 'Random placement',
+   angle: 'Shot angle', speed: 'Initial speed', rate: 'Playback',
+   shoot: 'Shoot', solve: 'Solve', reset: 'Reset',
++  acceptance: 'Acceptance angles', objectBall: 'Object ball', noObjectBall: 'None', targetPocket: 'Target pocket',
++  minimumApproach: 'Minimum angle to the cushion', selectBallForRange: 'Select a ball to see its acceptance angles.',
++  possibleDirections: 'Possible directions', noDirections: 'No possible directions',
++  directShot: 'Direct shot from the cue ball?', yes: 'Yes', no: 'No',
++  rejections: 'Rejected paths', acceptance_jaw: 'jaw or cushion',
++  acceptance_blocked: 'ball in the way', acceptance_flat: 'angle too shallow',
++  acceptance_simultaneous: 'simultaneous contacts',
++  ghostLegend: 'The ghost-ball arc is green where reachable and red elsewhere.',
+   results: 'Results', time: 'Time', event: 'Event', details: 'Details',
+   cue: 'Cue ball', b1: 'Yellow', b2: 'Red',
+   ball: 'Ball collision', cushion: 'Cushion rebound', pocket: 'Pot', out: 'Off the table', stop: 'Stop',
+diff --git a/web/js/ui.js b/web/js/ui.js
+index 2d0db08261c9326c99ff4f014c280a2d8288e2af..de25219b1fbb5c8a8768d8ed1fc13ae33e641372
+--- a/web/js/ui.js
++++ b/web/js/ui.js
+@@ -3,6 +3,7 @@
+ import { randomLayout, shotPresets } from './layout.js';
+ import { createTopView } from './view2d.js';
+ import { normalizeDegrees } from './angle.js';
++import { acceptanceRange, minimumApproachAngle } from './acceptance.js';
+ 
+ if (typeof document === 'undefined') {
+   self.addEventListener('message', async ({ data }) => {
+@@ -32,6 +33,18 @@
+   const rateRange = byId('rate');
+   const shootButton = byId('shoot');
+   const solveButton = byId('solve');
++  const acceptanceToggle = byId('acceptance-toggle');
++  const acceptanceBall = byId('acceptance-ball');
++  const acceptancePocket = byId('acceptance-pocket');
++  const acceptanceResult = byId('acceptance-result');
++  let overlayEnabled = false;
++  let acceptance;
++  for (const { name } of TABLE.pockets) {
++    const option = new Option(name, name);
++    option.dataset.i18n = name;
++    acceptancePocket.add(option);
++  }
++  acceptancePocket.value = 'top-middle';
+   const cameraButtons = [...document.querySelectorAll('[data-camera]')];
+   let home = 'solvable';
+   let balls = [];
+@@ -72,7 +85,7 @@
+   }
+ 
+   function draw(frameBalls, aim = null) {
+-    current = { balls: frameBalls, aim, angle: toRadians(angle) };
++    current = { balls: frameBalls, aim, angle: toRadians(angle), acceptance: aim && acceptance };
+     top.draw(current);
+     perspective?.draw(current);
+   }
+@@ -100,10 +113,44 @@
+   }
+ 
+   function preview() {
++    updateAcceptance();
+     draw(balls, aimLine());
+     updateReadouts();
+   }
+ 
++  function updateAcceptance() {
++    if (!overlayEnabled) {
++      acceptance = null;
++      return;
++    }
++    const pocket = TABLE.pockets.find(item => item.name === acceptancePocket.value);
++    const ball = balls.find(item => item.id === acceptanceBall.value);
++    if (acceptance?.layout !== balls || acceptance?.pocket !== pocket || acceptance?.ball !== ball) {
++      acceptance = { layout: balls, pocket, ball, minimum: minimumApproachAngle(pocket.name),
++        range: ball && acceptanceRange(createState(balls), ball.id, pocket.name) };
++    }
++    const { minimum, range } = acceptance;
++    const degrees = value => number(toDegrees(value), 1) + '°';
++    if (!range) {
++      acceptanceResult.textContent = t(pocket.name) + ' · ' +
++        (minimum === null ? t('selectBallForRange') : t('minimumApproach') + ' ' + degrees(minimum));
++      return;
++    }
++    const intervals = range.intervals.map(({ start, end }) => {
++      const first = normalizeDegrees(toDegrees(start));
++      const last = first + toDegrees(end - start);
++      return number(first, 1) + '° → ' + number(last > 360 ? last - 360 : last, 1) + '°';
++    });
++    const directions = intervals.length ? t('possibleDirections') + ' ' + intervals.join(', ') : t('noDirections');
++    const reasons = [...new Set(range.rejected.map(({ reason }) => t('acceptance_' + reason)))];
++    acceptanceResult.textContent = [
++      ball.id + ' → ' + t(pocket.name) + ' · ' + directions,
++      t('directShot') + ' ' + t(range.direct ? 'yes' : 'no'),
++      reasons.length && t('rejections') + ' ' + reasons.join(', '),
++      intervals.length && t('ghostLegend')
++    ].filter(Boolean).join(' · ');
++  }
++
+   function showVerdict() {
+     const element = byId('verdict');
+     const messages = [solverVerdict, verdict].filter(Boolean);
+@@ -345,12 +392,26 @@
+   shootButton.addEventListener('click', runShot);
+   solveButton.addEventListener('click', runSolver);
+   byId('reset').addEventListener('click', () => load(home));
++  acceptanceToggle.addEventListener('click', () => {
++    overlayEnabled = !overlayEnabled;
++    acceptanceToggle.setAttribute('aria-pressed', String(overlayEnabled));
++    byId('acceptance-options').hidden = acceptanceResult.hidden = !overlayEnabled;
++    if (animation) updateAcceptance();
++    else preview();
++  });
++  for (const select of [acceptanceBall, acceptancePocket]) {
++    select.addEventListener('change', () => {
++      if (animation) updateAcceptance();
++      else preview();
++    });
++  }
+   function showLanguage(language) {
+     setLanguage(language);
+     byId('home-link').href = '../?lang=' + language;
+     updateReadouts();
+     showVerdict();
+     renderEvents();
++    if (overlayEnabled) updateAcceptance();
+   }
+   for (const button of document.querySelectorAll('[data-language]')) {
+     button.addEventListener('click', () => showLanguage(button.dataset.language));
+diff --git a/web/js/view2d.js b/web/js/view2d.js
+index 7e47b82caf1334f9c4202f9bbd3e523322c2db0f..21d88c5f931170ba6b4b379393115172a815d1cc
+--- a/web/js/view2d.js
++++ b/web/js/view2d.js
+@@ -1,5 +1,6 @@
+ import { TABLE } from './physics.js';
+ import { clothOutline, cushionSpans, pocketOutline, railDepth } from './table-geometry.js';
++import { mouthCrossing } from './acceptance.js';
+ 
+ export const ballColors = { cue: '#f7f4e9', b1: '#f8ca43', b2: '#eb514b' };
+ 
+@@ -48,6 +49,7 @@
+       else ctx.fillRect(lo, start, hi - lo, depth);
+     }
+     for (const pocket of pockets) polygon(pocketOutline(pocket), '#101814');
++    if (frame.acceptance) drawAcceptance(frame.acceptance);
+     if (frame.aim) {
+       const { from, to, ghost } = frame.aim;
+       ctx.setLineDash([.036, .025]);
+@@ -67,6 +69,50 @@
+     ctx.restore();
+   }
+ 
++  function drawAcceptance({ pocket, ball, minimum, range }) {
++    const { mouth } = pocket;
++    const green = '#b9ff85';
++    const red = '#ffaaa7';
++    line(mouth.a, mouth.b, green, .009);
++    if (!ball) {
++      if (minimum === null) return;
++      const axis = Math.atan2(-mouth.outward.y, -mouth.outward.x);
++      const spread = Math.PI / 2 - minimum;
++      const tip = angle => ({ x: mouth.midpoint.x + .26 * Math.cos(angle),
++        y: mouth.midpoint.y + .26 * Math.sin(angle) });
++      const start = tip(axis - spread);
++      const end = tip(axis + spread);
++      ctx.beginPath();
++      ctx.moveTo(mouth.midpoint.x, mouth.midpoint.y);
++      ctx.arc(mouth.midpoint.x, mouth.midpoint.y, .26, axis - spread, axis + spread);
++      ctx.closePath();
++      ctx.fillStyle = '#b9ff8555';
++      ctx.fill();
++      line(mouth.midpoint, start, green, .006);
++      line(mouth.midpoint, end, green, .006);
++      return;
++    }
++    ctx.save();
++    ctx.beginPath();
++    clothOutline.forEach(({ x, y }, i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
++    ctx.closePath();
++    ctx.clip();
++    for (const [intervals, fill] of [[range.rejected, '#ff817973'], [range.intervals, '#b9ff8580']]) {
++      for (const { start, end } of intervals) {
++        polygon([ball, mouthCrossing(ball, mouth, start), mouthCrossing(ball, mouth, end)], fill);
++      }
++    }
++    for (const { start, end, direct } of range.ghostIntervals) {
++      ctx.beginPath();
++      ctx.arc(ball.x, ball.y, 2 * R, start + Math.PI, end + Math.PI);
++      ctx.lineWidth = .012;
++      ctx.lineCap = 'round';
++      ctx.strokeStyle = direct ? green : red;
++      ctx.stroke();
++    }
++    ctx.restore();
++  }
++
+   function polygon([first, ...rest], fill) {
+     ctx.beginPath();
+     ctx.moveTo(first.x, first.y);
+
+exec
+/bin/bash -lc "node --test && git diff --check
+git diff -U0 | rg '"'^'"\\+' | rg '[–—]'
+rg -n '[–—]' web/js/acceptance.js tests/acceptance.test.mjs" in /home/user/wt-acc
+ exited 1 in 2710ms:
+TAP version 13
+# Subtest: tests/acceptance.test.mjs
+ok 1 - tests/acceptance.test.mjs
+  ---
+  duration_ms: 88.217852
+  type: 'test'
+  ...
+# Subtest: tests/engine.test.mjs
+ok 2 - tests/engine.test.mjs
+  ---
+  duration_ms: 2749.769493
+  type: 'test'
+  ...
+# Subtest: tests/layout.test.mjs
+ok 3 - tests/layout.test.mjs
+  ---
+  duration_ms: 82.300743
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2771.599736
+
+codex
+R25 adds the bilingual **Acceptance angles** overlay to the 2D view, off by default. Select an object ball and a pocket to see engine-verified potting directions, rejected paths and their reasons, and the ghost-ball arc. The arc is green where the cue ball can reach the impact position directly.
+
+Select **None** for the object ball to see the side pocket’s minimum approach angle of about **16.6°** to the cushion.
+
+Updated both design guides, the presentation, and the project history. `node --test` and `git diff --check` passed. Browser verification remains incomplete because Chromium was blocked by the sandbox and the escalation request was rejected. No commit was made.
+tokens used
+54,537
+R25 adds the bilingual **Acceptance angles** overlay to the 2D view, off by default. Select an object ball and a pocket to see engine-verified potting directions, rejected paths and their reasons, and the ghost-ball arc. The arc is green where the cue ball can reach the impact position directly.
+
+Select **None** for the object ball to see the side pocket’s minimum approach angle of about **16.6°** to the cushion.
+
+Updated both design guides, the presentation, and the project history. `node --test` and `git diff --check` passed. Browser verification remains incomplete because Chromium was blocked by the sandbox and the escalation request was rejected. No commit was made.
