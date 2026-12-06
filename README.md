@@ -2,12 +2,12 @@
 
 ## English
 
-A billiards simulation project for French Terminale students taking the mathematics and physics-chemistry specialities. The design uses friction, rebounds and elastic collisions to work through a three-ball shot and a called pot. The project is at the design stage.
+A browser-based American pool simulation for French Terminale students taking mathematics and physics-chemistry. Use friction, vectors and oblique collisions to plan a single shot that pots both object balls without potting the cue ball.
 
-[Read the design in English](docs/en/design.md)
+[Play Lycee Billiard](https://cspiya.github.io/lycee-biliard/) · [English design and exercises](docs/en/design.md)
 
 ## Français
 
-Un projet de simulation de billard pour les élèves de terminale générale qui suivent les spécialités mathématiques et physique-chimie. La conception s'appuie sur le frottement, les rebonds et les chocs élastiques pour étudier un coup à trois billes et l'empochage d'une bille annoncée. Le projet est au stade de la conception.
+Une simulation de billard américain pour les élèves de terminale qui suivent les spécialités mathématiques et physique-chimie. Utilisez le frottement, les vecteurs et les chocs obliques pour empocher les deux billes objets en un coup sans empocher la blanche.
 
-[Lire la conception en français](docs/fr/conception.md)
+[Jouer à Lycee Billiard](https://cspiya.github.io/lycee-biliard/) · [Conception et exercices en français](docs/fr/conception.md)
