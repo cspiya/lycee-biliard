@@ -2,7 +2,7 @@
 
 ## Jeu et règles simplifiées
 
-Ce simulateur de billard américain à six poches s'adresse aux élèves de terminale qui suivent les spécialités mathématiques et physique-chimie. On joue avec exactement trois billes, la blanche (`cue`) et deux billes objets (`b1` et `b2`). On choisit une direction et une vitesse de lancer limitée à $6\ \mathrm{m/s}$. La première bille touchée par la blanche doit être une bille objet. Il faut empocher les deux billes objets en un seul coup et garder la blanche sur la table. Les rebonds sur les bandes sont autorisés.
+Ce simulateur de billard américain à six poches s'adresse aux élèves de terminale qui suivent les spécialités mathématiques et physique-chimie. On joue avec exactement trois billes, la blanche (`cue`) et deux billes objets (`b1` et `b2`). On choisit une direction et une vitesse de lancer limitée à $6\ \mathrm{m/s}$. La première bille touchée par la blanche doit être une bille objet. Il faut empocher les deux billes objets en un seul coup et garder la blanche sur la table. La blanche peut rebondir sur une bande avant de toucher sa première bille.
 
 ## Hypothèses et conditions aux limites
 
@@ -73,12 +73,12 @@ Un calcul sur papier peut démontrer qu'un trajet donné est impossible. Pour ex
 2. **Directions de sortie incompatibles.** Placez $b1$ en $(1{,}27;0{,}500-2R)$ et $b2$ en $(1{,}27;0{,}800+2R)$. Attribuez à $b1$ la poche du milieu en bas et à $b2$ celle du milieu en haut. Pour empocher $b1$ en premier puis frapper directement $b2$, la blanche devrait aller de $G_1=(1{,}27;0{,}500)$ à $G_2=(1{,}27;0{,}800)$, soit un trajet vertical de $0{,}300\ \mathrm m$. Le premier choc envoie $b1$ à la verticale vers le bas. La blanche s'arrête ou repart donc à l'horizontale. Les deux directions demandées font un angle de $180^\circ$, alors que les deux vitesses de sortie non nulles doivent faire un angle de $90^\circ$. Le trajet échoue à cause de la règle des $90^\circ$ (`ninety_degree_rule`).
 3. **Vitesse limite.** Conservez $b1$ de l'exemple résolu et placez la blanche en $(0{,}870;0{,}504)$. Sur le trajet direct vers la poche du milieu en bas en passant par $G_1$, on a $G_1-C=(0{,}400;-0{,}00400)\ \mathrm m$. L'angle vaut $89{,}4^\circ$ et $\cos\theta=0{,}0100$. Pour communiquer à $b1$ la vitesse requise de $0{,}336\ \mathrm{m/s}$, la blanche doit arriver à $33{,}6\ \mathrm{m/s}$ au choc. Il lui faut donc plus de $6\ \mathrm{m/s}$ au lancer. Ce trajet dépasse la limite (`speed_limit`).
 
-Lorsqu'une bille objet est collée à une bande, un centre fantôme situé au-delà de la droite de contact avec la bande peut rendre le trajet direct impossible (`cushion_frozen`). Les ouvertures des poches font exception à la limite imposée par la bande. Le solveur peut indiquer une contrainte identifiée ou renvoyer `not_found` si sa recherche ne trouve aucun coup réussi. Ce résultat seul ne suffit pas à prouver l'impossibilité dans un espace continu de tirs.
+Lorsqu'une bille objet est collée à une bande, un centre fantôme situé au-delà de la droite de contact avec la bande peut rendre le trajet direct impossible (`cushion_frozen`). Les ouvertures des poches font exception à la limite imposée par la bande. Ces diagnostics géométriques concernent des trajets précis et exigent une contrainte vérifiée. La borne énergétique ci-dessous peut certifier `speed_limit` pour toute la disposition. Si la recherche échoue sans cause certifiée, le solveur indique « Aucun tir trouvé par la recherche » (`not_found`).
 
-On peut aussi prouver l'impossibilité d'une disposition entière pour un coup joué à vitesse réduite. Avant le premier choc, la blanche doit parcourir au moins la distance au centre objet le plus proche diminuée de $2R$. Chaque bille objet doit parcourir au moins la distance au bord du cercle de capture le plus proche. Si $D$ est la somme de ces trois distances minimales, le frottement dissipe au moins $mu mgD$. Toute vitesse initiale inférieure à $sqrt{2mu gD}$ est donc insuffisante, quels que soient les poches et les rebonds choisis.
+On peut aussi prouver l'impossibilité d'une disposition entière pour un coup joué à vitesse réduite. Avant le premier choc, la blanche doit parcourir au moins la distance au centre de la bille objet la plus proche diminuée de $2R$. Chaque bille objet doit parcourir au moins la distance au bord du cercle de capture le plus proche. Si $D$ est la somme de ces trois distances minimales, le frottement dissipe au moins $\mu mgD$. Toute vitesse initiale inférieure à $\sqrt{2\mu gD}$ est donc insuffisante, quels que soient les poches et les rebonds choisis.
 
-- Pour la disposition de l'exemple résolu avec une limite réglée à $0{,}600 mathrm{m/s}$, les trois distances minimales valent $0{,}385$, $0{,}383$ et $0{,}624 mathrm m$. On obtient $D=1{,}39 mathrm m$ et une borne de $0{,}640 mathrm{m/s}$. Aucun coup sous cette limite ne convient.
-- Placez la blanche en $(0{,}300;0{,}635)$ et les billes objets en $(1{,}27;0{,}635)$ et $(2{,}24;0{,}635)$. Les trois distances minimales valent $0{,}913$, $0{,}575$ et $0{,}647 mathrm m$. On obtient $D=2{,}14 mathrm m$ et une borne de $0{,}793 mathrm{m/s}$. Une limite réglée à $0{,}750 mathrm{m/s}$ rend tout coup impossible.
+- Pour la disposition de l'exemple résolu avec une limite réglée à $0{,}600\ \mathrm{m/s}$, les trois distances minimales valent $0{,}385$, $0{,}383$ et $0{,}624\ \mathrm{m}$. On obtient $D=1{,}39\ \mathrm{m}$ et une borne de $0{,}640\ \mathrm{m/s}$. Aucun coup sous cette limite ne convient.
+- Placez la blanche en $(0{,}300;0{,}635)$ et les billes objets en $(1{,}27;0{,}635)$ et $(2{,}24;0{,}635)$. Les trois distances minimales valent $0{,}913$, $0{,}575$ et $0{,}647\ \mathrm{m}$. On obtient $D=2{,}14\ \mathrm{m}$ et une borne de $0{,}793\ \mathrm{m/s}$. Une limite réglée à $0{,}750\ \mathrm{m/s}$ rend tout coup impossible.
 
 ## Méthode numérique et vérification de l'énergie
 
@@ -90,26 +90,29 @@ Cette équation du second degré est exacte si la vitesse relative est constante
 
 Vérifiez la quantité de mouvement totale et $E_c=\tfrac12m\sum_i\|\mathbf v_i\|^2$ immédiatement avant et après chaque choc entre billes. Le frottement dissipe $\mu mg\ell$ sur un trajet de longueur $\ell$ et une bande dissipe $\tfrac12m(1-e^2)(v_n^-)^2$. Comptez aussi l'énergie d'une bille empochée lorsqu'elle quitte le jeu. Ces termes permettent de vérifier le bilan d'énergie sur un coup.
 
-Le solveur explore des angles de tir et des vitesses jusqu'à $6\ \mathrm{m/s}$, puis teste les coups candidats avec le simulateur. Un candidat est réussi si les deux billes objets sont empochées, si le premier choc entre billes implique la blanche et une bille objet et si la blanche reste en jeu. Le solveur indique le meilleur candidat réussi s'il en trouve un, la suite de ses événements et le nombre de candidats évalués.
+Le solveur explore des trajets directs et des trajets avec un rebond sur une bande avant le premier choc entre billes. Il explore des angles de tir et des vitesses jusqu'à $6\ \mathrm{m/s}$, puis teste les coups candidats avec le simulateur. Un candidat est réussi si les deux billes objets sont empochées, si le premier choc entre billes implique la blanche et une bille objet et si la blanche reste en jeu. Le solveur indique le meilleur candidat réussi s'il en trouve un, la suite de ses événements et le nombre de candidats évalués.
 
 ## Navigateur et tests
 
-Le site utilise HTML, CSS et JavaScript avec des modules ES, une vue de dessus en Canvas 2D et une vue 3D en Three.js avec OrbitControls. Une carte d'importation charge Three.js 0.170.0 et ses modules complémentaires depuis un CDN. Le module de physique n'utilise pas le DOM et fonctionne dans le navigateur et dans Node.js à partir de la version 18. Lancez `node --test` à la racine du dépôt pour exécuter les tests. Aucune étape de compilation n'est nécessaire. GitHub Pages sert le site depuis la racine du dépôt, avec des liens internes relatifs.
+Le site utilise HTML, CSS et JavaScript avec des modules ES, une vue de dessus en Canvas 2D et une vue 3D en Three.js avec OrbitControls. Une carte d'importation charge Three.js 0.170.0 et ses modules complémentaires depuis un CDN. Le module de physique n'utilise pas le DOM et fonctionne dans le navigateur et dans Node.js à partir de la version 18. Lancez `node --test` à la racine du dépôt pour exécuter les tests. Aucune étape de compilation n'est nécessaire. GitHub Pages sert le site depuis la racine du dépôt avec Jekyll désactivé. Les pages des guides chargent leur fichier Markdown et affichent les équations dans le navigateur. Les liens internes sont relatifs.
 
 ## Comment ce projet a été réalisé
 
-1. Un Claude (Anthropic) chargé de la coordination du projet a discuté des objectifs avec le responsable du projet. Un autre Claude, dans un fil de travail dédié, a orchestré le travail et fourni un contrat d'interface commun.
-2. Quatre agents MAKER d'OpenAI Codex CLI ont travaillé en parallèle sur le moteur, l'interface, la documentation et la présentation, chacun dans son propre arbre de travail Git et sur sa propre branche.
-3. Les agents Codex CLI ont assuré toute la rédaction et l'écriture du code selon deux rôles. Le MAKER a produit les livrables et effectué les corrections. Un REVIEWER indépendant les a vérifiés, a listé les corrections obligatoires et a approuvé le résultat ou demandé un nouveau tour. Le cycle s'est répété jusqu'à l'approbation.
-4. Les travaux parallèles ont ensuite été fusionnés. Claude Code tournait dans un conteneur hébergé par Anthropic. Git et GitHub ont servi au suivi du travail et GitHub Pages héberge le site.
+Claude (Anthropic) a coordonné le projet et défini l’interface commune. Codex a joué deux rôles. Les agents Maker ont produit et corrigé les livrables. Un agent Reviewer indépendant a vérifié le travail et demandé des corrections ou donné son accord.
 
-Le journal indique la durée et le nombre de jetons de chaque exécution de Codex. Le dossier des consignes conserve les prompts exacts. [Journal des exécutions](../../process/runs.md) · [Prompts](../../process/prompts/)
+1. **R1.** Un agent Maker a conçu le projet.
+2. **R2.** Le tour Maker a été interrompu après que Codex est resté en attente sur l’entrée standard (`stdin`).
+3. **R3.** Quatre agents Maker ont travaillé en parallèle sur le moteur, l’interface, la documentation et les diapositives, chacun dans un arbre de travail Git distinct. Leurs modifications ont été fusionnées.
+4. **R4.** L’agent Reviewer a demandé six corrections.
+5. **R5.** Deux agents Maker effectuent les corrections en parallèle. D’autres tours de relecture suivront.
+
+Les archives regroupent les prompts exacts, les relectures et le journal qui indique la durée et le nombre de jetons de chaque exécution de Codex. [Archives du projet](../../process/index.html)
 
 | Total du projet | Valeur |
 | --- | --- |
-| Durée totale | TBD |
-| Nombre total de jetons Codex | TBD |
-| Nombre de tours de relecture et de correction | TBD |
+| Durée totale | à compléter |
+| Nombre total de jetons Codex | à compléter |
+| Nombre de tours de relecture et de correction | à compléter |
 
 ## Fiche d'exercices
 

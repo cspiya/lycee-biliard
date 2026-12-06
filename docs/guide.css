@@ -1,0 +1,19 @@
+body {
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+  max-width: 70ch;
+  color: #152820;
+  background: #f8fbf9;
+  font: 1rem/1.65 system-ui, sans-serif;
+  overflow-wrap: break-word;
+}
+
+nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; }
+a { color: #176347; }
+h1, h2, h3 { line-height: 1.2; }
+h2 { margin-top: 2rem; }
+li + li { margin-top: 0.35rem; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid #a9bdb1; padding: 0.35rem 0.65rem; text-align: left; }
+code { background: #e7efe9; padding: 0.1em 0.25em; }
+.katex-display { overflow-x: auto; overflow-y: hidden; }
