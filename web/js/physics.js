@@ -223,13 +223,18 @@ export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = 
   // Advance between physical events. Frame sampling never changes the trajectory.
   while (true) {
     const moves = balls.map(ball => motion(ball, deceleration));
-    let horizon = Math.min(Math.max(0, end - final.t), ...moves.map(move => move.stop));
+    const remainingTime = Math.max(0, end - final.t);
+    const interval = Math.min(remainingTime, ...moves.map(move => move.stop));
+    let horizon = interval;
     let next = null;
+    const contacts = [];
     const select = (time, priority, event) => {
-      if (time > horizon + EPS || !Number.isFinite(time)) return;
-      if (next && time >= horizon - EPS && priority >= next.priority) return;
-      horizon = Math.max(0, Math.min(time, end - final.t));
-      next = { ...event, priority };
+      if (time > interval + EPS || !Number.isFinite(time)) return;
+      const candidate = { ...event, time, priority };
+      if (event.type !== 'stop') contacts.push(candidate);
+      if (next && (time > next.time || (time === next.time && priority >= next.priority))) return;
+      horizon = Math.min(time, remainingTime);
+      next = candidate;
     };
 
     for (const i of eventOrder) {
@@ -258,17 +263,17 @@ export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = 
       }
     }
 
-    // Use the same horizon for every pair so the first pair examined cannot
-    // hide another approaching contact at nearly the same time.
-    const contacts = [];
+    // Include the tie window beyond the first boundary, within the interval
+    // where both balls still follow their current motion equations.
+    const pairHorizon = Math.min(interval, horizon + SIMULTANEOUS_TOLERANCE);
     for (let first = 0; first < eventOrder.length; first++) {
       const i = eventOrder[first];
       if (balls[i].potted || balls[i].out) continue;
       for (let second = first + 1; second < eventOrder.length; second++) {
         const j = eventOrder[second];
         if (balls[j].potted || balls[j].out) continue;
-        const time = contactTime(balls[i], balls[j], moves[i], moves[j], horizon, deceleration, tolerance);
-        if (time <= horizon + EPS) {
+        const time = contactTime(balls[i], balls[j], moves[i], moves[j], pairHorizon, deceleration, tolerance);
+        if (time <= pairHorizon) {
           const dx = balls[j].x + moves[j].x * distance(moves[j], time, deceleration)
             - balls[i].x - moves[i].x * distance(moves[i], time, deceleration);
           const dy = balls[j].y + moves[j].y * distance(moves[j], time, deceleration)
@@ -277,17 +282,21 @@ export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = 
           const s2 = Math.max(0, moves[j].speed - deceleration * time);
           if (dx * (s1 * moves[i].x - s2 * moves[j].x)
               + dy * (s1 * moves[i].y - s2 * moves[j].y) > EPS) {
-            contacts.push({ time, type: 'ball', ball: balls[i], other: balls[j] });
+            select(time, 1, { type: 'ball', ball: balls[i], other: balls[j] });
           }
         }
       }
     }
-    contacts.sort((a, b) => a.time - b.time);
-    const firstContact = contacts[0];
-    if (firstContact) select(firstContact.time, 1, firstContact);
-    const simultaneous = next?.type === 'ball'
-      ? contacts.filter(contact => contact.time - firstContact.time <= SIMULTANEOUS_TOLERANCE)
+    // Stops change the motion equations but do not count as contacts.
+    const tiedContacts = next && next.type !== 'stop'
+      ? contacts.filter(contact => contact.time - next.time <= SIMULTANEOUS_TOLERANCE)
       : [];
+    const counts = new Map();
+    for (const { ball, other } of tiedContacts) {
+      counts.set(ball, (counts.get(ball) ?? 0) + 1);
+      if (other) counts.set(other, (counts.get(other) ?? 0) + 1);
+    }
+    const simultaneous = tiedContacts.filter(({ ball, other }) => counts.get(ball) > 1 || counts.get(other) > 1);
 
     if (!next && !moves.some(move => move.speed)) break;
     if (recording) {
@@ -315,7 +324,7 @@ export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = 
     });
     final.t += horizon;
     if (simultaneous.length > 1) {
-      const ids = [...new Set(simultaneous.flatMap(({ ball, other }) => [ball.id, other.id]))].sort();
+      const ids = [...new Set(simultaneous.flatMap(({ ball, other }) => other ? [ball.id, other.id] : [ball.id]))].sort();
       events.push({ t: final.t, type: 'simultaneous', ids });
       break;
     }

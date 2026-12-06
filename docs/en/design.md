@@ -86,11 +86,15 @@ The simulator advances from one physical event to the next and records frames ev
 
 $$(\mathbf w\cdot\mathbf w)t^2+2(\mathbf q\cdot\mathbf w)t+\mathbf q\cdot\mathbf q-4R^2=0.$$
 
-The quadratic is exact for constant relative velocity. With friction and a stationary target, the geometric quadratic can also be solved exactly in travel distance and converted to time using $\ell=v_0t-at^2/2$. With two moving balls and different accelerations, the relative position is quadratic in time until the next event. Squaring the distance produces a fourth-degree equation. The engine searches numerically for the earliest approaching contact within the interval before the next event. If two or more ball contacts in that interval fall within 1 ns ($10^{-9}$ s) of the earliest, the simulator stops at the first contact before applying any collision impulse. It records a `simultaneous` event with the involved ball IDs in sorted order. Playback reports an unsupported shot, and the solver skips the candidate.
+The quadratic is exact for constant relative velocity. With friction and a stationary target, the geometric quadratic can also be solved exactly in travel distance and converted to time using $\ell=v_0t-at^2/2$. With two moving balls and different accelerations, the relative position is quadratic in time until the next event. Squaring the distance produces a fourth-degree equation. The engine searches numerically for the earliest approaching contact within the interval before the next event.
 
 Check total momentum and $E_k=\tfrac12m\sum_i\|\mathbf v_i\|^2$ immediately before and after each ball-ball impact. Friction removes $\mu mg\ell$ on a leg of length $\ell$ and a cushion removes $\tfrac12m(1-e^2)(v_n^-)^2$. For each ball potted or sent off the table, add the kinetic energy $\tfrac12mv^2$ carried away, using the speed recorded in the corresponding event's data. The initial kinetic energy equals the final kinetic energy of active balls plus friction losses, cushion losses and the energy carried away.
 
 The solver searches direct routes and routes with one cushion rebound before the first ball contact. It explores cue angles and speeds up to $6\ \mathrm{m/s}$ and tests candidate shots with the simulator. A successful candidate pots both objects, makes an object the first ball hit and keeps the cue ball on the table until all balls are at rest. Playback reports an inconclusive result if the simulation reaches its time limit with balls still moving and the cue has stayed in play. The solver reports its best successful candidate if any, an event trace for that shot and how many candidates it evaluated.
+
+### Known limitations
+
+The model detects and rejects simultaneous contacts that share a ball. This includes a ball hitting two other balls, hitting another ball and a cushion, touching two cushions, or reaching a pocket or table exit while another contact involves that ball. The engine groups contacts within 1 ns ($10^{-9}$ s) of the earliest contact and stops there before applying impulses or removing balls. Playback reports a terminal `simultaneous` event with the affected ball IDs in sorted order, and the solver skips the shot. Contacts on separate balls can resolve independently.
 
 ## Browser and tests
 
@@ -111,6 +115,8 @@ Claude (Anthropic) coordinated the project and defined the shared interface. Cod
 9. **R9.** A Maker fixed both R8 items.
 10. **R10.** The Reviewer requested three changes. The request to change the Pages base became obsolete after the repository was renamed to `lycee-biliard` for privacy.
 11. **R11.** A Maker addressed the two remaining R10 items by detecting and reporting simultaneous impacts and updating the project history and records index.
+12. **R12.** The Reviewer showed that a ball collision and cushion impact on the cue were resolved as separate impacts at the same time.
+13. **R13.** A Maker extended the guard to simultaneous contacts sharing a ball, added a regression for the reviewer's shot, and updated the simulator messages, guides, and slides.
 
 The project records include the exact prompts, reviews and the run log with elapsed time and Codex token counts. [Project records](../../process/index.html)
 

@@ -160,6 +160,59 @@ test('simultaneous contacts stop playback identically for every ball order', () 
   }
 });
 
+test('a ball and left cushion impact on the cue stop playback before either impulse', () => {
+  const { R } = TABLE;
+  const angle = 3 * Math.PI / 4;
+  // Zero is the reviewer's layout. The offsets exercise both event orders.
+  for (const offset of [0, -2e-10, 2e-10]) {
+    const state = createState([
+      { id: 'cue', x: R + 0.1, y: 0.4 },
+      { id: 'b1', x: R + 0.02, y: 0.5 + Math.sqrt((2 * R) ** 2 - 0.02 ** 2) + offset },
+      { id: 'b2', x: 2, y: 0.5 },
+    ]);
+    const { events, final, frames } = simulate(shoot(state, angle, 1));
+    assert.deepEqual(events, [{ t: final.t, type: 'simultaneous', ids: ['b1', 'cue'] }]);
+    near(final.t, 0.142924299);
+    assert.equal(frames.at(-1).t, final.t);
+    const [cue, b1] = final.balls;
+    near(cue.x, R);
+    near(cue.y, 0.5);
+    near(cue.vx, (1 - acceleration * final.t) * Math.cos(angle));
+    near(cue.vy, (1 - acceleration * final.t) * Math.sin(angle));
+    assert.equal(b1.vx, 0);
+    assert.equal(b1.vy, 0);
+  }
+});
+
+test('a collision tied with pocket capture or a table exit leaves both balls active', () => {
+  const { x, rc } = TABLE.pockets[1];
+  const pocket = [
+    { id: 'cue', x, y: rc + 0.1 },
+    { id: 'b1', x: x + Math.sqrt((2 * TABLE.R) ** 2 - 0.02 ** 2), y: rc - 0.02 },
+  ];
+  const exit = [
+    { id: 'cue', x: 0.01, y: 0.06 },
+    { id: 'b1', x: 0, y: 0.07 + 2 * TABLE.R },
+  ];
+  for (const [balls, angle] of [[pocket, -Math.PI / 2], [exit, 3 * Math.PI / 4]]) {
+    const { events, final } = simulate(shoot(createState(balls), angle, 1));
+    assert.deepEqual(events, [{ t: final.t, type: 'simultaneous', ids: ['b1', 'cue'] }]);
+    assert.ok(final.balls.every(ball => !ball.potted && !ball.out));
+  }
+});
+
+test('simultaneous cushion contacts on different balls resolve independently', () => {
+  const state = createState([
+    { id: 'cue', x: TABLE.R + 0.1, y: 0.4 },
+    { id: 'b1', x: TABLE.R + 0.1, y: 0.8 },
+  ]);
+  for (const ball of state.balls) ball.vx = -1;
+  const { events } = simulate(state, { tMax: 0.2 });
+  assert.deepEqual(events.map(({ type, ids }) => [type, ids]),
+    [['cushion', ['cue']], ['cushion', ['b1']]]);
+  assert.equal(events[0].t, events[1].t);
+});
+
 test('the solver skips candidates with simultaneous contacts', () => {
   const dx = 0.4;
   const diameter = 2 * TABLE.R;

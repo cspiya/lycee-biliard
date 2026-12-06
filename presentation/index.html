@@ -283,7 +283,7 @@ nav{display:none}.demo{background:#fff;color:#075639}
   <ul>
     <li>Le moteur avance d’un événement au suivant. Par défaut, <code>dt</code> vaut 0,001 s et règle la tolérance de recherche des racines. Les images sont espacées de 0,01 s.</li>
     <li>Avec le frottement, le moteur résout le contact avec une bille immobile en fonction de la distance parcourue. Pour deux billes mobiles, il isole les racines d’une équation du quatrième degré.</li>
-    <li>Si deux contacts entre billes sont espacés de 1 ns ou moins, la simulation s’arrête au premier contact, l’interface signale les chocs simultanés et le solveur écarte le tir.</li>
+    <li>Si des contacts à 1 ns ou moins du premier impliquent une même bille, la simulation s’arrête avant de les traiter. Cela inclut les chocs entre billes, les bandes, les entrées en poche et les sorties de table. L’interface signale l’arrêt et le solveur écarte le tir.</li>
   </ul>
   <p class="formula">Avec la séparation initiale <b>r</b> et la vitesse relative constante <b>u</b>, le contact vérifie<br>‖<b>r</b> + τ<b>u</b>‖² = (2<i>R</i>)²<br>‖<b>u</b>‖²τ² + 2(<b>r</b> · <b>u</b>)τ + ‖<b>r</b>‖² − 4<i>R</i>² = 0</p>
   <p>On compare Σ ½<i>mv</i>² juste avant et juste après le choc élastique, à la précision numérique près. Sur un coup entier, on compte les pertes par frottement et lors des rebonds, ainsi que l’énergie ½<i>mv</i>² emportée par chaque bille empochée ou sortie de table, calculée avec la vitesse enregistrée pour cet événement.</p>
@@ -316,6 +316,7 @@ nav{display:none}.demo{background:#fff;color:#075639}
     <p class="card"><strong>R4 et R5</strong> Six corrections demandées par le Reviewer, puis traitées en parallèle par deux Makers.</p>
     <p class="card"><strong>R6 à R9</strong> Deux corrections demandées en R6, traitées en R7. Deux autres demandées en R8, traitées en R9.</p>
     <p class="card"><strong>R10 et R11</strong> Trois corrections demandées en R10, dont une devenue caduque après le renommage du dépôt en <code>lycee-biliard</code> pour préserver la confidentialité. R11 traite les chocs simultanés et actualise l’historique.</p>
+    <p class="card"><strong>R12 et R13</strong> Le Reviewer a repéré un choc simultané entre la blanche, une bille et une bande. R13 étend la détection à tous les contacts simultanés impliquant une même bille.</p>
     <p class="card"><strong>Totaux à compléter</strong> Durée, jetons Codex et nombre de tours de relecture et de correction.</p>
   </div>
 </section>

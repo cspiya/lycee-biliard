@@ -86,11 +86,15 @@ Le simulateur avance d'un événement physique au suivant et échantillonne la t
 
 $$(\mathbf w\cdot\mathbf w)t^2+2(\mathbf q\cdot\mathbf w)t+\mathbf q\cdot\mathbf q-4R^2=0.$$
 
-Cette équation du second degré est exacte si la vitesse relative est constante. Avec frottement et une cible immobile, on peut aussi résoudre exactement l'équation géométrique en fonction de la distance parcourue, puis en déduire le temps avec $\ell=v_0t-at^2/2$. Avec deux billes mobiles et des accélérations différentes, la position relative est du second degré en temps jusqu'au prochain événement. Élever la distance au carré donne une équation du quatrième degré. Le moteur recherche numériquement le premier contact où les billes se rapprochent, sur l'intervalle précédant le prochain événement. Si au moins deux contacts entre billes dans cet intervalle surviennent à 1 ns ($10^{-9}$ s) ou moins du premier, le simulateur s'arrête au premier contact avant d'appliquer les impulsions. Il enregistre un événement `simultaneous` avec les identifiants des billes concernées dans l'ordre alphabétique. L'interface signale que le modèle ne traite pas ce coup, et le solveur écarte le tir.
+Cette équation du second degré est exacte si la vitesse relative est constante. Avec frottement et une cible immobile, on peut aussi résoudre exactement l'équation géométrique en fonction de la distance parcourue, puis en déduire le temps avec $\ell=v_0t-at^2/2$. Avec deux billes mobiles et des accélérations différentes, la position relative est du second degré en temps jusqu'au prochain événement. Élever la distance au carré donne une équation du quatrième degré. Le moteur recherche numériquement le premier contact où les billes se rapprochent, sur l'intervalle précédant le prochain événement.
 
 Vérifiez la quantité de mouvement totale et $E_c=\tfrac12m\sum_i\|\mathbf v_i\|^2$ immédiatement avant et après chaque choc entre billes. Le frottement dissipe $\mu mg\ell$ sur un trajet de longueur $\ell$ et une bande dissipe $\tfrac12m(1-e^2)(v_n^-)^2$. Pour chaque bille empochée ou sortie de table, ajoutez l'énergie cinétique $\tfrac12mv^2$ qu'elle emporte, calculée à partir de la vitesse enregistrée dans les données de l'événement correspondant. L'énergie cinétique initiale est égale à la somme de l'énergie cinétique finale des billes encore en jeu, des pertes par frottement et lors des rebonds, et de l'énergie emportée.
 
 Le solveur explore des trajets directs et des trajets avec un rebond sur une bande avant le premier choc entre billes. Il explore des angles de tir et des vitesses jusqu'à $6\ \mathrm{m/s}$, puis teste les coups candidats avec le simulateur. Un candidat est réussi si les deux billes objets sont empochées, si le premier choc entre billes implique la blanche et une bille objet et si la blanche reste en jeu jusqu'à l'arrêt de toutes les billes. La lecture indique un résultat indéterminé si la simulation atteint sa limite de temps alors que des billes bougent encore et que la blanche est toujours en jeu. Le solveur indique le meilleur candidat réussi s'il en trouve un, la suite de ses événements et le nombre de candidats évalués.
+
+### Limites connues
+
+Le modèle détecte et rejette les contacts simultanés qui impliquent une même bille. Cela inclut une bille qui heurte deux autres billes, qui heurte une autre bille et une bande, qui touche deux bandes ou qui entre dans une poche ou sort de la table au moment d'un autre contact impliquant cette bille. Le moteur regroupe les contacts à 1 ns ($10^{-9}$ s) ou moins du premier et s'arrête à cet instant avant d'appliquer les impulsions ou de retirer des billes. L'interface signale l'arrêt sur un événement `simultaneous` qui contient les identifiants des billes concernées dans l'ordre alphabétique, et le solveur écarte le tir. Les contacts qui concernent des billes distinctes peuvent être traités indépendamment.
 
 ## Navigateur et tests
 
@@ -111,6 +115,8 @@ Claude (Anthropic) a coordonné le projet et défini l’interface commune. Code
 9. **R9.** Un Maker a apporté les deux corrections du tour R8.
 10. **R10.** Le Reviewer a demandé trois corrections. La demande de changer le chemin de publication est devenue caduque après le renommage du dépôt en `lycee-biliard` pour préserver la confidentialité.
 11. **R11.** Un Maker a traité les deux points restants du tour R10 en détectant et signalant les chocs simultanés et en actualisant l'historique du projet et l'index des archives.
+12. **R12.** Le Reviewer a montré qu'un choc entre billes et un choc contre une bande impliquant la blanche étaient traités séparément au même instant.
+13. **R13.** Un Maker a étendu la détection aux contacts simultanés impliquant une même bille, ajouté un test de non-régression pour le tir du Reviewer et actualisé les messages du simulateur, les guides et les diapositives.
 
 Les archives regroupent les prompts exacts, les relectures et le journal qui indique la durée et le nombre de jetons de chaque exécution de Codex. [Archives du projet](../../process/index.html)
 
