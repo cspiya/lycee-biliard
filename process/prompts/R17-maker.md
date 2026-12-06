@@ -1,0 +1,9 @@
+ROLE: MAKER (round R17, final). 1) Fix the required item in process/reviews/R16-review.md: describe neglecting air drag as a modelling assumption (qualified: comparable to table friction near 6 m/s, small for the ~1 m/s worked shots) in docs/en/design.md, docs/fr/conception.md and presentation/index.html.
+2) Fill the final project totals (replace every "TBD" / "a completer" about totals) in both guides, the French project slide and README if relevant, with these figures, labelled "as of round R16; later runs are listed in process/runs.md":
+- Work started 2026-12-06 13:31 UTC (Codex CLI install and login), first full working version merged at 13:59 UTC (after R3), R16 review finished 14:40 UTC: about 70 minutes of wall-clock time.
+- 19 Codex runs up to R16 (1 aborted: R2 waited on stdin), 9 maker rounds (R1, R3 with 4 parallel makers, R5 with 2 parallel makers, R7, R9, R11, R13, R15) and 7 reviewer rounds (R4, R6, R8, R10, R12, R14, R16).
+- Fixes requested by the reviewer: R4: 6, R6: 2, R8: 2, R10: 3 (1 obsolete after the repository rename), R12: 1, R14: 3, R16: 1; total 18.
+- Codex tokens: 1,218,939 in total (sum of the "tokens used" lines in process/runs.md); Codex run time: 3,414 s of agent time (about 57 min), less wall-clock because of parallel runs.
+- Claude (coordinator) tokens: not measured precisely; Claude only wrote the prompts, merged the branches and ran git; all code and text were written by Codex.
+- Prompting method: each maker prompt contains a shared interface contract plus the role, the files it owns and the concrete changes; each reviewer prompt asks for an independent review with a verdict and numbered required fixes written to process/reviews/; the next maker prompt points to that review file. Show a short example of each prompt (quote from process/prompts/R3-engine-maker.md and R4-reviewer.md).
+Run node --test. No em-dashes or en-dashes. Do not commit. Do not edit process/ except process/index.html.

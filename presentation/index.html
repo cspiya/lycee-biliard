@@ -22,6 +22,7 @@ li+li{margin-top:.34em}
 .grid{display:grid;grid-template-columns:1.1fr 1fr;gap:1em;align-items:center}
 .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:.7em}
 .card,.formula{border:1px solid var(--line);border-radius:.65em;padding:.55em .75em;background:#0d211d}
+#projet{font-size:clamp(12px,calc(1.35 * var(--unit)),19px)}
 .card strong{display:block;color:var(--mint)}
 .formula{font-variant-numeric:tabular-nums;color:var(--gold);font-size:1.12em}
 .note,figcaption{color:var(--muted);font-size:.78em}
@@ -43,12 +44,13 @@ output{min-width:4.8ch;text-align:center;font-variant-numeric:tabular-nums}
 .table-wrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 td,th{text-align:left;padding:.24em .5em;border-bottom:1px solid var(--line)}
-@media (max-width:740px){main{display:block;padding:.5rem .5rem 4.4rem}.slide{width:100%;min-height:calc(100svh - 5rem);aspect-ratio:auto;padding:1.2rem;gap:.85em}.grid,.cards{grid-template-columns:1fr}svg{max-height:32vh}h1{font-size:3em}}
+@media (max-width:740px){main{display:block;padding:.5rem .5rem 4.4rem}.slide{width:100%;min-height:calc(100svh - 5rem);aspect-ratio:auto;padding:1.2rem;gap:.85em}.grid,.cards{grid-template-columns:1fr}#projet{font-size:1rem}svg{max-height:32vh}h1{font-size:3em}}
 @page{size:320mm 180mm;margin:0}
 @media print{
 :root{color-scheme:light;--ink:#111;--muted:#34433b;--line:#777;--mint:#075639;--gold:#694000;--blue:#214c85}
 body,main{display:block;margin:0;padding:0;background:#fff}
 .slide,.slide[hidden]{display:flex;width:320mm;height:180mm;min-height:0;aspect-ratio:16/9;border:0;border-radius:0;padding:12mm 15mm;background:#fff;font-size:18pt;break-after:page;break-inside:avoid}
+#projet{font-size:14pt}
 .slide:last-child{break-after:auto}
 .grid{grid-template-columns:1.1fr 1fr}.cards{grid-template-columns:repeat(2,1fr)}
 svg{max-height:85mm}.felt{fill:#edf7f1;stroke:#496e5b}.card,.formula{background:#fff}.cue{fill:#fff;stroke:#444}
@@ -111,7 +113,7 @@ nav{display:none}.demo{background:#fff;color:#075639}
   <h2>Ce qu'on néglige</h2>
   <div class="cards">
     <p class="card"><strong>Rotation et mouvement</strong> Effet, transition du glissement au roulement et sauts. Une décélération constante représente le freinage.</p>
-    <p class="card"><strong>Forces faibles</strong> Résistance de l'air et force de Coriolis.</p>
+    <p class="card"><strong>Traînée et Coriolis</strong> Par hypothèse, on néglige la résistance de l'air. Elle est comparable au frottement du tapis près de 6 m/s et faible devant ce frottement pour les tirs des exemples, à environ 1 m/s. On néglige aussi la force de Coriolis.</p>
     <p class="card"><strong>Contacts</strong> Déformations des billes et des bandes, et frottement entre billes pouvant dévier la bille frappée (<i>throw</i>).</p>
     <p class="card"><strong>Table</strong> Pente, irrégularités du tapis et autres défauts.</p>
   </div>
@@ -308,17 +310,16 @@ nav{display:none}.demo{background:#fff;color:#075639}
 
 <section class="slide" id="projet">
   <h2>Comment le projet a été réalisé</h2>
+  <p class="note">Bilan à la fin du tour R16. Les exécutions ultérieures figurent dans <a href="../process/runs.md">process/runs.md</a>.</p>
   <div class="cards">
-    <p class="card"><strong>Coordination</strong> Claude a coordonné le projet et défini le cadre commun.</p>
-    <p class="card"><strong>Production et relecture</strong> Des agents Codex ont travaillé avec les rôles Maker et Reviewer.</p>
-    <p class="card"><strong>R1 et R2</strong> Conception par un Maker, puis tour Maker interrompu après une attente de Codex sur <code>stdin</code>.</p>
-    <p class="card"><strong>R3</strong> Quatre Makers en parallèle sur des arbres de travail Git distincts. Moteur, interface, documentation et diapositives.</p>
-    <p class="card"><strong>R4 et R5</strong> Six corrections demandées par le Reviewer, puis traitées en parallèle par deux Makers.</p>
-    <p class="card"><strong>R6 à R9</strong> Deux corrections demandées en R6, traitées en R7. Deux autres demandées en R8, traitées en R9.</p>
-    <p class="card"><strong>R10 et R11</strong> Trois corrections demandées en R10, dont une devenue caduque après le renommage du dépôt en <code>lycee-biliard</code> pour préserver la confidentialité. R11 traite les chocs simultanés et actualise l’historique.</p>
-    <p class="card"><strong>R12 et R13</strong> Le Reviewer a repéré un choc simultané entre la blanche, une bille et une bande. R13 étend la détection à tous les contacts simultanés impliquant une même bille.</p>
-    <p class="card"><strong>Totaux à compléter</strong> Durée, jetons Codex et nombre de tours de relecture et de correction.</p>
+    <p class="card"><strong>Environ 70 min le 6 décembre 2026</strong> Installation de Codex CLI et connexion à 13 h 31 UTC. Première version complète fusionnée à 13 h 59 après R3. Fin de la relecture R16 à 14 h 40.</p>
+    <p class="card"><strong>Exécutions Codex</strong> 19 terminées, 1 interrompue (R2 attendait sur <code>stdin</code>). 9 tours Maker (R1, R2, R3 avec 4 Makers en parallèle, R5 avec 2, R7, R9, R11, R13, R15). 7 tours Reviewer (R4, R6, R8, R10, R12, R14, R16).</p>
+    <p class="card"><strong>18 corrections demandées</strong> R4 (6), R6 (2), R8 (2), R10 (3, dont 1 devenue caduque après le renommage du dépôt), R12 (1), R14 (3), R16 (1).</p>
+    <p class="card"><strong>1 218 939 jetons Codex</strong> Somme des lignes « tokens used ». Les exécutions terminées cumulent 3 414 s (environ 57 min). Le parallélisme réduit leur durée réelle.</p>
+    <p class="card"><strong>Claude et Codex</strong> Jetons Claude non mesurés précisément. Claude a rédigé les prompts, fusionné les branches et exécuté les commandes Git. Codex a écrit tout le code et les textes.</p>
+    <p class="card"><strong>Consignes et relecture</strong> Chaque Maker reçoit le contrat commun, son rôle, ses fichiers et ses modifications. Le Reviewer rend un verdict indépendant et numérote les corrections dans <code>process/reviews/</code>. Le Maker suivant reçoit le lien vers cette relecture.</p>
   </div>
+  <p class="note">Extraits des prompts. « Implement the engine exactly per the interface. » (<a href="../process/prompts/R3-engine-maker.md">Maker R3</a>) et « then a numbered list of required fixes, each with file, problem, and concrete fix » (<a href="../process/prompts/R4-reviewer.md">Reviewer R4</a>).</p>
 </section>
 
 <section class="slide" id="conclusion">

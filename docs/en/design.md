@@ -18,7 +18,7 @@ The model leaves out the following effects.
 
 - Spin (effet) would require angular velocity and torques.
 - The transition from sliding to rolling would require separate friction regimes. One effective deceleration covers both here.
-- Air resistance is small compared with the effective table friction at these speeds.
+- Neglecting air drag is a modelling assumption. Near the 6 m/s launch limit, estimated drag is comparable to table friction (about 0.022 N versus 0.025 N). Drag is small relative to table friction for the worked shots at about 1 m/s.
 - Coriolis acceleration is negligible over the size of the table and the duration of a shot.
 - Ball and cushion deformation would require modelling compression and impact duration. The model uses instantaneous contacts.
 - Ball-ball friction (throw) would require a tangential impulse at impact.
@@ -119,14 +119,24 @@ Claude (Anthropic) coordinated the project and defined the shared interface. Cod
 13. **R13.** A Maker extended the guard to simultaneous contacts sharing a ball, added a regression for the reviewer's shot, and updated the simulator messages, guides, and slides.
 14. **R14.** The Reviewer requested three fixes covering impulses into existing contacts, cut angles for collisions between moving balls, and editing the layout after playback.
 15. **R15.** A Maker added the impulse guard and regression tests, restricted cut angles to hits on stationary balls, and restored the editable starting layout after playback.
+16. **R16.** The Reviewer requested one correction to the justification for neglecting air drag.
 
 The project records include the exact prompts, reviews and the run log with elapsed time and Codex token counts. [Project records](../../process/index.html)
 
+**Totals as of round R16.** Later runs are listed in [process/runs.md](../../process/runs.md).
+
 | Project total | Value |
 | --- | --- |
-| Total duration | TBD |
-| Total Codex tokens | TBD |
-| Number of review and fix rounds | TBD |
+| Wall-clock time | About 70 minutes on 2026-12-06. Work began at 13:31 UTC with Codex CLI installation and login. The first full working version was merged at 13:59 UTC after R3. The R16 review ended at 14:40 UTC. |
+| Codex runs and rounds | 19 completed runs and one aborted run (R2 waited on stdin). Nine maker rounds including R2 (R1, R2, R3 with four parallel makers, R5 with two, R7, R9, R11, R13, R15). Seven reviewer rounds (R4, R6, R8, R10, R12, R14, R16). |
+| Reviewer requests | 18 total. R4 (6), R6 (2), R8 (2), R10 (3, one obsolete after the repository rename), R12 (1), R14 (3), R16 (1). |
+| Codex tokens and run time | 1,218,939 tokens (sum of the “tokens used” lines in the run log) and 3,414 s of agent time (about 57 min across completed runs). Parallel runs reduced the elapsed time needed for that work. |
+| Claude (coordinator) | Token use was not measured precisely. Claude only wrote prompts, merged branches and ran Git. Codex wrote all code and project text. |
+
+Every maker prompt includes the shared interface contract and specifies the role, the files it owns and the changes to make. Each reviewer prompt asks for an independent review with a verdict and numbered required fixes in `process/reviews/`. The next maker prompt points to that review file.
+
+- Maker excerpt: “You own: web/js/physics.js, web/js/solver.js, tests/*.test.mjs, package.json” [R3-engine-maker.md](../../process/prompts/R3-engine-maker.md)
+- Reviewer excerpt: “then a numbered list of required fixes, each with file, problem, and concrete fix” [R4-reviewer.md](../../process/prompts/R4-reviewer.md)
 
 ## Student exercise sheet
 

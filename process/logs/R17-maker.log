@@ -1,0 +1,609 @@
+Reading additional input from stdin...
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.174.0
+--------
+workdir: /home/user/lycee-biliard
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a24bcc-eea6-7661-ba0c-0ea3f333b8bb
+--------
+user
+ROLE: MAKER (round R17, final). 1) Fix the required item in process/reviews/R16-review.md: describe neglecting air drag as a modelling assumption (qualified: comparable to table friction near 6 m/s, small for the ~1 m/s worked shots) in docs/en/design.md, docs/fr/conception.md and presentation/index.html.
+2) Fill the final project totals (replace every "TBD" / "a completer" about totals) in both guides, the French project slide and README if relevant, with these figures, labelled "as of round R16; later runs are listed in process/runs.md":
+- Work started 2026-12-06 13:31 UTC (Codex CLI install and login), first full working version merged at 13:59 UTC (after R3), R16 review finished 14:40 UTC: about 70 minutes of wall-clock time.
+- 19 Codex runs up to R16 (1 aborted: R2 waited on stdin), 9 maker rounds (R1, R3 with 4 parallel makers, R5 with 2 parallel makers, R7, R9, R11, R13, R15) and 7 reviewer rounds (R4, R6, R8, R10, R12, R14, R16).
+- Fixes requested by the reviewer: R4: 6, R6: 2, R8: 2, R10: 3 (1 obsolete after the repository rename), R12: 1, R14: 3, R16: 1; total 18.
+- Codex tokens: 1,218,939 in total (sum of the "tokens used" lines in process/runs.md); Codex run time: 3,414 s of agent time (about 57 min), less wall-clock because of parallel runs.
+- Claude (coordinator) tokens: not measured precisely; Claude only wrote the prompts, merged the branches and ran git; all code and text were written by Codex.
+- Prompting method: each maker prompt contains a shared interface contract plus the role, the files it owns and the concrete changes; each reviewer prompt asks for an independent review with a verdict and numbered required fixes written to process/reviews/; the next maker prompt points to that review file. Show a short example of each prompt (quote from process/prompts/R3-engine-maker.md and R4-reviewer.md).
+Run node --test. No em-dashes or en-dashes. Do not commit. Do not edit process/ except process/index.html.
+warning: Codex could not find bubblewrap on PATH. Install bubblewrap with your OS package manager. See the sandbox prerequisites: https://developers.openai.com/codex/concepts/sandboxing#prerequisites. Codex will use the bundled bubblewrap in the meantime.
+codex
+I’ll read the R16 review, prompt examples, and existing project summaries, then update the requested files and run `node --test`.
+exec
+/bin/bash -lc "git status --short; rg --files -g AGENTS.md -g '*guide*'; rg -ni 'TBD|compl[eé]ter|air drag|traîn|6 m/s|tokens|wall.clock' docs presentation/index.html README* process/index.html; cat process/reviews/R16-review.md; head -45 process/prompts/{R3-engine-maker,R4-reviewer}.md" in /home/user/lycee-biliard
+ succeeded in 0ms:
+?? process/logs/R17-maker.log
+?? process/prompts/R17-maker.md
+docs/guide.js
+docs/guide.css
+presentation/index.html:96:    <li>La vitesse de départ est limitée à 6 m/s. Les rebonds sur les bandes sont permis, même avant le premier choc entre billes.</li>
+presentation/index.html:244:    <li><strong>Chocs.</strong> Au second choc, cos α₂ ≈ 0,696. Il faut au moins 0,760 m/s à la blanche en <i>G</i>₂. Sur les 0,530 m depuis <i>G</i>₁, le frottement impose au moins 0,856 m/s à la sortie du premier choc.</li>
+presentation/index.html:258:    <li>En <i>G</i>₂, la blanche arrive à 0,786 m/s et transmet 0,548 m/s à <code>b2</code>. Les deux billes objets dépassent leur seuil.</li>
+presentation/index.html:295:    <li>Explorer des couples (angle, vitesse) jusqu’à 6 m/s, sur des trajets directs ou avec un rebond avant le premier choc entre billes.</li>
+presentation/index.html:320:    <p class="card"><strong>Totaux à compléter</strong> Durée, jetons Codex et nombre de tours de relecture et de correction.</p>
+docs/fr/conception.md:127:| Durée totale | à compléter |
+docs/fr/conception.md:128:| Nombre total de jetons Codex | à compléter |
+docs/fr/conception.md:129:| Nombre de tours de relecture et de correction | à compléter |
+docs/en/design.md:127:| Total duration | TBD |
+docs/en/design.md:128:| Total Codex tokens | TBD |
+docs/en/design.md:129:| Number of review and fix rounds | TBD |
+# Verdict: CHANGES REQUESTED
+
+## Required fixes
+
+1. **Incorrect justification for neglecting air drag.** `docs/en/design.md:21` and `docs/fr/conception.md:21` say air resistance is small compared with table friction at the modelled speeds. `presentation/index.html:114` also calls it a weak force. At the allowed 6 m/s launch speed, a smooth-sphere estimate in still air gives roughly 0.022 N of drag (air density 1.2 kg/m³, Reynolds number about 23,000, drag coefficient about 0.40). The model's friction force is 0.025 N. Describe neglecting air drag as a modelling assumption in both guides and the deck, or qualify the comparison to the roughly 1 m/s worked shots. The agreed engine model can stay as specified. [NASA sphere drag](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/drag-of-a-sphere/) · [Smooth-sphere drag correlation](https://galileoandeinstein.phys.virginia.edu/more_stuff/Applets/Projectile/DataCorrelationForSphereDrag2013.pdf)
+
+## Verification
+
+- **R14 fixes.** Both original resting-contact reproductions emit one terminal `simultaneous` event before any impulse, at 0.217764012 s and 0.351964393 s. The separating-contact regression passes. The moving b1/b2 impact at 0.761044 s carries both speed readings and omits the cut angle. A mocked DOM run verified that playback restores the starting layout and that dragging immediately creates an editable custom layout.
+- **Physics and solver.** `node --test` passed, as did all 22 individual tests run directly. The isolated impact exchanges normal components and preserves tangential components, vector momentum and kinetic energy. The tests cover analytic friction, normal-only cushion restitution, swept pocket capture through a mouth, off-table removal and energy, and finite-radius moving-ball contact at large `dt`. The default solver evaluated 2,786 shots and selected 45° at 1.025 m/s. Full replay potted b1 in the top middle at 0.734 s and b2 in the top right at 3.636 s. The cue stopped in play at 4.094 s. The capped impossible preset produced the certified speed-limit result in the mocked UI.
+- **Worked numbers and language.** The guide threshold is 1.108755 m/s. At 1.15 m/s the pots occur at 0.874721 and 3.427827 s and the cue stops at (2.412982, 0.946020) m. The reduced-cap bounds are 0.639993 and 0.792701 m/s. The deck construction gives a 1.011281 m/s launch at −24.443955°, both pots, the stated bottom and right rebounds, and final cue position (2.466999, 0.262057) m. The published worked-example values and route exclusions check out at the displayed precision. The EN and FR guides are substantively equivalent, and the French is clear. The history covers R15 and final totals are intentionally pending.
+- **Web and deck.** Local named imports, UI IDs, both translation dictionaries and 73 local references passed static checks under `/lycee-biliard/`. All 20 slides passed mocked navigation by buttons, keyboard, slide click and hash change. The deck's simulator link resolves. The Three.js import map matches the official CDN pattern and a published 0.170.0 example. [Three.js manual](https://threejs.org/manual/pages/fundamentals.html) · [Versioned example](https://codehs.com/tut/three-js-camera-controls)
+- **Browser verification limit.** The sandbox denied the local HTTP server socket and Chromium startup, and escalation requests were rejected without a reason beyond approval failure. The web fetch could not reach the Pages deployment or the exact CDN module URLs. Live rendering, WebGL, OrbitControls and browser console output remain unverified.
+
+## Optional suggestions
+
+- Offer the deck's worked layout as a simulator preset and use the simulator's red colour for b2 in the deck to make the demonstration easier to follow.
+==> process/prompts/R3-engine-maker.md <==
+SHARED CONTEXT (identical for all parallel agents)
+Project: browser billiard simulation for French lycee Terminale students (specialite maths + physique). Game: pool / billard americain, 6-pocket table, exactly 3 balls: cue ball "cue" and object balls "b1", "b2". Goal: one cue shot that pots BOTH object balls; cue ball must hit an object ball first and must not be potted. Some placements have no one-shot solution; the solver must say so and why.
+Physics (2D, planar, lycee level): table playing area L=2.54 m (x) by W=1.27 m (y), origin at bottom-left corner, y up. Ball radius R=0.028575 m, mass m=0.17 kg, all equal. Constant friction deceleration a = mu*g opposite to velocity, mu=0.015, g=9.81 m/s^2 (ball stops when speed reaches 0). Cushions: reflection of the normal velocity component with restitution e=0.9 (tangential unchanged), contact when centre is at distance R from the cushion line. Ball-ball: finite radius, contact when centre distance = 2R, collisions generally OBLIQUE: elastic, equal masses, exchange of the velocity components along the line of centres at contact, tangential components unchanged (momentum and kinetic energy conserved). Pockets: 6 pockets, centres at (0,0),(L/2,0),(L,0),(0,W),(L/2,W),(L,W); a ball is potted when its centre comes within pocket capture radius rc (corner 0.055 m, side 0.06 m) of the pocket centre; cushions do not exist within the pocket mouth (skip cushion reflection when the ball is within rc + R of a pocket centre). Not modelled: spin/effet, sliding vs rolling transition, air resistance, Coriolis force, ball and cushion deformation, table slope and imperfections, ball-ball friction (throw), jump shots.
+Engine interface (ES module web/js/physics.js, pure JS, no DOM, runs in browser and Node >= 18):
+  export const TABLE = {L, W, R, m, mu, g, e, pockets:[{x,y,rc,name}]}
+  export function createState(balls) // balls: [{id:'cue'|'b1'|'b2', x, y}] -> state {t:0, balls:[{id,x,y,vx:0,vy:0,potted:false,pocket:null}]}
+  export function shoot(state, angleRad, speed) // returns NEW state with cue velocity (speed*cos, speed*sin)
+  export function simulate(state, opts={dt:0.001, tMax:20, recordEvery:0.01}) // -> {frames:[{t, balls:[{id,x,y,potted}]}], events:[{t, type:'ball'|'cushion'|'pocket'|'stop', ids:[...], pocket?:name, data?:{}}], final: state}
+Solver (ES module web/js/solver.js):
+  export function solve(state, opts) // -> {success:boolean, best:{angle,speed,events,pattern}|null, candidates:[...], reason:string|null, stats:{evaluated}}
+  reason codes when no solution: 'blocked', 'ninety_degree_rule', 'speed_limit', 'cushion_frozen', 'not_found'. Max cue speed 6 m/s.
+Repository layout: web/index.html, web/css/, web/js/ (physics.js, solver.js, ui files), tests/ (node --test), docs/en/, docs/fr/, presentation/ (French HTML slides), process/ (prompts and logs, do not touch). No build step; Three.js loaded from a CDN via an import map (three@0.170.0 incl. examples/jsm/controls/OrbitControls.js). The site is served by GitHub Pages from the repository root, so links must be relative.
+Rules for all agents: write only the files you own (listed in your task). No em-dashes or en-dashes, use plain hyphens; straight quotes. Do not commit.
+
+ROLE: MAKER, task ENGINE (round R3a). You own: web/js/physics.js, web/js/solver.js, tests/*.test.mjs, package.json (only {"type":"module","scripts":{"test":"node --test tests/"}}).
+Implement the engine exactly per the interface. Time stepping: fixed small step with exact sub-step handling of collisions is fine (detect ball-ball contact time within a step by solving the quadratic |dp + dv t| = 2R, resolve, continue); avoid tunnelling. Record events with useful data (e.g. for 'ball': cut angle and speeds before/after). Solver: grid search over angle (e.g. 0.5 deg steps, then refine to 0.02 deg) and speed (0.5..6 m/s, refine), score candidates (both object balls potted, cue not potted, first contact is an object ball; prefer lowest speed / largest pocket margin), keep it fast (< 3 s in Node for typical cases; use early exit when the cue ball stops or tMax). Also export a helper ghostBall(objectBall, pocket) returning the ghost ball position and cut-angle helpers used by the paper method. When no solution, diagnose the reason. Tests: conservation of momentum and kinetic energy in an oblique collision, 90-degree rule, cushion reflection, stopping distance v^2/(2 mu g), pocket capture, one known solvable configuration that the solver solves, one known impossible configuration (e.g. b2 placed exactly behind b1 along the line from cue so that ... or both balls frozen in the middle far from pockets with speed limit) that returns success=false with a reason. Run node --test and make it pass.
+
+==> process/prompts/R4-reviewer.md <==
+ROLE: REVIEWER (round R4). You did NOT write this code. Independently review the whole repository against the specification below and write your verdict to process/reviews/R4-review.md. Do NOT modify any other file (no fixes, review only).
+Specification: see docs/en/design.md for the agreed model and the shared contract in process/prompts/R3-engine-maker.md (first block "SHARED CONTEXT"). Owner requirements: browser simulation (2D top view on Canvas + 3D Three.js view with free OrbitControls camera), 3 balls on a 6-pocket pool table, solver that finds one shot potting both object balls or explains why impossible, oblique collisions of finite-size balls, EN and FR docs (assumptions/boundary conditions, what is not modelled, backward paper method with a fully worked numeric example, impossible cases, how the project was made), French slide deck, everything working on GitHub Pages from the repo root with relative links.
+Check: 1) run `node --test` ; 2) verify physics correctness (collision formula, momentum/energy, friction, cushions, pocket capture, no tunnelling), and solver correctness (does the best shot really pot both balls when replayed?); 3) re-compute the worked numeric examples in docs and slides and report any wrong number; 4) check EN/FR docs are content-equivalent and the French is correct; 5) check the web UI code for bugs: imports match exported names, DOM ids exist, i18n keys exist in both languages, the Three.js import map URL is valid, relative paths work when served from /lycee-biliard/ on GitHub Pages; if you can, serve the repo with `python3 -m http.server` and load web/index.html and presentation/index.html in headless Chromium (Playwright is preinstalled: require('playwright') via NODE_PATH=$(npm root -g)) and report console errors; 6) the presentation renders, navigates, has no broken links.
+Output format of process/reviews/R4-review.md: a header "Verdict: APPROVED" or "Verdict: CHANGES REQUESTED", then a numbered list of required fixes, each with file, problem, and concrete fix, ordered by severity (blocking first), then optional suggestions. Be specific and concise.
+
+exec
+/bin/bash -lc "sed -n '12,26p;112,160p' docs/en/design.md; sed -n '12,26p;112,160p' docs/fr/conception.md; sed -n '104,120p;301,339p' presentation/index.html; cat README.md; ls -a | head -35; rg -n 'R[0-9]|tokens used' process/runs.md | head -65; rg -n '[—–]|TBD|[aà] compl[eé]ter' README.md docs/{en/design,fr/conception}.md presentation/index.html process/index.html" in /home/user/lycee-biliard
+ succeeded in 0ms:
+
+Two balls touch at the point midway between their centres when their separation is $2R=0.05715\ \mathrm m$. Cushion contact occurs when the centre is $R$ from the cushion line. For an incoming normal component $v_n^-$, the outgoing component is $v_n^+=-ev_n^-$, with $e=0.9$. The tangential component is unchanged.
+
+Pocket centres are $(0,0)$, $(L/2,0)$, $(L,0)$, $(0,W)$, $(L/2,W)$ and $(L,W)$. A ball is removed from play when its centre reaches the capture circle of radius $r_c=0.055\ \mathrm m$ at a corner or $0.060\ \mathrm m$ at a side pocket. At the cushion contact line, skip the rebound if the ball centre is less than $r_c+R$ from a pocket centre. The ball can then enter the capture circle through the opening. If its centre reaches the table edge heading outward before capture, the ball goes out of play with an `out` event. An object ball that goes out does not count as a pot, and a cue ball that goes out makes the shot a foul. The run ends when every ball still in play is at rest or when the time limit is reached, by default $20\ \mathrm s$.
+
+The model leaves out the following effects.
+
+- Spin (effet) would require angular velocity and torques.
+- The transition from sliding to rolling would require separate friction regimes. One effective deceleration covers both here.
+- Air resistance is small compared with the effective table friction at these speeds.
+- Coriolis acceleration is negligible over the size of the table and the duration of a shot.
+- Ball and cushion deformation would require modelling compression and impact duration. The model uses instantaneous contacts.
+- Ball-ball friction (throw) would require a tangential impulse at impact.
+- Table slope and imperfections would require a measured surface and position-dependent forces.
+- Jump shots would require vertical motion and impacts with the table.
+6. **R6.** The Reviewer requested two fixes, covering pocket-mouth capture and the wording of the collision derivation.
+7. **R7.** A Maker fixed both R6 items.
+8. **R8.** The Reviewer requested two fixes, covering shots still in motion at the time limit and energy carried off the table.
+9. **R9.** A Maker fixed both R8 items.
+10. **R10.** The Reviewer requested three changes. The request to change the Pages base became obsolete after the repository was migrated to `lycee-biliard` for privacy, with all branches and commit history preserved.
+11. **R11.** A Maker addressed the two remaining R10 items by detecting and reporting simultaneous impacts and updating the project history and records index.
+12. **R12.** The Reviewer showed that a ball collision and cushion impact on the cue were resolved as separate impacts at the same time.
+13. **R13.** A Maker extended the guard to simultaneous contacts sharing a ball, added a regression for the reviewer's shot, and updated the simulator messages, guides, and slides.
+14. **R14.** The Reviewer requested three fixes covering impulses into existing contacts, cut angles for collisions between moving balls, and editing the layout after playback.
+15. **R15.** A Maker added the impulse guard and regression tests, restricted cut angles to hits on stationary balls, and restored the editable starting layout after playback.
+
+The project records include the exact prompts, reviews and the run log with elapsed time and Codex token counts. [Project records](../../process/index.html)
+
+| Project total | Value |
+| --- | --- |
+| Total duration | TBD |
+| Total Codex tokens | TBD |
+| Number of review and fix rounds | TBD |
+
+## Student exercise sheet
+
+1. **Introductory.** Draw the table, place all six pockets, and indicate the cushion contact lines. Find the contact point between balls whose centres are $2R$ apart.
+2. **Introductory.** A ball starts at $0.600\ \mathrm{m/s}$. Calculate its stopping time and distance. Will it reach a pocket entry $1.50\ \mathrm m$ away?
+3. **Intermediate.** Prove the normal exchange using the sum and product of the two normal components. Draw the two outgoing vectors at the first collision in the worked example.
+4. **Intermediate.** Recalculate the minimum launch speed for the worked example without rounding intermediate results. Check why a launch at $1.15\ \mathrm{m/s}$ keeps the cue on the table.
+5. **Advanced.** For the blocked layout, slide $b2$ perpendicular to $CG_1$. Find the offset that makes the approach exactly grazing, then check the result in the simulator.
+6. **Challenge.** Design a shot involving a cushion. Predict the rebound with $e=0.9$, trace the expected potting order, and compare the events with `dt` set to $0.001\ \mathrm s$ and $0.00005\ \mathrm s$. Use the energy balance to interpret the results.
+
+Deux billes se touchent au milieu du segment qui relie leurs centres quand ceux-ci sont distants de $2R=0{,}05715\ \mathrm m$. Une bille touche une bande lorsque son centre est à la distance $R$ de la droite de la bande. La composante normale de sa vitesse passe de $v_n^-$ à $v_n^+=-ev_n^-$, avec $e=0{,}9$. La composante tangentielle reste inchangée.
+
+Les centres des poches sont $(0,0)$, $(L/2,0)$, $(L,0)$, $(0,W)$, $(L/2,W)$ et $(L,W)$. Une bille sort du jeu lorsque son centre atteint le cercle de capture de rayon $r_c=0{,}055\ \mathrm m$ dans un coin ou $0{,}060\ \mathrm m$ au milieu d'une grande bande. Sur la droite de contact avec la bande, on ignore le rebond si le centre de la bille est à moins de $r_c+R$ du centre d'une poche. La bille peut alors entrer dans le cercle de capture par l'ouverture. Si son centre atteint le bord de la table en se dirigeant vers l'extérieur avant la capture, la bille sort du jeu et le moteur enregistre un événement `out`. Une bille objet sortie ne compte pas comme empochée. Une sortie de la blanche est une faute. La simulation s'arrête quand toutes les billes encore en jeu sont au repos ou quand la durée maximale est atteinte, par défaut $20\ \mathrm s$.
+
+Le modèle laisse de côté les effets suivants.
+
+- L'effet (rotation de la bille) demanderait de suivre la vitesse angulaire et les moments des forces.
+- Le passage du glissement au roulement demanderait plusieurs régimes de frottement. On utilise ici une seule décélération effective.
+- La résistance de l'air est faible devant le frottement effectif avec la table à ces vitesses.
+- L'accélération de Coriolis est négligeable à l'échelle de la table et de la durée d'un coup.
+- La déformation des billes et des bandes demanderait de modéliser leur compression et la durée du choc. Les contacts sont supposés instantanés.
+- Le frottement entre billes, qui peut dévier la bille frappée, demanderait une impulsion tangentielle au contact.
+- La pente et les défauts de la table demanderaient de mesurer la surface et d'introduire des forces qui varient avec la position.
+- Les coups sautés demanderaient de décrire le mouvement vertical et les chocs avec la table.
+6. **R6.** Le Reviewer a demandé deux corrections, sur la capture à l'entrée d'une poche et la formulation de la démonstration du choc.
+7. **R7.** Un Maker a apporté les deux corrections du tour R6.
+8. **R8.** Le Reviewer a demandé deux corrections, sur les tirs encore en cours à la limite de temps et l'énergie emportée par les billes sorties de table.
+9. **R9.** Un Maker a apporté les deux corrections du tour R8.
+10. **R10.** Le Reviewer a demandé trois corrections. La demande de changer le chemin de publication est devenue caduque après la migration du dépôt vers `lycee-biliard` pour préserver la confidentialité. Toutes les branches et l’historique des commits ont été conservés.
+11. **R11.** Un Maker a traité les deux points restants du tour R10 en détectant et signalant les chocs simultanés et en actualisant l'historique du projet et l'index des archives.
+12. **R12.** Le Reviewer a montré qu'un choc entre billes et un choc contre une bande impliquant la blanche étaient traités séparément au même instant.
+13. **R13.** Un Maker a étendu la détection aux contacts simultanés impliquant une même bille, ajouté un test de non-régression pour le tir du Reviewer et actualisé les messages du simulateur, les guides et les diapositives.
+14. **R14.** Le Reviewer a demandé trois corrections sur les impulsions vers des contacts existants, les angles de coupe lors de chocs entre billes en mouvement et la modification de la disposition après la lecture.
+15. **R15.** Un Maker a ajouté le contrôle des impulsions et les tests de non-régression, limité l'affichage de l'angle de coupe aux chocs sur une bille immobile et rétabli la disposition de départ modifiable après la lecture.
+
+Les archives regroupent les prompts exacts, les relectures et le journal qui indique la durée et le nombre de jetons de chaque exécution de Codex. [Archives du projet](../../process/index.html)
+
+| Total du projet | Valeur |
+| --- | --- |
+| Durée totale | à compléter |
+| Nombre total de jetons Codex | à compléter |
+| Nombre de tours de relecture et de correction | à compléter |
+
+## Fiche d'exercices
+
+1. **Découverte.** Dessinez la table, placez les six poches et indiquez les droites de contact avec les bandes. Trouvez le point de contact de deux billes dont les centres sont distants de $2R$.
+2. **Découverte.** Une bille part à $0{,}600\ \mathrm{m/s}$. Calculez sa durée et sa distance d'arrêt. Atteint-elle l'entrée d'une poche située à $1{,}50\ \mathrm m$ ?
+3. **Intermédiaire.** Démontrez l'échange des composantes normales à partir de leur somme et de leur produit. Tracez les deux vecteurs vitesses de sortie du premier choc de l'exemple résolu.
+4. **Intermédiaire.** Recalculez la vitesse minimale de lancer de l'exemple résolu sans arrondir les résultats intermédiaires. Vérifiez qu'un lancer à $1{,}15\ \mathrm{m/s}$ laisse la blanche sur la table.
+5. **Approfondissement.** Dans la disposition où le trajet est bloqué, déplacez $b2$ perpendiculairement à $CG_1$. Trouvez le décalage qui produit un contact exactement rasant, puis vérifiez le résultat dans le simulateur.
+6. **Défi.** Concevez un coup avec un rebond sur une bande. Prévoyez le rebond avec $e=0{,}9$, indiquez l'ordre attendu des empochages et comparez les événements avec `dt` réglé à $0{,}001\ \mathrm s$ puis à $0{,}00005\ \mathrm s$. Interprétez les résultats à l'aide du bilan d'énergie.
+    <p class="card"><strong>Bandes</strong> Le contact commence lorsque le centre est à la distance <i>R</i> de la ligne de bande. Le coefficient de restitution vaut 0,9.</p>
+    <p class="card"><strong>Poches</strong> Le centre entre dans un disque de capture de rayon 0,055 m en coin ou 0,060 m au milieu d'une grande bande.</p>
+    <p class="card"><strong>Ouverture</strong> Sur la droite de contact, la bille ne rebondit pas si son centre est à moins de <i>r</i><sub>c</sub> + <i>R</i> du centre de la poche. Elle peut entrer dans le disque de capture par l’ouverture. Si son centre atteint le bord de la table en se dirigeant vers l’extérieur avant la capture, elle est hors jeu (<code>out</code>). Une bille objet sortie ne compte pas comme empochée. Une sortie de la blanche est une faute.</p>
+  </div>
+</section>
+
+<section class="slide" id="hypotheses">
+  <h2>Ce qu'on néglige</h2>
+  <div class="cards">
+    <p class="card"><strong>Rotation et mouvement</strong> Effet, transition du glissement au roulement et sauts. Une décélération constante représente le freinage.</p>
+    <p class="card"><strong>Forces faibles</strong> Résistance de l'air et force de Coriolis.</p>
+    <p class="card"><strong>Contacts</strong> Déformations des billes et des bandes, et frottement entre billes pouvant dévier la bille frappée (<i>throw</i>).</p>
+    <p class="card"><strong>Table</strong> Pente, irrégularités du tapis et autres défauts.</p>
+  </div>
+</section>
+
+<section class="slide" id="vecteurs">
+
+<section class="slide" id="demo">
+  <h2>Démo</h2>
+  <p class="lead">Observer l'ordre des chocs, les deux empochages et l'arrêt de la blanche.</p>
+  <a class="demo" href="../web/index.html">Ouvrir le simulateur</a>
+  <p>Pour comparer avec le calcul papier, repérer la portion horizontale de la trajectoire entre les deux chocs.</p>
+</section>
+
+<section class="slide" id="projet">
+  <h2>Comment le projet a été réalisé</h2>
+  <div class="cards">
+    <p class="card"><strong>Coordination</strong> Claude a coordonné le projet et défini le cadre commun.</p>
+    <p class="card"><strong>Production et relecture</strong> Des agents Codex ont travaillé avec les rôles Maker et Reviewer.</p>
+    <p class="card"><strong>R1 et R2</strong> Conception par un Maker, puis tour Maker interrompu après une attente de Codex sur <code>stdin</code>.</p>
+    <p class="card"><strong>R3</strong> Quatre Makers en parallèle sur des arbres de travail Git distincts. Moteur, interface, documentation et diapositives.</p>
+    <p class="card"><strong>R4 et R5</strong> Six corrections demandées par le Reviewer, puis traitées en parallèle par deux Makers.</p>
+    <p class="card"><strong>R6 à R9</strong> Deux corrections demandées en R6, traitées en R7. Deux autres demandées en R8, traitées en R9.</p>
+    <p class="card"><strong>R10 et R11</strong> Trois corrections demandées en R10, dont une devenue caduque après le renommage du dépôt en <code>lycee-biliard</code> pour préserver la confidentialité. R11 traite les chocs simultanés et actualise l’historique.</p>
+    <p class="card"><strong>R12 et R13</strong> Le Reviewer a repéré un choc simultané entre la blanche, une bille et une bande. R13 étend la détection à tous les contacts simultanés impliquant une même bille.</p>
+    <p class="card"><strong>Totaux à compléter</strong> Durée, jetons Codex et nombre de tours de relecture et de correction.</p>
+  </div>
+</section>
+
+<section class="slide" id="conclusion">
+  <h2>À vous de prévoir le coup</h2>
+  <p>La géométrie fixe les contacts à viser. Les projections et le frottement déterminent quelles vitesses peuvent les relier.</p>
+  <ol>
+    <li>Calculer la distance d'arrêt sur le tapis pour une bille lancée à 0,600 m/s.</li>
+    <li>Expliquer par un produit scalaire pourquoi les deux directions de sortie sont perpendiculaires après un choc oblique sur une bille immobile.</li>
+    <li>Garder <code>b2</code> et les poches fixes. Déplacer <code>b1</code> de 5 cm vers le haut et prédire où passe la blanche après un premier choc qui vise toujours <i>P</i>₁. Vérifier en simulation.</li>
+  </ol>
+</section>
+</main>
+<nav aria-label="Navigation du diaporama" hidden>
+  <button type="button" id="previous" aria-label="Diapositive précédente">←</button>
+  <output id="counter" aria-live="polite" aria-atomic="true"></output>
+  <button type="button" id="next" aria-label="Diapositive suivante">→</button>
+</nav>
+<script>
+# Lycee Billiard
+
+## English
+
+A browser-based American pool simulation for French Terminale students taking mathematics and physics-chemistry. Use friction, vectors and oblique collisions to plan a single shot that pots both object balls without potting the cue ball.
+
+[Play Lycee Billiard](https://cspiya.github.io/lycee-biliard/) · [English design and exercises](docs/en/index.html)
+
+## Français
+
+Une simulation de billard américain pour les élèves de terminale qui suivent les spécialités mathématiques et physique-chimie. Utilisez le frottement, les vecteurs et les chocs obliques pour empocher les deux billes objets en un coup sans empocher la blanche.
+
+[Jouer à Lycee Billiard](https://cspiya.github.io/lycee-biliard/) · [Conception et exercices en français](docs/fr/index.html)
+.
+..
+.agents
+.aws
+.codex
+.git
+.nojekyll
+LICENSE
+README.md
+docs
+index.html
+package.json
+presentation
+process
+tests
+web
+5:| R1 | maker | 2026-12-06T13:36:40Z | 2026-12-06T13:40:41Z | 241 | 47671 | rc=0 |
+6:| R2 | maker | 2026-12-06T13:41:30Z | 2026-12-06T13:51:36Z | 606 | - | aborted: codex waited on stdin, rerun as R3 |
+7:| R3-engine | maker | 2026-12-06T13:52:38Z | 2026-12-06T13:55:58Z | 200 | 30421 | rc=0 |
+8:| R3-slides | maker | 2026-12-06T13:52:38Z | 2026-12-06T13:57:02Z | 264 | 32715 | rc=0 |
+9:| R3-docs | maker | 2026-12-06T13:52:38Z | 2026-12-06T13:58:23Z | 345 | 69141 | rc=0 |
+10:| R3-ui | maker | 2026-12-06T13:52:38Z | 2026-12-06T13:59:08Z | 390 | 99537 | rc=0 |
+11:| R4 | reviewer | 2026-12-06T13:59:55Z | 2026-12-06T14:02:56Z | 181 | 82952 | rc=0 |
+12:| R5a | maker | 2026-12-06T14:03:15Z | 2026-12-06T14:05:23Z | 128 | 71772 | rc=0 |
+13:| R5b | maker | 2026-12-06T14:03:15Z | 2026-12-06T14:05:28Z | 133 | 72798 | rc=0 |
+14:| R6 | reviewer | 2026-12-06T14:05:46Z | 2026-12-06T14:08:33Z | 167 | 82635 | rc=0 |
+15:| R7 | maker | 2026-12-06T14:08:39Z | 2026-12-06T14:10:16Z | 97 | 47410 | rc=0 |
+16:| R8 | reviewer | 2026-12-06T14:10:25Z | 2026-12-06T14:12:57Z | 152 | 83234 | rc=0 |
+17:| R9 | maker | 2026-12-06T14:13:02Z | 2026-12-06T14:15:09Z | 127 | 52143 | rc=0 |
+18:| R10 | reviewer | 2026-12-06T14:22:24Z | 2026-12-06T14:24:54Z | 150 | 71987 | rc=0 |
+19:| R11 | maker | 2026-12-06T14:25:03Z | 2026-12-06T14:27:26Z | 143 | 61196 | rc=0 |
+20:| R12 | reviewer | 2026-12-06T14:27:33Z | 2026-12-06T14:29:42Z | 129 | 79505 | rc=0 |
+21:| R13 | maker | 2026-12-06T14:29:51Z | 2026-12-06T14:32:23Z | 152 | 33746 | rc=0 |
+22:| R14 | reviewer | 2026-12-06T14:32:24Z | 2026-12-06T14:35:04Z | 160 | 79756 | rc=0 |
+23:| R15 | maker | 2026-12-06T14:35:55Z | 2026-12-06T14:37:40Z | 105 | 39345 | rc=0 |
+24:| R16 | reviewer | 2026-12-06T14:38:04Z | 2026-12-06T14:40:34Z | 150 | 80975 | rc=0 |
+docs/en/design.md:127:| Total duration | TBD |
+docs/en/design.md:128:| Total Codex tokens | TBD |
+docs/en/design.md:129:| Number of review and fix rounds | TBD |
+presentation/index.html:320:    <p class="card"><strong>Totaux à compléter</strong> Durée, jetons Codex et nombre de tours de relecture et de correction.</p>
+docs/fr/conception.md:127:| Durée totale | à compléter |
+docs/fr/conception.md:128:| Nombre total de jetons Codex | à compléter |
+docs/fr/conception.md:129:| Nombre de tours de relecture et de correction | à compléter |
+
+exec
+/bin/bash -lc "ls docs/{en,fr}; ls -l /home/user/AGENTS.md AGENTS.md 2>/dev/null; awk -F'|' '/"'^'"\\| R[0-9]/{n++;s+="'$6;t+=$7}END{print n,s,t}'"' process/runs.md; sed -n '1,80p' presentation/index.html; cat process/index.html | tail -30" in /home/user/lycee-biliard
+ succeeded in 0ms:
+docs/en:
+design.md
+index.html
+
+docs/fr:
+conception.md
+index.html
+20 4020 1218939
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deux billes en un coup | Maths et physique</title>
+<style>
+:root{color-scheme:dark;--ink:#effaf4;--muted:#b9d0c6;--bg:#0a1b19;--panel:#102b25;--line:#44695c;--mint:#8af0c2;--gold:#ffcf79;--blue:#a4c9ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.4 system-ui,sans-serif}
+main{min-height:100svh;display:grid;place-items:center;padding:1rem 1rem 4.6rem}
+.slide{--unit: min(1vw,1.65vh);width:min(96vw,152vh,1440px);aspect-ratio:16/9;display:flex;flex-direction:column;justify-content:center;gap:.65em;padding:5%;padding:3.25cqw;border:1px solid var(--line);border-radius:1rem;background:radial-gradient(ellipse at top right,#183e32,var(--panel) 63%);font-size:clamp(15px,calc(1.75 * var(--unit)),25px);container-type:inline-size}
+.slide[hidden],nav[hidden]{display:none}
+h1,h2,p,ul,ol,figure{margin:0}
+h1,h2{line-height:1.04;letter-spacing:-.035em;text-wrap:balance}
+h1{font-size:3.9em;max-width:10ch}
+h2{font-size:2.38em;margin-bottom:.11em}
+ul,ol{padding-left:1.3em}
+li+li{margin-top:.34em}
+.eyebrow{font-size:.7em;font-weight:750;letter-spacing:.14em;text-transform:uppercase;color:var(--mint)}
+.lead{font-size:1.27em;max-width:38ch}
+.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:1em;align-items:center}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:.7em}
+.card,.formula{border:1px solid var(--line);border-radius:.65em;padding:.55em .75em;background:#0d211d}
+.card strong{display:block;color:var(--mint)}
+.formula{font-variant-numeric:tabular-nums;color:var(--gold);font-size:1.12em}
+.note,figcaption{color:var(--muted);font-size:.78em}
+svg{display:block;width:100%;max-height:46vh}
+svg text{font:600 15px system-ui,sans-serif;fill:var(--ink)}
+.track{fill:none;stroke:var(--mint);stroke-width:2.5;marker-end:url(#arrow)}
+.gold{stroke:var(--gold);marker-end:url(#arrow-gold)}
+.blue{stroke:var(--blue);marker-end:url(#arrow-blue)}
+.felt{fill:#194a39;stroke:#78a18d;stroke-width:2}
+.pocket{fill:#081411;stroke:#9ab3a7;stroke-width:1.5}
+.cue{fill:var(--ink)}.b1{fill:var(--gold)}.b2{fill:var(--blue)}
+.ghost{fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:4 3}
+nav{position:fixed;bottom:.8rem;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.6rem;padding:.35rem .5rem;border:1px solid var(--line);border-radius:.8rem;background:var(--bg);white-space:nowrap}
+button,.demo{background:var(--mint);color:#0a2119;font:inherit;font-weight:700;border:0;border-radius:.45rem;padding:.35em .65em;cursor:pointer}
+button:disabled{opacity:.42;cursor:default}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.demo{align-self:flex-start;display:inline-block}
+output{min-width:4.8ch;text-align:center;font-variant-numeric:tabular-nums}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{text-align:left;padding:.24em .5em;border-bottom:1px solid var(--line)}
+@media (max-width:740px){main{display:block;padding:.5rem .5rem 4.4rem}.slide{width:100%;min-height:calc(100svh - 5rem);aspect-ratio:auto;padding:1.2rem;gap:.85em}.grid,.cards{grid-template-columns:1fr}svg{max-height:32vh}h1{font-size:3em}}
+@page{size:320mm 180mm;margin:0}
+@media print{
+:root{color-scheme:light;--ink:#111;--muted:#34433b;--line:#777;--mint:#075639;--gold:#694000;--blue:#214c85}
+body,main{display:block;margin:0;padding:0;background:#fff}
+.slide,.slide[hidden]{display:flex;width:320mm;height:180mm;min-height:0;aspect-ratio:16/9;border:0;border-radius:0;padding:12mm 15mm;background:#fff;font-size:18pt;break-after:page;break-inside:avoid}
+.slide:last-child{break-after:auto}
+.grid{grid-template-columns:1.1fr 1fr}.cards{grid-template-columns:repeat(2,1fr)}
+svg{max-height:85mm}.felt{fill:#edf7f1;stroke:#496e5b}.card,.formula{background:#fff}.cue{fill:#fff;stroke:#444}
+nav{display:none}.demo{background:#fff;color:#075639}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--mint)"/></marker>
+    <marker id="arrow-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--gold)"/></marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--blue)"/></marker>
+  </defs>
+</svg>
+<main>
+<section class="slide" id="titre">
+  <p class="eyebrow">Terminale · Spécialités maths et physique</p>
+  <h1>Deux billes en un coup</h1>
+  <p class="lead">Peut-on construire, calculer puis vérifier un tir de billard américain&nbsp;?</p>
+</section>
+
+<section class="slide" id="probleme">
+  <h2>Le problème</h2>
+  <div class="grid">
+    <p>Sur une table à six poches, on place trois billes. On choisit <strong>une direction et une vitesse</strong> pour la blanche afin d'empocher les deux autres en un seul coup.</p>
+    <figure>
+      <svg viewBox="0 0 360 196" role="img" aria-label="Table à six poches avec une blanche, une bille jaune b1 et une bille bleue b2">
+        <rect class="felt" x="20" y="18" width="320" height="160" rx="5"/>
+      <li><a href="reviews/R10-review.md">R10-review.md</a></li>
+      <li><a href="reviews/R12-review.md">R12-review.md</a></li>
+      <li><a href="reviews/R14-review.md">R14-review.md</a></li>
+    </ul>
+    <h2>Runs</h2>
+    <ul>
+      <li><a href="runs.md">runs.md</a></li>
+      <li><a href="logs/R1-maker.log">R1-maker.log</a></li>
+      <li><a href="logs/R2-maker.log">R2-maker.log</a></li>
+      <li><a href="logs/R3-docs-maker.log">R3-docs-maker.log</a></li>
+      <li><a href="logs/R3-engine-maker.log">R3-engine-maker.log</a></li>
+      <li><a href="logs/R3-slides-maker.log">R3-slides-maker.log</a></li>
+      <li><a href="logs/R3-ui-maker.log">R3-ui-maker.log</a></li>
+      <li><a href="logs/R4-reviewer.log">R4-reviewer.log</a></li>
+      <li><a href="logs/R5a-maker.log">R5a-maker.log</a></li>
+      <li><a href="logs/R5b-maker.log">R5b-maker.log</a></li>
+      <li><a href="logs/R6-reviewer.log">R6-reviewer.log</a></li>
+      <li><a href="logs/R7-maker.log">R7-maker.log</a></li>
+      <li><a href="logs/R8-reviewer.log">R8-reviewer.log</a></li>
+      <li><a href="logs/R9-maker.log">R9-maker.log</a></li>
+      <li><a href="logs/R10-reviewer.log">R10-reviewer.log</a></li>
+      <li><a href="logs/R11-maker.log">R11-maker.log</a></li>
+      <li><a href="logs/R12-reviewer.log">R12-reviewer.log</a></li>
+      <li><a href="logs/R13-maker.log">R13-maker.log</a></li>
+      <li><a href="logs/R14-reviewer.log">R14-reviewer.log</a></li>
+      <li><a href="logs/R15-maker.log">R15-maker.log</a></li>
+    </ul>
+  </main>
+</body>
+</html>
+
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+maker = 'You own: web/js/physics.js, web/js/solver.js, tests/*.test.mjs, package.json'
+reviewer = 'then a numbered list of required fixes, each with file, problem, and concrete fix'
+for path, old, new, first, heading, block in [
+('docs/en/design.md', 'Air resistance is small compared with the effective table friction at these speeds.', 'Neglecting air drag is a modelling assumption. Near the 6 m/s launch limit, estimated drag is comparable to table friction (about 0.022 N versus 0.025 N). Drag is small relative to table friction for the worked shots at about 1 m/s.', '| Project total', '## Student exercise sheet', '''**Totals as of round R16.** Later runs are listed in [process/runs.md](../../process/runs.md).
+
+| Project total | Value |
+| --- | --- |
+| Wall-clock time | About 70 minutes on 2026-12-06. Work began at 13:31 UTC with Codex CLI installation and login. The first full working version was merged at 13:59 UTC after R3. The R16 review ended at 14:40 UTC. |
+| Codex runs and rounds | 19 completed runs and one aborted run (R2 waited on stdin). Nine maker rounds including R2 (R1, R2, R3 with four parallel makers, R5 with two, R7, R9, R11, R13, R15). Seven reviewer rounds (R4, R6, R8, R10, R12, R14, R16). |
+| Reviewer requests | 18 total. R4 (6), R6 (2), R8 (2), R10 (3, one obsolete after the repository rename), R12 (1), R14 (3), R16 (1). |
+| Codex tokens and run time | 1,218,939 tokens (sum of the “tokens used” lines in the run log) and 3,414 s of agent time (about 57 min across completed runs). Parallel runs reduced the elapsed time needed for that work. |
+| Claude (coordinator) | Token use was not measured precisely. Claude only wrote prompts, merged branches and ran Git. Codex wrote all code and project text. |
+
+Every maker prompt includes the shared interface contract and specifies the role, the files it owns and the changes to make. Each reviewer prompt asks for an independent review with a verdict and numbered required fixes in "'`process/reviews/`. The next maker prompt points to that review file.
+
+- Maker excerpt: “MAKER”
+- Reviewer excerpt: “REVIEWER”
+
+'"'''),
+('docs/fr/conception.md', \"La résistance de l'air est faible devant le frottement effectif avec la table à ces vitesses.\", \"Négliger la résistance de l'air est une hypothèse de modélisation. Près de la vitesse maximale de lancement de 6 m/s, la traînée estimée est comparable au frottement du tapis (environ 0,022 N contre 0,025 N). Elle reste faible devant ce frottement pour les tirs des exemples, à environ 1 m/s.\", '| Total du projet', '## Fiche d\\'exercices', '''**Bilan à la fin du tour R16.** Les exécutions ultérieures figurent dans [process/runs.md](../../process/runs.md).
+
+| Total du projet | Valeur |
+| --- | --- |
+| Temps écoulé | Environ 70 minutes le 6 décembre 2026. Début à 13 h 31 UTC avec l'installation de Codex CLI et la connexion. Première version complète et fonctionnelle fusionnée à 13 h 59 UTC après R3. Fin de la relecture R16 à 14 h 40 UTC. |
+| Exécutions et tours Codex | 19 exécutions terminées et une interrompue (R2 attendait une entrée sur stdin). Neuf tours Maker en comptant R2 (R1, R2, R3 avec quatre Makers en parallèle, R5 avec deux, R7, R9, R11, R13, R15). Sept tours Reviewer (R4, R6, R8, R10, R12, R14, R16). |
+| Corrections demandées | 18 au total. R4 (6), R6 (2), R8 (2), R10 (3, dont une devenue caduque après le renommage du dépôt), R12 (1), R14 (3), R16 (1). |
+| Jetons et durée Codex | 1 218 939 jetons (somme des lignes « tokens used » du journal) et 3 414 s de temps agent (environ 57 min pour les exécutions terminées). Le travail en parallèle a réduit le temps écoulé nécessaire à ces exécutions. |
+| Claude (coordination) | Le nombre de jetons n'a pas été mesuré précisément. Claude a uniquement rédigé les prompts, fusionné les branches et exécuté les commandes Git. Codex a rédigé tout le code et les textes du projet. |
+
+Chaque prompt Maker contient le contrat d'interface commun et précise le rôle, les fichiers attribués et les changements à effectuer. Chaque prompt Reviewer demande une relecture indépendante avec un verdict et des corrections obligatoires numérotées dans "'`process/reviews/`. Le prompt Maker suivant renvoie vers cette relecture.
+
+- Extrait Maker « MAKER »
+- Extrait Reviewer « REVIEWER »
+
+'"''')]:
+    p = Path(path)
+    s = p.read_text().replace(old,new)
+    block = block.replace('MAKER”', maker+'”').replace('REVIEWER”', reviewer+'”').replace('MAKER »', maker+' »').replace('REVIEWER »', reviewer+' »')
+    block = block.replace(maker+('”' if path.startswith('docs/en') else ' »'), maker+('”' if path.startswith('docs/en') else ' »')+' [R3-engine-maker.md](../../process/prompts/R3-engine-maker.md)').replace(reviewer+('”' if path.startswith('docs/en') else ' »'), reviewer+('”' if path.startswith('docs/en') else ' »')+' [R4-reviewer.md](../../process/prompts/R4-reviewer.md)')
+    p.write_text(s[:s.index(first)] + block + s[s.index(heading):])
+PY
+node --test" in /home/user/lycee-biliard
+ succeeded in 1160ms:
+TAP version 13
+# Subtest: tests/engine.test.mjs
+ok 1 - tests/engine.test.mjs
+  ---
+  duration_ms: 1194.576108
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1212.68222
+
+codex
+The run log shows 19 completed runs plus the interrupted R2 attempt. The 3,414 seconds cover the completed runs, and counting R2 gives nine Maker rounds. I’ll make those distinctions explicit in the totals.
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+p = Path('presentation/index.html')
+s = p.read_text().replace(\"\"\"    <p class=\"card\"><strong>Forces faibles</strong> Résistance de l'air et force de Coriolis.</p>\"\"\", \"\"\"    <p class=\"card\"><strong>Traînée et Coriolis</strong> Par hypothèse, on néglige la résistance de l'air. Elle est comparable au frottement du tapis près de 6 m/s et faible devant ce frottement pour les tirs des exemples, à environ 1 m/s. On néglige aussi la force de Coriolis.</p>\"\"\")
+start = s.index('  <div class=\"cards\">', s.index('id=\"projet\"'))
+end = s.index('</section>', start)
+s = s[:start] + '''  <p class=\"note\">Bilan à la fin du tour R16. Les exécutions ultérieures figurent dans <a href=\"../process/runs.md\">process/runs.md</a>.</p>
+  <div class=\"cards\">
+    <p class=\"card\"><strong>Environ 70 min le 6 décembre 2026</strong> Installation de Codex CLI et connexion à 13 h 31 UTC. Première version complète fusionnée à 13 h 59 après R3. Fin de la relecture R16 à 14 h 40.</p>
+    <p class=\"card\"><strong>Exécutions Codex</strong> 19 terminées, 1 interrompue (R2 attendait sur <code>stdin</code>). 9 tours Maker (R1, R2, R3 avec 4 Makers en parallèle, R5 avec 2, R7, R9, R11, R13, R15). 7 tours Reviewer (R4, R6, R8, R10, R12, R14, R16).</p>
+    <p class=\"card\"><strong>18 corrections demandées</strong> R4 (6), R6 (2), R8 (2), R10 (3, dont 1 devenue caduque après le renommage du dépôt), R12 (1), R14 (3), R16 (1).</p>
+    <p class=\"card\"><strong>1 218 939 jetons Codex</strong> Somme des lignes « tokens used ». Les exécutions terminées cumulent 3 414 s (environ 57 min). Le parallélisme réduit leur durée réelle.</p>
+    <p class=\"card\"><strong>Claude et Codex</strong> Jetons Claude non mesurés précisément. Claude a rédigé les prompts, fusionné les branches et exécuté les commandes Git. Codex a écrit tout le code et les textes.</p>
+    <p class=\"card\"><strong>Consignes et relecture</strong> Chaque Maker reçoit le contrat commun, son rôle, ses fichiers et ses modifications. Le Reviewer rend un verdict indépendant et numérote les corrections dans <code>process/reviews/</code>. Le Maker suivant reçoit le lien vers cette relecture.</p>
+  </div>
+  <p class=\"note\">Extraits des prompts. « Implement the engine exactly per the interface. » (<a href=\"../process/prompts/R3-engine-maker.md\">Maker R3</a>) et « then a numbered list of required fixes, each with file, problem, and concrete fix » (<a href=\"../process/prompts/R4-reviewer.md\">Reviewer R4</a>).</p>
+''' + s[end:]
+s = s.replace('.card strong{', '#projet{font-size:clamp(12px,calc(1.35 * var(--unit)),19px)}\\n.card strong{')
+s = s.replace('.grid,.cards{grid-template-columns:1fr}svg', '.grid,.cards{grid-template-columns:1fr}#projet{font-size:1rem}svg')
+s = s.replace('.slide:last-child{', '#projet{font-size:14pt}\\n.slide:last-child{')
+p.write_text(s)
+p = Path('README.md')
+s = p.read_text()
+s = s.replace('## Français', 'Project totals as of round R16 are in the [English guide](docs/en/design.md#how-the-project-was-made). Later runs are listed in [process/runs.md](process/runs.md).\\n\\n## Français')
+s += '\\nLe bilan à la fin du tour R16 figure dans le [guide français](docs/fr/conception.md). Les exécutions ultérieures figurent dans [process/runs.md](process/runs.md).\\n'
+p.write_text(s)
+PY
+rg '"'^## '"' docs/{en/design,fr/conception}.md; rg -ni 'TBD|[aà] compl[eé]ter|[—–]' README.md docs presentation process/index.html; git diff --check; git status --short" in /home/user/lycee-biliard
+ succeeded in 0ms:
+docs/fr/conception.md:## Jeu et règles simplifiées
+docs/fr/conception.md:## Hypothèses et conditions aux limites
+docs/fr/conception.md:## Chocs obliques et bille fantôme
+docs/fr/conception.md:## Méthode sur papier - remonter des poches au tir
+docs/fr/conception.md:## Configurations impossibles et diagnostics du solveur
+docs/fr/conception.md:## Méthode numérique et vérification de l'énergie
+docs/fr/conception.md:## Navigateur et tests
+docs/fr/conception.md:## Comment ce projet a été réalisé
+docs/fr/conception.md:## Fiche d'exercices
+docs/en/design.md:## Game and simplified rules
+docs/en/design.md:## Model assumptions and boundary conditions
+docs/en/design.md:## Oblique collisions and the ghost ball
+docs/en/design.md:## Paper method - work backward from the pockets
+docs/en/design.md:## Impossible configurations and solver reasons
+docs/en/design.md:## Numerical method and energy checks
+docs/en/design.md:## Browser and tests
+docs/en/design.md:## How this project was made
+docs/en/design.md:## Student exercise sheet
+ M README.md
+ M docs/en/design.md
+ M docs/fr/conception.md
+ M presentation/index.html
+?? process/logs/R17-maker.log
+?? process/prompts/R17-maker.md
+
+exec
+/bin/bash -lc "sed -i 's/#how-the-project-was-made/#how-this-project-was-made/' README.md
+rg -n 'R1[456]' process/index.html
+ls process/{prompts,logs}/*R16*
+git diff --check
+rg -n 'excerp|Extrait|Totals as|Bilan à' docs/{en/design,fr/conception}.md presentation/index.html" in /home/user/lycee-biliard
+ succeeded in 0ms:
+32:      <li><a href="prompts/R14-reviewer.md">R14-reviewer.md</a></li>
+33:      <li><a href="prompts/R15-maker.md">R15-maker.md</a></li>
+42:      <li><a href="reviews/R14-review.md">R14-review.md</a></li>
+64:      <li><a href="logs/R14-reviewer.log">R14-reviewer.log</a></li>
+65:      <li><a href="logs/R15-maker.log">R15-maker.log</a></li>
+process/logs/R16-reviewer.log
+process/prompts/R16-reviewer.md
+presentation/index.html:313:  <p class="note">Bilan à la fin du tour R16. Les exécutions ultérieures figurent dans <a href="../process/runs.md">process/runs.md</a>.</p>
+presentation/index.html:322:  <p class="note">Extraits des prompts. « Implement the engine exactly per the interface. » (<a href="../process/prompts/R3-engine-maker.md">Maker R3</a>) et « then a numbered list of required fixes, each with file, problem, and concrete fix » (<a href="../process/prompts/R4-reviewer.md">Reviewer R4</a>).</p>
+docs/fr/conception.md:125:**Bilan à la fin du tour R16.** Les exécutions ultérieures figurent dans [process/runs.md](../../process/runs.md).
+docs/fr/conception.md:137:- Extrait Maker « You own: web/js/physics.js, web/js/solver.js, tests/*.test.mjs, package.json » [R3-engine-maker.md](../../process/prompts/R3-engine-maker.md)
+docs/fr/conception.md:138:- Extrait Reviewer « then a numbered list of required fixes, each with file, problem, and concrete fix » [R4-reviewer.md](../../process/prompts/R4-reviewer.md)
+docs/en/design.md:125:**Totals as of round R16.** Later runs are listed in [process/runs.md](../../process/runs.md).
+docs/en/design.md:137:- Maker excerpt: “You own: web/js/physics.js, web/js/solver.js, tests/*.test.mjs, package.json” [R3-engine-maker.md](../../process/prompts/R3-engine-maker.md)
+docs/en/design.md:138:- Reviewer excerpt: “then a numbered list of required fixes, each with file, problem, and concrete fix” [R4-reviewer.md](../../process/prompts/R4-reviewer.md)
+
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+for path, entry in [('docs/en/design.md', '16. **R16.** The Reviewer requested one correction to the justification for neglecting air drag.'), ('docs/fr/conception.md', \"16. **R16.** Le Reviewer a demandé une correction sur la justification de l'hypothèse qui néglige la résistance de l'air.\")]:
+    p = Path(path)
+    s = p.read_text()
+    i = s.index('\\n\\n', s.index('15. **R15.**'))
+    p.write_text(s[:i] + '\\n' + entry + s[i:])
+p = Path('process/index.html')
+s = p.read_text()
+for previous, current in [('prompts/R15-maker.md','prompts/R16-reviewer.md'), ('reviews/R14-review.md','reviews/R16-review.md'), ('logs/R15-maker.log','logs/R16-reviewer.log')]:
+    item = f'      <li><a href=\"{previous}\">{Path(previous).name}</a></li>'
+    s = s.replace(item, item + f'\\n      <li><a href=\"{current}\">{Path(current).name}</a></li>')
+p.write_text(s)
+PY
+git diff --check
+node --test
+git status --short" in /home/user/lycee-biliard
+ succeeded in 988ms:
+TAP version 13
+# Subtest: tests/engine.test.mjs
+ok 1 - tests/engine.test.mjs
+  ---
+  duration_ms: 1039.79287
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1056.555901
+ M README.md
+ M docs/en/design.md
+ M docs/fr/conception.md
+ M presentation/index.html
+ M process/index.html
+?? process/logs/R17-maker.log
+?? process/prompts/R17-maker.md
+
+codex
+Updated both guides and the French deck to describe neglecting air drag as a modelling assumption. Estimated drag is comparable to table friction near 6 m/s and small for the worked shots at about 1 m/s.
+
+Published the R16 totals and prompt excerpts in both guides and the French project slide, linked the totals from the README, and added the R16 records to the process index. The totals clarify that Codex completed 19 runs, with one additional aborted attempt in R2. R2 counts toward the nine Maker rounds.
+
+`node --test` and `git diff --check` passed. No commit was made.
+tokens used
+28,197
+Updated both guides and the French deck to describe neglecting air drag as a modelling assumption. Estimated drag is comparable to table friction near 6 m/s and small for the worked shots at about 1 m/s.
+
+Published the R16 totals and prompt excerpts in both guides and the French project slide, linked the totals from the README, and added the R16 records to the process index. The totals clarify that Codex completed 19 runs, with one additional aborted attempt in R2. R2 counts toward the nine Maker rounds.
+
+`node --test` and `git diff --check` passed. No commit was made.

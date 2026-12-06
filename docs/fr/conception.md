@@ -18,7 +18,7 @@ Le modèle laisse de côté les effets suivants.
 
 - L'effet (rotation de la bille) demanderait de suivre la vitesse angulaire et les moments des forces.
 - Le passage du glissement au roulement demanderait plusieurs régimes de frottement. On utilise ici une seule décélération effective.
-- La résistance de l'air est faible devant le frottement effectif avec la table à ces vitesses.
+- Négliger la résistance de l'air est une hypothèse de modélisation. Près de la vitesse maximale de lancement de 6 m/s, la traînée estimée est comparable au frottement du tapis (environ 0,022 N contre 0,025 N). Elle reste faible devant ce frottement pour les tirs des exemples, à environ 1 m/s.
 - L'accélération de Coriolis est négligeable à l'échelle de la table et de la durée d'un coup.
 - La déformation des billes et des bandes demanderait de modéliser leur compression et la durée du choc. Les contacts sont supposés instantanés.
 - Le frottement entre billes, qui peut dévier la bille frappée, demanderait une impulsion tangentielle au contact.
@@ -119,14 +119,24 @@ Claude (Anthropic) a coordonné le projet et défini l’interface commune. Code
 13. **R13.** Un Maker a étendu la détection aux contacts simultanés impliquant une même bille, ajouté un test de non-régression pour le tir du Reviewer et actualisé les messages du simulateur, les guides et les diapositives.
 14. **R14.** Le Reviewer a demandé trois corrections sur les impulsions vers des contacts existants, les angles de coupe lors de chocs entre billes en mouvement et la modification de la disposition après la lecture.
 15. **R15.** Un Maker a ajouté le contrôle des impulsions et les tests de non-régression, limité l'affichage de l'angle de coupe aux chocs sur une bille immobile et rétabli la disposition de départ modifiable après la lecture.
+16. **R16.** Le Reviewer a demandé une correction sur la justification de l'hypothèse qui néglige la résistance de l'air.
 
 Les archives regroupent les prompts exacts, les relectures et le journal qui indique la durée et le nombre de jetons de chaque exécution de Codex. [Archives du projet](../../process/index.html)
 
+**Bilan à la fin du tour R16.** Les exécutions ultérieures figurent dans [process/runs.md](../../process/runs.md).
+
 | Total du projet | Valeur |
 | --- | --- |
-| Durée totale | à compléter |
-| Nombre total de jetons Codex | à compléter |
-| Nombre de tours de relecture et de correction | à compléter |
+| Temps écoulé | Environ 70 minutes le 6 décembre 2026. Début à 13 h 31 UTC avec l'installation de Codex CLI et la connexion. Première version complète et fonctionnelle fusionnée à 13 h 59 UTC après R3. Fin de la relecture R16 à 14 h 40 UTC. |
+| Exécutions et tours Codex | 19 exécutions terminées et une interrompue (R2 attendait une entrée sur stdin). Neuf tours Maker en comptant R2 (R1, R2, R3 avec quatre Makers en parallèle, R5 avec deux, R7, R9, R11, R13, R15). Sept tours Reviewer (R4, R6, R8, R10, R12, R14, R16). |
+| Corrections demandées | 18 au total. R4 (6), R6 (2), R8 (2), R10 (3, dont une devenue caduque après le renommage du dépôt), R12 (1), R14 (3), R16 (1). |
+| Jetons et durée Codex | 1 218 939 jetons (somme des lignes « tokens used » du journal) et 3 414 s de temps agent (environ 57 min pour les exécutions terminées). Le travail en parallèle a réduit le temps écoulé nécessaire à ces exécutions. |
+| Claude (coordination) | Le nombre de jetons n'a pas été mesuré précisément. Claude a uniquement rédigé les prompts, fusionné les branches et exécuté les commandes Git. Codex a rédigé tout le code et les textes du projet. |
+
+Chaque prompt Maker contient le contrat d'interface commun et précise le rôle, les fichiers attribués et les changements à effectuer. Chaque prompt Reviewer demande une relecture indépendante avec un verdict et des corrections obligatoires numérotées dans `process/reviews/`. Le prompt Maker suivant renvoie vers cette relecture.
+
+- Extrait Maker « You own: web/js/physics.js, web/js/solver.js, tests/*.test.mjs, package.json » [R3-engine-maker.md](../../process/prompts/R3-engine-maker.md)
+- Extrait Reviewer « then a numbered list of required fixes, each with file, problem, and concrete fix » [R4-reviewer.md](../../process/prompts/R4-reviewer.md)
 
 ## Fiche d'exercices
 

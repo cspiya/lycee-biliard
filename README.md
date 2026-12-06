@@ -6,8 +6,12 @@ A browser-based American pool simulation for French Terminale students taking ma
 
 [Play Lycee Billiard](https://cspiya.github.io/lycee-biliard/) · [English design and exercises](docs/en/index.html)
 
+Project totals as of round R16 are in the [English guide](docs/en/design.md#how-this-project-was-made). Later runs are listed in [process/runs.md](process/runs.md).
+
 ## Français
 
 Une simulation de billard américain pour les élèves de terminale qui suivent les spécialités mathématiques et physique-chimie. Utilisez le frottement, les vecteurs et les chocs obliques pour empocher les deux billes objets en un coup sans empocher la blanche.
 
 [Jouer à Lycee Billiard](https://cspiya.github.io/lycee-biliard/) · [Conception et exercices en français](docs/fr/index.html)
+
+Le bilan à la fin du tour R16 figure dans le [guide français](docs/fr/conception.md). Les exécutions ultérieures figurent dans [process/runs.md](process/runs.md).
