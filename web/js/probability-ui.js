@@ -39,7 +39,7 @@ export function setupProbability(getLayout) {
   }
 
   function render() {
-    progress.hidden = !run || Boolean(run.error);
+    progress.hidden = !run || run.done || Boolean(run.error);
     plots.hidden = !run?.done || Boolean(run.error);
     status.textContent = '';
     if (!run) return;
@@ -58,7 +58,7 @@ export function setupProbability(getLayout) {
     }
     const percent = value => number(value * 100, 3) + '%';
     const interval = wilsonInterval(successes, n).map(percent).join(', ');
-    status.textContent = `${t('probabilityFrequency')} ${number(successes, 0)} / ${number(n, 0)} = ${percent(successes / n)} · ${t('probabilityCI')} [${interval}] · ${seedLabel}`;
+    status.textContent = `N = ${number(n, 0)} · ${t('probabilitySuccesses')} = ${number(successes, 0)} · ${t('probabilityFrequency')} = ${percent(successes / n)} · ${t('probabilityCI')} [${interval}] · ${seedLabel}`;
     drawPlot(directions, bins, Math.max(...bins), 360,
       [0, 90, 180, 270, 360].map(degrees => [degrees, degrees + '°']), true);
     drawPlot(convergence, frequencies, Math.max(...frequencies), n,

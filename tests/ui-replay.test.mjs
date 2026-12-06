@@ -16,6 +16,10 @@ class Element extends EventTarget {
   replaceChildren(...children) { this.text = undefined; this.children = children; }
   add(option) { this.append(option); }
   setAttribute(name, value) { this.attributes.set(name, String(value)); }
+  toggleAttribute(name, force) {
+    if (force) this.setAttribute(name, '');
+    else this.removeAttribute(name);
+  }
   getAttribute(name) { return this.attributes.get(name); }
   removeAttribute(name) { this.attributes.delete(name); }
   querySelector(selector) { return this.children.find(child => selector === `[value="${child.value}"]`); }
@@ -72,8 +76,25 @@ test('simulator controls publish replay results, restore invalid coordinates and
   const scrub = value => send('timeline', 'input', value);
   const end = () => get('timeline').max;
 
+  assert.doesNotMatch(html.slice(html.indexOf('aria-labelledby="results-title"')), /id="(?:timeline|play-pause|step-back|step-forward)"/);
   assert.equal(+get('speed-number').value, 1.0112813653973853);
   send('shoot', 'click');
+  assert.equal(get('play-pause').getAttribute('aria-label'), 'Pause');
+  const [first, ...later] = get('events').children[0].children;
+  const last = later.at(-1);
+  assert.equal(first.getAttribute('aria-current'), undefined);
+  send(first, 'click');
+  assert.equal(pendingFrame, undefined);
+  assert.equal(get('play-pause').getAttribute('aria-label'), 'Play');
+  assert.equal(get('time').textContent, (+get('timeline').value).toFixed(3) + ' s');
+  assert.equal(first.getAttribute('aria-current'), 'true');
+  const firstKinematics = get('kinematics').textContent;
+  scrub(end());
+  assert.equal(first.getAttribute('aria-current'), undefined);
+  assert.equal(last.getAttribute('aria-current'), 'true');
+  assert.notEqual(get('kinematics').textContent, firstKinematics);
+  send(first, 'click');
+  assert.equal(get('kinematics').textContent, firstKinematics);
   scrub(end());
   assert.match(status(), /Successful shot/);
   send('step-back', 'click');
@@ -100,9 +121,12 @@ test('simulator controls publish replay results, restore invalid coordinates and
 
   send('table-type', 'change', 'pool-7');
   send('mu', 'input', .005);
+  send('ball-restitution', 'input', .8);
+  assert.equal(get('ball-restitution-value').textContent, '0.80');
   send(examples.find(button => button.dataset.example === 'guide'), 'click');
   assert.equal(get('table-type').value, 'pool-9');
   assert.equal(+get('mu').value, .015);
+  assert.equal(+get('ball-restitution').value, 1);
   assert.equal(+get('angle-number').value, 315);
   send('shoot', 'click');
   scrub(end());

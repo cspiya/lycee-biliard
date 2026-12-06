@@ -1,0 +1,3274 @@
+warning: Untrusted project-local configuration is disabled. Run `codex exec --trust` to allow project configuration and MCP servers for this and future chats in the project, including MCP commands outside the sandbox. Explicitly untrusted projects must have their trust setting updated first.
+Reading additional input from stdin...
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.174.0
+--------
+workdir: /home/user/lycee-biliard
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a24c4e-1511-7cd3-ab27-de26001acd85
+--------
+user
+ROLE: MAKER (round R41). Owner request: redesign the simulation control layout (web/index.html, web/css, web/js/ui.js, i18n.js; keep all features working). FR/EN everywhere.
+1) There are now many parameters and the user must scroll; the action buttons ended up at the bottom. Make a compact action toolbar that is ALWAYS visible at the top of the simulation (sticky): icon buttons with tooltips and aria-labels (inline SVG icons, no external icon font): Shoot/Tirer, Play/Pause, Step back, Step forward, Reset, Random placement, Solve, Probability run, plus the timeline slider with current time readout. The angle and speed controls (most used) stay right next to the toolbar.
+2) Rarely changed parameters go into small tabs in a side or below panel: "Table" (table type, presets, example layouts), "Physique / Physics" (mu, cushion e, ball-ball e, reset defaults), "Positions" (coordinate inputs), "Affichage / Display" (vector arrows, trails, acceptance overlay, 2D/3D options), "Probabilite / Probability" settings (N, speed range, seed). The whole page should fit a 1366x768 laptop screen without scrolling for normal use (views + toolbar + compact info), responsive on smaller screens.
+3) The bottom "Results" panel must be visibly synchronized with the simulation: it shows the events list with the event at or before the current time highlighted, auto-scrolled, and the kinematics table for the current time; clicking an event moves the shared time cursor there. REMOVE any separate play/step controls inside the results panel: all playback and scrubbing are done only from the main toolbar/timeline.
+4) The Probability (Monte Carlo) panel needs explanations in the UI: a short intro (what it does: N random shots with random direction and speed in the chosen range, counts how often both object balls are potted legally), what each number means (N, number of successes, frequency, 95% confidence interval and how to read it), what each chart shows (convergence of the running frequency towards a limit: law of large numbers; polar/histogram of successful directions), with small inline help texts or (i) tooltips. Lycee-level wording.
+Update docs (UI description) briefly and the project history (R41). Run node --test until green (update UI tests if structure changed). No em-dashes or en-dashes. Do not commit. Do not edit process/ except process/index.html.
+warning: Codex could not find bubblewrap on PATH. Install bubblewrap with your OS package manager. See the sandbox prerequisites: https://developers.openai.com/codex/concepts/sandboxing#prerequisites. Codex will use the bundled bubblewrap in the meantime.
+codex
+I’ll inspect the simulation controls, translations, and tests, then update the layout and verify that playback and results share one time cursor.
+exec
+/bin/bash -lc "ls; rg --files | rg 'AGENTS|web/|history|HISTORY|README|process/index'" in /home/user/lycee-biliard
+ succeeded in 0ms:
+LICENSE
+README.md
+assets
+docs
+index.html
+package.json
+presentation
+process
+tests
+web
+README.md
+process/index.html
+web/js/solver.js
+web/js/layout.js
+web/js/physics.js
+web/js/angle.js
+web/js/view2d.js
+web/js/worked-examples.js
+web/js/pocket-replay.js
+web/js/tables.js
+web/js/replay.js
+web/js/table-svg.js
+web/js/view3d.js
+web/js/table-geometry.js
+web/js/ui.js
+web/js/acceptance.js
+web/js/montecarlo.js
+web/js/speed-plot.js
+web/js/i18n.js
+web/js/table-geometry3d.js
+web/js/probability-ui.js
+web/css/app.css
+web/index.html
+
+exec
+/bin/bash -lc 'cat web/index.html' in /home/user/lycee-biliard
+ succeeded in 0ms:
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111b17">
+  <title>Lycee Billard</title>
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="../assets/prose.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+  </script>
+  <script type="module" src="js/ui.js"></script>
+</head>
+<body>
+  <header class="site-header wrap">
+    <a class="wordmark" href="../" data-local-link="../"><span class="mark" aria-hidden="true"></span>Lycee Billard</a>
+    <div class="languages" role="group" data-i18n-aria="language" aria-label="Langue">
+      <button type="button" data-language="fr" lang="fr" aria-label="Français" aria-pressed="true">FR</button>
+      <button type="button" data-language="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <p class="eyebrow" data-i18n="course">Mathématiques et physique · Terminale</p>
+      <h1 data-i18n="title">Deux billes, un coup.</h1>
+      <p data-i18n="goal">Touchez d'abord une bille objet, puis empochez la jaune et la rouge sans empocher la blanche.</p>
+    </div>
+    <div class="workspace">
+      <div class="views" data-active="2d">
+        <div class="view-tabs" role="group" data-i18n-aria="views" aria-label="Vues de la table">
+          <button type="button" data-view="2d" aria-pressed="true">2D</button>
+          <button type="button" data-view="3d" aria-pressed="false">3D</button>
+        </div>
+        <section class="card view view-2d">
+          <div class="view-header"><h2 data-i18n="top">Vue de dessus</h2><span id="table-dimensions">2,54 × 1,27 m</span></div>
+          <canvas id="table-2d" data-i18n-aria="canvas2d" aria-label="Table de billard vue de dessus"></canvas>
+          <div class="acceptance-controls">
+            <button type="button" id="acceptance-toggle" aria-pressed="false" aria-controls="acceptance-options" data-i18n="acceptance">Angles de visée</button>
+            <div id="acceptance-options" hidden>
+              <label for="acceptance-ball" data-i18n="objectBall">Bille objet</label>
+              <select id="acceptance-ball">
+                <option value="" data-i18n="noObjectBall">Aucune</option>
+                <option value="b1" data-i18n="b1">Jaune</option>
+                <option value="b2" data-i18n="b2">Rouge</option>
+              </select>
+              <label for="acceptance-pocket" data-i18n="targetPocket">Poche cible</label>
+              <select id="acceptance-pocket"></select>
+            </div>
+          </div>
+          <div class="replay-options">
+            <label><input id="velocity-arrows" type="checkbox" checked> <span data-i18n="velocityArrows">Vecteurs vitesse</span></label>
+            <label><input id="acceleration-arrows" type="checkbox"> <span data-i18n="accelerationArrows">Vecteurs accélération</span></label>
+            <label><input id="trails" type="checkbox" checked> <span data-i18n="trails">Trajectoires et événements</span></label>
+            <small data-i18n="markerLegend">× choc · □ bande · ○ poche</small>
+          </div>
+          <p class="view-footer" data-i18n="drag">Faites glisser les billes en 2D pour modifier leur position de départ.</p>
+        </section>
+        <section class="card view view-3d">
+          <div class="view-header"><h2 data-i18n="three">Vue en perspective</h2><span>3D</span></div>
+          <div id="table-3d" data-i18n-aria="canvas3d" aria-label="Table de billard en trois dimensions"></div>
+          <div class="view-footer camera" role="group" data-i18n-aria="camera" aria-label="Caméra">
+            <button type="button" data-camera="top" data-i18n="cameraTop">Dessus</button>
+            <button type="button" data-camera="side" data-i18n="cameraSide">Côté</button>
+            <button type="button" data-camera="cue" data-i18n="cameraCue">Bille blanche</button>
+          </div>
+        </section>
+      </div>
+      <aside class="card controls">
+        <h2 data-i18n="settings">Réglages du tir</h2>
+        <label for="table-type" data-i18n="tableType">Type de table</label>
+        <select id="table-type"></select>
+        <label for="preset" data-i18n="layout">Placement</label>
+        <select id="preset">
+          <option value="solvable" data-i18n="solvable">Exemple de coup</option>
+          <option value="impossible">Coup impossible</option>
+          <option hidden value="custom" data-i18n="custom">Personnalisé</option>
+        </select>
+        <button type="button" id="random-layout" data-i18n="random">Placement aléatoire</button>
+        <div class="example-actions">
+          <button type="button" data-example="guide" data-i18n="guideExample">Charger le tir du guide</button>
+          <button type="button" data-example="slides" data-i18n="slidesExample">Charger le tir du diaporama</button>
+        </div>
+        <fieldset class="coordinates">
+          <legend data-i18n="coordinates">Coordonnées initiales</legend>
+          <p data-i18n="coordinateHelp">En mètres. Origine en bas à gauche de la surface de jeu, x le long de la grande bande, y vers le haut.</p>
+          <div class="coordinate-row" role="group" data-i18n-aria="cue" aria-label="Blanche">
+            <span data-i18n="cue">Blanche</span>
+            <label>x <input type="number" step="0.001" inputmode="decimal" data-ball="cue" data-axis="x" aria-describedby="cue-coordinate-error"></label>
+            <label>y <input type="number" step="0.001" inputmode="decimal" data-ball="cue" data-axis="y" aria-describedby="cue-coordinate-error"></label>
+          </div>
+          <p class="coordinate-error" id="cue-coordinate-error" role="status" hidden></p>
+          <div class="coordinate-row" role="group" data-i18n-aria="b1" aria-label="Jaune">
+            <span data-i18n="b1">Jaune</span>
+            <label>x <input type="number" step="0.001" inputmode="decimal" data-ball="b1" data-axis="x" aria-describedby="b1-coordinate-error"></label>
+            <label>y <input type="number" step="0.001" inputmode="decimal" data-ball="b1" data-axis="y" aria-describedby="b1-coordinate-error"></label>
+          </div>
+          <p class="coordinate-error" id="b1-coordinate-error" role="status" hidden></p>
+          <div class="coordinate-row" role="group" data-i18n-aria="b2" aria-label="Rouge">
+            <span data-i18n="b2">Rouge</span>
+            <label>x <input type="number" step="0.001" inputmode="decimal" data-ball="b2" data-axis="x" aria-describedby="b2-coordinate-error"></label>
+            <label>y <input type="number" step="0.001" inputmode="decimal" data-ball="b2" data-axis="y" aria-describedby="b2-coordinate-error"></label>
+          </div>
+          <p class="coordinate-error" id="b2-coordinate-error" role="status" hidden></p>
+        </fieldset>
+        <div class="angle-heading">
+          <label for="angle" data-i18n="angle">Angle de tir</label>
+          <div class="angle-value"><input id="angle-number" type="number" value="45" step="any" data-i18n-aria="angle" aria-label="Angle de tir"><span>°</span></div>
+        </div>
+        <input id="angle" type="range" min="0" max="360" value="45" step="any">
+        <div class="field-heading speed-heading"><label for="speed" data-i18n="speed">Vitesse initiale</label><div class="speed-value"><input id="speed-number" type="number" min="0" max="6" step="any" value="1.15" data-i18n-aria="speed" aria-label="Vitesse initiale"><span>m/s</span></div></div>
+        <input id="speed" type="range" min="0" max="6" value="1.15" step="any">
+        <div class="field-heading"><label for="rate" data-i18n="rate">Lecture</label><output id="rate-value" for="rate">1×</output></div>
+        <input id="rate" type="range" min="0.25" max="2" value="1" step="0.25">
+        <fieldset class="physics-settings">
+          <legend data-i18n="physicsSettings">Paramètres physiques</legend>
+          <div class="field-heading"><label for="mu" data-i18n="friction">Frottement μ</label><output id="mu-value" for="mu">0,015</output></div>
+          <input id="mu" type="range" min="0.005" max="0.05" step="0.001" value="0.015" aria-describedby="mu-help">
+          <p id="mu-help" data-i18n="frictionHelp">Coefficient de résistance au roulement. Les valeurs usuelles sont de 0,005 à 0,015.</p>
+          <div class="field-heading"><label for="restitution" data-i18n="restitution">Restitution des bandes e</label><output id="restitution-value" for="restitution">0,90</output></div>
+          <input id="restitution" type="range" min="0.5" max="1" step="0.01" value="0.9" aria-describedby="restitution-help">
+          <p id="restitution-help" data-i18n="restitutionHelp">La fraction d’énergie conservée dans la composante normale vaut e². Les bandes de pool ont généralement un coefficient de 0,6 à 0,9.</p>
+          <button type="button" id="reset-physics" data-i18n="resetPhysics">Paramètres par défaut</button>
+        </fieldset>
+        <p class="speed-bound"><span data-i18n="speedBound">Borne inférieure certifiée</span> <output id="speed-bound"></output></p>
+        <div class="actions">
+          <button type="button" id="shoot" class="primary" data-i18n="shoot">Tirer</button>
+          <button type="button" id="solve" data-i18n="solve">Résoudre</button>
+          <button type="button" id="reset" data-i18n="reset">Réinitialiser</button>
+        </div>
+      </aside>
+    </div>
+    <section class="card results" aria-labelledby="results-title">
+      <div class="results-header"><h2 id="results-title" data-i18n="results">Résultats</h2><output id="time">0,00 s</output></div>
+      <p id="verdict" role="status"></p>
+      <p id="acceptance-result" role="status" hidden></p>
+      <section class="replay-panel" aria-labelledby="kinematics-title">
+        <h3 id="kinematics-title" data-i18n="kinematics">Cinématique</h3>
+        <label for="timeline" data-i18n="timeline">Temps du tir</label>
+        <input type="range" id="timeline" min="0" max="0" step="any" value="0" disabled>
+        <div class="replay-buttons">
+          <button type="button" id="step-back" data-i18n="stepBack" disabled>Image précédente</button>
+          <button type="button" id="play-pause" data-i18n="play" disabled>Lire</button>
+          <button type="button" id="step-forward" data-i18n="stepForward" disabled>Image suivante</button>
+          <button type="button" id="edit-layout" data-i18n="editLayout" disabled>Revenir au placement</button>
+        </div>
+        <div class="kinematics-scroll">
+          <table>
+            <thead><tr>
+              <th scope="col" data-i18n="ballColumn">Bille</th><th scope="col">x (m)</th><th scope="col">y (m)</th>
+              <th scope="col">vₓ (m/s)</th><th scope="col">vᵧ (m/s)</th><th scope="col">|v| (m/s)</th>
+              <th scope="col">aₓ (m/s²)</th><th scope="col">aᵧ (m/s²)</th><th scope="col">|a| (m/s²)</th>
+            </tr></thead>
+            <tbody id="kinematics"></tbody>
+          </table>
+        </div>
+        <figure id="speed-figure" hidden>
+          <figcaption data-i18n="plotHelp">Vitesse |v| en fonction du temps. En mouvement, la pente vaut −μg entre les événements. Les sauts marquent les chocs ou les sorties.</figcaption>
+          <svg id="speed-plot" viewBox="0 0 520 135" role="img" data-i18n-aria="speedPlot" aria-label="Vitesse des trois billes au cours du temps"></svg>
+          <div id="speed-legend"></div>
+        </figure>
+      </section>
+      <section id="solution-families" aria-labelledby="families-title" hidden>
+        <h3 id="families-title" data-i18n="families">Familles de solutions</h3>
+        <p data-i18n="familyRanking">Classées par marge angulaire, puis par marge de vitesse. Chaque marge varie un seul réglage à la fois.</p>
+        <ol id="family-list"></ol>
+      </section>
+      <div class="event-scroll">
+        <table id="event-table" hidden>
+          <thead><tr><th scope="col" data-i18n="time">Temps</th><th scope="col" data-i18n="event">Événement</th><th scope="col" data-i18n="details">Détails</th></tr></thead>
+          <tbody id="events"></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="card results probability" aria-labelledby="probability-title">
+      <h2 id="probability-title" data-i18n="probability">Probabilité</h2>
+      <p data-i18n="probabilityHelp">Ajustez les vitesses et lancez des tirs aléatoires sur le placement initial actuel.</p>
+      <form id="probability-form">
+        <label><span data-i18n="probabilityShots">Nombre de tirs</span><input name="count" type="number" min="100" max="5000" step="1" value="1000" required></label>
+        <label><span data-i18n="probabilityMin">Vitesse min. (m/s)</span><input name="minSpeed" type="number" min="0" max="6" step="any" value="3" required></label>
+        <label><span data-i18n="probabilityMax">Vitesse max. (m/s)</span><input name="maxSpeed" type="number" min="0" max="6" step="any" value="6" required></label>
+        <label><span data-i18n="probabilitySeed">Graine</span><input name="seed" type="number" min="0" max="4294967295" step="1" value="37" required></label>
+        <button type="submit" data-i18n="probabilityRun">Simuler les tirs</button>
+      </form>
+      <progress id="probability-progress" max="1000" value="0" data-i18n-aria="probabilityProgress" aria-label="Progression des tirs" hidden></progress>
+      <p id="probability-status" role="status"></p>
+      <div id="probability-plots" hidden>
+        <p data-i18n="probabilityIntervalHelp">Sur des séries répétées, l’intervalle de Wilson à 95 % contient la probabilité réelle dans environ 95 % des cas.</p>
+        <div class="probability-charts">
+          <figure>
+            <figcaption id="probability-direction-label" data-i18n="probabilityDirections">Nombre de réussites par tranche de 10°</figcaption>
+            <svg id="probability-directions" viewBox="0 0 520 166" role="img" aria-labelledby="probability-direction-label"></svg>
+          </figure>
+          <figure>
+            <figcaption id="probability-convergence-label" data-i18n="probabilityConvergence">Fréquence cumulée selon le nombre de tirs</figcaption>
+            <svg id="probability-convergence" viewBox="0 0 520 166" role="img" aria-labelledby="probability-convergence-label"></svg>
+          </figure>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
+
+exec
+/bin/bash -lc 'cat web/css/app.css; ls -a; ls docs; ls tests' in /home/user/lycee-biliard
+ succeeded in 0ms:
+:root {
+  color-scheme: dark;
+  font-family: Inter, system-ui, sans-serif;
+  color: #f5f6ef;
+  background: #111b17;
+  --panel: #1a2923;
+  --line: #3a4a42;
+  --muted: #b9c8bf;
+  --accent: #dbf285;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.wrap { width: min(1520px, calc(100% - 64px)); margin-inline: auto; }
+.site-header { min-height: 74px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); }
+.wordmark { display: inline-flex; align-items: center; gap: 11px; color: inherit; text-decoration: none; font-weight: 750; }
+.mark { width: 21px; height: 21px; border-radius: 50%; display: inline-block; background: radial-gradient(circle at 34% 28%, #f9ffdb, #d7ee75 52%, #899d43); box-shadow: 0 2px 6px #0008; }
+.languages { display: flex; gap: 4px; }
+button, select, input { font: inherit; }
+button, select, input[type=number] { color: inherit; background: #22342b; border: 1px solid var(--line); border-radius: 8px; }
+button { cursor: pointer; padding: 8px 13px; font-weight: 650; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: wait; }
+button[aria-pressed=true], button.primary { color: #172117; background: var(--accent); border-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.intro { margin: 34px 0 27px; }
+.eyebrow { color: var(--accent); text-transform: uppercase; font-size: .73rem; font-weight: 750; letter-spacing: .13em; }
+h1 { font-size: clamp(2.35rem, 5vw, 4.25rem); letter-spacing: -.065em; line-height: 1; margin: 12px 0; }
+.intro p:last-child { color: var(--muted); margin-bottom: 0; line-height: 1.5; }
+h2 { margin: 0; font-size: 1rem; letter-spacing: -.015em; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr) 255px; gap: 16px; align-items: start; }
+.views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.view-header, .results-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 15px 16px; }
+.view-header span, .view-footer, output { color: var(--muted); font-size: .78rem; }
+.view-header span { white-space: nowrap; }
+#table-2d, #table-3d { width: 100%; display: block; background: #111e18; }
+#table-2d { height: auto; aspect-ratio: 2.75 / 1.48; touch-action: none; }
+#table-3d { position: relative; aspect-ratio: 1.63; }
+#table-3d canvas { display: block; touch-action: none; }
+#table-3d p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 16px; }
+.view-footer { margin: 0; min-height: 53px; display: flex; align-items: center; padding: 8px 12px; }
+.camera { gap: 5px; flex-wrap: wrap; }
+.camera button { padding: 5px 7px; }
+.controls { padding: 16px; }
+.controls h2 { margin-bottom: 15px; }
+.controls label { font-size: .82rem; font-weight: 650; }
+.controls select { display: block; width: 100%; padding: 8px; margin: 6px 0 13px; }
+#random-layout { width: 100%; margin-bottom: 13px; font-size: .82rem; }
+.example-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 8px; }
+.angle-heading, .field-heading { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
+.angle-value, .speed-value { display: flex; align-items: center; gap: 4px; font-size: .82rem; }
+.angle-value input, .speed-value input { padding: 4px; }
+.angle-value input { width: 71px; }
+.speed-value input { width: 112px; }
+input[type=range] { display: block; width: 100%; margin: 6px 0 13px; accent-color: var(--accent); cursor: pointer; }
+.actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.actions button { flex: 1; font-size: .82rem; }
+.results { margin: 16px 0 32px; }
+#solution-families { padding: 0 16px 12px; }
+#solution-families p { color: var(--muted); }
+#family-list { max-height: 26rem; overflow-y: auto; padding-inline-start: 24px; }
+#family-list li { padding: 8px 0; border-top: 1px solid var(--line); }
+#family-list li > div { display: inline-grid; gap: 4px; margin: 0 12px 6px 0; vertical-align: middle; }
+#family-list li > div span { font-size: .85rem; }
+.results-header { border-bottom: 1px solid var(--line); }
+#verdict { margin: 14px 16px; color: var(--muted); line-height: 1.45; }
+#verdict[data-success=true] { color: var(--accent); }
+.event-scroll { overflow: auto; max-height: 23rem; }
+table { width: 100%; border-collapse: collapse; text-align: left; font-size: .86rem; }
+th, td { padding: 9px 16px; border-top: 1px solid var(--line); }
+th { color: var(--muted); }
+td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 1120px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .controls { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(120px, 2fr); align-items: center; gap: 9px 14px; }
+  .controls h2, .actions, .example-actions, #random-layout { grid-column: 1 / -1; margin: 0; }
+  .controls select, .controls input[type=range] { margin: 0; }
+}
+@media (max-width: 650px) {
+  .wrap { width: calc(100% - 28px); }
+  .site-header { min-height: 58px; }
+  .intro { margin: 24px 0 20px; }
+  .views { grid-template-columns: minmax(0, 1fr); }
+  .speed-heading, #speed { grid-column: 1 / -1; }
+  th, td { padding-inline: 10px; }
+}
+.landing-links { list-style: none; display: grid; gap: 10px; max-width: 460px; padding: 0; }
+.landing-links a { display: block; padding: 14px 16px; color: var(--accent); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; text-decoration: none; }
+.landing-links a:hover { border-color: var(--accent); }
+#verdict span { display: block; }
+.acceptance-controls { padding: 8px 12px 0; font-size: .82rem; }
+#acceptance-options:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; margin-top: 8px; }
+#acceptance-options select { width: 100%; padding: 5px; }
+#acceptance-result { margin: 14px 16px; line-height: 1.45; }
+.view-tabs { display: none; }
+@media (max-width: 650px) {
+  .view-tabs { display: flex; gap: 5px; }
+  .views[data-active="2d"] .view-3d, .views[data-active="3d"] .view-2d { display: none; }
+}
+.coordinates, .physics-settings { grid-column: 1 / -1; min-width: 0; margin: 0 0 12px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+.coordinates legend, .physics-settings legend { font-size: .87rem; font-weight: 650; }
+.coordinates p, .physics-settings p, .speed-bound { font-size: .78rem; color: var(--muted); margin: 4px 0 9px; }
+.coordinate-row { display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 1fr)); gap: 6px; align-items: end; margin-bottom: 6px; }
+.coordinate-row span { font-size: .75rem; padding-bottom: 5px; }
+.coordinate-row input { display: block; width: 100%; padding: 4px 2px; }
+.coordinate-row input[aria-invalid=true] { border-color: #ffaaa7; }
+.coordinates .coordinate-error { color: #ffb7b2; }
+.physics-settings button { font-size: .78rem; }
+.speed-bound { grid-column: 1 / -1; }
+.replay-options, .replay-buttons, #speed-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.replay-options { padding: 10px 12px 0; font-size: .78rem; }
+.replay-options small { color: var(--muted); }
+.replay-panel { padding: 0 16px 12px; }
+.replay-panel label, .replay-panel button, #speed-figure { font-size: .86rem; }
+.replay-buttons { margin-bottom: 12px; }
+.replay-buttons button:disabled { cursor: default; }
+.kinematics-scroll { overflow: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#speed-figure { margin: 12px 0 0; max-width: 720px; }
+#speed-plot { display: block; width: 100%; margin-top: 6px; background: #111e18; border-radius: 8px; }
+#speed-plot text { fill: var(--muted); font-size: 11px; }
+#speed-legend { margin-top: 6px; }
+
+.probability { --probability-ink: #ebc765; }
+#probability-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+#probability-form label { display: grid; gap: 4px; }
+#probability-form input { width: 10ch; }
+#probability-progress { width: 100%; margin-top: 12px; }
+.probability-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.probability-charts figure { margin: 0; }
+.probability-charts svg { display: block; width: 100%; }
+.
+..
+.agents
+.aws
+.codex
+.git
+.nojekyll
+LICENSE
+README.md
+assets
+docs
+index.html
+package.json
+presentation
+process
+tests
+web
+en
+fr
+guide.css
+guide.js
+acceptance.test.mjs
+engine.test.mjs
+layout.test.mjs
+montecarlo.test.mjs
+pocket-replay.test.mjs
+replay.test.mjs
+solver-families.test.mjs
+table-svg.test.mjs
+tables.test.mjs
+ui-replay.test.mjs
+view2d.test.mjs
+worked-examples.test.mjs
+
+exec
+/bin/bash -lc "rg -n 'play|step|time|event|probab|lang' web/js/ui.js; cat web/js/probability-ui.js; tail -45 process/index.html" in /home/user/lycee-biliard
+ succeeded in 0ms:
+1:import { bindLanguage } from '../../assets/lang.js';
+7:import { schedulePocketDrops } from './pocket-replay.js';
+10:import { frameIndex, kinematics, replayAt } from './replay.js';
+13:import { setupProbability } from './probability-ui.js';
+35:  const timeline = byId('timeline');
+36:  const playButton = byId('play-pause');
+37:  const stepBack = byId('step-back');
+38:  const stepForward = byId('step-forward');
+44:  let replay;
+82:  const probability = setupProbability(() => ({ balls, table }));
+96:  let time = 0;
+107:  const top = createTopView(byId('table-2d'), { onMove: moveBall, canDrag: () => !replay && !worker });
+144:    byId('time').textContent = number(time, 3, true) + ' s';
+147:    timeline.setAttribute('aria-valuetext', number(time, 3, true) + ' s');
+188:  function draw(frameBalls, aim, playback = {}) {
+189:    current = { table, balls: frameBalls, aim, angle: toRadians(angle), acceptance: aim && acceptance, familyFan: familyFan(), ...playback };
+281:    const { angle, speed, events } = family.representative;
+283:    solverEvents = events;
+337:    replay = null;
+338:    timeline.value = 0;
+340:    updateReplayControls();
+341:    time = 0;
+363:    probability.reset();
+386:    probability.reset();
+420:    const { events, final } = simulation;
+421:    const first = events.find(event => event.type === 'ball');
+424:    if (events.at(-1)?.type === 'simultaneous') verdict = { key: 'unsupportedSimultaneous' };
+436:  function updateReplayControls() {
+437:    editLayoutButton.disabled = !replay;
+438:    timeline.disabled = playButton.disabled = !replay || !replay.end;
+439:    stepBack.disabled = !replay || replay.time <= 0;
+440:    stepForward.disabled = !replay || replay.time >= replay.end;
+441:    playButton.textContent = t(animation ? 'pause' : 'play');
+444:  function renderReplay(playbackTime) {
+446:    time = playbackTime;
+447:    const physicsTime = Math.min(frames.at(-1).t, time);
+448:    replay.time = time;
+449:    timeline.value = playbackTime;
+450:    const sample = replayAt(frames, physicsTime, table.mu * table.g);
+451:    const drops = new Map([...replay.drops].filter(([, drop]) => drop.t <= physicsTime));
+452:    draw(sample.balls, null, { drops, playbackTime, velocityArrows: velocityArrows.checked,
+454:      trails: trailsToggle.checked && { frames, index: sample.index, markers: replay.markers, time } });
+456:    replay.cursor(playbackTime);
+458:    updateReplayControls();
+459:    if (time >= replay.end) {
+467:  function pauseReplay() {
+470:    updateReplayControls();
+473:  function play(now) {
+474:    const playbackTime = Math.min(replay.end, replay.time + (now - animation.last) / 1000 * Number(rateRange.value));
+476:    renderReplay(playbackTime);
+477:    if (playbackTime < replay.end) animation.id = requestAnimationFrame(play);
+478:    else pauseReplay();
+482:    if (!replay.end) return;
+483:    if (replay.time >= replay.end) renderReplay(0);
+484:    animation = { last: performance.now(), id: requestAnimationFrame(play) };
+485:    updateReplayControls();
+489:    replay.cursor = drawSpeedPlot(byId('speed-plot'), byId('speed-legend'), simulation.frames, replay.end);
+502:      const { frames, events } = simulation;
+503:      const markers = events.filter(({ type }) => ['ball', 'cushion', 'pocket'].includes(type))
+506:      const steps = [...new Set([...frames.map(frame => frame.t), end])];
+507:      replay = { time: 0, drops, end, markers, steps };
+508:      timeline.max = end;
+511:      renderReplay(0);
+573:    const table = byId('event-table');
+574:    const body = byId('events');
+575:    const events = simulation?.events ?? solverEvents;
+576:    table.hidden = !events.length;
+578:    for (const event of events) {
+580:      const details = event.ids.map(t);
+581:      if (event.pocket) details.push(t(event.pocket));
+582:      const { cutAngle, before, after, speed: removalSpeed } = event.data ?? {};
+593:      for (const value of [number(event.t, 3) + ' s', t(event.type), details.join(' · ')]) {
+608:        input.validity.stepMismatch ? NaN : value, table);
+620:    probability.reset();
+634:  timeline.addEventListener('input', () => {
+635:    pauseReplay();
+636:    renderReplay(Number(timeline.value));
+638:  playButton.addEventListener('click', () => {
+639:    if (animation) pauseReplay();
+649:  stepBack.addEventListener('click', () => {
+650:    pauseReplay();
+651:    renderReplay(replay.steps.findLast(t => t < replay.time) ?? 0);
+653:  stepForward.addEventListener('click', () => {
+654:    pauseReplay();
+655:    renderReplay(replay.steps.find(t => t > replay.time) ?? replay.end);
+658:    toggle.addEventListener('change', () => { if (replay) renderReplay(replay.time); });
+713:    if (replay) updateAcceptance();
+718:      if (replay) updateAcceptance();
+722:  function showLanguage(language) {
+723:    setLanguage(language);
+724:    probability.render();
+735:    updateReplayControls();
+736:    if (replay) {
+738:      renderReplay(replay.time);
+import { number, t } from './i18n.js';
+import { sampleShots, wilsonInterval } from './montecarlo.js';
+import { svgElement } from './table-svg.js';
+
+export function setupProbability(getLayout) {
+  const form = document.querySelector('#probability-form');
+  const progress = document.querySelector('#probability-progress');
+  const status = document.querySelector('#probability-status');
+  const plots = document.querySelector('#probability-plots');
+  const directions = document.querySelector('#probability-directions');
+  const convergence = document.querySelector('#probability-convergence');
+  let run;
+
+  function drawPlot(svg, points, maximum, limit, ticks, histogram = false) {
+    const color = 'currentColor';
+    const x = value => 48 + value / limit * 448;
+    const y = value => 138 - value / (maximum || 1) * 118;
+    svg.replaceChildren(svgElement('path', { d: 'M48 20V138H496', fill: 'none', stroke: color }));
+    const label = (atX, atY, value, anchor = 'middle') => {
+      const text = svgElement('text', { x: atX, y: atY, 'text-anchor': anchor, fill: color, 'font-size': 13 });
+      text.textContent = value;
+      svg.append(text);
+    };
+    for (const [value, text] of ticks) label(x(value), 158, text);
+    label(42, 143, '0', 'end');
+    if (maximum) label(42, 25, histogram ? number(maximum, 0) : number(100 * maximum, 2) + '%', 'end');
+    if (histogram) {
+      const width = (x(limit) - x(0)) / points.length;
+      points.forEach((value, index) => svg.append(svgElement('rect', {
+        x: x(index * limit / points.length), y: y(value), width: width - 1,
+        height: y(0) - y(value), fill: 'var(--probability-ink)',
+      })));
+    } else {
+      svg.append(svgElement('polyline', {
+        points: points.map((value, index) => `${x(index + 1)},${y(value)}`).join(' '),
+        fill: 'none', stroke: 'var(--probability-ink)', 'stroke-width': 2,
+      }));
+    }
+  }
+
+  function render() {
+    progress.hidden = !run || Boolean(run.error);
+    plots.hidden = !run?.done || Boolean(run.error);
+    status.textContent = '';
+    if (!run) return;
+    if (run.error) {
+      status.textContent = t(run.error);
+      return;
+    }
+    const { count, seed, frequencies, successes, bins, done } = run;
+    const n = frequencies.length;
+    progress.max = count;
+    progress.value = n;
+    const seedLabel = `${t('probabilitySeed')} ${seed}`;
+    if (!done) {
+      status.textContent = `${number(n, 0)} / ${number(count, 0)} · ${seedLabel}`;
+      return;
+    }
+    const percent = value => number(value * 100, 3) + '%';
+    const interval = wilsonInterval(successes, n).map(percent).join(', ');
+    status.textContent = `${t('probabilityFrequency')} ${number(successes, 0)} / ${number(n, 0)} = ${percent(successes / n)} · ${t('probabilityCI')} [${interval}] · ${seedLabel}`;
+    drawPlot(directions, bins, Math.max(...bins), 360,
+      [0, 90, 180, 270, 360].map(degrees => [degrees, degrees + '°']), true);
+    drawPlot(convergence, frequencies, Math.max(...frequencies), n,
+      [0, n / 2, n].map(shots => [shots, number(shots, 0)]));
+  }
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const read = name => form.elements.namedItem(name).valueAsNumber;
+    const options = { count: read('count'), seed: read('seed'), minSpeed: read('minSpeed'), maxSpeed: read('maxSpeed') };
+    if (options.maxSpeed < options.minSpeed || options.maxSpeed <= 0) {
+      run = { error: 'probabilityRangeError' };
+      render();
+      return;
+    }
+    const { balls, table } = getLayout();
+    const trials = sampleShots(balls, table, options);
+    const current = run = { ...options, frequencies: [], successes: 0, bins: Array(36).fill(0) };
+    function batch() {
+      if (run !== current) return;
+      const deadline = performance.now() + 8;
+      try {
+        do {
+          const { value, done } = trials.next();
+          if (done) {
+            current.done = true;
+            break;
+          }
+          if (value.success) {
+            current.successes++;
+            current.bins[Math.floor(value.direction / 10)]++;
+          }
+          current.frequencies.push(current.successes / (current.frequencies.length + 1));
+        } while (performance.now() < deadline);
+      } catch (error) {
+        console.error(error);
+        current.error = 'probabilitySimulationError';
+      }
+      render();
+      if (!current.done && !current.error) setTimeout(batch, 0);
+    }
+    render();
+    setTimeout(batch, 0);
+  });
+
+  return { render, reset() { run = undefined; render(); } };
+}
+      <li><a href="reviews/R28-review.md">R28-review.md</a></li>
+      <li><a href="reviews/R32-review.md">R32-review.md</a></li>
+      <li><a href="reviews/R38-review.md">R38-review.md</a></li>
+    </ul>
+    <h2 data-en="Runs">Exécutions</h2>
+    <ul>
+      <li><a href="runs.md">runs.md</a></li>
+      <li><a href="logs/R1-maker.log">R1-maker.log</a></li>
+      <li><a href="logs/R2-maker.log">R2-maker.log</a></li>
+      <li><a href="logs/R3-docs-maker.log">R3-docs-maker.log</a></li>
+      <li><a href="logs/R3-engine-maker.log">R3-engine-maker.log</a></li>
+      <li><a href="logs/R3-slides-maker.log">R3-slides-maker.log</a></li>
+      <li><a href="logs/R3-ui-maker.log">R3-ui-maker.log</a></li>
+      <li><a href="logs/R4-reviewer.log">R4-reviewer.log</a></li>
+      <li><a href="logs/R5a-maker.log">R5a-maker.log</a></li>
+      <li><a href="logs/R5b-maker.log">R5b-maker.log</a></li>
+      <li><a href="logs/R6-reviewer.log">R6-reviewer.log</a></li>
+      <li><a href="logs/R7-maker.log">R7-maker.log</a></li>
+      <li><a href="logs/R8-reviewer.log">R8-reviewer.log</a></li>
+      <li><a href="logs/R9-maker.log">R9-maker.log</a></li>
+      <li><a href="logs/R10-reviewer.log">R10-reviewer.log</a></li>
+      <li><a href="logs/R11-maker.log">R11-maker.log</a></li>
+      <li><a href="logs/R12-reviewer.log">R12-reviewer.log</a></li>
+      <li><a href="logs/R13-maker.log">R13-maker.log</a></li>
+      <li><a href="logs/R14-reviewer.log">R14-reviewer.log</a></li>
+      <li><a href="logs/R15-maker.log">R15-maker.log</a></li>
+      <li><a href="logs/R16-reviewer.log">R16-reviewer.log</a></li>
+      <li><a href="logs/R17-maker.log">R17-maker.log</a></li>
+      <li><a href="logs/R18-reviewer.log">R18-reviewer.log</a></li>
+      <li><a href="logs/R19-maker.log">R19-maker.log</a></li>
+      <li><a href="logs/R20-reviewer.log">R20-reviewer.log</a></li>
+      <li><a href="logs/R21-maker.log">R21-maker.log</a></li>
+      <li><a href="logs/R22-reviewer.log">R22-reviewer.log</a></li>
+      <li><a href="logs/R23-maker.log">R23-maker.log</a></li>
+      <li><a href="logs/R24-reviewer.log">R24-reviewer.log</a></li>
+      <li><a href="logs/R25-maker.log">R25-maker.log</a></li>
+      <li><a href="logs/R26a-maker.log">R26a-maker.log</a></li>
+      <li><a href="logs/R26b-maker.log">R26b-maker.log</a></li>
+      <li><a href="logs/R32-reviewer.log">R32-reviewer.log</a></li>
+      <li><a href="logs/R33-maker.log">R33-maker.log</a></li>
+      <li><a href="logs/R38-reviewer.log">R38-reviewer.log</a></li>
+    </ul>
+  </main>
+</body>
+</html>
+
+exec
+/bin/bash -lc "sed -n '1,190p;300,420p;430,475p;565,755p' web/js/ui.js
+rg -n 'restitution|ballRest|probability|setLanguage' web/js/i18n.js web/js/{tables,physics}.js
+cat tests/ui-replay.test.mjs
+rg -n 'R40|interface|Interface' README.md process/index.html docs/{fr,en}/*.html
+ls -la .agents; git status --short
+cat assets/prose.css" in /home/user/lycee-biliard
+ succeeded in 0ms:
+import { bindLanguage } from '../../assets/lang.js';
+import { TABLE, tables } from './tables.js';
+import { firstBoundaryDistance, createState, isAtRest, shoot, simulate, shotTimeLimit } from './physics.js';
+import { impossiblePresetLabel, t, number, setLanguage } from './i18n.js';
+import { coordinateError, editCoordinate, isValidLayout, randomLayout, shotPresets } from './layout.js';
+import { createTopView } from './view2d.js';
+import { schedulePocketDrops } from './pocket-replay.js';
+import { workedExamples } from './worked-examples.js';
+import { normalizeDegrees } from './angle.js';
+import { frameIndex, kinematics, replayAt } from './replay.js';
+import { drawSpeedPlot } from './speed-plot.js';
+import { minimumLaunchSpeed } from './solver.js';
+import { setupProbability } from './probability-ui.js';
+import { acceptanceRange, minimumApproachAngle } from './acceptance.js';
+
+if (typeof document === 'undefined') {
+  self.addEventListener('message', async ({ data }) => {
+    try {
+      const { solve } = await import('./solver.js');
+      const { state, maxSpeed } = data;
+      self.postMessage({ result: solve(state, { maxSpeed }) });
+    } catch (error) {
+      self.postMessage({ error: error.message });
+    }
+  });
+} else {
+  start();
+}
+
+function start() {
+  const byId = id => document.getElementById(id);
+  let table = TABLE;
+  const muInput = byId('mu');
+  const restitutionInput = byId('restitution');
+  const timeline = byId('timeline');
+  const playButton = byId('play-pause');
+  const stepBack = byId('step-back');
+  const stepForward = byId('step-forward');
+  const editLayoutButton = byId('edit-layout');
+  const coordinateInputs = [...document.querySelectorAll('[data-axis]')];
+  const velocityArrows = byId('velocity-arrows');
+  const accelerationArrows = byId('acceleration-arrows');
+  const trailsToggle = byId('trails');
+  let replay;
+  const tableSelect = byId('table-type');
+  for (const [id, definition] of Object.entries(tables)) {
+    const option = new Option(definition.label, id);
+    option.dataset.i18n = id;
+    tableSelect.add(option);
+  }
+  tableSelect.value = 'pool-9';
+  const toRadians = degrees => degrees * Math.PI / 180;
+  const toDegrees = radians => radians * 180 / Math.PI;
+  const defaultSpeedCap = Number(byId('speed').max);
+  let presets = shotPresets(table);
+  const preset = byId('preset');
+  const impossibleOption = preset.querySelector('[value="impossible"]');
+  const angleRange = byId('angle');
+  const angleNumber = byId('angle-number');
+  const speedRange = byId('speed');
+  const speedNumber = byId('speed-number');
+  const rateRange = byId('rate');
+  const shootButton = byId('shoot');
+  const solveButton = byId('solve');
+  const familyList = byId('family-list');
+  const views = document.querySelector('.views');
+  const acceptanceToggle = byId('acceptance-toggle');
+  const acceptanceBall = byId('acceptance-ball');
+  const acceptancePocket = byId('acceptance-pocket');
+  const acceptanceResult = byId('acceptance-result');
+  let overlayEnabled = false;
+  let acceptance;
+  for (const { name } of TABLE.pockets) {
+    const option = new Option(name, name);
+    option.dataset.i18n = name;
+    acceptancePocket.add(option);
+  }
+  acceptancePocket.value = 'top-middle';
+  const cameraButtons = [...document.querySelectorAll('[data-camera]')];
+  let home = 'solvable';
+  let balls = [];
+  const probability = setupProbability(() => ({ balls, table }));
+  let angle = 0;
+  let speed = 0;
+  let perspective;
+  let perspectiveModule;
+  let current;
+  let worker;
+  let animation;
+  let simulation;
+  let verdict = { key: 'ready' };
+  let solverVerdict;
+  let solverEvents = [];
+  let families = [];
+  let selectedFamily;
+  let time = 0;
+
+  const kinematicsRows = new Map(['cue', 'b1', 'b2'].map(id => {
+    const row = byId('kinematics').insertRow();
+    const label = document.createElement('th');
+    label.scope = 'row';
+    row.append(label);
+    const cells = Array.from({ length: 8 }, () => row.insertCell());
+    return [id, { label, cells }];
+  }));
+
+  const top = createTopView(byId('table-2d'), { onMove: moveBall, canDrag: () => !replay && !worker });
+
+  for (const button of cameraButtons) {
+    button.disabled = true;
+    button.addEventListener('click', () => perspective?.preset(button.dataset.camera));
+  }
+  function rebuildPerspective() {
+    if (!perspectiveModule) return;
+    perspective?.dispose();
+    perspective = perspectiveModule.createPerspectiveView(byId('table-3d'), table);
+  }
+  import('./view3d.js').then(module => {
+    perspectiveModule = module;
+    rebuildPerspective();
+    perspective.draw(current);
+    for (const button of cameraButtons) button.disabled = false;
+  }).catch(() => {
+    perspectiveModule = null;
+    const container = byId('table-3d');
+    const message = document.createElement('p');
+    message.dataset.i18n = 'no3d';
+    message.textContent = t('no3d');
+    container.replaceChildren(message);
+  });
+
+  function updatePresetLabel() {
+    const { balls, maxSpeed } = presets.impossible;
+    impossibleOption.textContent = impossiblePresetLabel(maxSpeed,
+      maxSpeed < minimumLaunchSpeed(balls[0], balls.slice(1), table));
+  }
+
+  function updateDimensions() {
+    byId('table-dimensions').textContent = number(table.L, 4) + ' × ' + number(table.W, 4) + ' m';
+  }
+
+  function updateReadouts() {
+    byId('rate-value').textContent = number(Number(rateRange.value)) + '×';
+    byId('time').textContent = number(time, 3, true) + ' s';
+    byId('mu-value').textContent = number(table.mu, 3, true);
+    byId('restitution-value').textContent = number(table.e, 2, true);
+    timeline.setAttribute('aria-valuetext', number(time, 3, true) + ' s');
+  }
+
+  function renderKinematics(frameBalls) {
+    for (const ball of frameBalls) {
+      const { label, cells } = kinematicsRows.get(ball.id);
+      label.textContent = t(ball.id);
+      const { x, y, vx, vy, speed, ax, ay, acceleration } = ball;
+      [x, y, vx, vy, speed, ax, ay, acceleration].forEach((value, index) => {
+        cells[index].textContent = number(Math.abs(value) < .0005 ? 0 : value, 3, true);
+      });
+    }
+  }
+
+  function showCoordinateError(input, error) {
+    const message = byId(input.dataset.ball + '-coordinate-error');
+    const other = coordinateInputs.find(field => field !== input && field.dataset.ball === input.dataset.ball);
+    other.removeAttribute('aria-invalid');
+    if (error) input.setAttribute('aria-invalid', 'true');
+    else input.removeAttribute('aria-invalid');
+    message.dataset.error = error ?? '';
+    message.hidden = !error;
+    message.textContent = error ? t(error) : '';
+  }
+
+  function syncCoordinates(activeInput) {
+    for (const input of coordinateInputs) {
+      if (input === activeInput) continue;
+      const { ball, axis } = input.dataset;
+      input.value = balls.find(item => item.id === ball)[axis].toFixed(3);
+      showCoordinateError(input);
+    }
+  }
+
+  function familyFan() {
+    return selectedFamily && {
+      from: balls.find(ball => ball.id === 'cue'),
+      intervals: selectedFamily.angleIntervals,
+    };
+  }
+
+  function draw(frameBalls, aim, playback = {}) {
+    current = { table, balls: frameBalls, aim, angle: toRadians(angle), acceptance: aim && acceptance, familyFan: familyFan(), ...playback };
+    top.draw(current);
+        const first = number(toDegrees(start), 3);
+        const last = number(end > 2 * Math.PI ? normalizeDegrees(toDegrees(end)) : toDegrees(end), 3);
+        return (first === last ? first : first + '..' + last) + '°';
+      });
+      ranges.textContent = t('familyBounds') + ' · ' + t('angle') + ' ' + angles.join(', ') + ' · ' + t('speed') + ' ' +
+        number(speedInterval.min, 3) + '..' + number(speedInterval.max, 3) + ' m/s';
+      const tolerance = document.createElement('span');
+      tolerance.textContent = t('familyTolerance') + ' ±' + number(Math.floor(robustness.angleDegrees * 1000) / 1000, 3) +
+        '° / ±' + number(Math.floor(robustness.speed * 1000) / 1000, 3) + ' m/s';
+      details.append(description, contacts, ranges, tolerance);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = t('familyPlay');
+      button.setAttribute('aria-label', t('familyPlay') + ' ' + (index + 1));
+      button.setAttribute('aria-pressed', String(selectedFamily === family));
+      button.addEventListener('click', () => {
+        selectFamily(family);
+        views.querySelector('.view-' + views.dataset.active).scrollIntoView({ block: 'nearest' });
+        runShot();
+      });
+      item.append(details, button);
+      return item;
+    }));
+  }
+
+  function clearFamilies() {
+    families = [];
+    selectedFamily = null;
+    renderFamilies();
+  }
+
+  function clearRun() {
+    if (animation) cancelAnimationFrame(animation.id);
+    animation = null;
+    worker?.terminate();
+    worker = null;
+    simulation = null;
+    replay = null;
+    timeline.value = 0;
+    byId('speed-figure').hidden = true;
+    updateReplayControls();
+    time = 0;
+    shootButton.disabled = false;
+    solveButton.disabled = false;
+  }
+
+  function applySettings(nextAngle, nextSpeed) {
+    angle = nextAngle;
+    speed = nextSpeed;
+    angleRange.value = angleNumber.value = angle;
+    speedRange.value = speedNumber.value = speed;
+  }
+
+  function load(name) {
+    clearRun();
+    clearFamilies();
+    home = name;
+    const example = workedExamples.get(name);
+    const layout = example ?? presets[name];
+    preset.querySelector('[value="custom"]').hidden = !example;
+    preset.value = example ? 'custom' : name;
+    balls = isValidLayout(layout.balls, table)
+      ? layout.balls.map(ball => ({ ...ball })) : randomLayout(Math.random, table);
+    probability.reset();
+    syncCoordinates();
+    speedRange.max = speedNumber.max = layout.maxSpeed ?? defaultSpeedCap;
+    applySettings(layout.angle, layout.speed);
+    solverVerdict = null;
+    solverEvents = [];
+    renderEvents();
+    verdict = { key: 'ready' };
+    showVerdict();
+    preview();
+  }
+
+  function moveBall(id, x, y) {
+    const { L, W, R } = table;
+    const clamp = (value, limit) => Math.min(Math.floor((limit - R) * 1000),
+      Math.max(Math.ceil(R * 1000), Math.round(value * 1000))) / 1000;
+    const point = { id, x: clamp(x, L), y: clamp(y, W) };
+    if (coordinateError(point, balls, table)) return;
+    setCustomLayout(balls.map(ball => ball.id === id ? point : ball));
+  }
+
+  function setCustomLayout(layout, activeInput) {
+    if (!isValidLayout(layout, table)) return;
+    probability.reset();
+    clearRun();
+    clearFamilies();
+    balls = layout;
+    syncCoordinates(activeInput);
+    preset.querySelector('[value="custom"]').hidden = false;
+    preset.value = 'custom';
+    speedRange.max = speedNumber.max = defaultSpeedCap;
+    solverVerdict = null;
+    solverEvents = [];
+    renderEvents();
+    verdict = { key: 'ready' };
+    showVerdict();
+    preview();
+  }
+
+  function changeShot(nextAngle, nextSpeed, activeInput) {
+    clearRun();
+    selectFamily(null);
+    angle = nextAngle;
+    speed = nextSpeed;
+    angleRange.value = angle;
+    speedRange.value = speed;
+    if (activeInput !== speedNumber) speedNumber.value = speed;
+    solverVerdict = null;
+    solverEvents = [];
+    renderEvents();
+    verdict = { key: 'ready' };
+    showVerdict();
+    preview();
+  }
+
+  function finishShot() {
+    const { L, W } = table;
+    const { events, final } = simulation;
+    }
+    else if (potted('b1') && potted('b2')) verdict = { key: 'won', success: true };
+    else verdict = { key: 'missed' };
+    showVerdict();
+  }
+
+  function updateReplayControls() {
+    editLayoutButton.disabled = !replay;
+    timeline.disabled = playButton.disabled = !replay || !replay.end;
+    stepBack.disabled = !replay || replay.time <= 0;
+    stepForward.disabled = !replay || replay.time >= replay.end;
+    playButton.textContent = t(animation ? 'pause' : 'play');
+  }
+
+  function renderReplay(playbackTime) {
+    const { frames } = simulation;
+    time = playbackTime;
+    const physicsTime = Math.min(frames.at(-1).t, time);
+    replay.time = time;
+    timeline.value = playbackTime;
+    const sample = replayAt(frames, physicsTime, table.mu * table.g);
+    const drops = new Map([...replay.drops].filter(([, drop]) => drop.t <= physicsTime));
+    draw(sample.balls, null, { drops, playbackTime, velocityArrows: velocityArrows.checked,
+      accelerationArrows: accelerationArrows.checked,
+      trails: trailsToggle.checked && { frames, index: sample.index, markers: replay.markers, time } });
+    renderKinematics(sample.balls);
+    replay.cursor(playbackTime);
+    updateReadouts();
+    updateReplayControls();
+    if (time >= replay.end) {
+      if (verdict.key === 'running') finishShot();
+    } else if (verdict.key !== 'running') {
+      verdict = { key: 'running' };
+      showVerdict();
+    }
+  }
+
+  function pauseReplay() {
+    if (animation) cancelAnimationFrame(animation.id);
+    animation = null;
+    updateReplayControls();
+  }
+
+  function play(now) {
+    const playbackTime = Math.min(replay.end, replay.time + (now - animation.last) / 1000 * Number(rateRange.value));
+    animation.last = now;
+      };
+      request.postMessage({ state: createState(balls, table), maxSpeed: Number(speedRange.max) });
+    } catch {
+      settle(null);
+    }
+  }
+
+  function renderEvents() {
+    const table = byId('event-table');
+    const body = byId('events');
+    const events = simulation?.events ?? solverEvents;
+    table.hidden = !events.length;
+    const fragment = document.createDocumentFragment();
+    for (const event of events) {
+      const row = document.createElement('tr');
+      const details = event.ids.map(t);
+      if (event.pocket) details.push(t(event.pocket));
+      const { cutAngle, before, after, speed: removalSpeed } = event.data ?? {};
+      if (Number.isFinite(cutAngle)) details.push(t('cut') + ' ' + number(toDegrees(cutAngle), 1) + '°');
+      for (const [label, velocities] of [['before', before], ['after', after]]) {
+        if (!velocities) continue;
+        const values = (Array.isArray(velocities) ? velocities : [velocities])
+          .map(velocity => velocity?.speed ?? Math.hypot(velocity?.vx, velocity?.vy));
+        if (values.every(Number.isFinite)) {
+          details.push(t(label) + ' ' + values.map(value => number(value, 3) + ' m/s').join(' / '));
+        }
+      }
+      if (Number.isFinite(removalSpeed)) details.push(number(removalSpeed, 3) + ' m/s');
+      for (const value of [number(event.t, 3) + ' s', t(event.type), details.join(' · ')]) {
+        const cell = document.createElement('td');
+        cell.textContent = value;
+        row.append(cell);
+      }
+      fragment.append(row);
+    }
+    body.replaceChildren(fragment);
+  }
+
+  for (const input of coordinateInputs) {
+    input.addEventListener('input', () => {
+      const { ball, axis } = input.dataset;
+      const value = input.valueAsNumber;
+      const { balls: layout, error } = editCoordinate(balls, ball, axis,
+        input.validity.stepMismatch ? NaN : value, table);
+      showCoordinateError(input, error);
+      if (!error) setCustomLayout(layout, input);
+    });
+    input.addEventListener('blur', () => {
+      const { ball, axis } = input.dataset;
+      input.value = balls.find(item => item.id === ball)[axis].toFixed(3);
+      showCoordinateError(input);
+    });
+  }
+
+  function updateParameters() {
+    probability.reset();
+    table = { ...table, mu: Number(muInput.value), e: Number(restitutionInput.value) };
+    clearFamilies();
+    updatePresetLabel();
+    changeShot(angle, speed);
+  }
+  muInput.addEventListener('input', updateParameters);
+  restitutionInput.addEventListener('input', updateParameters);
+  byId('reset-physics').addEventListener('click', () => {
+    muInput.value = TABLE.mu;
+    restitutionInput.value = TABLE.e;
+    updateParameters();
+  });
+
+  timeline.addEventListener('input', () => {
+    pauseReplay();
+    renderReplay(Number(timeline.value));
+  });
+  playButton.addEventListener('click', () => {
+    if (animation) pauseReplay();
+    else startPlayback();
+  });
+  editLayoutButton.addEventListener('click', () => {
+    clearRun();
+    verdict = { key: 'ready' };
+    showVerdict();
+    renderEvents();
+    preview();
+  });
+  stepBack.addEventListener('click', () => {
+    pauseReplay();
+    renderReplay(replay.steps.findLast(t => t < replay.time) ?? 0);
+  });
+  stepForward.addEventListener('click', () => {
+    pauseReplay();
+    renderReplay(replay.steps.find(t => t > replay.time) ?? replay.end);
+  });
+  for (const toggle of [velocityArrows, accelerationArrows, trailsToggle]) {
+    toggle.addEventListener('change', () => { if (replay) renderReplay(replay.time); });
+  }
+
+  function selectTable(definition, { mu, e } = table) {
+    table = { ...definition, mu, e };
+    presets = shotPresets(table);
+    muInput.value = mu;
+    restitutionInput.value = e;
+    updatePresetLabel();
+    rebuildPerspective();
+    updateDimensions();
+  }
+
+  function loadExample(name) {
+    tableSelect.value = 'pool-9';
+    selectTable(TABLE, TABLE);
+    load(name);
+  }
+
+  for (const button of document.querySelectorAll('[data-example]')) {
+    button.addEventListener('click', () => loadExample(button.dataset.example));
+  }
+
+  tableSelect.addEventListener('change', () => {
+    selectTable(tables[tableSelect.value]);
+    load(workedExamples.has(home) ? 'solvable' : home);
+  });
+  preset.addEventListener('change', () => {
+    if (preset.value !== 'custom') load(preset.value);
+  });
+  byId('random-layout').addEventListener('click', () => setCustomLayout(randomLayout(Math.random, table)));
+  angleRange.addEventListener('input', () => {
+    changeShot(Number(angleRange.value), speed);
+    angleNumber.value = angle;
+  });
+  angleNumber.addEventListener('input', () => {
+    const degrees = angleNumber.valueAsNumber;
+    if (Number.isFinite(degrees)) changeShot(normalizeDegrees(degrees), speed);
+  });
+  angleNumber.addEventListener('change', () => { angleNumber.value = angle; });
+  speedRange.addEventListener('input', () => changeShot(angle, Number(speedRange.value)));
+  speedNumber.addEventListener('input', () => {
+    if (speedNumber.validity.valid && Number.isFinite(speedNumber.valueAsNumber)) {
+      changeShot(angle, speedNumber.valueAsNumber, speedNumber);
+    }
+  });
+  speedNumber.addEventListener('blur', () => { speedNumber.value = speed; });
+  rateRange.addEventListener('input', updateReadouts);
+  shootButton.addEventListener('click', runShot);
+  solveButton.addEventListener('click', runSolver);
+  byId('reset').addEventListener('click', () => load(home));
+  acceptanceToggle.addEventListener('click', () => {
+    overlayEnabled = !overlayEnabled;
+    acceptanceToggle.setAttribute('aria-pressed', String(overlayEnabled));
+    byId('acceptance-options').hidden = acceptanceResult.hidden = !overlayEnabled;
+    if (replay) updateAcceptance();
+    else preview();
+  });
+  for (const select of [acceptanceBall, acceptancePocket]) {
+    select.addEventListener('change', () => {
+      if (replay) updateAcceptance();
+      else preview();
+    });
+  }
+  function showLanguage(language) {
+    setLanguage(language);
+    probability.render();
+    updatePresetLabel();
+    updateDimensions();
+    updateReadouts();
+    showVerdict();
+    renderEvents();
+    renderFamilies();
+    if (overlayEnabled && balls.length) updateAcceptance();
+    for (const message of document.querySelectorAll('.coordinate-error')) {
+      if (message.dataset.error) message.textContent = t(message.dataset.error);
+    }
+    updateReplayControls();
+    if (replay) {
+      buildPlot();
+      renderReplay(replay.time);
+    } else if (balls.length) preview();
+  }
+  const viewButtons = [...document.querySelectorAll('[data-view]')];
+  for (const button of viewButtons) {
+    button.addEventListener('click', () => {
+      views.dataset.active = button.dataset.view;
+      for (const choice of viewButtons) choice.setAttribute('aria-pressed', String(choice === button));
+    });
+  }
+  bindLanguage(showLanguage);
+  const example = new URLSearchParams(location.search).get('example');
+  if (workedExamples.has(example)) loadExample(example);
+  else load(home);
+}
+web/js/i18n.js:6:  probability: "Probabilité",
+web/js/i18n.js:7:  probabilityHelp: "Ajustez les vitesses et lancez des tirs aléatoires sur le placement initial actuel.",
+web/js/i18n.js:8:  probabilityShots: "Nombre de tirs",
+web/js/i18n.js:9:  probabilityMin: "Vitesse min. (m/s)",
+web/js/i18n.js:10:  probabilityMax: "Vitesse max. (m/s)",
+web/js/i18n.js:11:  probabilitySeed: "Graine",
+web/js/i18n.js:12:  probabilityRun: "Simuler les tirs",
+web/js/i18n.js:13:  probabilityProgress: "Progression des tirs",
+web/js/i18n.js:14:  probabilityFrequency: "Fréquence",
+web/js/i18n.js:15:  probabilityCI: "IC 95 % de Wilson",
+web/js/i18n.js:16:  probabilityIntervalHelp: "Sur des séries répétées, l’intervalle de Wilson à 95 % contient la probabilité réelle dans environ 95 % des cas.",
+web/js/i18n.js:17:  probabilityDirections: "Nombre de réussites par tranche de 10°",
+web/js/i18n.js:18:  probabilityConvergence: "Fréquence cumulée selon le nombre de tirs",
+web/js/i18n.js:19:  probabilityRangeError: "La vitesse maximale doit être positive et au moins égale à la vitesse minimale.",
+web/js/i18n.js:20:  probabilitySimulationError: "La simulation a été interrompue par une erreur.",
+web/js/i18n.js:31:  restitution: "Restitution des bandes e",
+web/js/i18n.js:32:  restitutionHelp: "La fraction d’énergie conservée dans la composante normale vaut e². Les bandes de pool ont généralement un coefficient de 0,6 à 0,9.",
+web/js/i18n.js:104:  probability: "Probability",
+web/js/i18n.js:105:  probabilityHelp: "Set the speed range and sample random shots from the current starting layout.",
+web/js/i18n.js:106:  probabilityShots: "Number of shots",
+web/js/i18n.js:107:  probabilityMin: "Min speed (m/s)",
+web/js/i18n.js:108:  probabilityMax: "Max speed (m/s)",
+web/js/i18n.js:109:  probabilitySeed: "Seed",
+web/js/i18n.js:110:  probabilityRun: "Simulate shots",
+web/js/i18n.js:111:  probabilityProgress: "Shot progress",
+web/js/i18n.js:112:  probabilityFrequency: "Frequency",
+web/js/i18n.js:113:  probabilityCI: "95% Wilson CI",
+web/js/i18n.js:114:  probabilityIntervalHelp: "Across repeated experiments, the 95% Wilson interval contains the true probability about 95% of the time.",
+web/js/i18n.js:115:  probabilityDirections: "Successful shots per 10° bin",
+web/js/i18n.js:116:  probabilityConvergence: "Running frequency by number of shots",
+web/js/i18n.js:117:  probabilityRangeError: "Maximum speed must be positive and at least the minimum speed.",
+web/js/i18n.js:118:  probabilitySimulationError: "An error interrupted the simulation.",
+web/js/i18n.js:129:  restitution: "Cushion restitution e",
+web/js/i18n.js:130:  restitutionHelp: "The normal component retains a fraction e² of its energy. Typical pool cushions range from 0.6 to 0.9.",
+web/js/i18n.js:203:export function setLanguage(next) {
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+
+class Element extends EventTarget {
+  attributes = new Map();
+  children = [];
+  dataset = {};
+  style = {};
+  validity = { valid: true, stepMismatch: false };
+  value = '';
+  get valueAsNumber() { return this.value === '' ? NaN : Number(this.value); }
+  get textContent() { return this.text ?? this.children.map(child => child.textContent).join(''); }
+  set textContent(text) { this.text = text; }
+  append(...children) { this.children.push(...children); }
+  replaceChildren(...children) { this.text = undefined; this.children = children; }
+  add(option) { this.append(option); }
+  setAttribute(name, value) { this.attributes.set(name, String(value)); }
+  getAttribute(name) { return this.attributes.get(name); }
+  removeAttribute(name) { this.attributes.delete(name); }
+  querySelector(selector) { return this.children.find(child => selector === `[value="${child.value}"]`); }
+  querySelectorAll() { return []; }
+  insertRow() { const row = new Element(); this.append(row); return row; }
+  insertCell() { const cell = new Element(); this.append(cell); return cell; }
+  getContext() { return {}; }
+  getBoundingClientRect() { return { width: 0, height: 0 }; }
+}
+
+test('simulator controls publish replay results, restore invalid coordinates and load worked shots', async () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  const elements = new Map(Array.from(html.matchAll(/<[^>]+\bid="([^"]+)"[^>]*>/g), ([tag, id]) => {
+    const element = new Element();
+    element.value = tag.match(/\bvalue="([^"]+)"/)?.[1] ?? '';
+    element.max = tag.match(/\bmax="([^"]+)"/)?.[1];
+    return [id, element];
+  }));
+  const get = id => elements.get(id);
+  for (const value of ['solvable', 'impossible', 'custom']) {
+    get('preset').add(Object.assign(new Element(), { value }));
+  }
+  const coordinates = Array.from(html.matchAll(/data-ball="([^"]+)" data-axis="([^"]+)"/g),
+    ([, ball, axis]) => Object.assign(new Element(), { dataset: { ball, axis } }));
+  const examples = Array.from(html.matchAll(/data-example="([^"]+)"/g),
+    ([, example]) => Object.assign(new Element(), { dataset: { example } }));
+  globalThis.document = {
+    createElement: () => new Element(),
+    createElementNS: () => new Element(),
+    createDocumentFragment: () => new Element(),
+    documentElement: new Element(),
+    getElementById: get,
+    querySelector: selector => selector === '.views' ? new Element() : get(selector.slice(1)),
+    querySelectorAll: selector => ({ '[data-axis]': coordinates, '[data-example]': examples,
+      '.coordinate-error': ['cue', 'b1', 'b2'].map(ball => get(ball + '-coordinate-error')) })[selector] ?? [],
+  };
+  globalThis.location = new URL('https://example.test/web/?lang=en&example=slides');
+  globalThis.window = { matchMedia: () => new EventTarget() };
+  globalThis.ResizeObserver = class { observe() {} };
+  globalThis.Option = class extends Element {
+    constructor(label, value) { super(); this.textContent = label; this.value = value; }
+  };
+  let pendingFrame;
+  globalThis.requestAnimationFrame = callback => { pendingFrame = callback; return 1; };
+  globalThis.cancelAnimationFrame = () => { pendingFrame = undefined; };
+  await import('../web/js/ui.js');
+
+  const send = (id, event, value) => {
+    const element = typeof id === 'string' ? get(id) : id;
+    if (value !== undefined) element.value = String(value);
+    element.dispatchEvent(new Event(event));
+  };
+  const status = () => get('verdict').textContent;
+  const scrub = value => send('timeline', 'input', value);
+  const end = () => get('timeline').max;
+
+  assert.equal(+get('speed-number').value, 1.0112813653973853);
+  send('shoot', 'click');
+  scrub(end());
+  assert.match(status(), /Successful shot/);
+  send('step-back', 'click');
+  assert.match(status(), /Shot in progress/);
+  send('step-forward', 'click');
+  assert.match(status(), /Successful shot/);
+  scrub(0);
+  assert.match(status(), /Shot in progress/);
+  send('play-pause', 'click');
+  pendingFrame(performance.now() + 30000);
+  assert.match(status(), /Successful shot/);
+
+  const field = coordinates[0];
+  const restored = field.value;
+  send(field, 'input', -1);
+  assert.equal(field.getAttribute('aria-invalid'), 'true');
+  const error = get('cue-coordinate-error');
+  assert.equal(error.hidden, false);
+  send(field, 'blur');
+  assert.equal(field.value, restored);
+  assert.equal(field.getAttribute('aria-invalid'), undefined);
+  assert.equal(error.hidden, true);
+  assert.equal(error.textContent, '');
+
+  send('table-type', 'change', 'pool-7');
+  send('mu', 'input', .005);
+  send(examples.find(button => button.dataset.example === 'guide'), 'click');
+  assert.equal(get('table-type').value, 'pool-9');
+  assert.equal(+get('mu').value, .015);
+  assert.equal(+get('angle-number').value, 315);
+  send('shoot', 'click');
+  scrub(end());
+  assert.match(status(), /Successful shot/);
+
+  send('preset', 'change', 'solvable');
+  send('mu', 'input', .005);
+  send('restitution', 'input', 1);
+  send('angle-number', 'input', 44.960);
+  send('speed-number', 'input', 2.650);
+  send('shoot', 'click');
+  assert.ok(end() > 20);
+  scrub(end());
+  assert.match(status(), /Successful shot/);
+
+  for (const { positions, angle, speed } of [
+    { positions: [.987, .783, 1.270, .443, 2.042, .461], angle: 315.020, speed: 1.150 },
+    { positions: [.997, .631, 1.270, .450, 1.840, .548], angle: 335.596, speed: 1.011281365 },
+  ]) {
+    send('reset-physics', 'click');
+    send('preset', 'change', 'solvable');
+    for (const [index, input] of coordinates.entries()) {
+      send(input, 'input', positions[index]);
+      assert.equal(input.getAttribute('aria-invalid'), undefined);
+      send(input, 'blur');
+    }
+    send('angle-number', 'input', angle);
+    send('speed-number', 'input', speed);
+    send('shoot', 'click');
+    scrub(end());
+    assert.match(status(), /Successful shot/);
+  }
+});
+total 4
+dr-xr-xr-x  2 root root   40 Dec  6 17:02 .
+drwxr-xr-x 12 root root 4096 Dec  6 15:38 ..
+?? process/logs/R41-maker.log
+?? process/prompts/R41-maker.md
+html { hyphens: none; }
+p:not(.eyebrow, .formula), figcaption, .slide li { text-align: justify; }
+table p, pre, code, .katex-display, .formula { text-align: start; }
+
+exec
+/bin/bash -lc "cat web/js/tables.js | head -90; rg -n 'ballE|eBall|eBB|table\\.e|frameIndex' web/js; tail -35 web/js/i18n.js; head -75 process/index.html; cat README.md | head -90; sed -n '485,565p' web/js/ui.js; rg -n 'resize|aspect' web/js/view{2d,3d}.js; ls docs/{fr,en}; ls /usr/bin | rg 'chrom|firefox'" in /home/user/lycee-biliard
+ succeeded in 0ms:
+function makeTable(L, W, diameter, m, cornerMouth, sideMouth, noseHeight) {
+  const R = diameter / 2;
+  const cornerInset = cornerMouth / Math.SQRT2;
+
+  // The mouth joins the two cushion noses. The well extends only behind it.
+  const pockets = [0, W].flatMap(y => {
+    const inwardY = y === 0 ? 1 : -1;
+    const name = y === 0 ? 'bottom' : 'top';
+    return [0, L / 2, L].map(x => {
+      const side = x === L / 2;
+      const inwardX = x === 0 ? 1 : -1;
+      const a = side ? { x: x - sideMouth / 2, y } : { x: x + inwardX * cornerInset, y };
+      const b = side ? { x: x + sideMouth / 2, y } : { x, y: y + inwardY * cornerInset };
+      const midpoint = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      return {
+        x, y: side ? y - inwardY * R / 2 : y,
+        rc: (side ? sideMouth : cornerMouth) / 2, // nominal mouth half-width
+        name: name + (side ? '-middle' : x === 0 ? '-left' : '-right'),
+        mouth: { a, b, midpoint, width: side ? sideMouth : cornerMouth,
+          outward: side ? { x: 0, y: -inwardY } : { x: -inwardX / Math.SQRT2, y: -inwardY / Math.SQRT2 } },
+      };
+    });
+  });
+
+  const rails = [
+    { axis: 'x', edge: 0, outward: -1, name: 'left', spans: [[cornerInset, W - cornerInset]] },
+    { axis: 'x', edge: L, outward: 1, name: 'right', spans: [[cornerInset, W - cornerInset]] },
+    ...[0, W].map(edge => ({
+      axis: 'y', edge, outward: edge === 0 ? -1 : 1, name: edge === 0 ? 'bottom' : 'top',
+      spans: [[cornerInset, L / 2 - sideMouth / 2], [L / 2 + sideMouth / 2, L - cornerInset]],
+    })),
+  ].map(rail => ({ ...rail, line: rail.edge - rail.outward * R, along: rail.axis === 'x' ? 'y' : 'x' }));
+
+  return { L, W, R, m, cornerMouth, sideMouth, noseHeight, mu: .015, g: 9.81, e: .9, pockets, rails };
+}
+
+const inch = .0254;
+
+// WPA equipment specifications: https://wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf
+// Pool uses the midpoint of the WPA mouth ranges, nominal nose height, and
+// 170 g balls (approximately 6 oz). The 7 ft bar-box footprint is 78 x 39 in.
+function pool(length, width) {
+  const diameter = 2.25 * inch;
+  return makeTable(length * inch, width * inch, diameter, .170,
+    4.5625 * inch, 5.0625 * inch, .635 * diameter);
+}
+
+// WPBSA rulebook: https://www.wpbsa.com/rules/
+// WPBSA specifies playing dimensions and ball diameter, and refers to templates
+// for pockets. Mouths (86/105 mm), mass (142 g), and nose height (37 mm)
+// are nominal modelling values for this simulator. For the ball mass, see
+// https://thesnookershop.com.au/products/aramith-cue-ball-2-1-16-tournament-champion
+export const tables = {
+  'pool-7': { ...pool(78, 39), label: 'Pool 7 ft' },
+  'pool-8': { ...pool(88, 44), label: 'Pool 8 ft' },
+  'pool-9': { ...pool(100, 50), label: 'Pool 9 ft' },
+  'snooker-12': { ...makeTable(3.569, 1.778, .0525, .142, .086, .105, .037), label: 'Snooker 12 ft' },
+};
+
+export const TABLE = tables['pool-9'];
+web/js/solver.js:30:export function cutAngle(cueBall, objectBall, pocket, table = TABLE) {
+web/js/solver.js:32:  const ix = ghost.x - cueBall.x;
+web/js/solver.js:33:  const iy = ghost.y - cueBall.y;
+web/js/physics.js:251:      const impulse = (1 + table.e) * (ball.vx * x + ball.vy * y);
+web/js/physics.js:256:      ball['v' + rail.axis] *= -table.e;
+web/js/ui.js:10:import { frameIndex, kinematics, replayAt } from './replay.js';
+web/js/ui.js:68:  const acceptanceBall = byId('acceptance-ball');
+web/js/ui.js:107:  const top = createTopView(byId('table-2d'), { onMove: moveBall, canDrag: () => !replay && !worker });
+web/js/ui.js:146:    byId('restitution-value').textContent = number(table.e, 2, true);
+web/js/ui.js:150:  function renderKinematics(frameBalls) {
+web/js/ui.js:151:    for (const ball of frameBalls) {
+web/js/ui.js:188:  function draw(frameBalls, aim, playback = {}) {
+web/js/ui.js:189:    current = { table, balls: frameBalls, aim, angle: toRadians(angle), acceptance: aim && acceptance, familyFan: familyFan(), ...playback };
+web/js/ui.js:222:    const frameBalls = balls.map(ball => kinematics(ball, table.mu * table.g));
+web/js/ui.js:223:    draw(frameBalls, aimLine());
+web/js/ui.js:224:    renderKinematics(frameBalls);
+web/js/ui.js:234:    const ball = balls.find(item => item.id === acceptanceBall.value);
+web/js/ui.js:375:  function moveBall(id, x, y) {
+web/js/ui.js:504:        .flatMap(({ t, ids, type }) => frames[frameIndex(frames, t)].balls
+web/js/ui.js:716:  for (const select of [acceptanceBall, acceptancePocket]) {
+web/js/replay.js:1:export function frameIndex(frames, time) {
+web/js/replay.js:27:  const index = frameIndex(frames, time);
+  not_found: 'The search found no valid shot.',
+  evaluated: 'Shots evaluated', error: 'The calculation failed.',
+  no3d: 'The 3D view is unavailable. You can still use the top view.',
+  'bottom-left': 'Bottom left', 'bottom-middle': 'Bottom middle', 'bottom-right': 'Bottom right',
+  'top-left': 'Top left', 'top-middle': 'Top middle', 'top-right': 'Top right'
+};
+
+const dictionaries = { fr, en };
+let language = 'fr';
+const formatters = {};
+
+export function setLanguage(next) {
+  language = next;
+  applyLanguage(next);
+  for (const element of document.querySelectorAll('[data-i18n]')) {
+    element.textContent = t(element.dataset.i18n);
+  }
+  for (const element of document.querySelectorAll('[data-i18n-aria]')) {
+    element.setAttribute('aria-label', t(element.dataset.i18nAria));
+  }
+}
+
+export function t(key) {
+  return dictionaries[language][key] ?? key;
+}
+
+export function number(value, digits = 2, fixed = false) {
+  const key = language + digits + fixed;
+  formatters[key] ??= new Intl.NumberFormat(language, { maximumFractionDigits: digits, minimumFractionDigits: fixed ? digits : 0 });
+  return formatters[key].format(value);
+}
+
+export function impossiblePresetLabel(cap, certified = true) {
+  return t(certified ? 'impossible' : 'limitedLayout').replace('{cap}', number(cap, 3));
+}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-en="Lycee Billard | Project records">Lycee Billard | Archives du projet</title>
+  <link rel="stylesheet" href="../docs/guide.css">
+  <link rel="stylesheet" href="../assets/prose.css">
+  <script type="module">
+    import { applyLanguage, bindLanguage } from '../assets/lang.js';
+    bindLanguage(applyLanguage);
+  </script>
+</head>
+<body>
+  <nav>
+    <a href="../index.html" data-local-link="../index.html" data-en="Home">Accueil</a>
+    <div role="group" data-language-group aria-label="Langue">
+      <button type="button" data-language="fr" aria-pressed="true" aria-label="Français" lang="fr">FR</button>
+      <button type="button" data-language="en" aria-pressed="false" aria-label="English" lang="en">EN</button>
+    </div>
+  </nav>
+  <main>
+    <h1 data-en="Project records">Archives du projet</h1>
+    <p data-en="R23 updated the table to WPA dimensions, replayed the examples and verified the presets. R24 approved the changes after independent review.">R23 a mis la table aux dimensions WPA, rejoué les exemples et vérifié les placements prédéfinis. R24 a validé ces changements après une relecture indépendante.</p>
+    <p data-en="R25 added the 2D acceptance overlay, ghost-ball reachability and engine consistency tests. R26 added table sizes, 3D pocket animations and corrected the presentation diagrams.">R25 a ajouté les angles de visée en 2D, l’arc accessible de la bille fantôme et des tests de cohérence avec le moteur. R26 a ajouté des tailles de table et des animations de chute en 3D, puis corrigé les schémas du diaporama.</p>
+    <p data-en="R27 redesigned the home page, added a shared language preference across the site and improved the layout of explanatory text.">R27 a refait l’accueil, harmonisé le choix de langue sur tout le site et amélioré la mise en page des explications.</p>
+    <p data-en="R28 reproduced overlapping balls in the 3D replay. R29 added separate resting slots and circular pockets in the 2D view and on the home page. R30 unified the pocket geometry and gave the landing page the same 3D renderer as the simulator.">R28 a reproduit le chevauchement de billes en 3D. R29 a ajouté des places distinctes pour les billes empochées et des poches circulaires dans la vue 2D et sur l’accueil. R30 a unifié la géométrie des poches et utilise le même moteur de rendu 3D pour l’accueil et la simulation.</p>
+    <p data-en="R31 added ranked solution families, playable representatives and a 2D fan for the selected family. The guides and a new slide explain when several solutions exist.">R31 a ajouté le classement des familles de solutions, la lecture de leurs tirs représentatifs et un éventail en 2D pour la famille sélectionnée. Les guides et une nouvelle diapositive expliquent quand plusieurs solutions existent.</p>
+    <p data-en="R32 found that the 3D pockets blocked the replay and a sampled solver tolerance included a scratch. The review also requested corrections to the jaw rebound and search descriptions.">R32 a relevé que les poches 3D bloquaient la lecture et qu’une marge du solveur incluait un empochage de la blanche. La relecture a aussi demandé de corriger les descriptions du rebond sur une pointe et de la recherche.</p>
+    <p data-en="R33 added recessed collection wells with circular rims, checked the R28 replay against the rendered geometry, refined the solver’s sampled margins and corrected the guides and deck.">R33 a ajouté des puits en retrait à rebord circulaire, vérifié le tir R28 contre la géométrie du rendu, affiné les marges échantillonnées du solveur et corrigé les guides et le diaporama.</p>
+    <p data-en="R36 added millimetre placement, true-scale pocket openings, replay kinematics and adjustable friction and restitution.">R36 a ajouté le placement au millimètre, les ouvertures de poche à l’échelle, la cinématique du replay et les réglages de frottement et de restitution.</p>
+    <p data-en="R37 opened the cloth-side pocket entrances, checked initial ball clearance and added the seeded Monte Carlo experiment.">R37 a ouvert les poches côté tapis, vérifié le dégagement des billes au placement et ajouté l’expérience de Monte-Carlo avec graine.</p>
+    <p data-en="R38 requested six fixes covering the shot time limit, worked examples, pocket floor support, replay status, coordinate feedback and statistics links. R39 fixed these issues and added regressions.">R38 a demandé six corrections sur la durée des tirs, les exemples, le fond des poches, l’état de lecture, la validation des coordonnées et les liens vers les statistiques. R39 a corrigé ces problèmes et ajouté des tests de non-régression.</p>
+    <h2 data-en="Prompts">Consignes</h2>
+    <ul>
+      <li><a href="prompts/R1-maker.md">R1-maker.md</a></li>
+      <li><a href="prompts/R2-maker.md">R2-maker.md</a></li>
+      <li><a href="prompts/R3-docs-maker.md">R3-docs-maker.md</a></li>
+      <li><a href="prompts/R3-engine-maker.md">R3-engine-maker.md</a></li>
+      <li><a href="prompts/R3-slides-maker.md">R3-slides-maker.md</a></li>
+      <li><a href="prompts/R3-ui-maker.md">R3-ui-maker.md</a></li>
+      <li><a href="prompts/R4-reviewer.md">R4-reviewer.md</a></li>
+      <li><a href="prompts/R5a-maker.md">R5a-maker.md</a></li>
+      <li><a href="prompts/R5b-maker.md">R5b-maker.md</a></li>
+      <li><a href="prompts/R6-reviewer.md">R6-reviewer.md</a></li>
+      <li><a href="prompts/R7-maker.md">R7-maker.md</a></li>
+      <li><a href="prompts/R8-reviewer.md">R8-reviewer.md</a></li>
+      <li><a href="prompts/R9-maker.md">R9-maker.md</a></li>
+      <li><a href="prompts/R10-reviewer.md">R10-reviewer.md</a></li>
+      <li><a href="prompts/R11-maker.md">R11-maker.md</a></li>
+      <li><a href="prompts/R12-reviewer.md">R12-reviewer.md</a></li>
+      <li><a href="prompts/R13-maker.md">R13-maker.md</a></li>
+      <li><a href="prompts/R14-reviewer.md">R14-reviewer.md</a></li>
+      <li><a href="prompts/R15-maker.md">R15-maker.md</a></li>
+      <li><a href="prompts/R16-reviewer.md">R16-reviewer.md</a></li>
+      <li><a href="prompts/R17-maker.md">R17-maker.md</a></li>
+      <li><a href="prompts/R18-reviewer.md">R18-reviewer.md</a></li>
+      <li><a href="prompts/R19-maker.md">R19-maker.md</a></li>
+      <li><a href="prompts/R20-reviewer.md">R20-reviewer.md</a></li>
+      <li><a href="prompts/R21-maker.md">R21-maker.md</a></li>
+      <li><a href="prompts/R23-maker.md">R23-maker.md</a></li>
+      <li><a href="prompts/R24-reviewer.md">R24-reviewer.md</a></li>
+      <li><a href="prompts/R25-maker.md">R25-maker.md</a></li>
+      <li><a href="prompts/R26a-maker.md">R26a-maker.md</a></li>
+      <li><a href="prompts/R26b-maker.md">R26b-maker.md</a></li>
+      <li><a href="prompts/R32-reviewer.md">R32-reviewer.md</a></li>
+      <li><a href="prompts/R33-maker.md">R33-maker.md</a></li>
+      <li><a href="prompts/R38-reviewer.md">R38-reviewer.md</a></li>
+      <li><a href="prompts/R39-maker.md">R39-maker.md</a></li>
+    </ul>
+    <h2 data-en="Reviews">Relectures</h2>
+    <ul>
+      <li><a href="reviews/R4-review.md">R4-review.md</a></li>
+      <li><a href="reviews/R6-review.md">R6-review.md</a></li>
+      <li><a href="reviews/R8-review.md">R8-review.md</a></li>
+# Lycee Billiard
+
+## English
+
+A browser-based six-pocket billiards simulation for French Terminale students taking mathematics and physics-chemistry. Use friction, vectors and oblique collisions to plan a single shot that pots both object balls without potting the cue ball. Choose Pool 7 ft, 8 ft or 9 ft (default), or Snooker 12 ft. In the 3D view, potted balls drop into lined pockets.
+
+[Play Lycee Billiard](https://cspiya.github.io/lycee-biliard/) · [English design and exercises](docs/en/index.html)
+
+The [R34 statistics snapshot](docs/en/design.md#statistics-r34) covers work through round R34. The [run log](process/runs.md) lists individual runs.
+
+## Français
+
+Une simulation de billard à six poches pour les élèves de terminale qui suivent les spécialités mathématiques et physique-chimie. Utilisez le frottement, les vecteurs et les chocs obliques pour empocher les deux billes objets en un coup sans empocher la blanche. Choisissez une table de pool de 7, 8 ou 9 pieds (par défaut), ou une table de snooker de 12 pieds. En 3D, les billes empochées tombent dans les poches garnies.
+
+[Jouer à Lycee Billiard](https://cspiya.github.io/lycee-biliard/) · [Conception et exercices en français](docs/fr/index.html)
+
+Le [bilan statistique de R34](docs/fr/conception.md#statistics-r34) couvre les travaux jusqu’à la fin du tour R34. Le [journal des exécutions](process/runs.md) détaille les exécutions.
+    updateReplayControls();
+  }
+
+  function buildPlot() {
+    replay.cursor = drawSpeedPlot(byId('speed-plot'), byId('speed-legend'), simulation.frames, replay.end);
+  }
+
+  function runShot() {
+    clearRun();
+    const launchAngle = selectedFamily?.representative.angle ?? toRadians(angle);
+    const initial = shoot(createState(balls, table), launchAngle, speed);
+    try {
+      simulation = simulate(initial, { tMax: shotTimeLimit(speed, table), recordEvery: .01, captureTransitions: true });
+      verdict = { key: 'running' };
+      showVerdict();
+      renderEvents();
+      const { drops, end } = schedulePocketDrops(simulation);
+      const { frames, events } = simulation;
+      const markers = events.filter(({ type }) => ['ball', 'cushion', 'pocket'].includes(type))
+        .flatMap(({ t, ids, type }) => frames[frameIndex(frames, t)].balls
+          .filter(ball => ids.includes(ball.id)).map(({ x, y, id }) => ({ x, y, id, type, t })));
+      const steps = [...new Set([...frames.map(frame => frame.t), end])];
+      replay = { time: 0, drops, end, markers, steps };
+      timeline.max = end;
+      byId('speed-figure').hidden = false;
+      buildPlot();
+      renderReplay(0);
+      startPlayback();
+    } catch {
+      clearRun();
+      preview();
+      renderEvents();
+      verdict = { key: 'error' };
+      showVerdict();
+    }
+  }
+
+  function runSolver() {
+    clearRun();
+    clearFamilies();
+    preview();
+    verdict = { key: 'searching' };
+    solverVerdict = null;
+    solverEvents = [];
+    renderEvents();
+    showVerdict();
+    shootButton.disabled = true;
+    solveButton.disabled = true;
+    function settle(result) {
+      worker?.terminate();
+      worker = null;
+      verdict = null;
+      if (result?.success && result.best) {
+        families = result.families;
+        selectFamily(families[0]);
+        renderFamilies();
+        solverVerdict = { key: 'found', evaluated: result.stats?.evaluated, success: true };
+      } else if (result) {
+        solverVerdict = {
+          key: result.reason || 'not_found',
+          evaluated: result.stats?.evaluated
+        };
+      } else {
+        solverVerdict = { key: 'error' };
+      }
+      solverVerdict.simultaneous = result?.stats?.simultaneous;
+      shootButton.disabled = false;
+      solveButton.disabled = false;
+      showVerdict();
+      renderEvents();
+      preview();
+    }
+    try {
+      const request = new Worker(import.meta.url, { type: 'module' });
+      worker = request;
+      request.onmessage = ({ data }) => {
+        if (worker === request) settle(data.result);
+      };
+      request.onerror = () => {
+        if (worker === request) settle(null);
+      };
+web/js/view3d.js:110:      const fit = Math.max(1, 1.45 / camera.aspect) * (L + 2 * railDepth) / (TABLE.L + 2 * railDepth);
+web/js/view3d.js:119:  function resize() {
+web/js/view3d.js:125:    camera.aspect = width / height;
+web/js/view3d.js:130:  const observer = new ResizeObserver(resize);
+web/js/view3d.js:132:  resize();
+web/js/view2d.js:27:      canvas.style.aspectRatio = `${table.L + 2 * padding} / ${table.W + 2 * padding}`;
+docs/en:
+design.md
+index.html
+
+docs/fr:
+conception.md
+index.html
+google-chrome
+google-chrome-stable
+
+exec
+/bin/bash -lc "rg -n 'impulse|elastic|collide' web/js/physics.js; rg -n 'elastic|ghost|equal' web/js/solver.js; cat web/js/replay.js; rg -n 'replay|cinématique|Monte Carlo|Monte-Carlo' docs/{en,fr}/*.md | head -35; cat process/prompts/R41-maker.md" in /home/user/lycee-biliard
+ succeeded in 0ms:
+198:function impulseConflicts(balls, changes, table) {
+227:    const impulse = (ball.vx - other.vx) * x + (ball.vy - other.vy) * y;
+228:    if (!(impulse > EPS)) return null;
+230:    ball.vx -= impulse * x;
+231:    ball.vy -= impulse * y;
+232:    other.vx += impulse * x;
+233:    other.vy += impulse * y;
+251:      const impulse = (1 + table.e) * (ball.vx * x + ball.vy * y);
+252:      ball.vx -= impulse * x;
+253:      ball.vy -= impulse * y;
+416:        const conflicts = impulseConflicts(balls, changes, table);
+18:export function ghostBall(objectBall, pocket, table = TABLE) {
+31:  const ghost = ghostBall(objectBall, pocket, table);
+32:  const ix = ghost.x - cueBall.x;
+33:  const iy = ghost.y - cueBall.y;
+51:    const ghosts = table.pockets.map(pocket => ghostBall(ball, pocket, table));
+64:      for (const ghost of ghosts) {
+65:        const target = unfold(ghost);
+export function frameIndex(frames, time) {
+  let lo = 0;
+  let hi = frames.length;
+  while (lo + 1 < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (frames[mid].t <= time) lo = mid;
+    else hi = mid;
+  }
+  return lo;
+}
+
+export function kinematics(ball, deceleration, elapsed = 0) {
+  const { vx = 0, vy = 0 } = ball;
+  const initialSpeed = Math.hypot(vx, vy);
+  const stop = initialSpeed / deceleration;
+  const duration = Math.min(elapsed, stop);
+  const speed = elapsed >= stop ? 0 : initialSpeed - deceleration * elapsed;
+  const ux = initialSpeed ? vx / initialSpeed : 0;
+  const uy = initialSpeed ? vy / initialSpeed : 0;
+  const distance = (initialSpeed + speed) * duration / 2;
+  const acceleration = speed > 0 ? deceleration : 0;
+  return { ...ball, x: ball.x + ux * distance, y: ball.y + uy * distance,
+    vx: speed * ux, vy: speed * uy, speed, ax: -acceleration * ux, ay: -acceleration * uy, acceleration };
+}
+
+export function replayAt(frames, time, deceleration) {
+  const index = frameIndex(frames, time);
+  const frame = frames[index];
+  return { index, balls: frame.balls.map(ball => kinematics(ball, deceleration, time - frame.t)) };
+}
+docs/fr/conception.md:13:### Lire le replay
+docs/fr/conception.md:132:Le simulateur avance d'un événement physique au suivant et échantillonne la trajectoire toutes les $0{,}01\ \mathrm s$ par défaut. Chaque image contient la position et la vitesse. Le replay enregistre aussi l’état juste avant et après les événements pour montrer les sauts de vitesse. Le paramètre de temps `dt`, qui vaut $0{,}001\ \mathrm s$ par défaut, sert à régler la tolérance de recherche des racines. Au début d'un intervalle, on pose $\mathbf q=\mathbf r_2-\mathbf r_1$ et $\mathbf w=\mathbf v_2-\mathbf v_1$. Si le mouvement est rectiligne uniforme pendant cet intervalle, on développe $\|\mathbf q+t\mathbf w\|^2=(2R)^2$. L'instant du contact est donné par la première racine comprise dans l'intervalle pour laquelle les billes se rapprochent.
+docs/fr/conception.md:275:36. **R36.** Le Maker a ajouté le placement au millimètre, les ouvertures de poche à l’échelle, la cinématique du replay et les réglages de frottement et de restitution.
+docs/fr/conception.md:276:37. **R37.** Ouverture des poches côté tapis, validation de la position initiale des billes et ajout de l’expérience de Monte-Carlo avec graine.
+docs/en/design.md:13:### Reading the replay
+docs/en/design.md:50:Each mouth joins two cushion tips. At a corner the tips are one mouth width divided by $\sqrt2$ from the corner along the adjacent rails. Side mouths are centred at $x=L/2$. The mouth segment is the diameter of the opening in the cloth. The cushion jaws curve into the well. The cutout is flush on the playing-surface side, and the raised liner follows the outer semicircle to catch a fast ball. The engine captures the centre at the mouth segment at any entry speed, ending planar motion there. The 3D replay then shows the ball drop.
+docs/en/design.md:132:The simulator advances from one physical event to the next and records frames every $0.01\ \mathrm s$ by default. Each frame includes position and velocity. The replay also records states immediately before and after events, so the speed graph can show vertical jumps. Its time parameter `dt` defaults to $0.001\ \mathrm s$ and controls the tolerance of its root search. At the start of an interval, write $\mathbf q=\mathbf r_2-\mathbf r_1$ and $\mathbf w=\mathbf v_2-\mathbf v_1$. For linear motion over the interval, expand $\|\mathbf q+t\mathbf w\|^2=(2R)^2$. The contact time is the earliest approaching root in the interval of
+docs/en/design.md:152:“Best” means the largest sampled symmetric angular tolerance around a representative shot, with speed tolerance breaking ties. Each tolerance holds the other setting fixed and ends within the contiguous run of successful samples around the representative. A failed sample splits the slice. Finer gaps can still fall between samples. The displayed angle intervals and speed bounds project the sampled feasible region onto separate axes. Some combinations inside those bounds can fail. A family discovered only during boundary refinement may have an isolated sampled angle and a zero measured margin. In the simulator, **Solve** lists the families found, **Play** replays one, and the cyan fan shows its sampled launch angles.
+docs/en/design.md:172:| `view2d.js`, `view3d.js`, `table-geometry3d.js` | Render replay frames with Canvas 2D and Three.js respectively. The 3D renderer uses the 3D geometry module for the table and pockets. |
+docs/en/design.md:177:layout.js → initial state → simulate() → frames and events → UI replay
+docs/en/design.md:260:21. **R21.** A Maker accepted signed angles in the numeric field, normalized them modulo 360 degrees, and verified that -45° and 315° produce identical replays.
+docs/en/design.md:267:28. **R28.** The independent review reproduced two balls overlapping after entering the same pocket in the 3D replay.
+docs/en/design.md:268:29. **R29.** The 3D replay gives each ball a separate resting slot. The 2D view preserves the table proportions including the rails, draws circular pockets and accounts for device pixel ratio. The landing page uses circular pocket geometry.
+docs/en/design.md:271:32. **R32.** The Reviewer found that the 3D pocket geometry blocked the replay paths and that a sampled solver tolerance crossed a cue scratch. The review also corrected the descriptions of jaw rebounds and angle seeding.
+docs/en/design.md:272:33. **R33.** The Maker added recessed collection wells with circular rims, verified the R28 replay against the rendered geometry, refined and split sampled solver slices at failures, and corrected the guides and deck.
+docs/en/design.md:275:36. **R36.** The Maker added millimetre placement, true-scale pocket openings, replay kinematics and adjustable friction and restitution.
+docs/en/design.md:276:37. **R37.** Opened the cloth-side pocket entrances, checked full starting-position clearance, and added the seeded Monte Carlo experiment.
+docs/en/design.md:277:38. **R38.** The review found discrepancies in shot time limits, worked-example playback, pocket floor support, replay status, coordinate feedback and README statistics links.
+docs/en/design.md:278:39. **R39.** Shared the physics-based shot time limit, added exact example loaders and tested millimetre recipes, corrected the pocket drops and replay and coordinate feedback, and linked to the R34 statistics snapshot.
+ROLE: MAKER (round R41). Owner request: redesign the simulation control layout (web/index.html, web/css, web/js/ui.js, i18n.js; keep all features working). FR/EN everywhere.
+1) There are now many parameters and the user must scroll; the action buttons ended up at the bottom. Make a compact action toolbar that is ALWAYS visible at the top of the simulation (sticky): icon buttons with tooltips and aria-labels (inline SVG icons, no external icon font): Shoot/Tirer, Play/Pause, Step back, Step forward, Reset, Random placement, Solve, Probability run, plus the timeline slider with current time readout. The angle and speed controls (most used) stay right next to the toolbar.
+2) Rarely changed parameters go into small tabs in a side or below panel: "Table" (table type, presets, example layouts), "Physique / Physics" (mu, cushion e, ball-ball e, reset defaults), "Positions" (coordinate inputs), "Affichage / Display" (vector arrows, trails, acceptance overlay, 2D/3D options), "Probabilite / Probability" settings (N, speed range, seed). The whole page should fit a 1366x768 laptop screen without scrolling for normal use (views + toolbar + compact info), responsive on smaller screens.
+3) The bottom "Results" panel must be visibly synchronized with the simulation: it shows the events list with the event at or before the current time highlighted, auto-scrolled, and the kinematics table for the current time; clicking an event moves the shared time cursor there. REMOVE any separate play/step controls inside the results panel: all playback and scrubbing are done only from the main toolbar/timeline.
+4) The Probability (Monte Carlo) panel needs explanations in the UI: a short intro (what it does: N random shots with random direction and speed in the chosen range, counts how often both object balls are potted legally), what each number means (N, number of successes, frequency, 95% confidence interval and how to read it), what each chart shows (convergence of the running frequency towards a limit: law of large numbers; polar/histogram of successful directions), with small inline help texts or (i) tooltips. Lycee-level wording.
+Update docs (UI description) briefly and the project history (R41). Run node --test until green (update UI tests if structure changed). No em-dashes or en-dashes. Do not commit. Do not edit process/ except process/index.html.
+
+exec
+/bin/bash -lc "cat > /tmp/r41-layout.py <<'PY'
+from pathlib import Path
+p=Path('web/index.html')
+s=p.read_text()
+def part(a,b): return s[s.index(a):s.index(b,s.index(a))]
+def icon(path, cls=''):
+    return f'<svg {cls}viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"{path}\"/></svg>'
+def action(id,key,label,path,attrs='',extra=''):
+    return f'          <button type=\"button\" id=\"{id}\" data-i18n-aria=\"{key}\" data-i18n-title=\"{key}\" aria-label=\"{label}\" title=\"{label}\" {attrs}>{path}{extra}</button>'
+items=[
+ ('shoot','shoot','Tirer','M3 21 16 8 M18 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6','class=\"primary\"'),
+ ('play-pause','play','Lire','M8 5l12 7-12 7Z','disabled'),
+ ('step-back','stepBack','Image précédente','M5 5v14 M19 5 8 12l11 7Z','disabled'),
+ ('step-forward','stepForward','Image suivante','M19 5v14 M5 5l11 7-11 7Z','disabled'),
+ ('reset','reset','Réinitialiser','M3 11a9 9 0 1 1 2 7 M3 4v7h7',''),
+ ('edit-layout','editLayout','Revenir au placement','M10 5 3 12l7 7 M3 12h18','disabled'),
+ ('random-layout','random','Placement aléatoire','M4 4h16v16H4Z M8 8h.1 M12 12h.1 M16 16h.1',''),
+ ('solve','solve','Résoudre','M9 18h6 M10 21h4 M8 14a6 6 0 1 1 8 0l-1 2H9Z',''),
+ ('probability-run','probabilityRun','Simuler les tirs','M3 3v18h18 M8 17v-4 M13 17V8 M18 17V5',''),
+]
+actions=[]
+for id,key,label,path,attrs in items:
+    if id=='play-pause':
+        actions.append(action(id,key,label,icon(path,'id=\"play-icon\" '),attrs,icon('M9 5v14 M15 5v14','id=\"pause-icon\" hidden ')))
+    else:
+        actions.append(action(id,key,label,icon(path),attrs))
+angle=part('        <div class=\"angle-heading\">','        <div class=\"field-heading speed-heading\">')
+speed=part('        <div class=\"field-heading speed-heading\">','        <div class=\"field-heading\"><label for=\"rate\"')
+toolbar='''    <section class=\"action-bar card\" data-i18n-aria=\"shotControls\" aria-label=\"Commandes de simulation\">
+      <div class=\"action-buttons\" role=\"group\" data-i18n-aria=\"actions\" aria-label=\"Actions\">
+'''+ '\\n'.join(actions)+'''
+      </div>
+      <div class=\"quick-field\">
+        <div class=\"field-heading\"><label for=\"timeline\" data-i18n=\"timeline\">Temps du tir</label><output id=\"time\" for=\"timeline\">0,000 s</output></div>
+        <input type=\"range\" id=\"timeline\" min=\"0\" max=\"0\" step=\"any\" value=\"0\" disabled>
+      </div>
+      <div class=\"quick-field\">
+'''+angle+'''      </div>
+      <div class=\"quick-field\">
+'''+speed+'''      </div>
+    </section>
+'''
+display=part('          <div class=\"view-tabs\"', '        <section class=\"card view view-2d\">') if '          <div class=\"view-tabs\"' in s else part('        <div class=\"view-tabs\"', '        <section class=\"card view view-2d\">')
+acceptance=part('          <div class=\"acceptance-controls\">','          <p class=\"view-footer\"')
+camera=part('          <div class=\"view-footer camera\"', '        </section>\\n      </div>')
+rate=part('        <div class=\"field-heading\"><label for=\"rate\"','        <fieldset class=\"physics-settings\">')
+table=part('        <label for=\"table-type\"','        <fieldset class=\"coordinates\">')
+table='\\n'.join(line for line in table.splitlines() if 'id=\"random-layout\"' not in line)+'\\n'
+positions=part('        <fieldset class=\"coordinates\">','        <div class=\"angle-heading\">')
+physics=part('        <fieldset class=\"physics-settings\">','        <p class=\"speed-bound\">')
+physics=physics.replace('          <button type=\"button\" id=\"reset-physics\"', '''          <div class=\"field-heading\"><label for=\"ball-restitution\" data-i18n=\"ballRestitution\">Restitution entre billes</label><output id=\"ball-restitution-value\" for=\"ball-restitution\">1,00</output></div>
+          <input id=\"ball-restitution\" type=\"range\" min=\"0\" max=\"1\" step=\"0.01\" value=\"1\" aria-describedby=\"ball-restitution-help\">
+          <p id=\"ball-restitution-help\" data-i18n=\"ballRestitutionHelp\"></p>
+          <button type=\"button\" id=\"reset-physics\"''')
+prob=part('      <p data-i18n=\"probabilityHelp\">','    </section>\\n  </main>')
+prob=prob.replace('data-i18n=\"probabilityHelp\">Ajustez les vitesses et lancez des tirs aléatoires sur le placement initial actuel.', 'data-i18n=\"probabilityHelp\">').replace('        <button type=\"submit\" data-i18n=\"probabilityRun\">Simuler les tirs</button>\\n','')
+prob=prob.replace('      <progress', '      <p data-i18n=\"probabilitySeedHelp\"></p>\\n      <progress')
+prob=prob.replace('      <div id=\"probability-plots\" hidden>','      <div id=\"probability-plots\" hidden>\\n        <p data-i18n=\"probabilityNumbers\"></p>')
+for key in ['Directions', 'Convergence']:
+    target=f'aria-labelledby=\"probability-{key.lower()}-label\"></svg>'
+    prob=prob.replace(target,target+f'\\n            <p data-i18n=\"probability{key}Help\"></p>')
+tabs=[('table','tableTab','Table',table), ('physics','physicsTab','Physique',physics), ('positions','positionsTab','Positions',positions), ('display','displayTab','Affichage',display+camera+acceptance+rate), ('probability','probability','Probabilité',prob)]
+settings='''      <aside class=\"card controls\" data-i18n-aria=\"settings\" aria-label=\"Réglages\">
+        <div class=\"settings-tabs\" role=\"tablist\" data-i18n-aria=\"settings\" aria-label=\"Réglages\">
+'''
+for i,(id,key,label,_) in enumerate(tabs):
+    selected='false\" tabindex=\"-1' if i else 'true'
+    settings+=f'          <button type=\"button\" role=\"tab\" id=\"tab-{id}\" aria-controls=\"panel-{id}\" aria-selected=\"{selected}\" data-setting=\"{id}\" data-i18n=\"{key}\">{label}</button>\\n'
+settings+='        </div>\\n'
+for i,(id,_,_,content) in enumerate(tabs):
+    hidden=' hidden' if i else ''
+    settings+=f'        <section class=\"settings-panel {id}\" role=\"tabpanel\" id=\"panel-{id}\" aria-labelledby=\"tab-{id}\" tabindex=\"0\"{hidden}>\\n{content}        </section>\\n'
+settings+='      </aside>\\n'
+views=part('      <div class=\"views\"','      <aside class=\"card controls\">').replace(display,'').replace(camera,'').replace(acceptance,'')
+results=part('    <section class=\"card results\"','    <section class=\"card results probability\"')
+results=results.replace('<output id=\"time\">0,00 s</output>', part('        <p class=\"speed-bound\">','        <div class=\"actions\">').strip())
+results=results.replace(part('        <label for=\"timeline\"','        <div class=\"kinematics-scroll\">'),'')
+plot=part('        <figure id=\"speed-figure\"','      </section>\\n      <section id=\"solution-families\"')
+results=results.replace(plot,'')
+events=part('      <div class=\"event-scroll\">','    </section>\\n    <section class=\"card results probability\"')
+events=events.replace('      <div class=\"event-scroll\">','''      <section class=\"events-panel\" aria-labelledby=\"events-title\">
+        <h3 id=\"events-title\" data-i18n=\"events\">Événements</h3>
+        <p id=\"events-empty\" data-i18n=\"noEvents\">Aucun événement enregistré.</p>
+        <div class=\"event-scroll\" id=\"event-scroll\">''')
+events=events.rstrip()+'\\n      </section>\\n'
+results=results.replace(part('      <div class=\"event-scroll\">','    </section>\\n    <section class=\"card results probability\"'),'')
+results=results.replace('      <section class=\"replay-panel\"', '      <div class=\"results-grid\">\\n      <section class=\"replay-panel\"')
+results=results.replace('      <section id=\"solution-families\"', events+'''      </div>
+      <details id=\"speed-details\" hidden>
+        <summary data-i18n=\"speedPlot\">Vitesse des trois billes au cours du temps</summary>
+'''+plot+'''      </details>
+      <section id=\"solution-families\"''')
+s=s[:s.index('    <div class=\"workspace\">')]+toolbar+'    <div class=\"workspace\">\\n'+views+settings+'    </div>\\n'+results+'  </main>\\n</body>\\n</html>\\n'
+p.write_text(s)
+PY
+python /tmp/r41-layout.py
+sed -n '210,245p' web/js/physics.js
+sed -n '1,23p' docs/en/design.md; sed -n '1,23p' docs/fr/conception.md
+rg -n 'data-setting|event|results|speed-details' web/index.html" in /home/user/lycee-biliard
+ succeeded in 0ms:
+      if (Math.hypot(x, y) <= diameter + EPS
+          && x * (ball.vx - target.vx) + y * (ball.vy - target.vy) > EPS) {
+        ids.add(ball.id);
+        ids.add(other.id);
+      }
+    }
+  }
+  return ids;
+}
+
+function resolve(event, t, table) {
+  const { type, ball, other, pocket, rail } = event;
+  const result = { t, type, ids: other ? [ball.id, other.id] : [ball.id] };
+  if (type === 'ball') {
+    const separation = Math.hypot(other.x - ball.x, other.y - ball.y);
+    const x = (other.x - ball.x) / separation;
+    const y = (other.y - ball.y) / separation;
+    const impulse = (ball.vx - other.vx) * x + (ball.vy - other.vy) * y;
+    if (!(impulse > EPS)) return null;
+    const before = [velocity(ball), velocity(other)];
+    ball.vx -= impulse * x;
+    ball.vy -= impulse * y;
+    other.vx += impulse * x;
+    other.vy += impulse * y;
+    for (const member of [ball, other]) {
+      if (Math.hypot(member.vx, member.vy) < EPS) member.vx = member.vy = 0;
+    }
+    result.data = {
+      normal: { x, y }, before, after: [velocity(ball), velocity(other)],
+      positions: [{ x: ball.x, y: ball.y }, { x: other.x, y: other.y }],
+    };
+    if (before.some(member => member.speed === 0)) {
+      const striker = before[0].speed ? 0 : 1;
+      const incoming = before[striker];
+      const projection = (incoming.vx * x + incoming.vy * y) * (striker === 0 ? 1 : -1);
+      result.data.cutAngle = Math.acos(Math.max(-1, Math.min(1, projection / incoming.speed)));
+# Lycee Billiard - physics and shot planning
+
+## Game and simplified rules
+
+This six-pocket billiards simulation is designed for French Terminale mathematics and physics-chemistry students. There are exactly three balls, the white cue ball (`cue`) and two object balls (`b1` and `b2`). Choose a direction and a launch speed of at most $6\ \mathrm{m/s}$. The cue ball must hit an object ball first among the balls it contacts, both object balls must be potted in the same shot, and the cue ball must stay on the table. The cue ball may rebound off cushions before its first ball contact.
+
+## Simulator controls
+
+### Exact starting positions
+
+Enter each ball centre as x and y in metres, to the nearest millimetre. In the 2D view, the origin is the bottom-left corner of the playing surface. The x-axis runs to the right along the long side and y points up. Dragging, random placement, presets and table changes refresh the fields. The centre must stay at least one radius from each edge, clear the full pocket cutouts and avoid overlapping another ball. The last valid position stays in use if an entry fails.
+
+### Reading the replay
+
+Use Play, Pause, the time slider and the frame buttons to inspect the three balls. The table shows position in m, velocity components and speed in m/s, and friction acceleration and its magnitude in m/s². While a ball rolls, the acceleration points opposite its velocity. At rest its acceleration is zero. In 2D, switch on the arrows or follow the trails. A cross marks a ball collision, a square a cushion and a circle a pocket. The cursor on the speed plot shows the selected time. Each rolling segment has slope −μg, horizontal zero segments mark rest, and jumps show instantaneous velocity changes.
+
+### Adjusting the physics
+
+The rolling resistance coefficient μ sets the deceleration μg. Its default is 0.015, its slider runs from 0.005 to 0.050, and typical cloth values are 0.005 to 0.015. Cushion restitution e sets the ratio of outgoing to incoming normal speed. The normal component retains a fraction e² of its kinetic energy. The default is 0.90, the slider runs from 0.50 to 1.00, and typical pool values are 0.60 to 0.90. The solver and aim overlay use the selected settings. The certified lower speed bound uses μ and assumes no cushion loss, so it remains valid for every e. [Pool equipment physics values](https://drdavepoolinfo.com/faq/physics/physical-properties/)
+
+### Estimating the probability of a successful shot
+
+In **Probability**, keep the layout and physics settings fixed. Choose 100 to 5,000 shots and a speed range (3 to 6 m/s by default). Each shot draws a direction uniformly from $[0°,360°)$ and a speed uniformly from the selected range. The seed reproduces the draws with the same settings. A success pots both object balls, keeps the cue ball on the table and hits an object ball at the first ball contact.
+# Lycee Billiard - physique et préparation d'un coup
+
+## Jeu et règles simplifiées
+
+Ce simulateur de billard à six poches s'adresse aux élèves de terminale qui suivent les spécialités mathématiques et physique-chimie. On joue avec exactement trois billes, la blanche (`cue`) et deux billes objets (`b1` et `b2`). On choisit une direction et une vitesse de lancer limitée à $6\ \mathrm{m/s}$. La première bille touchée par la blanche doit être une bille objet. Il faut empocher les deux billes objets en un seul coup et garder la blanche sur la table. La blanche peut rebondir sur une bande avant de toucher sa première bille.
+
+## Commandes du simulateur
+
+### Positions initiales au millimètre
+
+Saisissez les coordonnées x et y du centre de chaque bille en mètres, au millimètre près. En 2D, l’origine est au coin inférieur gauche de la surface de jeu. L’axe x suit la grande bande vers la droite et l’axe y monte. Les champs se mettent à jour après un glisser-déposer, un placement aléatoire, le choix d’un préréglage ou un changement de table. Le centre doit rester à au moins un rayon de chaque bord. La bille doit dégager les poches et les autres billes. La dernière position valide est conservée si la saisie est refusée.
+
+### Lire le replay
+
+Utilisez les commandes de lecture, de pause, le curseur et les boutons image par image pour examiner les trois billes. Le tableau donne la position en m, les composantes et la norme de la vitesse en m/s, ainsi que les composantes et la norme de l’accélération de frottement en m/s². Quand une bille roule, son accélération est opposée à sa vitesse. Au repos, elle est nulle. En 2D, activez les flèches ou suivez les trajectoires. Une croix marque un choc entre billes, un carré une bande et un cercle une poche. Sur le graphe de vitesse, le curseur indique l’instant choisi. Chaque portion de roulement a pour pente −μg. Les portions horizontales à zéro correspondent au repos et les sauts montrent les changements instantanés de vitesse.
+
+### Régler les paramètres physiques
+
+Le coefficient de résistance au roulement μ fixe la décélération μg. Sa valeur par défaut est 0,015, la plage de réglage va de 0,005 à 0,050 et les valeurs usuelles sur tapis vont de 0,005 à 0,015. Le coefficient de restitution des bandes e donne le rapport des vitesses normales après et avant le rebond. La composante normale conserve une fraction e² de son énergie cinétique. La valeur par défaut est 0,90, la plage va de 0,50 à 1,00 et les valeurs usuelles au pool vont de 0,60 à 0,90. Le solveur et l’aide à la visée utilisent les réglages choisis. La borne inférieure certifiée dépend de μ et suppose des rebonds sans perte. Elle reste valable pour tout e. [Valeurs physiques du matériel de pool](https://drdavepoolinfo.com/faq/physics/physical-properties/)
+
+### Estimer la probabilité de réussir un tir
+
+Dans **Probabilité**, gardez le placement et les réglages physiques fixes. Choisissez de 100 à 5 000 tirs et une plage de vitesses (3 à 6 m/s par défaut). Chaque tir utilise une direction uniforme dans $[0°,360°[$ et une vitesse uniforme dans la plage choisie. La graine reproduit les tirages avec les mêmes réglages. Un tir réussi empoche les deux billes objets, garde la blanche sur la table et touche une bille objet au premier choc entre billes.
+71:          <button type="button" role="tab" id="tab-table" aria-controls="panel-table" aria-selected="true" data-setting="table" data-i18n="tableTab">Table</button>
+72:          <button type="button" role="tab" id="tab-physics" aria-controls="panel-physics" aria-selected="false" tabindex="-1" data-setting="physics" data-i18n="physicsTab">Physique</button>
+73:          <button type="button" role="tab" id="tab-positions" aria-controls="panel-positions" aria-selected="false" tabindex="-1" data-setting="positions" data-i18n="positionsTab">Positions</button>
+74:          <button type="button" role="tab" id="tab-display" aria-controls="panel-display" aria-selected="false" tabindex="-1" data-setting="display" data-i18n="displayTab">Affichage</button>
+75:          <button type="button" role="tab" id="tab-probability" aria-controls="panel-probability" aria-selected="false" tabindex="-1" data-setting="probability" data-i18n="probability">Probabilité</button>
+191:    <section class="card results" aria-labelledby="results-title">
+192:      <div class="results-header"><h2 id="results-title" data-i18n="results">Résultats</h2><p class="speed-bound"><span data-i18n="speedBound">Borne inférieure certifiée</span> <output id="speed-bound"></output></p></div>
+195:      <div class="results-grid">
+209:      <section class="events-panel" aria-labelledby="events-title">
+210:        <h3 id="events-title" data-i18n="events">Événements</h3>
+211:        <p id="events-empty" data-i18n="noEvents">Aucun événement enregistré.</p>
+212:        <div class="event-scroll" id="event-scroll">
+213:        <table id="event-table" hidden>
+214:          <thead><tr><th scope="col" data-i18n="time">Temps</th><th scope="col" data-i18n="event">Événement</th><th scope="col" data-i18n="details">Détails</th></tr></thead>
+215:          <tbody id="events"></tbody>
+220:      <details id="speed-details" hidden>
+
+exec
+/bin/bash -lc "sed -n '265,320p;480,490p' web/js/ui.js; rg -n 'createState|table:' web/js/physics.js; cat package.json; ls -a /tmp | head -35; rg -n 'stepBack|play:|pause:|rate:|settings:|familyPlay' web/js/i18n.js; rg -n 'ball|elastic' tests/engine.test.mjs | head -25" in /home/user/lycee-biliard
+ succeeded in 0ms:
+    element.replaceChildren(...messages.map(({ key, evaluated, simultaneous }) => {
+      const text = [t(key)];
+      if (Number.isFinite(evaluated)) text.push(t('evaluated') + ' · ' + number(evaluated, 0));
+      if (simultaneous > 0) text.push(t('skippedSimultaneous') + ' · ' + number(simultaneous, 0));
+      const line = document.createElement('span');
+      line.textContent = text.join(' ');
+      return line;
+    }));
+  }
+
+  function selectFamily(family) {
+    selectedFamily = family;
+    for (const [index, button] of [...familyList.querySelectorAll('button')].entries()) {
+      button.setAttribute('aria-pressed', String(families[index] === family));
+    }
+    if (!family) return;
+    const { angle, speed, events } = family.representative;
+    applySettings(normalizeDegrees(toDegrees(angle)), speed);
+    solverEvents = events;
+  }
+
+  function renderFamilies() {
+    byId('solution-families').hidden = !families.length;
+    familyList.replaceChildren(...families.map((family, index) => {
+      const { signature, angleIntervals, speedInterval, robustness } = family;
+      const { firstHit, pockets, potOrder, cushions } = signature;
+      const item = document.createElement('li');
+      const details = document.createElement('div');
+      const description = document.createElement('strong');
+      description.textContent = potOrder.map(id => t(id) + ' → ' + t(pockets[id])).join(', ');
+      const contacts = document.createElement('span');
+      contacts.textContent = t('familyFirst') + ' ' + t(firstHit) + ' · ' + t('familyCushions') + ' ' +
+        Object.entries(cushions).map(([id, count]) => t(id) + ' ' + count).join(', ');
+      const ranges = document.createElement('span');
+      const angles = angleIntervals.map(({ start, end }) => {
+        const first = number(toDegrees(start), 3);
+        const last = number(end > 2 * Math.PI ? normalizeDegrees(toDegrees(end)) : toDegrees(end), 3);
+        return (first === last ? first : first + '..' + last) + '°';
+      });
+      ranges.textContent = t('familyBounds') + ' · ' + t('angle') + ' ' + angles.join(', ') + ' · ' + t('speed') + ' ' +
+        number(speedInterval.min, 3) + '..' + number(speedInterval.max, 3) + ' m/s';
+      const tolerance = document.createElement('span');
+      tolerance.textContent = t('familyTolerance') + ' ±' + number(Math.floor(robustness.angleDegrees * 1000) / 1000, 3) +
+        '° / ±' + number(Math.floor(robustness.speed * 1000) / 1000, 3) + ' m/s';
+      details.append(description, contacts, ranges, tolerance);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = t('familyPlay');
+      button.setAttribute('aria-label', t('familyPlay') + ' ' + (index + 1));
+      button.setAttribute('aria-pressed', String(selectedFamily === family));
+      button.addEventListener('click', () => {
+        selectFamily(family);
+        views.querySelector('.view-' + views.dataset.active).scrollIntoView({ block: 'nearest' });
+        runShot();
+      });
+      item.append(details, button);
+
+  function startPlayback() {
+    if (!replay.end) return;
+    if (replay.time >= replay.end) renderReplay(0);
+    animation = { last: performance.now(), id: requestAnimationFrame(play) };
+    updateReplayControls();
+  }
+
+  function buildPlot() {
+    replay.cursor = drawSpeedPlot(byId('speed-plot'), byId('speed-legend'), simulation.frames, replay.end);
+  }
+13:export function createState(balls, table = TABLE) {
+445:      throw new Error('Ball left the table: ' + ball.id);
+{"type":"module","scripts":{"test":"node --test"}}
+.
+..
+.agents
+.aws
+.codex
+.env-manager-ready
+.git
+biliard-r31-browser.cjs
+biliard-r31-engine.log
+biliard-r31-final-tests.log
+biliard-r31-physics
+biliard-r31-solver
+biliard-r31-test2.log
+biliard-r31-test3.log
+biliard-r31-trace
+biliard-r31-verified.log
+cc-socks
+claude-0
+claude-preload.out
+code-sign
+codesign-mcp-config.json
+codex-bwrap-synthetic-mount-targets-0
+codex-daemon-0
+codex1.log
+codexlogin.log
+env-manager.log
+environment-manager-cse_01GDNQYtkgiHH9RuNh844KBV.lock
+environment-manager.out
+lycee-r27-browser.cjs
+lycee-r27-dom.mjs
+lycee-r27-slides.py
+lycee-r27-tests.log
+lycee-r30-tests.log
+lycee-r39-all.log
+lycee-r39-final.log
+42:  play: "Lire",
+44:  pause: "Pause",
+45:  stepBack: "Image précédente",
+59:  settings: 'Réglages du tir', layout: 'Placement', solvable: 'Exemple de coup',
+62:  angle: 'Angle de tir', speed: 'Vitesse initiale', rate: 'Lecture',
+91:  familyBounds: 'Bornes échantillonnées', familyTolerance: 'Marges échantillonnées', familyPlay: 'Jouer',
+140:  play: "Play",
+142:  pause: "Pause",
+143:  stepBack: "Previous frame",
+157:  settings: 'Shot settings', layout: 'Layout', solvable: 'Example shot',
+160:  angle: 'Shot angle', speed: 'Initial speed', rate: 'Playback',
+189:  familyBounds: 'Sampled bounds', familyTolerance: 'Sampled tolerances', familyPlay: 'Play',
+44:  const event = simulate(shot).events.find(event => event.type === 'ball');
+46:  assert.equal(state.balls[0].vx, 0);
+47:  assert.equal(shot.balls[0].vx, 2);
+60:test('outgoing velocities are perpendicular after an oblique hit on a stationary ball', () => {
+76:test('friction stops a ball at the analytic distance and time', () => {
+80:  near(result.final.balls[0].x, 0.3 + speed ** 2 / (2 * acceleration));
+82:  assert.equal(result.final.balls[0].vx, 0);
+125:  near(result.final.balls[0].y, 0);
+131:test('a ball aimed within a radius of a mouth endpoint hits the jaw first', () => {
+137:  assertOnTable(final.balls[0]);
+145:  near(final.balls[0].x, 4.5625 * .0254 / (2 * Math.SQRT2));
+146:  near(final.balls[0].y, final.balls[0].x);
+149:function assertOnTable(ball) {
+150:  assert.equal(ball.potted, false);
+151:  assert.equal(ball.out, false);
+152:  assert.ok(ball.x >= 0 && ball.x <= TABLE.L);
+153:  assert.ok(ball.y >= 0 && ball.y <= TABLE.W);
+161:  assert.equal(final.balls[0].out, true);
+162:  near(final.balls[0].x, 0);
+167:  const state = createState(solvable.balls);
+169:  assert.deepEqual(replay.final.balls.map(ball => ball.potted), [false, true, true]);
+170:  assertOnTable(replay.final.balls[0]);
+172:  const certified = solve(createState(impossible.balls), { maxSpeed: impossible.maxSpeed });
+177:test('two moving balls collide at finite-radius contact even with a large dt', () => {
+179:  state.balls[0].vx = 6;
+
+codex
+The toolbar and five settings tabs are in place. The physics engine currently assumes perfectly elastic ball collisions, so I’ll keep 1.00 as the default and make the new restitution slider apply to shots, solver validation, and Monte Carlo trials.
+exec
+/bin/bash -lc "python - <<'PY'
+from pathlib import Path
+p=Path('web/js/ui.js')
+s=p.read_text()
+s=s.replace(\"  const timeline = byId('timeline');\", \"\"\"  const ballRestitutionInput = byId('ball-restitution');
+  const timeline = byId('timeline');\"\"\")
+s=s.replace('  let time = 0;', \"\"\"  let time = 0;
+  let eventRows = [];
+  let activeEventRow;
+  const eventScroll = byId('event-scroll');\"\"\")
+s=s.replace(\"    byId('restitution-value').textContent = number(table.e, 2, true);\", \"\"\"    byId('restitution-value').textContent = number(table.e, 2, true);
+    byId('ball-restitution-value').textContent = number(table.ballRestitution, 2, true);\"\"\")
+s=s.replace(\"t('familyPlay')\",\"t('familySelect')\")
+s=s.replace(\"\"\"        selectFamily(family);
+        views.querySelector('.view-' + views.dataset.active).scrollIntoView({ block: 'nearest' });
+        runShot();\"\"\", \"\"\"        clearRun();
+        selectFamily(family);
+        renderEvents();
+        showVerdict();
+        preview();\"\"\")
+s=s.replace(\"    timeline.value = 0;\\n    byId('speed-figure').hidden = true;\", \"\"\"    timeline.value = timeline.max = 0;
+    byId('speed-details').hidden = true;\"\"\")
+s=s.replace(\"    playButton.textContent = t(animation ? 'pause' : 'play');\", \"\"\"    const label = t(animation ? 'pause' : 'play');
+    playButton.setAttribute('aria-label', label);
+    playButton.title = label;
+    byId('play-icon').toggleAttribute('hidden', Boolean(animation));
+    byId('pause-icon').toggleAttribute('hidden', "'!animation);""")
+s=s.replace("    replay.cursor(playbackTime);", """    replay.cursor(playbackTime);
+    highlightEvent(playbackTime);""")
+s=s.replace("  function runShot() {", "  function runShot(eventTime) {")
+s=s.replace("      byId('"'speed-figure').hidden = false;\",\"      byId('speed-details').hidden = false;\")
+s=s.replace(\"      renderReplay(0);\\n      startPlayback();\", \"\"\"      renderReplay(eventTime === undefined ? 0 : Math.min(eventTime, end));
+      if (eventTime === undefined) startPlayback();\"\"\")
+s=s.replace(\"  function renderEvents() {\", \"\"\"  function highlightEvent(cursor) {
+    const index = simulation?.events[0]?.t <= cursor ? frameIndex(simulation.events, cursor) : -1;
+    const row = eventRows[index];
+    if (row === activeEventRow) return;
+    activeEventRow?.removeAttribute('aria-current');
+    activeEventRow = row;
+    if ("'!row) {
+      eventScroll.scrollTop = 0;
+      return;
+    }
+    row.setAttribute('"'aria-current', 'true');
+    const bounds = eventScroll.getBoundingClientRect();
+    const visible = row.getBoundingClientRect();
+    if (visible.top < bounds.top) eventScroll.scrollTop += visible.top - bounds.top;
+    else if (visible.bottom > bounds.bottom) eventScroll.scrollTop += visible.bottom - bounds.bottom;
+  }
+
+  function renderEvents() {\"\"\")
+s=s.replace(\"    table.hidden = "'!events.length;","""    table.hidden = !events.length;
+    byId('"'events-empty').hidden = Boolean(events.length);
+    eventRows = [];
+    activeEventRow = undefined;
+    eventScroll.scrollTop = 0;\"\"\")
+s=s.replace(\"\"\"      for (const value of [number(event.t, 3) + ' s', t(event.type), details.join(' · ')]) {\"\"\", \"\"\"      const jump = document.createElement('button');
+      jump.type = 'button';
+      jump.textContent = number(event.t, 3) + ' s';
+      jump.setAttribute('aria-label', t('jumpToEvent') + ' ' + jump.textContent + ' · ' + t(event.type));
+      row.addEventListener('click', () => {
+        if ("'!replay) {
+          runShot(event.t);
+          return;
+        }
+        pauseReplay();
+        renderReplay(event.t);
+      });
+      const timeCell = row.insertCell();
+      timeCell.append(jump);
+      for (const value of [t(event.type), details.join('"' · ')]) {\"\"\")
+s=s.replace(\"      fragment.append(row);\", \"      eventRows.push(row);\\n      fragment.append(row);\")
+s=s.replace(\"table = { ...table, mu: Number(muInput.value), e: Number(restitutionInput.value) };\", \"\"\"table = { ...table, mu: Number(muInput.value), e: Number(restitutionInput.value),
+      ballRestitution: Number(ballRestitutionInput.value) };\"\"\")
+s=s.replace(\"  restitutionInput.addEventListener('input', updateParameters);\",\"  restitutionInput.addEventListener('input', updateParameters);\\n  ballRestitutionInput.addEventListener('input', updateParameters);\")
+s=s.replace(\"    restitutionInput.value = TABLE.e;\", \"    restitutionInput.value = TABLE.e;\\n    ballRestitutionInput.value = TABLE.ballRestitution;\")
+s=s.replace(\"function selectTable(definition, { mu, e } = table) {\\n    table = { ...definition, mu, e };\",\"function selectTable(definition, { mu, e, ballRestitution } = table) {\\n    table = { ...definition, mu, e, ballRestitution };\")
+s=s.replace(\"    restitutionInput.value = e;\", \"    restitutionInput.value = e;\\n    ballRestitutionInput.value = ballRestitution;\")
+s=s.replace(\"shootButton.addEventListener('click', runShot);\", \"shootButton.addEventListener('click', () => runShot());\")
+s=s.replace(\"  bindLanguage(showLanguage);\", \"\"\"  const settingTabs = [...document.querySelectorAll('[data-setting]')];
+  function showSettings(tab) {
+    for (const choice of settingTabs) {
+      const selected = choice === tab;
+      choice.setAttribute('aria-selected', String(selected));
+      choice.tabIndex = selected ? 0 : -1;
+      byId('panel-' + choice.dataset.setting).hidden = "'!selected;
+    }
+  }
+  for (const [index, tab] of settingTabs.entries()) {
+    tab.addEventListener('"'click', () => showSettings(tab));
+    tab.addEventListener('keydown', event => {
+      const last = settingTabs.length - 1;
+      const next = { ArrowLeft: (index + last) % settingTabs.length,
+        ArrowRight: (index + 1) % settingTabs.length, Home: 0, End: last }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      showSettings(settingTabs[next]);
+      settingTabs[next].focus();
+    });
+  }
+  byId('probability-run').addEventListener('click', () => {
+    showSettings(byId('tab-probability'));
+    byId('panel-probability').scrollIntoView({ block: 'nearest' });
+    byId('probability-form').requestSubmit();
+  });
+
+  bindLanguage(showLanguage);\"\"\")
+p.write_text(s)
+p=Path('web/js/tables.js')
+s=p.read_text().replace('e: .9, pockets','e: .9, ballRestitution: 1, pockets')
+p.write_text(s)
+p=Path('web/js/physics.js')
+s=p.read_text().replace('const impulse = (ball.vx - other.vx) * x + (ball.vy - other.vy) * y;\\n    if ("'!(impulse > EPS)) return null;'"', '''const closingSpeed = (ball.vx - other.vx) * x + (ball.vy - other.vy) * y;
+    if ("'!(closingSpeed > EPS)) return null;
+    const impulse = (1 + (table.ballRestitution ?? TABLE.ballRestitution)) / 2 * closingSpeed;'"''')
+p.write_text(s)
+PY
+cat > /tmp/r41-i18n.py <<'PY'
+from pathlib import Path
+p=Path('web/js/i18n.js')
+s=p.read_text()
+values = {
+ 'shotControls': ('Commandes de simulation', 'Simulation controls'),
+ 'actions': ('Actions', 'Actions'),
+ 'tableTab': ('Table', 'Table'),
+ 'physicsTab': ('Physique', 'Physics'),
+ 'positionsTab': ('Positions', 'Positions'),
+ 'displayTab': ('Affichage', 'Display'),
+ 'bothViews': ('Les deux vues', 'Both views'),
+ 'events': ('Événements', 'Events'),
+ 'noEvents': ('Aucun événement enregistré.', 'No events recorded.'),
+ 'jumpToEvent': ('Aller à', 'Jump to'),
+ 'ballRestitution': ('Restitution entre billes', 'Ball restitution'),
+ 'ballRestitutionHelp': ('À 1, le choc conserve l’énergie. À 0, les deux billes ont la même vitesse le long de la ligne de leurs centres juste après le choc.', 'At 1, the collision conserves energy. At 0, both balls have the same speed along the line joining their centres just after impact.'),
+ 'probabilitySeedHelp': ('Avec la même graine et les mêmes réglages, on retrouve la même série de tirs.', 'The same seed and settings reproduce the same series of shots.'),
+ 'probabilityNumbers': ('N est le nombre de tirs. Les réussites sont les tirs qui respectent la règle. La fréquence est le nombre de réussites divisé par N, en pourcentage.', 'N is the number of shots. Successes are shots that follow the rule. The frequency is the number of successes divided by N, shown as a percentage.'),
+ 'probabilityDirectionsHelp': ('Chaque barre compte les tirs réussis dans un groupe d’angles de 10°. Les barres hautes indiquent les directions qui ont donné le plus de réussites.', 'Each bar counts successful shots in a 10° range. Taller bars show which directions produced the most successes.'),
+ 'probabilityConvergenceHelp': ('Après chaque tir, on recalcule la fréquence. Quand le nombre de tirs augmente, elle tend à se rapprocher de la probabilité réelle, selon la loi des grands nombres.', 'The frequency is recalculated after each shot. As the number of shots grows, it tends to approach the true probability by the law of large numbers.'),
+}
+import json
+for index, lang in enumerate(['fr','en']):
+    start=s.index('const '+lang+' = {')+len('const '+lang+' = {')
+    s=s[:start]+''.join('\\n  '+key+': '+json.dumps(pair[index], ensure_ascii=False)+',' for key,pair in values.items())+s[start:]
+pairs = {
+ 'Ajustez les vitesses et lancez des tirs aléatoires sur le placement initial actuel.': 'Sur ce placement, on lance N tirs de direction et de vitesse aléatoires dans la plage choisie pour la vitesse. Un tir réussit si la blanche touche d’abord une bille objet, que la jaune et la rouge sont empochées et que la blanche reste en jeu.',
+ 'Set the speed range and sample random shots from the current starting layout.': 'From the current layout, try N shots with random directions and speeds in the chosen speed range. A shot succeeds if the cue ball first hits an object ball, the yellow and red are potted, and the cue ball stays on the table.',
+ 'Nombre de tirs\"':'Nombre de tirs N\"',
+ 'Number of shots\"':'Number of shots N\"',
+ 'Sur des séries répétées, l’intervalle de Wilson à 95 % contient la probabilité réelle dans environ 95 % des cas.': 'Les deux bornes de l’intervalle à 95 % donnent une idée de la précision de l’estimation. Si on répétait l’expérience, environ 95 intervalles sur 100 contiendraient la probabilité réelle.',
+ 'Across repeated experiments, the 95% Wilson interval contains the true probability about 95% of the time.': 'The two ends of the 95% interval give a sense of how precise the estimate is. If we repeated the experiment, about 95 intervals out of 100 would contain the true probability.',
+ \"familyPlay: 'Jouer'\": \"familySelect: 'Choisir ce tir'\",
+ \"familyPlay: 'Play'\": \"familySelect: 'Select shot'\",
+ \"rate: 'Lecture'\": \"rate: 'Vitesse de lecture'\",
+ \"rate: 'Playback'\": \"rate: 'Playback speed'\",
+}
+for old,new in pairs.items():
+    assert old in s, old
+    s=s.replace(old,new)
+s=s.replace(\"  for (const element of document.querySelectorAll('[data-i18n-aria]')) {\", \"\"\"  for (const element of document.querySelectorAll('[data-i18n-title]')) {
+    element.title = t(element.dataset.i18nTitle);
+  }
+  for (const element of document.querySelectorAll('[data-i18n-aria]')) {\"\"\")
+p.write_text(s)
+PY
+python /tmp/r41-i18n.py
+node --test > /tmp/r41-tests.log" in /home/user/lycee-biliard
+ exited 1 in 25488ms:
+exec
+/bin/bash -lc "sed -n '50,69p' /tmp/r41-tests.log; node -v; sed -n '115,245p' web/index.html; sed -n '32,75p' tests/engine.test.mjs; sed -n '1,36p' web/js/physics.js; rg -n 'speed-figure|replay|restitution|elastic|élastique' docs/{en,fr}/index.html | head -25" in /home/user/lycee-biliard
+ succeeded in 0ms:
+# Subtest: tests/tables.test.mjs
+ok 9 - tests/tables.test.mjs
+  ---
+  duration_ms: 3786.104071
+  type: 'test'
+  ...
+# Subtest: tests/ui-replay.test.mjs
+not ok 10 - tests/ui-replay.test.mjs
+  ---
+  duration_ms: 90.709291
+  type: 'test'
+  location: '/home/user/lycee-biliard/tests/ui-replay.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 11 - tests/view2d.test.mjs
+v22.23.5
+          <p class="coordinate-error" id="cue-coordinate-error" role="status" hidden></p>
+          <div class="coordinate-row" role="group" data-i18n-aria="b1" aria-label="Jaune">
+            <span data-i18n="b1">Jaune</span>
+            <label>x <input type="number" step="0.001" inputmode="decimal" data-ball="b1" data-axis="x" aria-describedby="b1-coordinate-error"></label>
+            <label>y <input type="number" step="0.001" inputmode="decimal" data-ball="b1" data-axis="y" aria-describedby="b1-coordinate-error"></label>
+          </div>
+          <p class="coordinate-error" id="b1-coordinate-error" role="status" hidden></p>
+          <div class="coordinate-row" role="group" data-i18n-aria="b2" aria-label="Rouge">
+            <span data-i18n="b2">Rouge</span>
+            <label>x <input type="number" step="0.001" inputmode="decimal" data-ball="b2" data-axis="x" aria-describedby="b2-coordinate-error"></label>
+            <label>y <input type="number" step="0.001" inputmode="decimal" data-ball="b2" data-axis="y" aria-describedby="b2-coordinate-error"></label>
+          </div>
+          <p class="coordinate-error" id="b2-coordinate-error" role="status" hidden></p>
+        </fieldset>
+        </section>
+        <section class="settings-panel display" role="tabpanel" id="panel-display" aria-labelledby="tab-display" tabindex="0" hidden>
+          <div class="view-tabs" role="group" data-i18n-aria="views" aria-label="Vues de la table">
+            <button type="button" data-view="both" aria-pressed="true" data-i18n="bothViews">Les deux vues</button>
+            <button type="button" data-view="2d" aria-pressed="false">2D</button>
+            <button type="button" data-view="3d" aria-pressed="false">3D</button>
+          </div>
+            <div class="view-footer camera" role="group" data-i18n-aria="camera" aria-label="Caméra">
+              <button type="button" data-camera="top" data-i18n="cameraTop">Dessus</button>
+              <button type="button" data-camera="side" data-i18n="cameraSide">Côté</button>
+              <button type="button" data-camera="cue" data-i18n="cameraCue">Bille blanche</button>
+            </div>
+            <div class="acceptance-controls">
+              <button type="button" id="acceptance-toggle" aria-pressed="false" aria-controls="acceptance-options" data-i18n="acceptance">Angles de visée</button>
+              <div id="acceptance-options" hidden>
+                <label for="acceptance-ball" data-i18n="objectBall">Bille objet</label>
+                <select id="acceptance-ball">
+                  <option value="" data-i18n="noObjectBall">Aucune</option>
+                  <option value="b1" data-i18n="b1">Jaune</option>
+                  <option value="b2" data-i18n="b2">Rouge</option>
+                </select>
+                <label for="acceptance-pocket" data-i18n="targetPocket">Poche cible</label>
+                <select id="acceptance-pocket"></select>
+              </div>
+            </div>
+            <div class="replay-options">
+              <label><input id="velocity-arrows" type="checkbox" checked> <span data-i18n="velocityArrows">Vecteurs vitesse</span></label>
+              <label><input id="acceleration-arrows" type="checkbox"> <span data-i18n="accelerationArrows">Vecteurs accélération</span></label>
+              <label><input id="trails" type="checkbox" checked> <span data-i18n="trails">Trajectoires et événements</span></label>
+              <small data-i18n="markerLegend">× choc · □ bande · ○ poche</small>
+            </div>
+          <div class="field-heading"><label for="rate" data-i18n="rate">Lecture</label><output id="rate-value" for="rate">1×</output></div>
+          <input id="rate" type="range" min="0.25" max="2" value="1" step="0.25">
+        </section>
+        <section class="settings-panel probability" role="tabpanel" id="panel-probability" aria-labelledby="tab-probability" tabindex="0" hidden>
+        <p data-i18n="probabilityHelp"></p>
+        <form id="probability-form">
+          <label><span data-i18n="probabilityShots">Nombre de tirs</span><input name="count" type="number" min="100" max="5000" step="1" value="1000" required></label>
+          <label><span data-i18n="probabilityMin">Vitesse min. (m/s)</span><input name="minSpeed" type="number" min="0" max="6" step="any" value="3" required></label>
+          <label><span data-i18n="probabilityMax">Vitesse max. (m/s)</span><input name="maxSpeed" type="number" min="0" max="6" step="any" value="6" required></label>
+          <label><span data-i18n="probabilitySeed">Graine</span><input name="seed" type="number" min="0" max="4294967295" step="1" value="37" required></label>
+        </form>
+        <p data-i18n="probabilitySeedHelp"></p>
+        <progress id="probability-progress" max="1000" value="0" data-i18n-aria="probabilityProgress" aria-label="Progression des tirs" hidden></progress>
+        <p id="probability-status" role="status"></p>
+        <div id="probability-plots" hidden>
+          <p data-i18n="probabilityNumbers"></p>
+          <p data-i18n="probabilityIntervalHelp">Sur des séries répétées, l’intervalle de Wilson à 95 % contient la probabilité réelle dans environ 95 % des cas.</p>
+          <div class="probability-charts">
+            <figure>
+              <figcaption id="probability-direction-label" data-i18n="probabilityDirections">Nombre de réussites par tranche de 10°</figcaption>
+              <svg id="probability-directions" viewBox="0 0 520 166" role="img" aria-labelledby="probability-direction-label"></svg>
+            </figure>
+            <figure>
+              <figcaption id="probability-convergence-label" data-i18n="probabilityConvergence">Fréquence cumulée selon le nombre de tirs</figcaption>
+              <svg id="probability-convergence" viewBox="0 0 520 166" role="img" aria-labelledby="probability-convergence-label"></svg>
+              <p data-i18n="probabilityConvergenceHelp"></p>
+            </figure>
+          </div>
+        </div>
+        </section>
+      </aside>
+    </div>
+    <section class="card results" aria-labelledby="results-title">
+      <div class="results-header"><h2 id="results-title" data-i18n="results">Résultats</h2><p class="speed-bound"><span data-i18n="speedBound">Borne inférieure certifiée</span> <output id="speed-bound"></output></p></div>
+      <p id="verdict" role="status"></p>
+      <p id="acceptance-result" role="status" hidden></p>
+      <div class="results-grid">
+        <section class="replay-panel" aria-labelledby="kinematics-title">
+          <h3 id="kinematics-title" data-i18n="kinematics">Cinématique</h3>
+          <div class="kinematics-scroll">
+            <table>
+              <thead><tr>
+                <th scope="col" data-i18n="ballColumn">Bille</th><th scope="col">x (m)</th><th scope="col">y (m)</th>
+                <th scope="col">vₓ (m/s)</th><th scope="col">vᵧ (m/s)</th><th scope="col">|v| (m/s)</th>
+                <th scope="col">aₓ (m/s²)</th><th scope="col">aᵧ (m/s²)</th><th scope="col">|a| (m/s²)</th>
+              </tr></thead>
+              <tbody id="kinematics"></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="events-panel" aria-labelledby="events-title">
+          <h3 id="events-title" data-i18n="events">Événements</h3>
+          <p id="events-empty" data-i18n="noEvents">Aucun événement enregistré.</p>
+          <div class="event-scroll" id="event-scroll">
+            <table id="event-table" hidden>
+              <thead><tr><th scope="col" data-i18n="time">Temps</th><th scope="col" data-i18n="event">Événement</th><th scope="col" data-i18n="details">Détails</th></tr></thead>
+              <tbody id="events"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+      <details id="speed-details" hidden>
+        <summary data-i18n="speedPlot">Vitesse des trois billes au cours du temps</summary>
+        <figure id="speed-figure">
+          <figcaption data-i18n="plotHelp">Vitesse |v| en fonction du temps. En mouvement, la pente vaut −μg entre les événements. Les sauts marquent les chocs ou les sorties.</figcaption>
+          <svg id="speed-plot" viewBox="0 0 520 135" role="img" data-i18n-aria="speedPlot" aria-label="Vitesse des trois billes au cours du temps"></svg>
+          <div id="speed-legend"></div>
+        </figure>
+      </details>
+      <section id="solution-families" aria-labelledby="families-title" hidden>
+        <h3 id="families-title" data-i18n="families">Familles de solutions</h3>
+        <p data-i18n="familyRanking">Classées par marge angulaire, puis par marge de vitesse. Chaque marge varie un seul réglage à la fois.</p>
+        <ol id="family-list"></ol>
+      </section>
+    </section>
+  </main>
+</body>
+</html>
+
+function near(actual, expected, tolerance = 1e-8) {
+  assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} differs from ${expected}`);
+}
+
+function obliqueImpact() {
+  const state = createState([
+    { id: 'cue', x: 0.4, y: 0.6 },
+    { id: 'b1', x: 0.8, y: 0.63 },
+    { id: 'b2', x: 2, y: 0.8 },
+  ]);
+  const shot = shoot(state, 0, 2);
+  const event = simulate(shot).events.find(event => event.type === 'ball');
+  assert.deepEqual(event.ids, ['cue', 'b1']);
+  assert.equal(state.balls[0].vx, 0);
+  assert.equal(shot.balls[0].vx, 2);
+  return event.data;
+}
+
+test('an oblique collision conserves vector momentum and kinetic energy', () => {
+  const { before, after } = obliqueImpact();
+  const momentum = (pair, axis) => TABLE.m * (pair[0][axis] + pair[1][axis]);
+  const energy = pair => 0.5 * TABLE.m * (pair[0].speed ** 2 + pair[1].speed ** 2);
+  near(momentum(before, 'vx'), momentum(after, 'vx'));
+  near(momentum(before, 'vy'), momentum(after, 'vy'));
+  near(energy(before), energy(after));
+});
+
+test('outgoing velocities are perpendicular after an oblique hit on a stationary ball', () => {
+  const { after: [cue, object], cutAngle: angle } = obliqueImpact();
+  assert.ok(cue.speed > 0 && object.speed > 0);
+  near(cue.vx * object.vx + cue.vy * object.vy, 0);
+  near(angle, Math.asin(0.03 / (2 * TABLE.R)));
+});
+
+test('a cushion reverses and scales only the normal component', () => {
+  const state = createState([{ id: 'cue', x: 0.2, y: 0.6 }]);
+  const event = simulate(shoot(state, Math.PI - 0.25, 1)).events.find(event => event.type === 'cushion');
+  assert.deepEqual(event.ids, ['cue']);
+  assert.equal(event.data.rail, 'left');
+  near(event.data.after.vx, -TABLE.e * event.data.before.vx);
+  near(event.data.after.vy, event.data.before.vy);
+});
+
+import { TABLE } from './tables.js';
+export { TABLE };
+
+const EPS = 1e-9;
+const SIMULTANEOUS_TOLERANCE = 1e-9; // seconds
+
+export function distanceToMouth(point, { a, b, width }) {
+  const fraction = ((point.x - a.x) * (b.x - a.x) + (point.y - a.y) * (b.y - a.y)) / width ** 2;
+  const t = Math.max(0, Math.min(1, fraction));
+  return Math.hypot(point.x - a.x - t * (b.x - a.x), point.y - a.y - t * (b.y - a.y));
+}
+
+export function createState(balls, table = TABLE) {
+  return {
+    t: 0, table,
+    balls: balls.map(({ id, x, y }) => ({ id, x, y, vx: 0, vy: 0, potted: false, out: false, pocket: null })),
+  };
+}
+
+function cloneState(state) {
+  return { ...state, balls: state.balls.map(ball => ({ ...ball })) };
+}
+
+export function isAtRest(state) {
+  return state.balls.every(ball => ball.vx === 0 && ball.vy === 0);
+}
+
+export function shoot(state, angleRad, speed) {
+  const shot = cloneState(state);
+  const cue = shot.balls.find(ball => ball.id === 'cue');
+  if (cue.out) return shot;
+  cue.vx = speed * Math.cos(angleRad);
+  cue.vy = speed * Math.sin(angleRad);
+  return shot;
+}
+
+
+exec
+/bin/bash -lc "head -45 docs/en/index.html; rg -n 'ready|running' web/js/i18n.js; sed -n '45,70p' web/index.html; rg -n 'acceptance|outgoing' web/js/ui.js | head -30; node --test --test-reporter=spec tests/ui-replay.test.mjs" in /home/user/lycee-biliard
+ exited 1 in 54ms:
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lycee Billiard | Physics and shot planning</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="../guide.css">
+  <link rel="stylesheet" href="../../assets/prose.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js"></script>
+  <script type="module" src="../guide.js"></script>
+</head>
+<body>
+  <nav>
+    <a href="../../index.html" data-local-link="../../index.html">Home</a>
+    <a href="../fr/index.html?lang=fr" data-doc-language="fr" aria-label="Lire la documentation en français" lang="fr" hreflang="fr">Français</a>
+    <a href="design.md">Markdown source</a>
+  </nav>
+  <p id="status" role="status" data-error="The guide could not load. Open the Markdown source above.">Loading the guide…</p>
+  <main data-source="design.md"></main>
+</body>
+</html>
+92:  ready: 'Tirez pour observer les chocs, ou lancez le solveur.',
+93:  running: 'Tir en cours…', searching: 'Recherche en cours…',
+206:  ready: 'Shoot to observe the collisions, or run the solver.',
+207:  running: 'Shot in progress…', searching: 'Searching…',
+      <div class="quick-field">
+        <div class="angle-heading">
+          <label for="angle" data-i18n="angle">Angle de tir</label>
+          <div class="angle-value"><input id="angle-number" type="number" value="45" step="any" data-i18n-aria="angle" aria-label="Angle de tir"><span>°</span></div>
+        </div>
+        <input id="angle" type="range" min="0" max="360" value="45" step="any">
+      </div>
+      <div class="quick-field">
+        <div class="field-heading speed-heading"><label for="speed" data-i18n="speed">Vitesse initiale</label><div class="speed-value"><input id="speed-number" type="number" min="0" max="6" step="any" value="1.15" data-i18n-aria="speed" aria-label="Vitesse initiale"><span>m/s</span></div></div>
+        <input id="speed" type="range" min="0" max="6" value="1.15" step="any">
+      </div>
+    </section>
+    <div class="workspace">
+      <div class="views" data-active="both">
+        <section class="card view view-2d">
+          <div class="view-header"><h2 data-i18n="top">Vue de dessus</h2><span id="table-dimensions">2,54 × 1,27 m</span></div>
+          <canvas id="table-2d" data-i18n-aria="canvas2d" aria-label="Table de billard vue de dessus"></canvas>
+          <p class="view-footer" data-i18n="drag">Faites glisser les billes en 2D pour modifier leur position de départ.</p>
+        </section>
+        <section class="card view view-3d">
+          <div class="view-header"><h2 data-i18n="three">Vue en perspective</h2><span>3D</span></div>
+          <div id="table-3d" data-i18n-aria="canvas3d" aria-label="Table de billard en trois dimensions"></div>
+        </section>
+      </div>
+      <aside class="card controls" data-i18n-aria="settings" aria-label="Réglages">
+        <div class="settings-tabs" role="tablist" data-i18n-aria="settings" aria-label="Réglages">
+14:import { acceptanceRange, minimumApproachAngle } from './acceptance.js';
+68:  const acceptanceToggle = byId('acceptance-toggle');
+69:  const acceptanceBall = byId('acceptance-ball');
+70:  const acceptancePocket = byId('acceptance-pocket');
+71:  const acceptanceResult = byId('acceptance-result');
+73:  let acceptance;
+77:    acceptancePocket.add(option);
+79:  acceptancePocket.value = 'top-middle';
+194:    current = { table, balls: frameBalls, aim, angle: toRadians(angle), acceptance: aim && acceptance, familyFan: familyFan(), ...playback };
+235:      acceptance = null;
+238:    const pocket = table.pockets.find(item => item.name === acceptancePocket.value);
+239:    const ball = balls.find(item => item.id === acceptanceBall.value);
+240:    if (acceptance?.table !== table || acceptance?.layout !== balls || acceptance?.pocket !== pocket || acceptance?.ball !== ball) {
+241:      acceptance = { table, layout: balls, pocket, ball, minimum: minimumApproachAngle(pocket.name, table),
+242:        range: ball && acceptanceRange(createState(balls, table), ball.id, pocket.name) };
+244:    const { minimum, range } = acceptance;
+247:      acceptanceResult.textContent = t(pocket.name) + ' · ' +
+257:    const reasons = [...new Set(range.rejected.map(({ reason }) => t('acceptance_' + reason)))];
+258:    acceptanceResult.textContent = [
+761:  acceptanceToggle.addEventListener('click', () => {
+763:    acceptanceToggle.setAttribute('aria-pressed', String(overlayEnabled));
+764:    byId('acceptance-options').hidden = acceptanceResult.hidden = !overlayEnabled;
+768:  for (const select of [acceptanceBall, acceptancePocket]) {
+✖ tests/ui-replay.test.mjs (124.056688ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 131.108908
+
+✖ failing tests:
+
+test at tests/ui-replay.test.mjs:1:1
+✖ tests/ui-replay.test.mjs (124.056688ms)
+  'test failed'
+
+exec
+/bin/bash -lc "python - <<'PY'
+from pathlib import Path
+p=Path('web/js/ui.js')
+s=p.read_text().replace(\"    byId('probability-form').requestSubmit();\\n\", \"\")
+p.write_text(s)
+p=Path('web/index.html')
+s=p.read_text().replace('type=\"button\" id=\"probability-run\"','type=\"submit\" form=\"probability-form\" id=\"probability-run\"')
+s=s.replace('<p data-i18n=\"probabilityHelp\"></p>', '<p data-i18n=\"probabilityHelp\">Sur ce placement, on lance N tirs de direction et de vitesse aléatoires dans la plage choisie pour la vitesse. Un tir réussit si la blanche touche d’abord une bille objet, que la jaune et la rouge sont empochées et que la blanche reste en jeu.</p>')
+s=s.replace('aria-labelledby=\"probability-direction-label\"></svg>', 'aria-labelledby=\"probability-direction-label\"></svg>\\n              <p data-i18n=\"probabilityDirectionsHelp\"></p>')
+s=s.replace('Nombre de tirs</span>', 'Nombre de tirs N</span>')
+a=s.index('        <label for=\"table-type\"'); b=s.index('      </aside>',a)
+lines=s[a:b].splitlines(keepends=True)
+section_body=False
+for i,line in enumerate(lines):
+    if line.startswith('        </section>'):
+        section_body=False
+    if section_body or i < next(j for j,line in enumerate(lines) if line.startswith('        </section>')):
+        lines[i]='  '+line
+    if line.startswith('        <section'):
+        section_body=True
+s=s[:a]+''.join(lines)+s[b:]
+p.write_text(s)
+p=Path('tests/ui-replay.test.mjs')
+s=p.read_text().replace(\"  getAttribute(name)\", \"\"\"  toggleAttribute(name, force) {
+    if (force) this.setAttribute(name, '');
+    else this.removeAttribute(name);
+  }
+  getAttribute(name)\"\"\")
+s=s.replace(\"  assert.equal(+get('speed-number').value\", \"\"\"  assert.doesNotMatch(html.slice(html.indexOf('aria-labelledby=\"results-title\"')), /id=\"(?:timeline|play-pause|step-back|step-forward)\"/);
+  assert.equal(+get('speed-number').value\"\"\",1)
+s=s.replace(\"  send('shoot', 'click');\\n  scrub(end());\", \"\"\"  send('shoot', 'click');
+  assert.equal(get('play-pause').getAttribute('aria-label'), 'Pause');
+  const [first, ...later] = get('events').children[0].children;
+  const last = later.at(-1);
+  assert.equal(first.getAttribute('aria-current'), undefined);
+  send(first, 'click');
+  assert.equal(pendingFrame, undefined);
+  assert.equal(get('play-pause').getAttribute('aria-label'), 'Play');
+  assert.equal(get('time').textContent, first.children[0].children[0].textContent);
+  assert.equal(first.getAttribute('aria-current'), 'true');
+  const firstKinematics = get('kinematics').textContent;
+  scrub(end());
+  assert.equal(first.getAttribute('aria-current'), undefined);
+  assert.equal(last.getAttribute('aria-current'), 'true');
+  assert.notEqual(get('kinematics').textContent, firstKinematics);
+  send(first, 'click');
+  assert.equal(get('kinematics').textContent, firstKinematics);
+  scrub(end());\"\"\",1)
+s=s.replace(\"  send('mu', 'input', .005);\\n  send(examples\", \"  send('mu', 'input', .005);\\n  send('ball-restitution', 'input', .8);\\n  assert.equal(get('ball-restitution-value').textContent, '0.80');\\n  send(examples\",1)
+s=s.replace(\"  assert.equal(+get('mu').value, .015);\", \"  assert.equal(+get('mu').value, .015);\\n  assert.equal(+get('ball-restitution').value, 1);\",1)
+s=s.replace(\"assert.equal(get('time').textContent, first.children[0].children[0].textContent);\",\"assert.equal(get('time').textContent, (+get('timeline').value).toFixed(3) + ' s');\")
+p.write_text(s)
+p=Path('tests/engine.test.mjs')
+s=p.read_text().replace(\"function obliqueImpact() {\",\"function obliqueImpact(table = TABLE) {\")
+s=s.replace(\"{ id: 'b2', x: 2, y: 0.8 },\\n  ]);\",\"{ id: 'b2', x: 2, y: 0.8 },\\n  ], table);\",1)
+a=s.index(\"test('outgoing velocities\")
+s=s[:a]+\"\"\"test('ball restitution scales the relative normal speed while conserving momentum', () => {
+  for (const ballRestitution of [0, 0.6]) {
+    const { before, after, normal } = obliqueImpact({ ...TABLE, ballRestitution });
+    const relativeNormal = ([a, b]) => (a.vx - b.vx) * normal.x + (a.vy - b.vy) * normal.y;
+    near(relativeNormal(after), -ballRestitution * relativeNormal(before));
+    near(after[0].vx + after[1].vx, before[0].vx + before[1].vx);
+    near(after[0].vy + after[1].vy, before[0].vy + before[1].vy);
+  }
+});
+
+\"\"\"+s[a:]
+p.write_text(s)
+PY
+node tests/ui-replay.test.mjs
+node --test > /tmp/r41-tests.log" in /home/user/lycee-biliard
+ succeeded in 27252ms:
+TAP version 13
+# Subtest: simulator controls publish replay results, restore invalid coordinates and load worked shots
+ok 1 - simulator controls publish replay results, restore invalid coordinates and load worked shots
+  ---
+  duration_ms: 110.338317
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 121.086992
+
+exec
+/bin/bash -lc "python - <<'PY'
+from pathlib import Path
+for path, en in [('docs/en/design.md', True), ('docs/fr/conception.md', False)]:
+    p=Path(path)
+    s=p.read_text()
+    if en:
+        s=s.replace('### Exact starting positions','The sticky toolbar groups shooting, playback, reset, random placement, the solver and the Monte Carlo run. Use the adjacent angle and speed sliders to set up a shot. The Table, Physics, Positions, Display and Probability tabs hold the remaining settings.\\n\\n### Exact starting positions')
+        s=s.replace('Use Play, Pause, the time slider and the frame buttons to inspect the three balls.', 'Use the toolbar to play, pause, step or scrub the shot. Results highlights the latest event at or before the chosen time and scrolls it into view. Select an event to jump to it. The kinematics table updates at the same instant.')
+        s=s.replace('The solver and aim overlay use the selected settings.', 'Ball restitution sets how much relative speed the balls retain along the line of centres after a collision. The default of 1 keeps collisions elastic. The solver and aim overlay use the selected settings.')
+        s=s.replace('In **Probability**, keep the layout and physics settings fixed.', 'Set up the experiment in **Probability**, then start it from the toolbar. The tab shows the results and explains the frequency, confidence interval and charts.')
+        s=s.replace('**Play** replays one', '**Select shot** loads a representative for **Shoot**')
+        entry='41. **R41.** Added the sticky simulation toolbar, settings tabs, synchronized event navigation and guides to the Monte Carlo results.'
+    else:
+        s=s.replace('### Positions initiales au millimètre','La barre d’outils fixe regroupe le tir, la lecture, la réinitialisation, le placement aléatoire, le solveur et le lancement de Monte-Carlo. Réglez l’angle et la vitesse juste à côté. Les onglets Table, Physique, Positions, Affichage et Probabilité regroupent les autres réglages.\\n\\n### Positions initiales au millimètre')
+        s=s.replace('Utilisez les commandes de lecture, de pause, le curseur et les boutons image par image pour examiner les trois billes.', 'Utilisez la barre d’outils pour lire, mettre en pause, avancer image par image ou déplacer le curseur. Les résultats mettent en évidence le dernier événement à l’instant choisi ou avant et le font défiler dans la liste. Sélectionnez un événement pour y aller. Le tableau cinématique se met à jour au même instant.')
+        s=s.replace('Le solveur et l’aide à la visée utilisent les réglages choisis.', 'La restitution entre billes règle la part de vitesse relative conservée le long de la ligne des centres après un choc. La valeur par défaut de 1 correspond à un choc élastique. Le solveur et l’aide à la visée utilisent les réglages choisis.')
+        s=s.replace('Dans **Probabilité**, gardez le placement et les réglages physiques fixes.', 'Préparez l’expérience dans **Probabilité**, puis lancez-la depuis la barre d’outils. L’onglet affiche les résultats et explique la fréquence, l’intervalle de confiance et les graphiques.')
+        s=s.replace('**Jouer**', '**Choisir ce tir** puis **Tirer**')
+        entry='41. **R41.** Ajout de la barre d’outils fixe, des onglets de réglages, de la navigation synchronisée par événement et des explications sur les résultats de Monte-Carlo.'
+    lines=s.splitlines(keepends=True)
+    idx=next(i for i,line in enumerate(lines) if '**R39.**' in line)
+    lines.insert(idx+1,entry+'\\n')
+    p.write_text(''.join(lines))
+p=Path('process/index.html')
+s=p.read_text().replace('    <h2 data-en=\"Prompts\">', '    <p data-en=\"R41 added a sticky simulation toolbar, settings tabs, synchronized event navigation and explanations of the Monte Carlo results.\">R41 a ajouté une barre d’outils fixe, des onglets de réglages, une navigation synchronisée par événement et des explications sur les résultats de Monte-Carlo.</p>\\n    <h2 data-en=\"Prompts\">')
+p.write_text(s)
+p=Path('web/js/i18n.js')
+s=p.read_text().replace('  probabilityFrequency: \"Fréquence\",','  probabilitySuccesses: \"Réussites\",\\n  probabilityFrequency: \"Fréquence\",').replace('  probabilityFrequency: \"Frequency\",','  probabilitySuccesses: \"Successes\",\\n  probabilityFrequency: \"Frequency\",')
+p.write_text(s)
+p=Path('web/js/probability-ui.js')
+s=p.read_text().replace('progress.hidden = "'!run || Boolean(run.error);'"','progress.hidden = "'!run || run.done || Boolean(run.error);'"')
+s=s.replace(\""'${t('"'probabilityFrequency')} "'${number(successes, 0)} / ${number(n, 0)} = ${percent(successes / n)}", "N = ${number(n, 0)} · ${t('"'probabilitySuccesses')} = "'${number(successes, 0)} · ${t('"'probabilityFrequency')} = "'${percent(successes / n)}")
+p.write_text(s)
+PY
+head -20 /tmp/lycee-r27-browser.cjs > /tmp/r41-browser.cjs
+cat >> /tmp/r41-browser.cjs <<'"'JS'
+  let browser;
+  try {
+    browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader'] });
+    const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, ignoreHTTPSErrors: true });
+    page.setDefaultTimeout(12000);
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto('http://127.0.0.1:' + server.address().port + '/web/?example=slides', { waitUntil: 'domcontentloaded' });
+    const heights = () => page.evaluate(() => [window.innerHeight, document.documentElement.scrollHeight]);
+    const fits = async label => {
+      const [viewport, content] = await heights();
+      assert.ok(content <= viewport, label + ' ' + content);
+    };
+    await page.getByRole('button', { name: 'English' }).click();
+    await fits('EN initial');
+    const tabs = page.getByRole('tablist');
+    await tabs.getByRole('tab', { name: 'Table', exact: true }).focus();
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await tabs.getByRole('tab', { name: 'Physics' }).getAttribute('aria-selected'), 'true');
+    await fits('EN physics');
+    await page.locator('#shoot').click();
+    await page.waitForSelector('#events tr');
+    const jump = page.locator('#events tr').first().getByRole('button');
+    await jump.click();
+    assert.equal(await page.locator('#play-pause').getAttribute('aria-label'), 'Play');
+    assert.equal(await page.locator('#events tr').first().getAttribute('aria-current'), 'true');
+    await page.locator('#timeline').fill(await page.locator('#timeline').getAttribute('max'));
+    assert.equal(await page.locator('#events tr').last().getAttribute('aria-current'), 'true');
+    assert.ok(await page.locator('#event-scroll').evaluate(el => el.scrollTop) > 0);
+    await fits('EN replay');
+    await page.getByRole('button', { name: 'Français' }).click();
+    await fits('FR replay');
+    await tabs.getByRole('tab', { name: 'Probabilité' }).click();
+    await page.locator('[name=count]').fill('100');
+    await page.locator('#probability-run').click();
+    await page.waitForSelector('#probability-plots:not([hidden])');
+    assert.match(await page.locator('#probability-status').innerText(), /N = 100.*Réussites.*Fréquence.*95/);
+    await fits('FR probability');
+    await page.setViewportSize({ width: 390, height: 700 });
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    assert.equal(await page.locator('.action-bar').evaluate(el => el.getBoundingClientRect().top), 0);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+    assert.deepEqual(errors, []);
+    console.log('Chromium checks passed: bilingual desktop fit, tabs, replay, Monte Carlo, mobile sticky toolbar');
+  } finally {
+    await browser?.close();
+    server.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });
+JS
+node /tmp/r41-browser.cjs" in /home/user/lycee-biliard
+ exited 1 in 0ms:
+/tmp/r41-browser.cjs:69
+})().catch(error => { console.error(error); process.exitCode = 1; });
+^
+
+SyntaxError: Missing catch or finally after try
+    at wrapSafe (node:internal/modules/cjs/loader:1713:18)
+    at Module._compile (node:internal/modules/cjs/loader:1755:20)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49
+
+Node.js v22.23.5
+
+exec
+/bin/bash -lc "sed -i '19,20d' /tmp/r41-browser.cjs
+node /tmp/r41-browser.cjs" in /home/user/lycee-biliard
+ exited 1 in 39ms:
+node:events:497
+      throw er; // Unhandled 'error' event
+      ^
+
+Error: listen EPERM: operation not permitted 127.0.0.1
+    at Server.setupListenHandle [as _listen2] (node:net:1919:21)
+    at listenInCluster (node:net:1998:12)
+    at node:net:2207:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:89:21)
+Emitted 'error' event on Server instance at:
+    at emitErrorNT (node:net:1977:8)
+    at process.processTicksAndRejections (node:internal/process/task_queues:89:21) {
+  code: 'EPERM',
+  errno: -1,
+  syscall: 'listen',
+  address: '127.0.0.1'
+}
+
+Node.js v22.23.5
+
+exec
+/bin/bash -lc 'node /tmp/r41-browser.cjs' in /home/user/lycee-biliard
+2026-12-06T17:06:46.275857Z ERROR codex_app_server::bespoke_event_handling: client approval request failed
+ exited 1:
+2026-12-06T17:06:46.277896Z ERROR codex_core::tools::router: error=exec_command failed: CreateProcess { message: "Rejected(\"approval request failed\")" }
+codex
+The tests pass, including event seeking and the new ball restitution behavior. I couldn’t run the viewport check because the environment blocked the local server and the escalation request was rejected. I’ll finish by checking the responsive CSS and bilingual text.
+exec
+/bin/bash -lc "git diff --stat
+rg -n 'Choisir ce tir|élastique|elastic' docs/{en,fr}/*.md | head -25
+sed -n '75,191p' web/index.html
+sed -n '1,120p' web/css/app.css
+rg -n 'shotTimeLimit|minimumLaunchSpeed' web/js/{physics,solver}.js" in /home/user/lycee-biliard
+ succeeded in 0ms:
+ docs/en/design.md        |  11 +-
+ docs/fr/conception.md    |  11 +-
+ process/index.html       |   1 +
+ tests/engine.test.mjs    |  14 ++-
+ tests/ui-replay.test.mjs |  24 ++++
+ web/css/app.css          | 159 +++++++++++++++--------
+ web/index.html           | 321 ++++++++++++++++++++++++++---------------------
+ web/js/i18n.js           |  57 +++++++--
+ web/js/physics.js        |   5 +-
+ web/js/probability-ui.js |   4 +-
+ web/js/tables.js         |   2 +-
+ web/js/ui.js             | 127 ++++++++++++++++---
+ 12 files changed, 501 insertions(+), 235 deletions(-)
+docs/fr/conception.md:21:Le coefficient de résistance au roulement μ fixe la décélération μg. Sa valeur par défaut est 0,015, la plage de réglage va de 0,005 à 0,050 et les valeurs usuelles sur tapis vont de 0,005 à 0,015. Le coefficient de restitution des bandes e donne le rapport des vitesses normales après et avant le rebond. La composante normale conserve une fraction e² de son énergie cinétique. La valeur par défaut est 0,90, la plage va de 0,50 à 1,00 et les valeurs usuelles au pool vont de 0,60 à 0,90. La restitution entre billes règle la part de vitesse relative conservée le long de la ligne des centres après un choc. La valeur par défaut de 1 correspond à un choc élastique. Le solveur et l’aide à la visée utilisent les réglages choisis. La borne inférieure certifiée dépend de μ et suppose des rebonds sans perte. Elle reste valable pour tout e. [Valeurs physiques du matériel de pool](https://drdavepoolinfo.com/faq/physics/physical-properties/)
+docs/fr/conception.md:154:Le « meilleur » tir offre la plus grande marge angulaire symétrique mesurée autour d’un tir représentatif. La marge en vitesse départage les ex æquo. Chaque marge maintient l’autre réglage fixe et se limite à la suite contiguë d’échantillons réussis autour du tir représentatif. Un échec coupe cette suite. Des échecs plus ponctuels peuvent se trouver entre deux échantillons. Les intervalles d’angle et les bornes de vitesse affichés projettent la zone échantillonnée sur deux axes distincts. Certaines combinaisons à l’intérieur de ces bornes peuvent échouer. Une famille découverte pendant l’affinage des bornes peut avoir un angle échantillonné isolé et une marge mesurée nulle. Dans le simulateur, **Résoudre** affiche les familles trouvées, **Choisir ce tir** puis **Tirer** rejoue un tir et l’éventail cyan montre les angles de départ échantillonnés.
+docs/en/design.md:21:The rolling resistance coefficient μ sets the deceleration μg. Its default is 0.015, its slider runs from 0.005 to 0.050, and typical cloth values are 0.005 to 0.015. Cushion restitution e sets the ratio of outgoing to incoming normal speed. The normal component retains a fraction e² of its kinetic energy. The default is 0.90, the slider runs from 0.50 to 1.00, and typical pool values are 0.60 to 0.90. Ball restitution sets how much relative speed the balls retain along the line of centres after a collision. The default of 1 keeps collisions elastic. The solver and aim overlay use the selected settings. The certified lower speed bound uses μ and assumes no cushion loss, so it remains valid for every e. [Pool equipment physics values](https://drdavepoolinfo.com/faq/physics/physical-properties/)
+          <button type="button" role="tab" id="tab-probability" aria-controls="panel-probability" aria-selected="false" tabindex="-1" data-setting="probability" data-i18n="probability">Probabilité</button>
+        </div>
+        <section class="settings-panel table" role="tabpanel" id="panel-table" aria-labelledby="tab-table" tabindex="0">
+          <label for="table-type" data-i18n="tableType">Type de table</label>
+          <select id="table-type"></select>
+          <label for="preset" data-i18n="layout">Placement</label>
+          <select id="preset">
+            <option value="solvable" data-i18n="solvable">Exemple de coup</option>
+            <option value="impossible">Coup impossible</option>
+            <option hidden value="custom" data-i18n="custom">Personnalisé</option>
+          </select>
+          <div class="example-actions">
+            <button type="button" data-example="guide" data-i18n="guideExample">Charger le tir du guide</button>
+            <button type="button" data-example="slides" data-i18n="slidesExample">Charger le tir du diaporama</button>
+          </div>
+        </section>
+        <section class="settings-panel physics" role="tabpanel" id="panel-physics" aria-labelledby="tab-physics" tabindex="0" hidden>
+          <fieldset class="physics-settings">
+            <legend data-i18n="physicsSettings">Paramètres physiques</legend>
+            <div class="field-heading"><label for="mu" data-i18n="friction">Frottement μ</label><output id="mu-value" for="mu">0,015</output></div>
+            <input id="mu" type="range" min="0.005" max="0.05" step="0.001" value="0.015" aria-describedby="mu-help">
+            <p id="mu-help" data-i18n="frictionHelp">Coefficient de résistance au roulement. Les valeurs usuelles sont de 0,005 à 0,015.</p>
+            <div class="field-heading"><label for="restitution" data-i18n="restitution">Restitution des bandes e</label><output id="restitution-value" for="restitution">0,90</output></div>
+            <input id="restitution" type="range" min="0.5" max="1" step="0.01" value="0.9" aria-describedby="restitution-help">
+            <p id="restitution-help" data-i18n="restitutionHelp">La fraction d’énergie conservée dans la composante normale vaut e². Les bandes de pool ont généralement un coefficient de 0,6 à 0,9.</p>
+            <div class="field-heading"><label for="ball-restitution" data-i18n="ballRestitution">Restitution entre billes</label><output id="ball-restitution-value" for="ball-restitution">1,00</output></div>
+            <input id="ball-restitution" type="range" min="0" max="1" step="0.01" value="1" aria-describedby="ball-restitution-help">
+            <p id="ball-restitution-help" data-i18n="ballRestitutionHelp"></p>
+            <button type="button" id="reset-physics" data-i18n="resetPhysics">Paramètres par défaut</button>
+          </fieldset>
+        </section>
+        <section class="settings-panel positions" role="tabpanel" id="panel-positions" aria-labelledby="tab-positions" tabindex="0" hidden>
+          <fieldset class="coordinates">
+            <legend data-i18n="coordinates">Coordonnées initiales</legend>
+            <p data-i18n="coordinateHelp">En mètres. Origine en bas à gauche de la surface de jeu, x le long de la grande bande, y vers le haut.</p>
+            <div class="coordinate-row" role="group" data-i18n-aria="cue" aria-label="Blanche">
+              <span data-i18n="cue">Blanche</span>
+              <label>x <input type="number" step="0.001" inputmode="decimal" data-ball="cue" data-axis="x" aria-describedby="cue-coordinate-error"></label>
+              <label>y <input type="number" step="0.001" inputmode="decimal" data-ball="cue" data-axis="y" aria-describedby="cue-coordinate-error"></label>
+            </div>
+            <p class="coordinate-error" id="cue-coordinate-error" role="status" hidden></p>
+            <div class="coordinate-row" role="group" data-i18n-aria="b1" aria-label="Jaune">
+              <span data-i18n="b1">Jaune</span>
+              <label>x <input type="number" step="0.001" inputmode="decimal" data-ball="b1" data-axis="x" aria-describedby="b1-coordinate-error"></label>
+              <label>y <input type="number" step="0.001" inputmode="decimal" data-ball="b1" data-axis="y" aria-describedby="b1-coordinate-error"></label>
+            </div>
+            <p class="coordinate-error" id="b1-coordinate-error" role="status" hidden></p>
+            <div class="coordinate-row" role="group" data-i18n-aria="b2" aria-label="Rouge">
+              <span data-i18n="b2">Rouge</span>
+              <label>x <input type="number" step="0.001" inputmode="decimal" data-ball="b2" data-axis="x" aria-describedby="b2-coordinate-error"></label>
+              <label>y <input type="number" step="0.001" inputmode="decimal" data-ball="b2" data-axis="y" aria-describedby="b2-coordinate-error"></label>
+            </div>
+            <p class="coordinate-error" id="b2-coordinate-error" role="status" hidden></p>
+          </fieldset>
+        </section>
+        <section class="settings-panel display" role="tabpanel" id="panel-display" aria-labelledby="tab-display" tabindex="0" hidden>
+            <div class="view-tabs" role="group" data-i18n-aria="views" aria-label="Vues de la table">
+              <button type="button" data-view="both" aria-pressed="true" data-i18n="bothViews">Les deux vues</button>
+              <button type="button" data-view="2d" aria-pressed="false">2D</button>
+              <button type="button" data-view="3d" aria-pressed="false">3D</button>
+            </div>
+              <div class="view-footer camera" role="group" data-i18n-aria="camera" aria-label="Caméra">
+                <button type="button" data-camera="top" data-i18n="cameraTop">Dessus</button>
+                <button type="button" data-camera="side" data-i18n="cameraSide">Côté</button>
+                <button type="button" data-camera="cue" data-i18n="cameraCue">Bille blanche</button>
+              </div>
+              <div class="acceptance-controls">
+                <button type="button" id="acceptance-toggle" aria-pressed="false" aria-controls="acceptance-options" data-i18n="acceptance">Angles de visée</button>
+                <div id="acceptance-options" hidden>
+                  <label for="acceptance-ball" data-i18n="objectBall">Bille objet</label>
+                  <select id="acceptance-ball">
+                    <option value="" data-i18n="noObjectBall">Aucune</option>
+                    <option value="b1" data-i18n="b1">Jaune</option>
+                    <option value="b2" data-i18n="b2">Rouge</option>
+                  </select>
+                  <label for="acceptance-pocket" data-i18n="targetPocket">Poche cible</label>
+                  <select id="acceptance-pocket"></select>
+                </div>
+              </div>
+              <div class="replay-options">
+                <label><input id="velocity-arrows" type="checkbox" checked> <span data-i18n="velocityArrows">Vecteurs vitesse</span></label>
+                <label><input id="acceleration-arrows" type="checkbox"> <span data-i18n="accelerationArrows">Vecteurs accélération</span></label>
+                <label><input id="trails" type="checkbox" checked> <span data-i18n="trails">Trajectoires et événements</span></label>
+                <small data-i18n="markerLegend">× choc · □ bande · ○ poche</small>
+              </div>
+            <div class="field-heading"><label for="rate" data-i18n="rate">Lecture</label><output id="rate-value" for="rate">1×</output></div>
+            <input id="rate" type="range" min="0.25" max="2" value="1" step="0.25">
+        </section>
+        <section class="settings-panel probability" role="tabpanel" id="panel-probability" aria-labelledby="tab-probability" tabindex="0" hidden>
+          <p data-i18n="probabilityHelp">Sur ce placement, on lance N tirs de direction et de vitesse aléatoires dans la plage choisie pour la vitesse. Un tir réussit si la blanche touche d’abord une bille objet, que la jaune et la rouge sont empochées et que la blanche reste en jeu.</p>
+          <form id="probability-form">
+            <label><span data-i18n="probabilityShots">Nombre de tirs N</span><input name="count" type="number" min="100" max="5000" step="1" value="1000" required></label>
+            <label><span data-i18n="probabilityMin">Vitesse min. (m/s)</span><input name="minSpeed" type="number" min="0" max="6" step="any" value="3" required></label>
+            <label><span data-i18n="probabilityMax">Vitesse max. (m/s)</span><input name="maxSpeed" type="number" min="0" max="6" step="any" value="6" required></label>
+            <label><span data-i18n="probabilitySeed">Graine</span><input name="seed" type="number" min="0" max="4294967295" step="1" value="37" required></label>
+          </form>
+          <p data-i18n="probabilitySeedHelp"></p>
+          <progress id="probability-progress" max="1000" value="0" data-i18n-aria="probabilityProgress" aria-label="Progression des tirs" hidden></progress>
+          <p id="probability-status" role="status"></p>
+          <div id="probability-plots" hidden>
+            <p data-i18n="probabilityNumbers"></p>
+            <p data-i18n="probabilityIntervalHelp">Sur des séries répétées, l’intervalle de Wilson à 95 % contient la probabilité réelle dans environ 95 % des cas.</p>
+            <div class="probability-charts">
+              <figure>
+                <figcaption id="probability-direction-label" data-i18n="probabilityDirections">Nombre de réussites par tranche de 10°</figcaption>
+                <svg id="probability-directions" viewBox="0 0 520 166" role="img" aria-labelledby="probability-direction-label"></svg>
+                <p data-i18n="probabilityDirectionsHelp"></p>
+              </figure>
+              <figure>
+                <figcaption id="probability-convergence-label" data-i18n="probabilityConvergence">Fréquence cumulée selon le nombre de tirs</figcaption>
+                <svg id="probability-convergence" viewBox="0 0 520 166" role="img" aria-labelledby="probability-convergence-label"></svg>
+                <p data-i18n="probabilityConvergenceHelp"></p>
+              </figure>
+            </div>
+          </div>
+        </section>
+      </aside>
+:root {
+  color-scheme: dark;
+  font-family: Inter, system-ui, sans-serif;
+  color: #f5f6ef;
+  background: #111b17;
+  --panel: #1a2923;
+  --line: #3a4a42;
+  --muted: #b9c8bf;
+  --accent: #dbf285;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.wrap { width: min(1520px, calc(100% - 64px)); margin-inline: auto; }
+.site-header { min-height: 51px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); }
+.wordmark { display: inline-flex; align-items: center; gap: 11px; color: inherit; text-decoration: none; font-weight: 750; }
+.mark { width: 21px; height: 21px; border-radius: 50%; display: inline-block; background: radial-gradient(circle at 34% 28%, #f9ffdb, #d7ee75 52%, #899d43); box-shadow: 0 2px 6px #0008; }
+.languages { display: flex; gap: 4px; }
+button, select, input { font: inherit; }
+button, select, input[type=number] { color: inherit; background: #22342b; border: 1px solid var(--line); border-radius: 8px; }
+button { cursor: pointer; padding: 8px 13px; font-weight: 650; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: wait; }
+button[aria-pressed=true], button.primary { color: #172117; background: var(--accent); border-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.intro { margin: 12px 0; }
+.eyebrow { margin: 0; color: var(--accent); text-transform: uppercase; font-size: .73rem; font-weight: 750; letter-spacing: .13em; }
+h1 { font-size: clamp(1.75rem, 3vw, 2.3rem); letter-spacing: -.045em; line-height: 1.05; margin: 4px 0; }
+.intro p:last-child { color: var(--muted); margin: 4px 0 0; line-height: 1.4; font-size: .88rem; }
+h2 { margin: 0; font-size: 1rem; letter-spacing: -.015em; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 12px; align-items: start; }
+.views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.view-header, .results-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; }
+.view-header span, .view-footer, output { color: var(--muted); font-size: .78rem; }
+.view-header span { white-space: nowrap; }
+#table-2d, #table-3d { width: 100%; display: block; background: #111e18; }
+#table-2d { height: auto; aspect-ratio: 2.75 / 1.48; touch-action: none; }
+#table-3d { position: relative; aspect-ratio: 1.63; }
+#table-3d canvas { display: block; touch-action: none; }
+#table-3d p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 16px; }
+.view-footer { margin: 0; min-height: 34px; display: flex; align-items: center; padding: 8px 12px; }
+.camera { padding: 8px 0; gap: 5px; flex-wrap: wrap; }
+.camera button { padding: 5px 7px; }
+.controls { min-width: 0; }
+.controls label { font-size: .82rem; font-weight: 650; }
+.controls select { display: block; width: 100%; padding: 8px; margin: 6px 0 13px; }
+.example-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 8px; }
+.angle-heading, .field-heading { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
+.angle-value, .speed-value { display: flex; align-items: center; gap: 4px; font-size: .82rem; }
+.angle-value input, .speed-value input { padding: 4px; }
+.angle-value input { width: 71px; }
+.speed-value input { width: 112px; }
+input[type=range] { display: block; width: 100%; margin: 6px 0 13px; accent-color: var(--accent); cursor: pointer; }
+.results { margin: 12px 0; }
+#solution-families { padding: 0 16px 12px; }
+#solution-families p { color: var(--muted); }
+#family-list { max-height: 26rem; overflow-y: auto; padding-inline-start: 24px; }
+#family-list li { padding: 8px 0; border-top: 1px solid var(--line); }
+#family-list li > div { display: inline-grid; gap: 4px; margin: 0 12px 6px 0; vertical-align: middle; }
+#family-list li > div span { font-size: .85rem; }
+.results-header { border-bottom: 1px solid var(--line); }
+#verdict { margin: 6px 12px; color: var(--muted); line-height: 1.45; }
+#verdict[data-success=true] { color: var(--accent); }
+.event-scroll { overflow: auto; max-height: 120px; }
+table { width: 100%; border-collapse: collapse; text-align: left; font-size: .86rem; }
+th, td { padding: 5px 8px; border-top: 1px solid var(--line); }
+th { color: var(--muted); }
+td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.landing-links { list-style: none; display: grid; gap: 10px; max-width: 460px; padding: 0; }
+.landing-links a { display: block; padding: 14px 16px; color: var(--accent); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; text-decoration: none; }
+.landing-links a:hover { border-color: var(--accent); }
+#verdict span { display: block; }
+.acceptance-controls { padding: 8px 0 0; font-size: .82rem; }
+#acceptance-options:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; margin-top: 8px; }
+#acceptance-options select { width: 100%; padding: 5px; }
+#acceptance-result { margin: 6px 12px; line-height: 1.45; }
+.coordinates, .physics-settings { grid-column: 1 / -1; min-width: 0; margin: 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+.coordinates legend, .physics-settings legend { font-size: .87rem; font-weight: 650; }
+.coordinates p, .physics-settings p, .speed-bound { font-size: .78rem; color: var(--muted); margin: 4px 0 9px; }
+.coordinate-row { display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 1fr)); gap: 6px; align-items: end; margin-bottom: 6px; }
+.coordinate-row span { font-size: .75rem; padding-bottom: 5px; }
+.coordinate-row input { display: block; width: 100%; padding: 4px 2px; }
+.coordinate-row input[aria-invalid=true] { border-color: #ffaaa7; }
+.coordinates .coordinate-error { color: #ffb7b2; }
+.physics-settings button { font-size: .78rem; }
+.speed-bound { margin: 0; text-align: end; }
+.replay-options, #speed-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.replay-options { padding: 8px 0; font-size: .78rem; }
+.replay-options small { color: var(--muted); }
+.replay-panel { min-width: 0; }
+#speed-figure { font-size: .86rem; }
+.kinematics-scroll { overflow: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#speed-figure { margin: 12px 0 0; max-width: 720px; }
+#speed-plot { display: block; width: 100%; margin-top: 6px; background: #111e18; border-radius: 8px; }
+#speed-plot text { fill: var(--muted); font-size: 11px; }
+#speed-legend { margin-top: 6px; }
+
+.probability { --probability-ink: #ebc765; }
+#probability-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+#probability-form label { display: grid; gap: 4px; }
+#probability-form input { width: 10ch; }
+#probability-progress { width: 100%; }
+.probability-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.probability-charts figure { margin: 0; }
+.probability-charts svg { display: block; width: 100%; }
+
+[hidden] { display: none !important; }
+
+.action-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  overflow: visible;
+  display: grid;
+  grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 8px 14px;
+  padding: 7px 10px;
+  margin-bottom: 12px;
+  box-shadow: 0 4px 14px #0004;
+web/js/solver.js:1:import { TABLE, distanceToMouth, isAtRest, shoot, simulate, shotTimeLimit } from './physics.js';
+web/js/solver.js:7:export function minimumLaunchSpeed(cue, objects, table = TABLE) {
+web/js/solver.js:155:  const minSpeed = minimumLaunchSpeed(cue, objects, table);
+web/js/solver.js:170:      tMax: opts.tMax ?? shotTimeLimit(speed, table), recordEvery: 0,
+web/js/physics.js:281:export function shotTimeLimit(speed, table = TABLE) {
+
+exec
+/bin/bash -lc "python - <<'PY'
+from pathlib import Path
+p=Path('web/index.html')
+s=p.read_text()
+a=s.index('            <div class=\"view-tabs\"')
+b=s.index('        </section>',a)
+s=s[:a]+''.join(line[2:] for line in s[a:b].splitlines(keepends=True))+s[b:]
+s=s.replace('class=\"settings-panel table\"', 'class=\"settings-panel\"').replace('class=\"settings-panel physics\"', 'class=\"settings-panel\"').replace('class=\"settings-panel positions\"', 'class=\"settings-panel\"').replace('class=\"settings-panel display\"', 'class=\"settings-panel\"')
+s=s.replace('<section id=\"solution-families\" aria-labelledby=\"families-title\" hidden>\\n        <h3 id=\"families-title\" data-i18n=\"families\">Familles de solutions</h3>', '<details id=\"solution-families\" hidden>\\n        <summary data-i18n=\"families\">Familles de solutions</summary>')
+s=s.replace('<ol id=\"family-list\"></ol>\\n      </section>', '<ol id=\"family-list\"></ol>\\n      </details>')
+p.write_text(s)
+p=Path('web/css/app.css')
+s=p.read_text()
+s=s.replace('padding: 8px; margin: 6px 0 13px;', 'padding: 5px; margin: 3px 0 7px;')
+s=s.replace('.angle-value input, .speed-value input { padding: 4px; }\\n.angle-value input { width: 71px; }\\n.speed-value input { width: 112px; }\\n', '')
+s=s.replace('#solution-families { padding: 0 16px 12px; }\\n#solution-families p { color: var(--muted); }\\n#family-list { max-height: 26rem; overflow-y: auto; padding-inline-start: 24px; }', '#solution-families p { color: var(--muted); font-size: .78rem; margin: 4px 0; }\\n#family-list { max-height: 100px; overflow-y: auto; margin: 6px 0; padding-inline-start: 24px; }')
+s=s.replace('.coordinates, .physics-settings { grid-column: 1 / -1;', '.coordinates, .physics-settings {')
+s=s.replace('#speed-figure { font-size: .86rem; }\\n','').replace('#speed-figure { margin:', '#speed-figure { font-size: .86rem; margin:')
+s=s.replace('gap: 12px; }\\n#probability-form label', 'gap: 6px 10px; }\\n#probability-form label')
+s=s.replace('#probability-form input { width: 10ch; }','#probability-form input { width: 10ch; padding: 3px; }')
+s=s.replace('.settings-panel select { padding: 5px; margin: 3px 0 7px; }\\n','')
+a=s.index('#speed-details {')
+b=s.index('\\n.probability p',a)
+s=s[:a]+'''#speed-details, #solution-families { padding: 7px 12px; border-top: 1px solid var(--line); font-size: .82rem; }
+.results summary { cursor: pointer; }
+'''+s[b:]
+s=s.replace('#probability-form { gap: 6px 10px; }\\n#probability-form input { padding: 3px; }\\n','')
+p.write_text(s)
+p=Path('docs/fr/conception.md')
+s=p.read_text().replace('**Choisir ce tir** puis **Tirer** rejoue un tir et l’éventail cyan montre les angles de départ échantillonnés.', '**Choisir ce tir** charge un tir représentatif et **Tirer** le lance. L’éventail cyan montre les angles de départ échantillonnés.')
+p.write_text(s)
+PY
+node --test > /tmp/r41-tests.log" in /home/user/lycee-biliard
+exec
+/bin/bash -lc "git diff --check
+node --input-type=module <<'JS'
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { setLanguage, t } from './web/js/i18n.js';
+const html = readFileSync('web/index.html', 'utf8');
+const ids = [...html.matchAll(/\\sid=\"(["'^"]+)"/g)].map(match => match[1]);
+assert.equal(ids.length, new Set(ids).size);
+globalThis.document = { documentElement: {}, querySelectorAll: () => [] };
+globalThis.location = new URL('"'https://example.test/web/');
+for (const language of ['fr', 'en']) {
+  setLanguage(language);
+  for (const [, key] of html.matchAll(/\\sdata-i18n(?:-aria|-title)?=\"(["'^"]+)"/g)) {
+    assert.notEqual(t(key), key, language + '"': ' + key);
+  }
+}
+console.log('Unique IDs and all static FR/EN translation keys verified');
+JS
+git diff -U0 | rg '"'^'"\\+["'^+].*[—–]'"'" in /home/user/lycee-biliard
+ exited 1 in 0ms:
+file:///home/user/lycee-biliard/assets/lang.js:30
+  if (url.href !== location.href) history.replaceState(history.state, '', url);
+                                  ^
+
+ReferenceError: history is not defined
+    at applyLanguage (file:///home/user/lycee-biliard/assets/lang.js:30:35)
+    at setLanguage (file:///home/user/lycee-biliard/web/js/i18n.js:239:3)
+    at file:///home/user/lycee-biliard/[eval1]:10:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:282:26)
+    at async ModuleLoader.executeModuleJob (node:internal/modules/esm/loader:278:20)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)
+
+Node.js v22.23.5
+
+exec
+/bin/bash -lc "node --input-type=module <<'JS'
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { setLanguage, t } from './web/js/i18n.js';
+const html = readFileSync('web/index.html', 'utf8');
+const ids = [...html.matchAll(/\\sid=\"(["'^"]+)"/g)].map(match => match[1]);
+assert.equal(ids.length, new Set(ids).size);
+globalThis.document = { documentElement: {}, querySelectorAll: () => [] };
+for (const language of ['"'fr', 'en']) {
+  globalThis.location = new URL('https://example.test/web/?lang=' + language);
+  setLanguage(language);
+  for (const [, key] of html.matchAll(/\\sdata-i18n(?:-aria|-title)?=\"(["'^"]+)"/g)) {
+    assert.notEqual(t(key), key, language + '"': ' + key);
+  }
+}
+console.log('Unique IDs and all static FR/EN translation keys verified');
+JS
+git diff --check
+tail -12 /tmp/r41-tests.log" in /home/user/lycee-biliard
+ succeeded in 0ms:
+Unique IDs and all static FR/EN translation keys verified
+TAP version 13
+# Subtest: tests/acceptance.test.mjs
+ok 1 - tests/acceptance.test.mjs
+  ---
+  duration_ms: 97.563686
+  type: 'test'
+  ...
+
+ succeeded in 26785ms:
+exec
+/bin/bash -lc "rg -n 'web/css/app.css|css/app.css' -g '*.html'; tail -12 /tmp/r41-tests.log; git diff --check" in /home/user/lycee-biliard
+ succeeded in 0ms:
+web/index.html:8:  <link rel="stylesheet" href="css/app.css">
+  duration_ms: 54.717282
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 26828.269294
+
+codex
+Implemented the R41 simulator redesign in French and English. The sticky toolbar keeps the shot controls, timeline, angle, and speed together. Five settings tabs hold the remaining options, including the new ball restitution slider, which defaults to 1.00.
+
+Results now highlights and scrolls to the latest event at or before the shared cursor. Selecting an event jumps to its time and updates the kinematics table. Solver families load a representative shot that you launch from the toolbar. The Probability tab explains the trial count, successes, frequency, 95% confidence interval, and both charts.
+
+Updated the bilingual guides and R41 project history. `node --test` passed all 12 test files. The 1366 × 768 layout remains unverified in Chromium because the environment blocked the local test server and the escalation request was rejected. No commit was made.
+tokens used
+93,231
+Implemented the R41 simulator redesign in French and English. The sticky toolbar keeps the shot controls, timeline, angle, and speed together. Five settings tabs hold the remaining options, including the new ball restitution slider, which defaults to 1.00.
+
+Results now highlights and scrolls to the latest event at or before the shared cursor. Selecting an event jumps to its time and updates the kinematics table. Solver families load a representative shot that you launch from the toolbar. The Probability tab explains the trial count, successes, frequency, 95% confidence interval, and both charts.
+
+Updated the bilingual guides and R41 project history. `node --test` passed all 12 test files. The 1366 × 768 layout remains unverified in Chromium because the environment blocked the local test server and the escalation request was rejected. No commit was made.

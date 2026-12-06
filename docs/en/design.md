@@ -6,21 +6,23 @@ This six-pocket billiards simulation is designed for French Terminale mathematic
 
 ## Simulator controls
 
+The sticky toolbar groups shooting, playback, reset, random placement, the solver and the Monte Carlo run. Use the adjacent angle and speed sliders to set up a shot. The Table, Physics, Positions, Display and Probability tabs hold the remaining settings.
+
 ### Exact starting positions
 
 Enter each ball centre as x and y in metres, to the nearest millimetre. In the 2D view, the origin is the bottom-left corner of the playing surface. The x-axis runs to the right along the long side and y points up. Dragging, random placement, presets and table changes refresh the fields. The centre must stay at least one radius from each edge, clear the full pocket cutouts and avoid overlapping another ball. The last valid position stays in use if an entry fails.
 
 ### Reading the replay
 
-Use Play, Pause, the time slider and the frame buttons to inspect the three balls. The table shows position in m, velocity components and speed in m/s, and friction acceleration and its magnitude in m/s². While a ball rolls, the acceleration points opposite its velocity. At rest its acceleration is zero. In 2D, switch on the arrows or follow the trails. A cross marks a ball collision, a square a cushion and a circle a pocket. The cursor on the speed plot shows the selected time. Each rolling segment has slope −μg, horizontal zero segments mark rest, and jumps show instantaneous velocity changes.
+Use the toolbar to play, pause, step or scrub the shot. Results highlights the latest event at or before the chosen time and scrolls it into view. Select an event to jump to it. The kinematics table updates at the same instant. The table shows position in m, velocity components and speed in m/s, and friction acceleration and its magnitude in m/s². While a ball rolls, the acceleration points opposite its velocity. At rest its acceleration is zero. In 2D, switch on the arrows or follow the trails. A cross marks a ball collision, a square a cushion and a circle a pocket. The cursor on the speed plot shows the selected time. Each rolling segment has slope −μg, horizontal zero segments mark rest, and jumps show instantaneous velocity changes.
 
 ### Adjusting the physics
 
-The rolling resistance coefficient μ sets the deceleration μg. Its default is 0.015, its slider runs from 0.005 to 0.050, and typical cloth values are 0.005 to 0.015. Cushion restitution e sets the ratio of outgoing to incoming normal speed. The normal component retains a fraction e² of its kinetic energy. The default is 0.90, the slider runs from 0.50 to 1.00, and typical pool values are 0.60 to 0.90. The solver and aim overlay use the selected settings. The certified lower speed bound uses μ and assumes no cushion loss, so it remains valid for every e. [Pool equipment physics values](https://drdavepoolinfo.com/faq/physics/physical-properties/)
+The rolling resistance coefficient μ sets the deceleration μg. Its default is 0.015, its slider runs from 0.005 to 0.050, and typical cloth values are 0.005 to 0.015. Cushion restitution e sets the ratio of outgoing to incoming normal speed. The normal component retains a fraction e² of its kinetic energy. The default is 0.90, the slider runs from 0.50 to 1.00, and typical pool values are 0.60 to 0.90. Ball restitution sets how much relative speed the balls retain along the line of centres after a collision. The default of 1 keeps collisions elastic. The solver and aim overlay use the selected settings. The certified lower speed bound uses μ and assumes no cushion loss, so it remains valid for every e. [Pool equipment physics values](https://drdavepoolinfo.com/faq/physics/physical-properties/)
 
 ### Estimating the probability of a successful shot
 
-In **Probability**, keep the layout and physics settings fixed. Choose 100 to 5,000 shots and a speed range (3 to 6 m/s by default). Each shot draws a direction uniformly from $[0°,360°)$ and a speed uniformly from the selected range. The seed reproduces the draws with the same settings. A success pots both object balls, keeps the cue ball on the table and hits an object ball at the first ball contact.
+Set up the experiment in **Probability**, then start it from the toolbar. The tab shows the results and explains the frequency, confidence interval and charts. Choose 100 to 5,000 shots and a speed range (3 to 6 m/s by default). Each shot draws a direction uniformly from $[0°,360°)$ and a speed uniformly from the selected range. The seed reproduces the draws with the same settings. A success pots both object balls, keeps the cue ball on the table and hits an object ball at the first ball contact.
 
 If $k$ of $N$ shots succeed, the observed frequency $k/N$ estimates the model probability $p$ under these sampling rules. The law of large numbers says that this frequency approaches $p$ as the sample grows. The running frequency plot shows the evolution of the estimate, and the histogram counts successes in 10° direction bins.
 
@@ -149,7 +151,7 @@ A layout usually has either zero solutions or infinitely many. If a shot succeed
 
 On the default 9 ft layout, the highest-ranked family hits yellow first, pots yellow in the top middle and then red in the top right, with zero cushion contacts. The search found angles from about **44.965° to 45.008°** and speeds from **0.984 to 6.000 m/s**. Its representative is **44.986° at 1.991 m/s**. The sampled margins there are **±0.021°** and **±0.995 m/s**. Another family pots the same balls in the same order with one cue cushion contact. Its representative is **282.122° at 4.581 m/s**, with sampled margins of **±0.008°** and **±1.418 m/s**.
 
-“Best” means the largest sampled symmetric angular tolerance around a representative shot, with speed tolerance breaking ties. Each tolerance holds the other setting fixed and ends within the contiguous run of successful samples around the representative. A failed sample splits the slice. Finer gaps can still fall between samples. The displayed angle intervals and speed bounds project the sampled feasible region onto separate axes. Some combinations inside those bounds can fail. A family discovered only during boundary refinement may have an isolated sampled angle and a zero measured margin. In the simulator, **Solve** lists the families found, **Play** replays one, and the cyan fan shows its sampled launch angles.
+“Best” means the largest sampled symmetric angular tolerance around a representative shot, with speed tolerance breaking ties. Each tolerance holds the other setting fixed and ends within the contiguous run of successful samples around the representative. A failed sample splits the slice. Finer gaps can still fall between samples. The displayed angle intervals and speed bounds project the sampled feasible region onto separate axes. Some combinations inside those bounds can fail. A family discovered only during boundary refinement may have an isolated sampled angle and a zero measured margin. In the simulator, **Solve** lists the families found, **Select shot** loads a representative for **Shoot**, and the cyan fan shows its sampled launch angles.
 
 The `solve()` result includes `families` in ranked order, and `best` is the top family's `representative`. Each family reports its `signature`, `angleIntervals` in radians, `speedInterval` in m/s and two margins, `robustness.angleDegrees` in degrees and `robustness.speed` in m/s. An angle interval crossing 0° ends above one full turn.
 
@@ -276,6 +278,7 @@ lycee-biliard/
 37. **R37.** Opened the cloth-side pocket entrances, checked full starting-position clearance, and added the seeded Monte Carlo experiment.
 38. **R38.** The review found discrepancies in shot time limits, worked-example playback, pocket floor support, replay status, coordinate feedback and README statistics links.
 39. **R39.** Shared the physics-based shot time limit, added exact example loaders and tested millimetre recipes, corrected the pocket drops and replay and coordinate feedback, and linked to the R34 statistics snapshot.
+41. **R41.** Added the sticky simulation toolbar, settings tabs, synchronized event navigation and guides to the Monte Carlo results.
 
 The project records include the exact prompts, reviews and the run log with elapsed time and Codex token counts. [Project records](../../process/index.html)
 

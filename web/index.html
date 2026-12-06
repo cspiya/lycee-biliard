@@ -26,177 +26,212 @@
       <h1 data-i18n="title">Deux billes, un coup.</h1>
       <p data-i18n="goal">Touchez d'abord une bille objet, puis empochez la jaune et la rouge sans empocher la blanche.</p>
     </div>
-    <div class="workspace">
-      <div class="views" data-active="2d">
-        <div class="view-tabs" role="group" data-i18n-aria="views" aria-label="Vues de la table">
-          <button type="button" data-view="2d" aria-pressed="true">2D</button>
-          <button type="button" data-view="3d" aria-pressed="false">3D</button>
-        </div>
-        <section class="card view view-2d">
-          <div class="view-header"><h2 data-i18n="top">Vue de dessus</h2><span id="table-dimensions">2,54 × 1,27 m</span></div>
-          <canvas id="table-2d" data-i18n-aria="canvas2d" aria-label="Table de billard vue de dessus"></canvas>
-          <div class="acceptance-controls">
-            <button type="button" id="acceptance-toggle" aria-pressed="false" aria-controls="acceptance-options" data-i18n="acceptance">Angles de visée</button>
-            <div id="acceptance-options" hidden>
-              <label for="acceptance-ball" data-i18n="objectBall">Bille objet</label>
-              <select id="acceptance-ball">
-                <option value="" data-i18n="noObjectBall">Aucune</option>
-                <option value="b1" data-i18n="b1">Jaune</option>
-                <option value="b2" data-i18n="b2">Rouge</option>
-              </select>
-              <label for="acceptance-pocket" data-i18n="targetPocket">Poche cible</label>
-              <select id="acceptance-pocket"></select>
-            </div>
-          </div>
-          <div class="replay-options">
-            <label><input id="velocity-arrows" type="checkbox" checked> <span data-i18n="velocityArrows">Vecteurs vitesse</span></label>
-            <label><input id="acceleration-arrows" type="checkbox"> <span data-i18n="accelerationArrows">Vecteurs accélération</span></label>
-            <label><input id="trails" type="checkbox" checked> <span data-i18n="trails">Trajectoires et événements</span></label>
-            <small data-i18n="markerLegend">× choc · □ bande · ○ poche</small>
-          </div>
-          <p class="view-footer" data-i18n="drag">Faites glisser les billes en 2D pour modifier leur position de départ.</p>
-        </section>
-        <section class="card view view-3d">
-          <div class="view-header"><h2 data-i18n="three">Vue en perspective</h2><span>3D</span></div>
-          <div id="table-3d" data-i18n-aria="canvas3d" aria-label="Table de billard en trois dimensions"></div>
-          <div class="view-footer camera" role="group" data-i18n-aria="camera" aria-label="Caméra">
-            <button type="button" data-camera="top" data-i18n="cameraTop">Dessus</button>
-            <button type="button" data-camera="side" data-i18n="cameraSide">Côté</button>
-            <button type="button" data-camera="cue" data-i18n="cameraCue">Bille blanche</button>
-          </div>
-        </section>
+    <section class="action-bar card" data-i18n-aria="shotControls" aria-label="Commandes de simulation">
+      <div class="action-buttons" role="group" data-i18n-aria="actions" aria-label="Actions">
+          <button type="button" id="shoot" data-i18n-aria="shoot" data-i18n-title="shoot" aria-label="Tirer" title="Tirer" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21 16 8 M18 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6"/></svg></button>
+          <button type="button" id="play-pause" data-i18n-aria="play" data-i18n-title="play" aria-label="Lire" title="Lire" disabled><svg id="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l12 7-12 7Z"/></svg><svg id="pause-icon" hidden viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14 M15 5v14"/></svg></button>
+          <button type="button" id="step-back" data-i18n-aria="stepBack" data-i18n-title="stepBack" aria-label="Image précédente" title="Image précédente" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14 M19 5 8 12l11 7Z"/></svg></button>
+          <button type="button" id="step-forward" data-i18n-aria="stepForward" data-i18n-title="stepForward" aria-label="Image suivante" title="Image suivante" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v14 M5 5l11 7-11 7Z"/></svg></button>
+          <button type="button" id="reset" data-i18n-aria="reset" data-i18n-title="reset" aria-label="Réinitialiser" title="Réinitialiser" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7 M3 4v7h7"/></svg></button>
+          <button type="button" id="edit-layout" data-i18n-aria="editLayout" data-i18n-title="editLayout" aria-label="Revenir au placement" title="Revenir au placement" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5 3 12l7 7 M3 12h18"/></svg></button>
+          <button type="button" id="random-layout" data-i18n-aria="random" data-i18n-title="random" aria-label="Placement aléatoire" title="Placement aléatoire" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4Z M8 8h.1 M12 12h.1 M16 16h.1"/></svg></button>
+          <button type="button" id="solve" data-i18n-aria="solve" data-i18n-title="solve" aria-label="Résoudre" title="Résoudre" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6 M10 21h4 M8 14a6 6 0 1 1 8 0l-1 2H9Z"/></svg></button>
+          <button type="submit" form="probability-form" id="probability-run" data-i18n-aria="probabilityRun" data-i18n-title="probabilityRun" aria-label="Simuler les tirs" title="Simuler les tirs" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18 M8 17v-4 M13 17V8 M18 17V5"/></svg></button>
       </div>
-      <aside class="card controls">
-        <h2 data-i18n="settings">Réglages du tir</h2>
-        <label for="table-type" data-i18n="tableType">Type de table</label>
-        <select id="table-type"></select>
-        <label for="preset" data-i18n="layout">Placement</label>
-        <select id="preset">
-          <option value="solvable" data-i18n="solvable">Exemple de coup</option>
-          <option value="impossible">Coup impossible</option>
-          <option hidden value="custom" data-i18n="custom">Personnalisé</option>
-        </select>
-        <button type="button" id="random-layout" data-i18n="random">Placement aléatoire</button>
-        <div class="example-actions">
-          <button type="button" data-example="guide" data-i18n="guideExample">Charger le tir du guide</button>
-          <button type="button" data-example="slides" data-i18n="slidesExample">Charger le tir du diaporama</button>
-        </div>
-        <fieldset class="coordinates">
-          <legend data-i18n="coordinates">Coordonnées initiales</legend>
-          <p data-i18n="coordinateHelp">En mètres. Origine en bas à gauche de la surface de jeu, x le long de la grande bande, y vers le haut.</p>
-          <div class="coordinate-row" role="group" data-i18n-aria="cue" aria-label="Blanche">
-            <span data-i18n="cue">Blanche</span>
-            <label>x <input type="number" step="0.001" inputmode="decimal" data-ball="cue" data-axis="x" aria-describedby="cue-coordinate-error"></label>
-            <label>y <input type="number" step="0.001" inputmode="decimal" data-ball="cue" data-axis="y" aria-describedby="cue-coordinate-error"></label>
-          </div>
-          <p class="coordinate-error" id="cue-coordinate-error" role="status" hidden></p>
-          <div class="coordinate-row" role="group" data-i18n-aria="b1" aria-label="Jaune">
-            <span data-i18n="b1">Jaune</span>
-            <label>x <input type="number" step="0.001" inputmode="decimal" data-ball="b1" data-axis="x" aria-describedby="b1-coordinate-error"></label>
-            <label>y <input type="number" step="0.001" inputmode="decimal" data-ball="b1" data-axis="y" aria-describedby="b1-coordinate-error"></label>
-          </div>
-          <p class="coordinate-error" id="b1-coordinate-error" role="status" hidden></p>
-          <div class="coordinate-row" role="group" data-i18n-aria="b2" aria-label="Rouge">
-            <span data-i18n="b2">Rouge</span>
-            <label>x <input type="number" step="0.001" inputmode="decimal" data-ball="b2" data-axis="x" aria-describedby="b2-coordinate-error"></label>
-            <label>y <input type="number" step="0.001" inputmode="decimal" data-ball="b2" data-axis="y" aria-describedby="b2-coordinate-error"></label>
-          </div>
-          <p class="coordinate-error" id="b2-coordinate-error" role="status" hidden></p>
-        </fieldset>
+      <div class="quick-field">
+        <div class="field-heading"><label for="timeline" data-i18n="timeline">Temps du tir</label><output id="time" for="timeline">0,000 s</output></div>
+        <input type="range" id="timeline" min="0" max="0" step="any" value="0" disabled>
+      </div>
+      <div class="quick-field">
         <div class="angle-heading">
           <label for="angle" data-i18n="angle">Angle de tir</label>
           <div class="angle-value"><input id="angle-number" type="number" value="45" step="any" data-i18n-aria="angle" aria-label="Angle de tir"><span>°</span></div>
         </div>
         <input id="angle" type="range" min="0" max="360" value="45" step="any">
+      </div>
+      <div class="quick-field">
         <div class="field-heading speed-heading"><label for="speed" data-i18n="speed">Vitesse initiale</label><div class="speed-value"><input id="speed-number" type="number" min="0" max="6" step="any" value="1.15" data-i18n-aria="speed" aria-label="Vitesse initiale"><span>m/s</span></div></div>
         <input id="speed" type="range" min="0" max="6" value="1.15" step="any">
-        <div class="field-heading"><label for="rate" data-i18n="rate">Lecture</label><output id="rate-value" for="rate">1×</output></div>
-        <input id="rate" type="range" min="0.25" max="2" value="1" step="0.25">
-        <fieldset class="physics-settings">
-          <legend data-i18n="physicsSettings">Paramètres physiques</legend>
-          <div class="field-heading"><label for="mu" data-i18n="friction">Frottement μ</label><output id="mu-value" for="mu">0,015</output></div>
-          <input id="mu" type="range" min="0.005" max="0.05" step="0.001" value="0.015" aria-describedby="mu-help">
-          <p id="mu-help" data-i18n="frictionHelp">Coefficient de résistance au roulement. Les valeurs usuelles sont de 0,005 à 0,015.</p>
-          <div class="field-heading"><label for="restitution" data-i18n="restitution">Restitution des bandes e</label><output id="restitution-value" for="restitution">0,90</output></div>
-          <input id="restitution" type="range" min="0.5" max="1" step="0.01" value="0.9" aria-describedby="restitution-help">
-          <p id="restitution-help" data-i18n="restitutionHelp">La fraction d’énergie conservée dans la composante normale vaut e². Les bandes de pool ont généralement un coefficient de 0,6 à 0,9.</p>
-          <button type="button" id="reset-physics" data-i18n="resetPhysics">Paramètres par défaut</button>
-        </fieldset>
-        <p class="speed-bound"><span data-i18n="speedBound">Borne inférieure certifiée</span> <output id="speed-bound"></output></p>
-        <div class="actions">
-          <button type="button" id="shoot" class="primary" data-i18n="shoot">Tirer</button>
-          <button type="button" id="solve" data-i18n="solve">Résoudre</button>
-          <button type="button" id="reset" data-i18n="reset">Réinitialiser</button>
+      </div>
+    </section>
+    <div class="workspace">
+      <div class="views" data-active="both">
+        <section class="card view view-2d">
+          <div class="view-header"><h2 data-i18n="top">Vue de dessus</h2><span id="table-dimensions">2,54 × 1,27 m</span></div>
+          <canvas id="table-2d" data-i18n-aria="canvas2d" aria-label="Table de billard vue de dessus"></canvas>
+          <p class="view-footer" data-i18n="drag">Faites glisser les billes en 2D pour modifier leur position de départ.</p>
+        </section>
+        <section class="card view view-3d">
+          <div class="view-header"><h2 data-i18n="three">Vue en perspective</h2><span>3D</span></div>
+          <div id="table-3d" data-i18n-aria="canvas3d" aria-label="Table de billard en trois dimensions"></div>
+        </section>
+      </div>
+      <aside class="card controls" data-i18n-aria="settings" aria-label="Réglages">
+        <div class="settings-tabs" role="tablist" data-i18n-aria="settings" aria-label="Réglages">
+          <button type="button" role="tab" id="tab-table" aria-controls="panel-table" aria-selected="true" data-setting="table" data-i18n="tableTab">Table</button>
+          <button type="button" role="tab" id="tab-physics" aria-controls="panel-physics" aria-selected="false" tabindex="-1" data-setting="physics" data-i18n="physicsTab">Physique</button>
+          <button type="button" role="tab" id="tab-positions" aria-controls="panel-positions" aria-selected="false" tabindex="-1" data-setting="positions" data-i18n="positionsTab">Positions</button>
+          <button type="button" role="tab" id="tab-display" aria-controls="panel-display" aria-selected="false" tabindex="-1" data-setting="display" data-i18n="displayTab">Affichage</button>
+          <button type="button" role="tab" id="tab-probability" aria-controls="panel-probability" aria-selected="false" tabindex="-1" data-setting="probability" data-i18n="probability">Probabilité</button>
         </div>
+        <section class="settings-panel" role="tabpanel" id="panel-table" aria-labelledby="tab-table" tabindex="0">
+          <label for="table-type" data-i18n="tableType">Type de table</label>
+          <select id="table-type"></select>
+          <label for="preset" data-i18n="layout">Placement</label>
+          <select id="preset">
+            <option value="solvable" data-i18n="solvable">Exemple de coup</option>
+            <option value="impossible">Coup impossible</option>
+            <option hidden value="custom" data-i18n="custom">Personnalisé</option>
+          </select>
+          <div class="example-actions">
+            <button type="button" data-example="guide" data-i18n="guideExample">Charger le tir du guide</button>
+            <button type="button" data-example="slides" data-i18n="slidesExample">Charger le tir du diaporama</button>
+          </div>
+        </section>
+        <section class="settings-panel" role="tabpanel" id="panel-physics" aria-labelledby="tab-physics" tabindex="0" hidden>
+          <fieldset class="physics-settings">
+            <legend data-i18n="physicsSettings">Paramètres physiques</legend>
+            <div class="field-heading"><label for="mu" data-i18n="friction">Frottement μ</label><output id="mu-value" for="mu">0,015</output></div>
+            <input id="mu" type="range" min="0.005" max="0.05" step="0.001" value="0.015" aria-describedby="mu-help">
+            <p id="mu-help" data-i18n="frictionHelp">Coefficient de résistance au roulement. Les valeurs usuelles sont de 0,005 à 0,015.</p>
+            <div class="field-heading"><label for="restitution" data-i18n="restitution">Restitution des bandes e</label><output id="restitution-value" for="restitution">0,90</output></div>
+            <input id="restitution" type="range" min="0.5" max="1" step="0.01" value="0.9" aria-describedby="restitution-help">
+            <p id="restitution-help" data-i18n="restitutionHelp">La fraction d’énergie conservée dans la composante normale vaut e². Les bandes de pool ont généralement un coefficient de 0,6 à 0,9.</p>
+            <div class="field-heading"><label for="ball-restitution" data-i18n="ballRestitution">Restitution entre billes</label><output id="ball-restitution-value" for="ball-restitution">1,00</output></div>
+            <input id="ball-restitution" type="range" min="0" max="1" step="0.01" value="1" aria-describedby="ball-restitution-help">
+            <p id="ball-restitution-help" data-i18n="ballRestitutionHelp"></p>
+            <button type="button" id="reset-physics" data-i18n="resetPhysics">Paramètres par défaut</button>
+          </fieldset>
+        </section>
+        <section class="settings-panel" role="tabpanel" id="panel-positions" aria-labelledby="tab-positions" tabindex="0" hidden>
+          <fieldset class="coordinates">
+            <legend data-i18n="coordinates">Coordonnées initiales</legend>
+            <p data-i18n="coordinateHelp">En mètres. Origine en bas à gauche de la surface de jeu, x le long de la grande bande, y vers le haut.</p>
+            <div class="coordinate-row" role="group" data-i18n-aria="cue" aria-label="Blanche">
+              <span data-i18n="cue">Blanche</span>
+              <label>x <input type="number" step="0.001" inputmode="decimal" data-ball="cue" data-axis="x" aria-describedby="cue-coordinate-error"></label>
+              <label>y <input type="number" step="0.001" inputmode="decimal" data-ball="cue" data-axis="y" aria-describedby="cue-coordinate-error"></label>
+            </div>
+            <p class="coordinate-error" id="cue-coordinate-error" role="status" hidden></p>
+            <div class="coordinate-row" role="group" data-i18n-aria="b1" aria-label="Jaune">
+              <span data-i18n="b1">Jaune</span>
+              <label>x <input type="number" step="0.001" inputmode="decimal" data-ball="b1" data-axis="x" aria-describedby="b1-coordinate-error"></label>
+              <label>y <input type="number" step="0.001" inputmode="decimal" data-ball="b1" data-axis="y" aria-describedby="b1-coordinate-error"></label>
+            </div>
+            <p class="coordinate-error" id="b1-coordinate-error" role="status" hidden></p>
+            <div class="coordinate-row" role="group" data-i18n-aria="b2" aria-label="Rouge">
+              <span data-i18n="b2">Rouge</span>
+              <label>x <input type="number" step="0.001" inputmode="decimal" data-ball="b2" data-axis="x" aria-describedby="b2-coordinate-error"></label>
+              <label>y <input type="number" step="0.001" inputmode="decimal" data-ball="b2" data-axis="y" aria-describedby="b2-coordinate-error"></label>
+            </div>
+            <p class="coordinate-error" id="b2-coordinate-error" role="status" hidden></p>
+          </fieldset>
+        </section>
+        <section class="settings-panel" role="tabpanel" id="panel-display" aria-labelledby="tab-display" tabindex="0" hidden>
+          <div class="view-tabs" role="group" data-i18n-aria="views" aria-label="Vues de la table">
+            <button type="button" data-view="both" aria-pressed="true" data-i18n="bothViews">Les deux vues</button>
+            <button type="button" data-view="2d" aria-pressed="false">2D</button>
+            <button type="button" data-view="3d" aria-pressed="false">3D</button>
+          </div>
+            <div class="view-footer camera" role="group" data-i18n-aria="camera" aria-label="Caméra">
+              <button type="button" data-camera="top" data-i18n="cameraTop">Dessus</button>
+              <button type="button" data-camera="side" data-i18n="cameraSide">Côté</button>
+              <button type="button" data-camera="cue" data-i18n="cameraCue">Bille blanche</button>
+            </div>
+            <div class="acceptance-controls">
+              <button type="button" id="acceptance-toggle" aria-pressed="false" aria-controls="acceptance-options" data-i18n="acceptance">Angles de visée</button>
+              <div id="acceptance-options" hidden>
+                <label for="acceptance-ball" data-i18n="objectBall">Bille objet</label>
+                <select id="acceptance-ball">
+                  <option value="" data-i18n="noObjectBall">Aucune</option>
+                  <option value="b1" data-i18n="b1">Jaune</option>
+                  <option value="b2" data-i18n="b2">Rouge</option>
+                </select>
+                <label for="acceptance-pocket" data-i18n="targetPocket">Poche cible</label>
+                <select id="acceptance-pocket"></select>
+              </div>
+            </div>
+            <div class="replay-options">
+              <label><input id="velocity-arrows" type="checkbox" checked> <span data-i18n="velocityArrows">Vecteurs vitesse</span></label>
+              <label><input id="acceleration-arrows" type="checkbox"> <span data-i18n="accelerationArrows">Vecteurs accélération</span></label>
+              <label><input id="trails" type="checkbox" checked> <span data-i18n="trails">Trajectoires et événements</span></label>
+              <small data-i18n="markerLegend">× choc · □ bande · ○ poche</small>
+            </div>
+          <div class="field-heading"><label for="rate" data-i18n="rate">Lecture</label><output id="rate-value" for="rate">1×</output></div>
+          <input id="rate" type="range" min="0.25" max="2" value="1" step="0.25">
+        </section>
+        <section class="settings-panel probability" role="tabpanel" id="panel-probability" aria-labelledby="tab-probability" tabindex="0" hidden>
+          <p data-i18n="probabilityHelp">Sur ce placement, on lance N tirs de direction et de vitesse aléatoires dans la plage choisie pour la vitesse. Un tir réussit si la blanche touche d’abord une bille objet, que la jaune et la rouge sont empochées et que la blanche reste en jeu.</p>
+          <form id="probability-form">
+            <label><span data-i18n="probabilityShots">Nombre de tirs N</span><input name="count" type="number" min="100" max="5000" step="1" value="1000" required></label>
+            <label><span data-i18n="probabilityMin">Vitesse min. (m/s)</span><input name="minSpeed" type="number" min="0" max="6" step="any" value="3" required></label>
+            <label><span data-i18n="probabilityMax">Vitesse max. (m/s)</span><input name="maxSpeed" type="number" min="0" max="6" step="any" value="6" required></label>
+            <label><span data-i18n="probabilitySeed">Graine</span><input name="seed" type="number" min="0" max="4294967295" step="1" value="37" required></label>
+          </form>
+          <p data-i18n="probabilitySeedHelp"></p>
+          <progress id="probability-progress" max="1000" value="0" data-i18n-aria="probabilityProgress" aria-label="Progression des tirs" hidden></progress>
+          <p id="probability-status" role="status"></p>
+          <div id="probability-plots" hidden>
+            <p data-i18n="probabilityNumbers"></p>
+            <p data-i18n="probabilityIntervalHelp">Sur des séries répétées, l’intervalle de Wilson à 95 % contient la probabilité réelle dans environ 95 % des cas.</p>
+            <div class="probability-charts">
+              <figure>
+                <figcaption id="probability-direction-label" data-i18n="probabilityDirections">Nombre de réussites par tranche de 10°</figcaption>
+                <svg id="probability-directions" viewBox="0 0 520 166" role="img" aria-labelledby="probability-direction-label"></svg>
+                <p data-i18n="probabilityDirectionsHelp"></p>
+              </figure>
+              <figure>
+                <figcaption id="probability-convergence-label" data-i18n="probabilityConvergence">Fréquence cumulée selon le nombre de tirs</figcaption>
+                <svg id="probability-convergence" viewBox="0 0 520 166" role="img" aria-labelledby="probability-convergence-label"></svg>
+                <p data-i18n="probabilityConvergenceHelp"></p>
+              </figure>
+            </div>
+          </div>
+        </section>
       </aside>
     </div>
     <section class="card results" aria-labelledby="results-title">
-      <div class="results-header"><h2 id="results-title" data-i18n="results">Résultats</h2><output id="time">0,00 s</output></div>
+      <div class="results-header"><h2 id="results-title" data-i18n="results">Résultats</h2><p class="speed-bound"><span data-i18n="speedBound">Borne inférieure certifiée</span> <output id="speed-bound"></output></p></div>
       <p id="verdict" role="status"></p>
       <p id="acceptance-result" role="status" hidden></p>
-      <section class="replay-panel" aria-labelledby="kinematics-title">
-        <h3 id="kinematics-title" data-i18n="kinematics">Cinématique</h3>
-        <label for="timeline" data-i18n="timeline">Temps du tir</label>
-        <input type="range" id="timeline" min="0" max="0" step="any" value="0" disabled>
-        <div class="replay-buttons">
-          <button type="button" id="step-back" data-i18n="stepBack" disabled>Image précédente</button>
-          <button type="button" id="play-pause" data-i18n="play" disabled>Lire</button>
-          <button type="button" id="step-forward" data-i18n="stepForward" disabled>Image suivante</button>
-          <button type="button" id="edit-layout" data-i18n="editLayout" disabled>Revenir au placement</button>
-        </div>
-        <div class="kinematics-scroll">
-          <table>
-            <thead><tr>
-              <th scope="col" data-i18n="ballColumn">Bille</th><th scope="col">x (m)</th><th scope="col">y (m)</th>
-              <th scope="col">vₓ (m/s)</th><th scope="col">vᵧ (m/s)</th><th scope="col">|v| (m/s)</th>
-              <th scope="col">aₓ (m/s²)</th><th scope="col">aᵧ (m/s²)</th><th scope="col">|a| (m/s²)</th>
-            </tr></thead>
-            <tbody id="kinematics"></tbody>
-          </table>
-        </div>
-        <figure id="speed-figure" hidden>
+      <div class="results-grid">
+        <section class="replay-panel" aria-labelledby="kinematics-title">
+          <h3 id="kinematics-title" data-i18n="kinematics">Cinématique</h3>
+          <div class="kinematics-scroll">
+            <table>
+              <thead><tr>
+                <th scope="col" data-i18n="ballColumn">Bille</th><th scope="col">x (m)</th><th scope="col">y (m)</th>
+                <th scope="col">vₓ (m/s)</th><th scope="col">vᵧ (m/s)</th><th scope="col">|v| (m/s)</th>
+                <th scope="col">aₓ (m/s²)</th><th scope="col">aᵧ (m/s²)</th><th scope="col">|a| (m/s²)</th>
+              </tr></thead>
+              <tbody id="kinematics"></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="events-panel" aria-labelledby="events-title">
+          <h3 id="events-title" data-i18n="events">Événements</h3>
+          <p id="events-empty" data-i18n="noEvents">Aucun événement enregistré.</p>
+          <div class="event-scroll" id="event-scroll">
+            <table id="event-table" hidden>
+              <thead><tr><th scope="col" data-i18n="time">Temps</th><th scope="col" data-i18n="event">Événement</th><th scope="col" data-i18n="details">Détails</th></tr></thead>
+              <tbody id="events"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+      <details id="speed-details" hidden>
+        <summary data-i18n="speedPlot">Vitesse des trois billes au cours du temps</summary>
+        <figure id="speed-figure">
           <figcaption data-i18n="plotHelp">Vitesse |v| en fonction du temps. En mouvement, la pente vaut −μg entre les événements. Les sauts marquent les chocs ou les sorties.</figcaption>
           <svg id="speed-plot" viewBox="0 0 520 135" role="img" data-i18n-aria="speedPlot" aria-label="Vitesse des trois billes au cours du temps"></svg>
           <div id="speed-legend"></div>
         </figure>
-      </section>
-      <section id="solution-families" aria-labelledby="families-title" hidden>
-        <h3 id="families-title" data-i18n="families">Familles de solutions</h3>
+      </details>
+      <details id="solution-families" hidden>
+        <summary data-i18n="families">Familles de solutions</summary>
         <p data-i18n="familyRanking">Classées par marge angulaire, puis par marge de vitesse. Chaque marge varie un seul réglage à la fois.</p>
         <ol id="family-list"></ol>
-      </section>
-      <div class="event-scroll">
-        <table id="event-table" hidden>
-          <thead><tr><th scope="col" data-i18n="time">Temps</th><th scope="col" data-i18n="event">Événement</th><th scope="col" data-i18n="details">Détails</th></tr></thead>
-          <tbody id="events"></tbody>
-        </table>
-      </div>
-    </section>
-    <section class="card results probability" aria-labelledby="probability-title">
-      <h2 id="probability-title" data-i18n="probability">Probabilité</h2>
-      <p data-i18n="probabilityHelp">Ajustez les vitesses et lancez des tirs aléatoires sur le placement initial actuel.</p>
-      <form id="probability-form">
-        <label><span data-i18n="probabilityShots">Nombre de tirs</span><input name="count" type="number" min="100" max="5000" step="1" value="1000" required></label>
-        <label><span data-i18n="probabilityMin">Vitesse min. (m/s)</span><input name="minSpeed" type="number" min="0" max="6" step="any" value="3" required></label>
-        <label><span data-i18n="probabilityMax">Vitesse max. (m/s)</span><input name="maxSpeed" type="number" min="0" max="6" step="any" value="6" required></label>
-        <label><span data-i18n="probabilitySeed">Graine</span><input name="seed" type="number" min="0" max="4294967295" step="1" value="37" required></label>
-        <button type="submit" data-i18n="probabilityRun">Simuler les tirs</button>
-      </form>
-      <progress id="probability-progress" max="1000" value="0" data-i18n-aria="probabilityProgress" aria-label="Progression des tirs" hidden></progress>
-      <p id="probability-status" role="status"></p>
-      <div id="probability-plots" hidden>
-        <p data-i18n="probabilityIntervalHelp">Sur des séries répétées, l’intervalle de Wilson à 95 % contient la probabilité réelle dans environ 95 % des cas.</p>
-        <div class="probability-charts">
-          <figure>
-            <figcaption id="probability-direction-label" data-i18n="probabilityDirections">Nombre de réussites par tranche de 10°</figcaption>
-            <svg id="probability-directions" viewBox="0 0 520 166" role="img" aria-labelledby="probability-direction-label"></svg>
-          </figure>
-          <figure>
-            <figcaption id="probability-convergence-label" data-i18n="probabilityConvergence">Fréquence cumulée selon le nombre de tirs</figcaption>
-            <svg id="probability-convergence" viewBox="0 0 520 166" role="img" aria-labelledby="probability-convergence-label"></svg>
-          </figure>
-        </div>
-      </div>
+      </details>
     </section>
   </main>
 </body>

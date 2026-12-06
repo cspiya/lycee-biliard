@@ -224,8 +224,9 @@ function resolve(event, t, table) {
     const separation = Math.hypot(other.x - ball.x, other.y - ball.y);
     const x = (other.x - ball.x) / separation;
     const y = (other.y - ball.y) / separation;
-    const impulse = (ball.vx - other.vx) * x + (ball.vy - other.vy) * y;
-    if (!(impulse > EPS)) return null;
+    const closingSpeed = (ball.vx - other.vx) * x + (ball.vy - other.vy) * y;
+    if (!(closingSpeed > EPS)) return null;
+    const impulse = (1 + (table.ballRestitution ?? TABLE.ballRestitution)) / 2 * closingSpeed;
     const before = [velocity(ball), velocity(other)];
     ball.vx -= impulse * x;
     ball.vy -= impulse * y;

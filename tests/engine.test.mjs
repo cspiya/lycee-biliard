@@ -34,12 +34,12 @@ function near(actual, expected, tolerance = 1e-8) {
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} differs from ${expected}`);
 }
 
-function obliqueImpact() {
+function obliqueImpact(table = TABLE) {
   const state = createState([
     { id: 'cue', x: 0.4, y: 0.6 },
     { id: 'b1', x: 0.8, y: 0.63 },
     { id: 'b2', x: 2, y: 0.8 },
-  ]);
+  ], table);
   const shot = shoot(state, 0, 2);
   const event = simulate(shot).events.find(event => event.type === 'ball');
   assert.deepEqual(event.ids, ['cue', 'b1']);
@@ -55,6 +55,16 @@ test('an oblique collision conserves vector momentum and kinetic energy', () => 
   near(momentum(before, 'vx'), momentum(after, 'vx'));
   near(momentum(before, 'vy'), momentum(after, 'vy'));
   near(energy(before), energy(after));
+});
+
+test('ball restitution scales the relative normal speed while conserving momentum', () => {
+  for (const ballRestitution of [0, 0.6]) {
+    const { before, after, normal } = obliqueImpact({ ...TABLE, ballRestitution });
+    const relativeNormal = ([a, b]) => (a.vx - b.vx) * normal.x + (a.vy - b.vy) * normal.y;
+    near(relativeNormal(after), -ballRestitution * relativeNormal(before));
+    near(after[0].vx + after[1].vx, before[0].vx + before[1].vx);
+    near(after[0].vy + after[1].vy, before[0].vy + before[1].vy);
+  }
 });
 
 test('outgoing velocities are perpendicular after an oblique hit on a stationary ball', () => {

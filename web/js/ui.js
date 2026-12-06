@@ -32,6 +32,7 @@ function start() {
   let table = TABLE;
   const muInput = byId('mu');
   const restitutionInput = byId('restitution');
+  const ballRestitutionInput = byId('ball-restitution');
   const timeline = byId('timeline');
   const playButton = byId('play-pause');
   const stepBack = byId('step-back');
@@ -94,6 +95,9 @@ function start() {
   let families = [];
   let selectedFamily;
   let time = 0;
+  let eventRows = [];
+  let activeEventRow;
+  const eventScroll = byId('event-scroll');
 
   const kinematicsRows = new Map(['cue', 'b1', 'b2'].map(id => {
     const row = byId('kinematics').insertRow();
@@ -144,6 +148,7 @@ function start() {
     byId('time').textContent = number(time, 3, true) + ' s';
     byId('mu-value').textContent = number(table.mu, 3, true);
     byId('restitution-value').textContent = number(table.e, 2, true);
+    byId('ball-restitution-value').textContent = number(table.ballRestitution, 2, true);
     timeline.setAttribute('aria-valuetext', number(time, 3, true) + ' s');
   }
 
@@ -309,13 +314,15 @@ function start() {
       details.append(description, contacts, ranges, tolerance);
       const button = document.createElement('button');
       button.type = 'button';
-      button.textContent = t('familyPlay');
-      button.setAttribute('aria-label', t('familyPlay') + ' ' + (index + 1));
+      button.textContent = t('familySelect');
+      button.setAttribute('aria-label', t('familySelect') + ' ' + (index + 1));
       button.setAttribute('aria-pressed', String(selectedFamily === family));
       button.addEventListener('click', () => {
+        clearRun();
         selectFamily(family);
-        views.querySelector('.view-' + views.dataset.active).scrollIntoView({ block: 'nearest' });
-        runShot();
+        renderEvents();
+        showVerdict();
+        preview();
       });
       item.append(details, button);
       return item;
@@ -335,8 +342,8 @@ function start() {
     worker = null;
     simulation = null;
     replay = null;
-    timeline.value = 0;
-    byId('speed-figure').hidden = true;
+    timeline.value = timeline.max = 0;
+    byId('speed-details').hidden = true;
     updateReplayControls();
     time = 0;
     shootButton.disabled = false;
@@ -438,7 +445,11 @@ function start() {
     timeline.disabled = playButton.disabled = !replay || !replay.end;
     stepBack.disabled = !replay || replay.time <= 0;
     stepForward.disabled = !replay || replay.time >= replay.end;
-    playButton.textContent = t(animation ? 'pause' : 'play');
+    const label = t(animation ? 'pause' : 'play');
+    playButton.setAttribute('aria-label', label);
+    playButton.title = label;
+    byId('play-icon').toggleAttribute('hidden', Boolean(animation));
+    byId('pause-icon').toggleAttribute('hidden', !animation);
   }
 
   function renderReplay(playbackTime) {
@@ -454,6 +465,7 @@ function start() {
       trails: trailsToggle.checked && { frames, index: sample.index, markers: replay.markers, time } });
     renderKinematics(sample.balls);
     replay.cursor(playbackTime);
+    highlightEvent(playbackTime);
     updateReadouts();
     updateReplayControls();
     if (time >= replay.end) {
@@ -489,7 +501,7 @@ function start() {
     replay.cursor = drawSpeedPlot(byId('speed-plot'), byId('speed-legend'), simulation.frames, replay.end);
   }
 
-  function runShot() {
+  function runShot(eventTime) {
     clearRun();
     const launchAngle = selectedFamily?.representative.angle ?? toRadians(angle);
     const initial = shoot(createState(balls, table), launchAngle, speed);
@@ -506,10 +518,10 @@ function start() {
       const steps = [...new Set([...frames.map(frame => frame.t), end])];
       replay = { time: 0, drops, end, markers, steps };
       timeline.max = end;
-      byId('speed-figure').hidden = false;
+      byId('speed-details').hidden = false;
       buildPlot();
-      renderReplay(0);
-      startPlayback();
+      renderReplay(eventTime === undefined ? 0 : Math.min(eventTime, end));
+      if (eventTime === undefined) startPlayback();
     } catch {
       clearRun();
       preview();
@@ -569,11 +581,32 @@ function start() {
     }
   }
 
+  function highlightEvent(cursor) {
+    const index = simulation?.events[0]?.t <= cursor ? frameIndex(simulation.events, cursor) : -1;
+    const row = eventRows[index];
+    if (row === activeEventRow) return;
+    activeEventRow?.removeAttribute('aria-current');
+    activeEventRow = row;
+    if (!row) {
+      eventScroll.scrollTop = 0;
+      return;
+    }
+    row.setAttribute('aria-current', 'true');
+    const bounds = eventScroll.getBoundingClientRect();
+    const visible = row.getBoundingClientRect();
+    if (visible.top < bounds.top) eventScroll.scrollTop += visible.top - bounds.top;
+    else if (visible.bottom > bounds.bottom) eventScroll.scrollTop += visible.bottom - bounds.bottom;
+  }
+
   function renderEvents() {
     const table = byId('event-table');
     const body = byId('events');
     const events = simulation?.events ?? solverEvents;
     table.hidden = !events.length;
+    byId('events-empty').hidden = Boolean(events.length);
+    eventRows = [];
+    activeEventRow = undefined;
+    eventScroll.scrollTop = 0;
     const fragment = document.createDocumentFragment();
     for (const event of events) {
       const row = document.createElement('tr');
@@ -590,11 +623,26 @@ function start() {
         }
       }
       if (Number.isFinite(removalSpeed)) details.push(number(removalSpeed, 3) + ' m/s');
-      for (const value of [number(event.t, 3) + ' s', t(event.type), details.join(' · ')]) {
+      const jump = document.createElement('button');
+      jump.type = 'button';
+      jump.textContent = number(event.t, 3) + ' s';
+      jump.setAttribute('aria-label', t('jumpToEvent') + ' ' + jump.textContent + ' · ' + t(event.type));
+      row.addEventListener('click', () => {
+        if (!replay) {
+          runShot(event.t);
+          return;
+        }
+        pauseReplay();
+        renderReplay(event.t);
+      });
+      const timeCell = row.insertCell();
+      timeCell.append(jump);
+      for (const value of [t(event.type), details.join(' · ')]) {
         const cell = document.createElement('td');
         cell.textContent = value;
         row.append(cell);
       }
+      eventRows.push(row);
       fragment.append(row);
     }
     body.replaceChildren(fragment);
@@ -618,16 +666,19 @@ function start() {
 
   function updateParameters() {
     probability.reset();
-    table = { ...table, mu: Number(muInput.value), e: Number(restitutionInput.value) };
+    table = { ...table, mu: Number(muInput.value), e: Number(restitutionInput.value),
+      ballRestitution: Number(ballRestitutionInput.value) };
     clearFamilies();
     updatePresetLabel();
     changeShot(angle, speed);
   }
   muInput.addEventListener('input', updateParameters);
   restitutionInput.addEventListener('input', updateParameters);
+  ballRestitutionInput.addEventListener('input', updateParameters);
   byId('reset-physics').addEventListener('click', () => {
     muInput.value = TABLE.mu;
     restitutionInput.value = TABLE.e;
+    ballRestitutionInput.value = TABLE.ballRestitution;
     updateParameters();
   });
 
@@ -658,11 +709,12 @@ function start() {
     toggle.addEventListener('change', () => { if (replay) renderReplay(replay.time); });
   }
 
-  function selectTable(definition, { mu, e } = table) {
-    table = { ...definition, mu, e };
+  function selectTable(definition, { mu, e, ballRestitution } = table) {
+    table = { ...definition, mu, e, ballRestitution };
     presets = shotPresets(table);
     muInput.value = mu;
     restitutionInput.value = e;
+    ballRestitutionInput.value = ballRestitution;
     updatePresetLabel();
     rebuildPerspective();
     updateDimensions();
@@ -703,7 +755,7 @@ function start() {
   });
   speedNumber.addEventListener('blur', () => { speedNumber.value = speed; });
   rateRange.addEventListener('input', updateReadouts);
-  shootButton.addEventListener('click', runShot);
+  shootButton.addEventListener('click', () => runShot());
   solveButton.addEventListener('click', runSolver);
   byId('reset').addEventListener('click', () => load(home));
   acceptanceToggle.addEventListener('click', () => {
@@ -739,12 +791,51 @@ function start() {
     } else if (balls.length) preview();
   }
   const viewButtons = [...document.querySelectorAll('[data-view]')];
+  const narrowScreen = window.matchMedia('(max-width: 650px)');
+  let viewChosen = false;
+  function showView(view) {
+    views.dataset.active = view;
+    for (const choice of viewButtons) {
+      choice.setAttribute('aria-pressed', String(choice.dataset.view === view));
+    }
+  }
+  function showDefaultView() {
+    if (!viewChosen) showView(narrowScreen.matches ? '2d' : 'both');
+  }
+  showDefaultView();
+  narrowScreen.addEventListener('change', showDefaultView);
   for (const button of viewButtons) {
     button.addEventListener('click', () => {
-      views.dataset.active = button.dataset.view;
-      for (const choice of viewButtons) choice.setAttribute('aria-pressed', String(choice === button));
+      viewChosen = true;
+      showView(button.dataset.view);
     });
   }
+  const settingTabs = [...document.querySelectorAll('[data-setting]')];
+  function showSettings(tab) {
+    for (const choice of settingTabs) {
+      const selected = choice === tab;
+      choice.setAttribute('aria-selected', String(selected));
+      choice.tabIndex = selected ? 0 : -1;
+      byId('panel-' + choice.dataset.setting).hidden = !selected;
+    }
+  }
+  for (const [index, tab] of settingTabs.entries()) {
+    tab.addEventListener('click', () => showSettings(tab));
+    tab.addEventListener('keydown', event => {
+      const last = settingTabs.length - 1;
+      const next = { ArrowLeft: (index + last) % settingTabs.length,
+        ArrowRight: (index + 1) % settingTabs.length, Home: 0, End: last }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      showSettings(settingTabs[next]);
+      settingTabs[next].focus();
+    });
+  }
+  byId('probability-run').addEventListener('click', () => {
+    showSettings(byId('tab-probability'));
+    byId('panel-probability').scrollIntoView({ block: 'nearest' });
+  });
+
   bindLanguage(showLanguage);
   const example = new URLSearchParams(location.search).get('example');
   if (workedExamples.has(example)) loadExample(example);

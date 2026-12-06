@@ -31,7 +31,7 @@ function makeTable(L, W, diameter, m, cornerMouth, sideMouth, noseHeight) {
     })),
   ].map(rail => ({ ...rail, line: rail.edge - rail.outward * R, along: rail.axis === 'x' ? 'y' : 'x' }));
 
-  return { L, W, R, m, cornerMouth, sideMouth, noseHeight, mu: .015, g: 9.81, e: .9, pockets, rails };
+  return { L, W, R, m, cornerMouth, sideMouth, noseHeight, mu: .015, g: 9.81, e: .9, ballRestitution: 1, pockets, rails };
 }
 
 const inch = .0254;
