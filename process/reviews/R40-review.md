@@ -1,0 +1,27 @@
+# Verdict: APPROVED
+
+## Required fixes
+
+None.
+
+## R38 follow-up
+
+1. Replay, solver and Monte Carlo now use the same shot-specific horizon, the launch speed divided by μg, plus 1 s. At μ = 0.005 and e = 1, the 44.960°, 2.650 m/s regression shot pots both objects by 0.907 s and the cue stops at 20.315585 s. The engine still accepts an explicit time limit.
+2. The links and simulator buttons load the full-precision guide and slide shots with Pool 9 ft and default physics. Both exact shots and both published millimetre-grid recipes win. The UI test also enters the grid coordinates through the fields in the documented order.
+3. The visible drop ends with the sphere centre at the well floor plus one radius. The ball rests briefly and is removed before the next capture in that pocket. Clearance tests cover the full descents and the R28 two-pot replay into the same pocket.
+4. The replay publishes its result on reaching the end through autoplay, timeline scrubbing or frame stepping. Moving back from the end restores the in-progress status.
+5. Blurring an invalid coordinate restores the valid value and clears the message and `aria-invalid`.
+6. Both README links explicitly identify the R34 snapshot and resolve to the matching guide anchors.
+
+## Verification
+
+- **Physics and solver.** `node --test` passed all 12 test files. The equal-mass impulse exchanges the normal components and preserves the tangential components, conserving momentum and kinetic energy. Friction integrates constant deceleration to the next event or stop. Straight cushions and jaw tips apply restitution to the normal component. Swept ray and quadratic contact checks, plus piecewise quartic checks for two moving balls, keep contact detection independent of frame sampling. The suite covers capture above 5.9 m/s at all six mouths on each table. An additional 40,000 seeded shots on valid random layouts at μ = 0.005 and e = 1 produced no simulation exceptions or unfinished nondegenerate runs. I replayed the top solver shot on Pool 7, 8 and 9 ft and Snooker 12 ft at 1.754312, 1.862036, 1.990659 and 2.752524 m/s respectively. All four potted both objects and left the cue at rest on the table. All four capped presets returned `speed_limit` at default physics.
+- **Pocket geometry and controls.** The 3D cloth and bed end at or below cloth height. Raised rail footprints are clipped outside the circumscribed pocket cut, and the raised liner vertices are all on the outward side of the mouth plane. The liner pieces are convex, so their interiors stay on that side as well. The opening has no raised obstruction on its approach half. Canvas, the landing hero and the slide diagrams use the shared pocket dimensions and outward liners. Canvas compensates for bitmap rounding to retain one scale. Drag and coordinate entry use the same placement validator. The μ and e controls feed replay, search and probability sampling. The aim stopping distance and energy bound use μ, and the direct acceptance overlay checks the first event, so cushion restitution has no effect on that classification. Replay preserves the velocities immediately before and after contacts. The seeded Monte Carlo sample, direction bins and Wilson interval agree with their definitions. Zero successes in 1,000 shots gives a 95% interval of approximately [0%, 0.383%].
+- **Arithmetic and language.** Reconstructed both examples from the ghost centres and independently checked the speed splits, friction legs and slide rebounds. The guide minimum is 1.105469 m/s and the 1.150 m/s shot pots at 0.961247 s and 3.392655 s. The slide launch is 1.011281365 m/s at −24.443955°, with pots at 1.893378 s and 3.687516 s. The cue stops at (2.465340, 0.262499) m at 4.614439 s. The two impossibility bounds are 0.652868 and 0.800438 m/s. The default family figures, preset caps and pool/snooker acceptance angles agree with the code. The R34 figures match the completed-run rows, with 38 runs, 14 reviews, 2,752,264 tokens and 7,263 agent-seconds. The EN and FR guides cover equivalent material and the French is clear.
+- **Pages and deck.** Local imports, DOM IDs, 139 keys per dictionary, and relative page, asset and slide links checked under `/lycee-biliard/`. The deck's DOM harness exercised diagram construction, previous/next, slide click, keyboard and hash navigation. The pinned CDN build lists the mapped Three.js file and the r170 release contains OrbitControls. The WPA reference resolves. [Three.js CDN build](https://cdn.jsdelivr.net/npm/three@0.170.0/build/) · [OrbitControls r170](https://github.com/mrdoob/three.js/blob/r170/examples/jsm/controls/OrbitControls.js) · [WPA specifications](https://www.wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf)
+- **Browser coverage.** The sandbox denied the HTTP server socket, and the approval request to start the server outside the sandbox failed. Headless Chromium also exited on a denied socket operation. Live rendering, browser console output, OrbitControls interaction and the deployed Pages URL remain unverified.
+
+## Optional suggestions
+
+- Profile the default searches against the original 3 s target. In this environment Pool 7, 8 and 9 ft took about 5.5, 10.0 and 9.8 s respectively. The worker keeps the UI responsive during search.
+- In both guides, describe zero-speed plot segments as rest or removal from play. Potting and table exits also set planar velocity to zero.
