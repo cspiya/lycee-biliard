@@ -22,11 +22,11 @@ The rolling resistance coefficient μ sets the deceleration μg. Its default is 
 
 ### Estimating the probability of a successful shot
 
-Open **Probability (Monte Carlo)** below the table views, or jump there with the toolbar icon. Choose 100 to 20,000 shots and a speed range (0.5 to 6 m/s by default), then select **Run** in that section. Each shot draws a direction uniformly from $[0°,360°)$ and a speed uniformly from the selected range. The seed reproduces the draws with the same settings. Editing an input clears the result and cancels any run in progress. A success pots both object balls, keeps the cue ball on the table and hits an object ball at the first ball contact.
+Open **Probability (Monte Carlo)** below the table views, or jump there with the toolbar icon. Choose 100 to 100,000 shots and a speed range (0.5 to 6 m/s by default), then select **Run** in that section. Each shot draws a direction uniformly from $[0°,360°)$ and a speed uniformly from the selected range. The seed reproduces the draws with the same settings. The progress bar shows completed shots, elapsed time and the estimated time remaining. Select **Cancel** to stop the run. Editing an input clears the result and cancels any run in progress. A success pots both object balls, keeps the cue ball on the table and hits an object ball at the first ball contact.
 
-If $k$ of $N$ shots succeed, the observed frequency $k/N$ estimates the model probability $p$ under these sampling rules. The law of large numbers says that this frequency approaches $p$ as the sample grows. The running frequency plot shows how the estimate changes, with a shaded 95% Wilson interval at each sample size. The polar plot counts successes in 10° sectors, with the count represented by the length of each sector.
+If $k$ of $N$ shots succeed, the observed frequency $k/N$ estimates the model probability $p$ under these sampling rules. The law of large numbers says that this frequency approaches $p$ as the sample grows. The running frequency plot shows how the estimate changes, with a shaded 95% Wilson interval at each plotted sample size. The polar plot counts successes in 10° sectors, with the count represented by the length of each sector.
 
-The 95% Wilson confidence interval estimates the uncertainty from sampling and remains informative when no shots succeed. Across repeated experiments, this method covers $p$ about 95% of the time. Coverage is approximate and can vary for rare successes.
+The 95% Wilson confidence interval estimates the uncertainty from sampling and remains informative when no shots succeed. Across repeated experiments, this method covers $p$ about 95% of the time. Coverage is approximate and can vary for rare successes. As sampling uncertainty decreases, the interval width is roughly proportional to $1/\sqrt{N}$ away from probabilities close to zero or one.
 
 ## Model assumptions and boundary conditions
 

@@ -218,17 +218,19 @@
     <section class="card probability" id="probability" aria-labelledby="probability-title">
       <header>
         <h2 id="probability-title" tabindex="-1" data-i18n="probability">Probabilité (Monte-Carlo)</h2>
-        <p data-i18n="probabilityHelp">Estimez la chance d’empocher légalement les deux billes depuis ce placement en tirant au hasard la direction et la vitesse de chaque coup.</p>
+        <p data-i18n="probabilityHelp">Estimez la chance d’empocher légalement les deux billes depuis ce placement en tirant au hasard la direction et la vitesse de chaque coup. Plus de tirs réduisent l’incertitude d’échantillonnage. La largeur de l’intervalle de confiance varie approximativement comme 1/√N.</p>
       </header>
       <div class="probability-grid">
         <form id="probability-form">
-          <label><span data-i18n="probabilityShots">Nombre de tirs N</span><input name="count" type="number" min="100" max="20000" step="1" value="2000" required></label>
+          <label><span data-i18n="probabilityShots">Nombre de tirs N</span><input name="count" type="number" min="100" max="100000" step="1" value="2000" required></label>
           <label><span data-i18n="probabilityMin">Vitesse min. (m/s)</span><input name="minSpeed" type="number" min="0" max="6" step="any" value="0.5" required></label>
           <label><span data-i18n="probabilityMax">Vitesse max. (m/s)</span><input name="maxSpeed" type="number" min="0" max="6" step="any" value="6" required></label>
           <label><span data-i18n="probabilitySeed">Graine</span><input name="seed" type="number" min="0" max="4294967295" step="1" value="37" required></label>
           <small data-i18n="probabilitySeedHelp">La même graine reproduit les mêmes tirs à réglages identiques.</small>
           <button type="submit" id="probability-run" class="primary" data-i18n="probabilityRun">Lancer</button>
-          <progress id="probability-progress" max="2000" value="0" data-i18n-aria="probabilityProgress" aria-label="Progression des tirs" hidden></progress>
+          <button type="button" id="probability-cancel" data-i18n="probabilityCancel" hidden>Annuler</button>
+          <progress id="probability-progress" max="2000" value="0" data-i18n-aria="probabilityProgress" aria-label="Progression des tirs" aria-describedby="probability-timing" hidden></progress>
+          <small id="probability-timing" hidden></small>
         </form>
         <div class="probability-result" role="status">
           <p id="probability-estimate" hidden></p>

@@ -38,3 +38,51 @@ export function* sampleShots(balls, table, { count, seed, minSpeed, maxSpeed }) 
       completed: !rejected && isAtRest(result.final) };
   }
 }
+
+// Both execution paths use the same trial stream and aggregation.
+export function runMonteCarlo({ balls, table, options }, onUpdate, batchMs = 8) {
+  const { count } = options;
+  const trials = sampleShots(balls, table, options);
+  const bins = Array(36).fill(0);
+  const checkpoints = [];
+  const stride = Math.ceil(count / 500);
+  let completed = 0;
+  let successes = 0;
+  let lastUpdate = performance.now();
+  let timer;
+
+  function batch() {
+    const deadline = performance.now() + batchMs;
+    try {
+      do {
+        const { success, direction } = trials.next().value;
+        if (success) {
+          successes++;
+          bins[Math.floor(direction / 10)]++;
+        }
+        completed++;
+        if (completed === 1 || completed % stride === 0 || completed === count) {
+          checkpoints.push({ shots: completed, frequency: successes / completed,
+            bounds: wilsonInterval(successes, completed) });
+        }
+      } while (completed < count && performance.now() < deadline);
+    } catch (error) {
+      console.error(error);
+      onUpdate({ type: 'error' });
+      return;
+    }
+    if (completed === count) {
+      onUpdate({ type: 'result', completed, successes, bins, checkpoints });
+      return;
+    }
+    timer = setTimeout(batch, 0);
+    const now = performance.now();
+    if (now - lastUpdate >= 100) {
+      lastUpdate = now;
+      onUpdate({ type: 'progress', completed });
+    }
+  }
+
+  timer = setTimeout(batch, 0);
+  return () => clearTimeout(timer);
+}

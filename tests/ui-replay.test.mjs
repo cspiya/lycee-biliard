@@ -201,10 +201,22 @@ test('simulator controls synchronize replay, solver families, coordinates and ex
   assert.equal(document.activeElement, get('probability-title'));
   assert.equal(get('probability').scrolled, true);
   assert.equal(get('probability-progress').hidden, true);
-  const probabilityInputs = { count: 100, minSpeed: .5, maxSpeed: 6, seed: 37 };
+  const countInput = html.match(/<input name="count"[^>]*>/)[0];
+  assert.match(countInput, /\bmax="100000"/);
+  const probabilityInputs = { count: 100000, minSpeed: .5, maxSpeed: 6, seed: 37 };
   get('probability-form').elements = {
     namedItem: name => ({ valueAsNumber: probabilityInputs[name] }),
   };
+  send('probability-form', 'submit');
+  assert.equal(get('probability-progress').max, 100000);
+  assert.equal(get('probability-cancel').hidden, false);
+  assert.match(get('probability-timing').textContent, /0 \/ 100,000 shots · Elapsed .* · Estimated remaining calculating/);
+  send('probability-cancel', 'click');
+  await delay(20);
+  assert.equal(get('probability-progress').hidden, true);
+  assert.equal(get('probability-plots').hidden, true);
+  assert.equal(get('probability-status').textContent, 'Run cancelled.');
+  probabilityInputs.count = 100;
   send('probability-form', 'submit');
   assert.equal(get('probability-progress').hidden, false);
   assert.equal(get('probability-run').disabled, true);

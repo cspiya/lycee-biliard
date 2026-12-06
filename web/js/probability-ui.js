@@ -1,10 +1,12 @@
 import { number, t } from './i18n.js';
-import { sampleShots, wilsonInterval } from './montecarlo.js';
+import { startMonteCarlo } from './montecarlo-runner.js';
 import { svgElement } from './table-svg.js';
 
 export function setupProbability(getLayout) {
   const form = document.querySelector('#probability-form');
   const progress = document.querySelector('#probability-progress');
+  const timing = document.querySelector('#probability-timing');
+  const cancel = document.querySelector('#probability-cancel');
   const status = document.querySelector('#probability-status');
   const plots = document.querySelector('#probability-plots');
   const directions = document.querySelector('#probability-directions');
@@ -23,18 +25,17 @@ export function setupProbability(getLayout) {
     svg.append(text);
   }
 
-  function drawConvergence(frequencies, bounds) {
-    const n = frequencies.length;
-    const maximum = bounds.reduce((max, [, high]) => Math.max(max, high), 0);
+  function drawConvergence(checkpoints, n) {
+    const maximum = checkpoints.reduce((max, { bounds }) => Math.max(max, bounds[1]), 0);
     const x = shots => 78 + shots / n * 418;
     const y = value => 148 - value / maximum * 128;
-    const point = (value, index) => `${x(index + 1)},${y(value)}`;
-    const upper = bounds.map(([, high], index) => point(high, index));
-    const lower = bounds.map(([low], index) => point(low, index)).reverse();
+    const point = (value, shots) => `${x(shots)},${y(value)}`;
+    const upper = checkpoints.map(({ bounds, shots }) => point(bounds[1], shots));
+    const lower = checkpoints.map(({ bounds, shots }) => point(bounds[0], shots)).reverse();
     convergence.replaceChildren(
       svgElement('path', { d: 'M78 20V148H496', fill: 'none', stroke: 'currentColor' }),
       svgElement('polygon', { points: upper.concat(lower).join(' '), fill: 'var(--probability-ink)', opacity: .24 }),
-      svgElement('polyline', { points: frequencies.map(point).join(' '),
+      svgElement('polyline', { points: checkpoints.map(({ frequency, shots }) => point(frequency, shots)).join(' '),
         fill: 'none', stroke: 'var(--probability-ink)', 'stroke-width': 2 }),
     );
     for (const shots of [0, Math.floor(n / 2), n]) label(convergence, x(shots), 170, number(shots, 0));
@@ -71,11 +72,21 @@ export function setupProbability(getLayout) {
     if (maximum) label(directions, 247, 43, number(maximum, 0), 'start');
   }
 
+  const format = (key, values) => t(key).replace(/\{(\w+)\}/g, (_, name) => values[name]);
+  function duration(seconds) {
+    const rounded = Math.round(seconds);
+    return format('probabilityDuration', {
+      minutes: number(Math.floor(rounded / 60), 0),
+      seconds: number(rounded % 60, 0),
+    });
+  }
+
   function render() {
-    const finished = Boolean(run?.done && !run.error);
-    const running = Boolean(run && !run.done && !run.error);
+    const finished = run?.type === 'result';
+    const running = run?.type === 'progress';
     button.disabled = running;
-    progress.hidden = !running;
+    cancel.hidden = !running;
+    progress.hidden = timing.hidden = !running;
     plots.hidden = estimate.hidden = interval.hidden = !finished;
     idle.hidden = Boolean(run);
     status.textContent = '';
@@ -84,34 +95,44 @@ export function setupProbability(getLayout) {
       status.textContent = t(run.error);
       return;
     }
-    const { count, frequencies, successes, bins } = run;
-    const n = frequencies.length;
+    const { count, completed, successes, bins, checkpoints } = run;
     progress.max = count;
-    progress.value = n;
-    if (!finished) {
-      status.textContent = `${number(n, 0)} / ${number(count, 0)}`;
+    progress.value = completed;
+    if (running) {
+      const elapsed = (performance.now() - run.started) / 1000;
+      timing.textContent = format('probabilityTiming', {
+        done: number(completed, 0), total: number(count, 0), elapsed: duration(elapsed),
+        remaining: completed ? duration(elapsed * (count - completed) / completed) : t('probabilityEstimating'),
+      });
       return;
     }
-    const [low, high] = run.bounds.at(-1).map(percent);
-    const values = { count: number(n, 0), successes: number(successes, 0),
-      frequency: percent(successes / n), low, high };
-    const format = key => t(key).replace(/\{(\w+)\}/g, (_, name) => values[name]);
+    const [low, high] = checkpoints.at(-1).bounds.map(percent);
+    const values = { count: number(completed, 0), successes: number(successes, 0),
+      frequency: percent(successes / completed), low, high };
     estimate.textContent = values.frequency;
-    interval.textContent = format('probabilityCI');
-    status.textContent = format('probabilitySummary');
-    drawConvergence(frequencies, run.bounds);
+    interval.textContent = format('probabilityCI', values);
+    status.textContent = format('probabilitySummary', values);
+    drawConvergence(checkpoints, completed);
     drawDirections(bins);
   }
 
   function reset() {
+    run?.stop?.();
     run = undefined;
     render();
   }
 
+  cancel.addEventListener('click', () => {
+    reset();
+    run = { error: 'probabilityCancelled' };
+    render();
+    button.focus();
+  });
   form.addEventListener('input', reset);
   form.addEventListener('change', reset);
   form.addEventListener('submit', event => {
     event.preventDefault();
+    reset();
     const read = name => form.elements.namedItem(name).valueAsNumber;
     const options = { count: read('count'), seed: read('seed'), minSpeed: read('minSpeed'), maxSpeed: read('maxSpeed') };
     if (options.maxSpeed < options.minSpeed || options.maxSpeed <= 0) {
@@ -119,36 +140,14 @@ export function setupProbability(getLayout) {
       render();
       return;
     }
-    const { balls, table } = getLayout();
-    const trials = sampleShots(balls, table, options);
-    const current = run = { ...options, frequencies: [], bounds: [], successes: 0, bins: Array(36).fill(0) };
-    function batch() {
+    const current = run = { type: 'progress', count: options.count, completed: 0, started: performance.now() };
+    current.stop = startMonteCarlo({ ...getLayout(), options }, update => {
       if (run !== current) return;
-      const deadline = performance.now() + 8;
-      try {
-        do {
-          const { value, done } = trials.next();
-          if (done) {
-            current.done = true;
-            break;
-          }
-          if (value.success) {
-            current.successes++;
-            current.bins[Math.floor(value.direction / 10)]++;
-          }
-          const n = current.frequencies.length + 1;
-          current.frequencies.push(current.successes / n);
-          current.bounds.push(wilsonInterval(current.successes, n));
-        } while (performance.now() < deadline);
-      } catch (error) {
-        console.error(error);
-        current.error = 'probabilitySimulationError';
-      }
+      Object.assign(current, update);
+      if (update.type === 'error') current.error = 'probabilitySimulationError';
       render();
-      if (!current.done && !current.error) setTimeout(batch, 0);
-    }
+    });
     render();
-    setTimeout(batch, 0);
   });
 
   return { render, reset };

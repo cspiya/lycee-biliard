@@ -1,0 +1,1572 @@
+warning: Untrusted project-local configuration is disabled. Run `codex exec --trust` to allow project configuration and MCP servers for this and future chats in the project, including MCP commands outside the sandbox. Explicitly untrusted projects must have their trust setting updated first.
+Reading additional input from stdin...
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.174.0
+--------
+workdir: /home/user/lycee-biliard
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a24d86-9bd8-7d32-b25a-a351fc947537
+--------
+user
+ROLE: MAKER (round R52). Owner request: raise the Monte Carlo sample cap from 20000 to 100000 shots. Requirements: run the simulations in a Web Worker (web/js/montecarlo.worker.js using the pure montecarlo/physics modules as ES module worker) with a fallback to chunked main-thread execution if module workers are unavailable, so the page stays responsive on desktop and mobile; show a progress bar with done/total, elapsed time and estimated remaining time; a Cancel button; results identical to the main-thread implementation for the same seed (deterministic). Keep results tied to inputs (clear on change). Update the probability panel explanation (why more shots narrow the confidence interval: width roughly proportional to 1/sqrt(N)), docs EN/FR and the presentation slide wherever 20000 is mentioned, and tests (cap 100000 accepted, worker and fallback produce the same counts for a seed on a small N). Update the project history (R52). Run node --test until green. No em-dashes or en-dashes. Do not commit. Do not edit process/ except process/index.html.
+warning: Codex could not find bubblewrap on PATH. Install bubblewrap with your OS package manager. See the sandbox prerequisites: https://developers.openai.com/codex/concepts/sandboxing#prerequisites. Codex will use the bundled bubblewrap in the meantime.
+codex
+I’ll trace the Monte Carlo simulation and its UI, then add worker execution, progress and cancellation, and update the docs and tests.
+exec
+/bin/bash -lc "git status --short; rg --files -g 'AGENTS.md' -g '*monte*'; rg -in '20[ ,  ]?000|20000' --glob '"'!process/**'"'" in /home/user/lycee-biliard
+ succeeded in 0ms:
+?? process/logs/R52-maker.log
+?? process/prompts/R52-maker.md
+tests/montecarlo.test.mjs
+web/js/montecarlo.js
+docs/fr/conception.md:25:Ouvrez **Probabilité (Monte-Carlo)** sous les vues de la table, ou utilisez l’icône de la barre d’outils pour vous y rendre. Choisissez de 100 à 20 000 tirs et une plage de vitesses (0,5 à 6 m/s par défaut), puis cliquez sur **Lancer** dans ce bloc. Chaque tir utilise une direction uniforme dans $[0°,360°[$ et une vitesse uniforme dans la plage choisie. La graine reproduit les tirages avec les mêmes réglages. Modifier un paramètre efface le résultat et annule toute série en cours. Un tir réussi empoche les deux billes objets, garde la blanche sur la table et touche une bille objet au premier choc entre billes.
+docs/fr/conception.md:131:Avec la physique par défaut, le solveur a échantillonné les premiers contacts directs et après une bande par pas angulaires d’au plus 0,05° et par pas de vitesse de 0,05 m/s, jusqu’à la limite de 6 m/s incluse. Le simulateur a suivi tous les événements ultérieurs de ces trajets. Pour l’expérience de Monte-Carlo, la graine 37 a généré 20 000 tirs par table, avec des directions uniformes et des vitesses uniformes de 0,5 à 6 m/s. La fréquence observée et l’intervalle de Wilson à 95 % portent sur les tirs terminés. Un tir rejeté s’interrompt lors de contacts simultanés en cours de jeu. Les écarts initiaux excluent ces contacts au départ.
+docs/fr/conception.md:140:| Snooker 12 ft | 45 280 | 2 | 20 000 | 0 | 0 | 0,000 % | 0,000 % à 0,019 % |
+presentation/index.html:308:  <p class="note" data-en-html="Monte Carlo with seed 37, 20,000 shots per table, 0.5 to 6 m/s. Frequencies and 95% Wilson intervals use completed shots.">Monte-Carlo avec la graine 37, 20 000 tirs par table, de 0,5 à 6 m/s. Les fréquences et les intervalles de Wilson à 95 % portent sur les tirs terminés.</p>
+presentation/index.html:400:  <p data-en-html="Fix the layout. Sample 100 to 20,000 shots with a uniform direction from 0° up to 360° and a uniform speed in the selected range, initially 0.5 to 6 m/s. Use the same seed to repeat the draws.">Fixez le placement. Tirez de 100 à 20 000 coups avec une direction uniforme de 0° à 360° exclu et une vitesse uniforme dans la plage choisie, initialement de 0,5 à 6 m/s. La même graine reproduit les tirages.</p>
+docs/en/design.md:25:Open **Probability (Monte Carlo)** below the table views, or jump there with the toolbar icon. Choose 100 to 20,000 shots and a speed range (0.5 to 6 m/s by default), then select **Run** in that section. Each shot draws a direction uniformly from $[0°,360°)$ and a speed uniformly from the selected range. The seed reproduces the draws with the same settings. Editing an input clears the result and cancels any run in progress. A success pots both object balls, keeps the cue ball on the table and hits an object ball at the first ball contact.
+docs/en/design.md:131:With default physics, the dense solver sampled direct and one-bank first contacts at angular steps of at most 0.05° and speed steps of 0.05 m/s, including the 6 m/s cap. The simulator followed all later events on those paths. In the Monte Carlo experiment, seed 37 generated 20,000 trials per table with uniform directions and uniform speeds from 0.5 to 6 m/s. The observed frequency and 95% Wilson interval use completed trials. A rejected trial stops at a simultaneous contact during play. The initial gaps exclude that condition at launch.
+docs/en/design.md:140:| Snooker 12 ft | 45,280 | 2 | 20,000 | 0 | 0 | 0.000% | 0.000% to 0.019% |
+tests/worked-examples.test.mjs:63:  test(`${name}: reported Monte Carlo result matches the 20,000 seeded shots`, () => {
+web/index.html:225:          <label><span data-i18n="probabilityShots">Nombre de tirs N</span><input name="count" type="number" min="100" max="20000" step="1" value="2000" required></label>
+
+exec
+/bin/bash -lc "ls -a; ls web/js; ls process; rg -n -i 'montecarlo|probability' web/js; cat web/js/montecarlo.js tests/montecarlo.test.mjs; rg -n 'R51|20.?000' process/index.html; cat package.json" in /home/user/lycee-biliard
+ succeeded in 0ms:
+.
+..
+.agents
+.aws
+.codex
+.git
+.nojekyll
+LICENSE
+README.md
+assets
+docs
+index.html
+package.json
+presentation
+process
+tests
+web
+acceptance.js
+angle.js
+i18n.js
+layout.js
+montecarlo.js
+physics.js
+pocket-replay.js
+probability-ui.js
+replay.js
+solver.js
+speed-plot.js
+table-geometry.js
+table-geometry3d.js
+table-svg.js
+tables.js
+ui.js
+view2d.js
+view3d.js
+worked-examples.js
+index.html
+logs
+notes
+prompts
+reviews
+runs.md
+web/js/i18n.js:16:  probabilitySeedHelp: "Avec la même graine et les mêmes réglages, on retrouve la même série de tirs.",
+web/js/i18n.js:17:  probabilityDirectionsHelp: "Chaque secteur couvre 10°. Sa longueur indique le nombre de réussites dans cette direction.",
+web/js/i18n.js:18:  probabilityConvergenceHelp: "La courbe suit la fréquence cumulée des réussites. La bande ombrée montre l’intervalle de Wilson à 95 % à chaque étape.",
+web/js/i18n.js:28:  probability: "Probabilité (Monte-Carlo)",
+web/js/i18n.js:29:  probabilityHelp: "Estimez la chance d’empocher légalement les deux billes depuis ce placement en tirant au hasard la direction et la vitesse de chaque coup.",
+web/js/i18n.js:30:  probabilityShots: "Nombre de tirs N",
+web/js/i18n.js:31:  probabilityMin: "Vitesse min. (m/s)",
+web/js/i18n.js:32:  probabilityMax: "Vitesse max. (m/s)",
+web/js/i18n.js:33:  probabilitySeed: "Graine",
+web/js/i18n.js:34:  probabilityRun: "Lancer",
+web/js/i18n.js:35:  probabilityLink: "Aller à Monte-Carlo",
+web/js/i18n.js:36:  probabilityIdle: "Lancez une série pour estimer la probabilité.",
+web/js/i18n.js:37:  probabilityPercent: "{value} %",
+web/js/i18n.js:38:  probabilitySummary: "Sur {count} coups au hasard, {successes} ont empoché légalement les deux billes, soit environ {frequency}, avec un intervalle de confiance à 95 % allant de {low} à {high}.",
+web/js/i18n.js:39:  probabilityProgress: "Progression des tirs",
+web/js/i18n.js:40:  probabilityCI: "IC de Wilson à 95 % · {low} à {high}",
+web/js/i18n.js:41:  probabilityRangeError: "La vitesse maximale doit être positive et au moins égale à la vitesse minimale.",
+web/js/i18n.js:42:  probabilitySimulationError: "La simulation a été interrompue par une erreur.",
+web/js/i18n.js:135:  probabilitySeedHelp: "The same seed and settings reproduce the same series of shots.",
+web/js/i18n.js:136:  probabilityDirectionsHelp: "Each sector spans 10°. Its length shows how many successful shots went in that direction.",
+web/js/i18n.js:137:  probabilityConvergenceHelp: "The line tracks the running success rate. The shaded band shows the 95% Wilson interval at each step.",
+web/js/i18n.js:147:  probability: "Probability (Monte Carlo)",
+web/js/i18n.js:148:  probabilityHelp: "Estimate the chance of legally potting both balls from this layout by choosing each shot’s direction and speed at random.",
+web/js/i18n.js:149:  probabilityShots: "Number of shots N",
+web/js/i18n.js:150:  probabilityMin: "Min speed (m/s)",
+web/js/i18n.js:151:  probabilityMax: "Max speed (m/s)",
+web/js/i18n.js:152:  probabilitySeed: "Seed",
+web/js/i18n.js:153:  probabilityRun: "Run",
+web/js/i18n.js:154:  probabilityLink: "Go to Monte Carlo",
+web/js/i18n.js:155:  probabilityIdle: "Run a series to estimate the probability.",
+web/js/i18n.js:156:  probabilityPercent: "{value}%",
+web/js/i18n.js:157:  probabilitySummary: "Out of {count} random shots, {successes} legally potted both balls, about {frequency}, with a 95% confidence interval from {low} to {high}.",
+web/js/i18n.js:158:  probabilityProgress: "Shot progress",
+web/js/i18n.js:159:  probabilityCI: "95% Wilson CI · {low} to {high}",
+web/js/i18n.js:160:  probabilityRangeError: "Maximum speed must be positive and at least the minimum speed.",
+web/js/i18n.js:161:  probabilitySimulationError: "An error interrupted the simulation.",
+web/js/ui.js:13:import { setupProbability } from './probability-ui.js';
+web/js/ui.js:14:import { wilsonInterval } from './montecarlo.js';
+web/js/ui.js:83:  const probability = setupProbability(() => ({ balls, table }));
+web/js/ui.js:145:    const percent = value => t('probabilityPercent').replace('{value}', number(value * 100, 3));
+web/js/ui.js:391:    probability.reset();
+web/js/ui.js:414:    probability.reset();
+web/js/ui.js:683:    probability.reset();
+web/js/ui.js:804:    probability.render();
+web/js/ui.js:852:  byId('probability-link').addEventListener('click', () => {
+web/js/ui.js:853:    byId('probability-title').focus({ preventScroll: true });
+web/js/ui.js:854:    byId('probability').scrollIntoView({ block: 'start' });
+web/js/probability-ui.js:2:import { sampleShots, wilsonInterval } from './montecarlo.js';
+web/js/probability-ui.js:5:export function setupProbability(getLayout) {
+web/js/probability-ui.js:6:  const form = document.querySelector('#probability-form');
+web/js/probability-ui.js:7:  const progress = document.querySelector('#probability-progress');
+web/js/probability-ui.js:8:  const status = document.querySelector('#probability-status');
+web/js/probability-ui.js:9:  const plots = document.querySelector('#probability-plots');
+web/js/probability-ui.js:10:  const directions = document.querySelector('#probability-directions');
+web/js/probability-ui.js:11:  const convergence = document.querySelector('#probability-convergence');
+web/js/probability-ui.js:14:  const estimate = document.querySelector('#probability-estimate');
+web/js/probability-ui.js:15:  const interval = document.querySelector('#probability-ci');
+web/js/probability-ui.js:16:  const idle = document.querySelector('#probability-idle');
+web/js/probability-ui.js:17:  const button = document.querySelector('#probability-run');
+web/js/probability-ui.js:18:  const percent = value => t('probabilityPercent').replace('{value}', number(100 * value, 3));
+web/js/probability-ui.js:36:      svgElement('polygon', { points: upper.concat(lower).join(' '), fill: 'var(--probability-ink)', opacity: .24 }),
+web/js/probability-ui.js:38:        fill: 'none', stroke: 'var(--probability-ink)', 'stroke-width': 2 }),
+web/js/probability-ui.js:64:        fill: 'var(--probability-ink)', stroke: 'var(--panel)', 'stroke-width': .6,
+web/js/probability-ui.js:100:    interval.textContent = format('probabilityCI');
+web/js/probability-ui.js:101:    status.textContent = format('probabilitySummary');
+web/js/probability-ui.js:118:      run = { error: 'probabilityRangeError' };
+web/js/probability-ui.js:145:        current.error = 'probabilitySimulationError';
+import { createState, isAtRest, shoot, simulate, shotTimeLimit } from './physics.js';
+
+export function wilsonInterval(successes, count) {
+  const z = 1.959963984540054;
+  const frequency = successes / count;
+  const adjustment = z * z / count;
+  const center = (frequency + adjustment / 2) / (1 + adjustment);
+  const radius = z * Math.sqrt((frequency * (1 - frequency) + adjustment / 4) / count) / (1 + adjustment);
+  return [successes === 0 ? 0 : center - radius, successes === count ? 1 : center + radius];
+}
+
+export function isLegalSuccess({ final, events }) {
+  const first = events.find(event => event.type === 'ball');
+  const cue = final.balls.find(ball => ball.id === 'cue');
+  const { L, W } = final.table;
+  const potted = id => final.balls.some(ball => ball.id === id && ball.potted);
+  return events.at(-1)?.type !== 'simultaneous' && isAtRest(final)
+    && !cue.potted && !cue.out && cue.x >= 0 && cue.x <= L && cue.y >= 0 && cue.y <= W
+    && Boolean(first?.ids.includes('cue'))
+    && first.ids.some(id => id === 'b1' || id === 'b2') && potted('b1') && potted('b2');
+}
+
+// Yield one trial at a time so the caller controls batching.
+export function* sampleShots(balls, table, { count, seed, minSpeed, maxSpeed }) {
+  let state = seed >>> 0;
+  const uniform = () => {
+    state = (Math.imul(1664525, state) + 1013904223) >>> 0;
+    return state / 2 ** 32;
+  };
+  const initial = createState(balls, table);
+  for (let i = 0; i < count; i++) {
+    const direction = uniform() * 360;
+    const speed = minSpeed + uniform() * (maxSpeed - minSpeed);
+    const tMax = shotTimeLimit(speed, table);
+    const result = simulate(shoot(initial, direction * Math.PI / 180, speed), { recordEvery: 0, tMax });
+    const rejected = result.events.at(-1)?.type === 'simultaneous';
+    yield { direction, speed, success: isLegalSuccess(result), rejected,
+      completed: !rejected && isAtRest(result.final) };
+  }
+}
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { isLegalSuccess, sampleShots, wilsonInterval } from '../web/js/montecarlo.js';
+import { shotPresets } from '../web/js/layout.js';
+import { createState, shoot, simulate } from '../web/js/physics.js';
+import { TABLE } from '../web/js/tables.js';
+
+test('seed makes the trial stream reproducible and shots stay within their sampling ranges', () => {
+  const { balls } = shotPresets().solvable;
+  const options = { count: 100, seed: 37, minSpeed: 3, maxSpeed: 6 };
+  const sample = [...sampleShots(balls, TABLE, options)];
+  assert.equal(sample.length, options.count);
+  assert.deepEqual(sample, [...sampleShots(balls, TABLE, options)]);
+  assert.notDeepEqual(sample, [...sampleShots(balls, TABLE, { ...options, seed: 38 })]);
+  assert.ok(sample.every(({ direction, speed, success }) =>
+    direction >= 0 && direction < 360 && speed >= 3 && speed < 6 && typeof success === 'boolean'));
+});
+
+test('Wilson interval matches reference values and handles extreme counts', () => {
+  const rounded = (successes, count) => wilsonInterval(successes, count).map(value => Number(value.toFixed(6)));
+  assert.deepEqual(rounded(50, 100), [.403832, .596168]);
+  assert.deepEqual(rounded(0, 100), [0, .036993]);
+  assert.deepEqual(rounded(100, 100), [.963007, 1]);
+});
+
+test('a successful trial requires two pots, a legal first contact and a safe cue ball', () => {
+  const { balls, angle, speed } = shotPresets().solvable;
+  const result = simulate(shoot(createState(balls), angle * Math.PI / 180, speed));
+  assert.equal(isLegalSuccess(result), true);
+  const cue = result.final.balls.find(ball => ball.id === 'cue');
+  cue.potted = true;
+  assert.equal(isLegalSuccess(result), false);
+  cue.potted = false;
+  const first = result.events.find(event => event.type === 'ball');
+  first.ids = ['b1', 'b2'];
+  assert.equal(isLegalSuccess(result), false);
+});
+
+test('Monte Carlo counts the low-friction review shot only once the cue comes to rest', () => {
+  const { balls } = shotPresets().solvable;
+  const table = { ...TABLE, mu: .005, e: 1 };
+  // This seed makes the first direction 44.960 degrees to within 1e-7.
+  const [trial] = sampleShots(balls, table, { count: 1, seed: 1724876022, minSpeed: 2.65, maxSpeed: 2.65 });
+  assert.ok(Math.abs(trial.direction - 44.960) < 1e-7);
+  const shot = shoot(createState(balls, table), trial.direction * Math.PI / 180, trial.speed);
+  const truncated = simulate(shot);
+  assert.equal(truncated.final.t, 20);
+  assert.equal(truncated.events.filter(event => event.type === 'pocket').length, 2);
+  assert.equal(isLegalSuccess(truncated), false);
+  assert.equal(trial.success, true);
+});
+37:    <p data-en="R45 replaced the reduced-speed preset with a frozen layout on each table and checked it at the usual 6 m/s cap with the solver and 20,000 seeded random shots per table.">R45 a remplacé le placement à vitesse réduite par trois billes collées à la bande sur chaque table, puis l’a vérifié à la limite habituelle de 6 m/s avec le solveur et 20 000 tirs aléatoires avec graine par table.</p>
+42:    <p data-en="R51 placed the synchronized Results panel directly below the table views and moved Monte Carlo to the bottom of the simulator on desktop and mobile. The toolbar shortcut still scrolls to Monte Carlo.">R51 a placé les résultats synchronisés juste sous les vues de la table et déplacé le bloc Monte-Carlo en bas du simulateur sur ordinateur et sur mobile. Le raccourci de la barre d’outils mène toujours au bloc Monte-Carlo.</p>
+{"type":"module","scripts":{"test":"node --test"}}
+
+exec
+/bin/bash -lc "cat web/js/probability-ui.js; sed -n '215,260p' web/index.html; sed -n '20,34p' docs/en/design.md; sed -n '395,414p' presentation/index.html; rg -n 'probability|\\[hidden\\]' web/*.css; sed -n '370,425p;670,690p' web/js/ui.js; cat process/prompts/R52-maker.md" in /home/user/lycee-biliard
+ succeeded in 0ms:
+import { number, t } from './i18n.js';
+import { sampleShots, wilsonInterval } from './montecarlo.js';
+import { svgElement } from './table-svg.js';
+
+export function setupProbability(getLayout) {
+  const form = document.querySelector('#probability-form');
+  const progress = document.querySelector('#probability-progress');
+  const status = document.querySelector('#probability-status');
+  const plots = document.querySelector('#probability-plots');
+  const directions = document.querySelector('#probability-directions');
+  const convergence = document.querySelector('#probability-convergence');
+  let run;
+
+  const estimate = document.querySelector('#probability-estimate');
+  const interval = document.querySelector('#probability-ci');
+  const idle = document.querySelector('#probability-idle');
+  const button = document.querySelector('#probability-run');
+  const percent = value => t('probabilityPercent').replace('{value}', number(100 * value, 3));
+
+  function label(svg, x, y, value, anchor = 'middle') {
+    const text = svgElement('text', { x, y, 'text-anchor': anchor, fill: 'currentColor', 'font-size': 15 });
+    text.textContent = value;
+    svg.append(text);
+  }
+
+  function drawConvergence(frequencies, bounds) {
+    const n = frequencies.length;
+    const maximum = bounds.reduce((max, [, high]) => Math.max(max, high), 0);
+    const x = shots => 78 + shots / n * 418;
+    const y = value => 148 - value / maximum * 128;
+    const point = (value, index) => `${x(index + 1)},${y(value)}`;
+    const upper = bounds.map(([, high], index) => point(high, index));
+    const lower = bounds.map(([low], index) => point(low, index)).reverse();
+    convergence.replaceChildren(
+      svgElement('path', { d: 'M78 20V148H496', fill: 'none', stroke: 'currentColor' }),
+      svgElement('polygon', { points: upper.concat(lower).join(' '), fill: 'var(--probability-ink)', opacity: .24 }),
+      svgElement('polyline', { points: frequencies.map(point).join(' '),
+        fill: 'none', stroke: 'var(--probability-ink)', 'stroke-width': 2 }),
+    );
+    for (const shots of [0, Math.floor(n / 2), n]) label(convergence, x(shots), 170, number(shots, 0));
+    label(convergence, 70, 153, percent(0), 'end');
+    label(convergence, 70, 25, percent(maximum), 'end');
+  }
+
+  function drawDirections(bins) {
+    const cx = 180;
+    const cy = 95;
+    const radius = 65;
+    const maximum = Math.max(...bins);
+    directions.replaceChildren(
+      svgElement('circle', { cx, cy, r: radius, fill: 'none', stroke: 'currentColor', opacity: .5 }),
+      svgElement('circle', { cx, cy, r: radius / 2, fill: 'none', stroke: 'currentColor', opacity: .25 }),
+      svgElement('path', { d: 'M115 95H245 M180 30V160', stroke: 'currentColor', opacity: .25 }),
+    );
+    bins.forEach((value, index) => {
+      if (!value) return;
+      const r = radius * value / maximum;
+      const at = degrees => {
+        const radians = degrees * Math.PI / 180;
+        return `${cx + r * Math.cos(radians)} ${cy - r * Math.sin(radians)}`;
+      };
+      directions.append(svgElement('path', {
+        d: `M${cx} ${cy} L${at(index * 10)} A${r} ${r} 0 0 0 ${at((index + 1) * 10)} Z`,
+        fill: 'var(--probability-ink)', stroke: 'var(--panel)', 'stroke-width': .6,
+      }));
+    });
+    label(directions, 267, 100, '0°');
+    label(directions, 180, 22, '90°');
+    label(directions, 91, 100, '180°');
+    label(directions, 180, 181, '270°');
+    if (maximum) label(directions, 247, 43, number(maximum, 0), 'start');
+  }
+
+  function render() {
+    const finished = Boolean(run?.done && !run.error);
+    const running = Boolean(run && !run.done && !run.error);
+    button.disabled = running;
+    progress.hidden = !running;
+    plots.hidden = estimate.hidden = interval.hidden = !finished;
+    idle.hidden = Boolean(run);
+    status.textContent = '';
+    if (!run) return;
+    if (run.error) {
+      status.textContent = t(run.error);
+      return;
+    }
+    const { count, frequencies, successes, bins } = run;
+    const n = frequencies.length;
+    progress.max = count;
+    progress.value = n;
+    if (!finished) {
+      status.textContent = `${number(n, 0)} / ${number(count, 0)}`;
+      return;
+    }
+    const [low, high] = run.bounds.at(-1).map(percent);
+    const values = { count: number(n, 0), successes: number(successes, 0),
+      frequency: percent(successes / n), low, high };
+    const format = key => t(key).replace(/\{(\w+)\}/g, (_, name) => values[name]);
+    estimate.textContent = values.frequency;
+    interval.textContent = format('probabilityCI');
+    status.textContent = format('probabilitySummary');
+    drawConvergence(frequencies, run.bounds);
+    drawDirections(bins);
+  }
+
+  function reset() {
+    run = undefined;
+    render();
+  }
+
+  form.addEventListener('input', reset);
+  form.addEventListener('change', reset);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const read = name => form.elements.namedItem(name).valueAsNumber;
+    const options = { count: read('count'), seed: read('seed'), minSpeed: read('minSpeed'), maxSpeed: read('maxSpeed') };
+    if (options.maxSpeed < options.minSpeed || options.maxSpeed <= 0) {
+      run = { error: 'probabilityRangeError' };
+      render();
+      return;
+    }
+    const { balls, table } = getLayout();
+    const trials = sampleShots(balls, table, options);
+    const current = run = { ...options, frequencies: [], bounds: [], successes: 0, bins: Array(36).fill(0) };
+    function batch() {
+      if (run !== current) return;
+      const deadline = performance.now() + 8;
+      try {
+        do {
+          const { value, done } = trials.next();
+          if (done) {
+            current.done = true;
+            break;
+          }
+          if (value.success) {
+            current.successes++;
+            current.bins[Math.floor(value.direction / 10)]++;
+          }
+          const n = current.frequencies.length + 1;
+          current.frequencies.push(current.successes / n);
+          current.bounds.push(wilsonInterval(current.successes, n));
+        } while (performance.now() < deadline);
+      } catch (error) {
+        console.error(error);
+        current.error = 'probabilitySimulationError';
+      }
+      render();
+      if (!current.done && !current.error) setTimeout(batch, 0);
+    }
+    render();
+    setTimeout(batch, 0);
+  });
+
+  return { render, reset };
+}
+        </section>
+      </aside>
+    </div>
+    <section class="card probability" id="probability" aria-labelledby="probability-title">
+      <header>
+        <h2 id="probability-title" tabindex="-1" data-i18n="probability">Probabilité (Monte-Carlo)</h2>
+        <p data-i18n="probabilityHelp">Estimez la chance d’empocher légalement les deux billes depuis ce placement en tirant au hasard la direction et la vitesse de chaque coup.</p>
+      </header>
+      <div class="probability-grid">
+        <form id="probability-form">
+          <label><span data-i18n="probabilityShots">Nombre de tirs N</span><input name="count" type="number" min="100" max="20000" step="1" value="2000" required></label>
+          <label><span data-i18n="probabilityMin">Vitesse min. (m/s)</span><input name="minSpeed" type="number" min="0" max="6" step="any" value="0.5" required></label>
+          <label><span data-i18n="probabilityMax">Vitesse max. (m/s)</span><input name="maxSpeed" type="number" min="0" max="6" step="any" value="6" required></label>
+          <label><span data-i18n="probabilitySeed">Graine</span><input name="seed" type="number" min="0" max="4294967295" step="1" value="37" required></label>
+          <small data-i18n="probabilitySeedHelp">La même graine reproduit les mêmes tirs à réglages identiques.</small>
+          <button type="submit" id="probability-run" class="primary" data-i18n="probabilityRun">Lancer</button>
+          <progress id="probability-progress" max="2000" value="0" data-i18n-aria="probabilityProgress" aria-label="Progression des tirs" hidden></progress>
+        </form>
+        <div class="probability-result" role="status">
+          <p id="probability-estimate" hidden></p>
+          <p id="probability-ci" hidden></p>
+          <p id="probability-idle" data-i18n="probabilityIdle">Lancez une série pour estimer la probabilité.</p>
+          <p id="probability-status"></p>
+        </div>
+        <div id="probability-plots" class="probability-charts" hidden>
+          <figure>
+            <svg id="probability-convergence" viewBox="0 0 520 180" role="img" aria-labelledby="probability-convergence-label"></svg>
+            <figcaption id="probability-convergence-label" data-i18n="probabilityConvergenceHelp"></figcaption>
+          </figure>
+          <figure>
+            <svg id="probability-directions" viewBox="0 0 360 190" role="img" aria-labelledby="probability-direction-label"></svg>
+            <figcaption id="probability-direction-label" data-i18n="probabilityDirectionsHelp"></figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
+
+The rolling resistance coefficient μ sets the deceleration μg. Its default is 0.015, its slider runs from 0.005 to 0.050, and typical cloth values are 0.005 to 0.015. Cushion restitution e sets the ratio of outgoing to incoming normal speed. The normal component retains a fraction e² of its kinetic energy. The default is 0.90, the slider runs from 0.50 to 1.00, and typical pool values are 0.60 to 0.90. Ball restitution sets how much relative speed the balls retain along the line of centres after a collision. The default of 1 keeps collisions elastic. The solver and aim overlay use the selected settings. The certified lower speed bound uses μ and assumes no cushion loss, so it remains valid for every e. [Pool equipment physics values](https://drdavepoolinfo.com/faq/physics/physical-properties/)
+
+### Estimating the probability of a successful shot
+
+Open **Probability (Monte Carlo)** below the table views, or jump there with the toolbar icon. Choose 100 to 20,000 shots and a speed range (0.5 to 6 m/s by default), then select **Run** in that section. Each shot draws a direction uniformly from $[0°,360°)$ and a speed uniformly from the selected range. The seed reproduces the draws with the same settings. Editing an input clears the result and cancels any run in progress. A success pots both object balls, keeps the cue ball on the table and hits an object ball at the first ball contact.
+
+If $k$ of $N$ shots succeed, the observed frequency $k/N$ estimates the model probability $p$ under these sampling rules. The law of large numbers says that this frequency approaches $p$ as the sample grows. The running frequency plot shows how the estimate changes, with a shaded 95% Wilson interval at each sample size. The polar plot counts successes in 10° sectors, with the count represented by the length of each sector.
+
+The 95% Wilson confidence interval estimates the uncertainty from sampling and remains informative when no shots succeed. Across repeated experiments, this method covers $p$ about 95% of the time. Coverage is approximate and can vary for rare successes.
+
+## Model assumptions and boundary conditions
+
+The table is horizontal. On the default Pool 9 ft table, which the worked examples use, the playing area is $L=2.54\ \mathrm m$ by $W=1.27\ \mathrm m$, with the origin at the bottom-left corner, $x$ to the right and $y$ up. Track the centres in this plane. Each ball has radius $R=0.028575\ \mathrm m$ and mass $m=0.17\ \mathrm{kg}$. Place the balls at rest at distinct, non-overlapping positions on the playing surface clear of the pocket mouths. The shot sets only the cue velocity, to $v_0(\cos\alpha,\sin\alpha)$, with $\alpha$ measured from $+x$.
+
+  </div>
+</section>
+
+<section class="slide" id="probabilite">
+  <h2 data-en-html="Estimating a probability by Monte Carlo">Estimer une probabilité par Monte-Carlo</h2>
+  <p data-en-html="Fix the layout. Sample 100 to 20,000 shots with a uniform direction from 0° up to 360° and a uniform speed in the selected range, initially 0.5 to 6 m/s. Use the same seed to repeat the draws.">Fixez le placement. Tirez de 100 à 20 000 coups avec une direction uniforme de 0° à 360° exclu et une vitesse uniforme dans la plage choisie, initialement de 0,5 à 6 m/s. La même graine reproduit les tirages.</p>
+  <p data-en-html="Divide the number of legal successes by the number of shots. This observed frequency estimates the probability of potting both object balls legally. The law of large numbers describes how the running frequency approaches that probability as the number of trials grows.">Divisez le nombre de réussites légales par le nombre de tirs. Cette fréquence observée estime la probabilité d’empocher légalement les deux billes objets. La loi des grands nombres décrit comment la fréquence cumulée se rapproche de cette probabilité à mesure que le nombre de tirs augmente.</p>
+  <p data-en-html="The polar plot shows where successes occur, and the running frequency chart shades the interval at each sample size. The 95% Wilson interval describes sampling uncertainty and covers the model probability about 95% of the time across repeated experiments.">Le diagramme polaire indique les directions des réussites et le graphique de fréquence affiche l’intervalle à chaque étape. L’intervalle de Wilson à 95 % décrit l’incertitude d’échantillonnage et contient la probabilité du modèle dans environ 95 % des expériences répétées.</p>
+</section>
+
+<section class="slide" id="angles-de-visee">
+  <h2 data-en-html="Which angles lead to the pocket?">Quels angles mènent à la poche ?</h2>
+  <p class="lead" data-en-html="For a side pocket, the minimum angle to the cushion is about 16.6° on the pool tables and 19.47° on the 12 ft snooker table.">Pour une poche centrale, l’angle minimal par rapport à la bande est d’environ 16,6° sur les tables de pool et de 19,47° sur la table de snooker de 12 pieds.</p>
+  <p data-en-html="For an opening of width &lt;i&gt;w&lt;/i&gt; and a ball of radius &lt;i&gt;R&lt;/i&gt;, the jaw on the approach side needs a clearance of &lt;i&gt;R&lt;/i&gt; / sin &lt;i&gt;α&lt;/i&gt; along the opening. The other jaw needs &lt;i&gt;R&lt;/i&gt;. The minimum angle is arcsin(&lt;i&gt;R&lt;/i&gt; / (&lt;i&gt;w&lt;/i&gt; − &lt;i&gt;R&lt;/i&gt;)).">Pour une ouverture de largeur <i>w</i> et une bille de rayon <i>R</i>, la mâchoire du côté de l'approche exige une marge de <i>R</i> / sin <i>α</i> le long de l'ouverture. L'autre exige une marge de <i>R</i>. L'angle minimal est arcsin(<i>R</i> / (<i>w</i> − <i>R</i>)).</p>
+  <p data-en-html="Turn on &lt;strong&gt;Acceptance angles&lt;/strong&gt; and choose a ball and a pocket. Green marks the potting directions verified by the engine. The arc behind the object ball shows where to place the cue ball’s centre at impact and turns green where the cue ball can reach that point directly.">Activez <strong>Angles de visée</strong> et choisissez une bille puis une poche. Le vert indique les directions d'empochage vérifiées par le moteur. L'arc derrière la bille objet montre où placer le centre de la blanche à l'impact et passe au vert quand la blanche peut y arriver directement.</p>
+</section>
+
+<section class="slide build-slide" id="architecture">
+  <h2 data-en-html="How it is built">Comment l’application est construite</h2>
+  <figure class="build-figure" tabindex="0">
+rg: web/*.css: IO error for operation on web/*.css: No such file or directory (os error 2)
+    updateReplayControls();
+    time = 0;
+    shootButton.disabled = false;
+    solveButton.disabled = false;
+  }
+
+  function applySettings(nextAngle, nextSpeed) {
+    angle = nextAngle;
+    speed = nextSpeed;
+    angleRange.value = angleNumber.value = angle;
+    speedRange.value = speedNumber.value = speed;
+  }
+
+  function load(name) {
+    clearRun();
+    clearFamilies();
+    home = name;
+    const example = workedExamples.get(name);
+    const layout = example ?? presets[name];
+    balls = isValidLayout(layout.balls, table)
+      ? layout.balls.map(ball => ({ ...ball })) : randomLayout(Math.random, table);
+    probability.reset();
+    syncCoordinates();
+    updatePresetNote();
+    applySettings(layout.angle, layout.speed);
+    solverVerdict = null;
+    solverEvents = [];
+    renderEvents();
+    verdict = { key: 'ready' };
+    showVerdict();
+    preview();
+  }
+
+  function moveBall(id, x, y) {
+    const { L, W, R } = table;
+    const clamp = (value, limit) => Math.min(Math.floor((limit - R) * 1000),
+      Math.max(Math.ceil(R * 1000), Math.round(value * 1000))) / 1000;
+    const point = { id, x: clamp(x, L), y: clamp(y, W) };
+    if (coordinateError(point, balls, table)) return;
+    setCustomLayout(balls.map(ball => ball.id === id ? point : ball));
+  }
+
+  function setCustomLayout(layout, activeInput) {
+    if (!isValidLayout(layout, table)) return;
+    probability.reset();
+    clearRun();
+    clearFamilies();
+    balls = layout;
+    syncCoordinates(activeInput);
+    difficultPresetNote.hidden = true;
+    solverVerdict = null;
+    solverEvents = [];
+    renderEvents();
+    verdict = { key: 'ready' };
+    showVerdict();
+    preview();
+  for (const input of coordinateInputs) {
+    input.addEventListener('input', () => {
+      const { ball, axis } = input.dataset;
+      const value = input.valueAsNumber;
+      const { balls: layout, error } = editCoordinate(balls, ball, axis,
+        input.validity.stepMismatch ? NaN : value, table);
+      showCoordinateError(input, error);
+      if (!error) setCustomLayout(layout, input);
+    });
+    input.addEventListener('blur', () => syncCoordinate(input));
+  }
+
+  function updateParameters() {
+    probability.reset();
+    table = { ...table, mu: Number(muInput.value), e: Number(restitutionInput.value),
+      ballRestitution: Number(ballRestitutionInput.value) };
+    clearFamilies();
+    updatePresetNote();
+    changeShot(angle, speed);
+  }
+  muInput.addEventListener('input', updateParameters);
+ROLE: MAKER (round R52). Owner request: raise the Monte Carlo sample cap from 20000 to 100000 shots. Requirements: run the simulations in a Web Worker (web/js/montecarlo.worker.js using the pure montecarlo/physics modules as ES module worker) with a fallback to chunked main-thread execution if module workers are unavailable, so the page stays responsive on desktop and mobile; show a progress bar with done/total, elapsed time and estimated remaining time; a Cancel button; results identical to the main-thread implementation for the same seed (deterministic). Keep results tied to inputs (clear on change). Update the probability panel explanation (why more shots narrow the confidence interval: width roughly proportional to 1/sqrt(N)), docs EN/FR and the presentation slide wherever 20000 is mentioned, and tests (cap 100000 accepted, worker and fallback produce the same counts for a seed on a small N). Update the project history (R52). Run node --test until green. No em-dashes or en-dashes. Do not commit. Do not edit process/ except process/index.html.
+
+exec
+/bin/bash -lc "head -70 web/js/tables.js; rg -n 'probability|\\[hidden\\]' assets --glob '*.css'; rg -n 'probability|presentation|design.md' tests" in /home/user/lycee-biliard
+ succeeded in 0ms:
+function makeTable(L, W, diameter, m, cornerMouth, sideMouth, noseHeight) {
+  const R = diameter / 2;
+  const cornerInset = cornerMouth / Math.SQRT2;
+
+  // The mouth joins the two cushion noses. The well extends only behind it.
+  const pockets = [0, W].flatMap(y => {
+    const inwardY = y === 0 ? 1 : -1;
+    const name = y === 0 ? 'bottom' : 'top';
+    return [0, L / 2, L].map(x => {
+      const side = x === L / 2;
+      const inwardX = x === 0 ? 1 : -1;
+      const a = side ? { x: x - sideMouth / 2, y } : { x: x + inwardX * cornerInset, y };
+      const b = side ? { x: x + sideMouth / 2, y } : { x, y: y + inwardY * cornerInset };
+      const midpoint = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      return {
+        x, y: side ? y - inwardY * R / 2 : y,
+        rc: (side ? sideMouth : cornerMouth) / 2, // nominal mouth half-width
+        name: name + (side ? '-middle' : x === 0 ? '-left' : '-right'),
+        mouth: { a, b, midpoint, width: side ? sideMouth : cornerMouth,
+          outward: side ? { x: 0, y: -inwardY } : { x: -inwardX / Math.SQRT2, y: -inwardY / Math.SQRT2 } },
+      };
+    });
+  });
+
+  const rails = [
+    { axis: 'x', edge: 0, outward: -1, name: 'left', spans: [[cornerInset, W - cornerInset]] },
+    { axis: 'x', edge: L, outward: 1, name: 'right', spans: [[cornerInset, W - cornerInset]] },
+    ...[0, W].map(edge => ({
+      axis: 'y', edge, outward: edge === 0 ? -1 : 1, name: edge === 0 ? 'bottom' : 'top',
+      spans: [[cornerInset, L / 2 - sideMouth / 2], [L / 2 + sideMouth / 2, L - cornerInset]],
+    })),
+  ].map(rail => ({ ...rail, line: rail.edge - rail.outward * R, along: rail.axis === 'x' ? 'y' : 'x' }));
+
+  return { L, W, R, m, cornerMouth, sideMouth, noseHeight, mu: .015, g: 9.81, e: .9, ballRestitution: 1, pockets, rails };
+}
+
+const inch = .0254;
+
+// WPA equipment specifications: https://wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf
+// Pool uses the midpoint of the WPA mouth ranges, nominal nose height, and
+// 170 g balls (approximately 6 oz). The 7 ft bar-box footprint is 78 x 39 in.
+function pool(length, width) {
+  const diameter = 2.25 * inch;
+  return makeTable(length * inch, width * inch, diameter, .170,
+    4.5625 * inch, 5.0625 * inch, .635 * diameter);
+}
+
+// WPBSA rulebook: https://www.wpbsa.com/rules/
+// WPBSA specifies playing dimensions and ball diameter, and refers to templates
+// for pockets. Mouths (86/105 mm), mass (142 g), and nose height (37 mm)
+// are nominal modelling values for this simulator. For the ball mass, see
+// https://thesnookershop.com.au/products/aramith-cue-ball-2-1-16-tournament-champion
+export const tables = {
+  'pool-7': { ...pool(78, 39), label: 'Pool 7 ft' },
+  'pool-8': { ...pool(88, 44), label: 'Pool 8 ft' },
+  'pool-9': { ...pool(100, 50), label: 'Pool 9 ft' },
+  'snooker-12': { ...makeTable(3.569, 1.778, .0525, .142, .086, .105, .037), label: 'Snooker 12 ft' },
+};
+
+export const TABLE = tables['pool-9'];
+assets/landing.css:18:[hidden] { display: none !important; }
+tests/ui-replay.test.mjs:42:  assert.match(html, /<section class="card probability" id="probability"[^>]*>(?:(?!<section\b)[\s\S])*<\/section>\s*<\/main>/);
+tests/ui-replay.test.mjs:120:    assert.equal(buttons.get('slides').textContent, 'Example from the presentation');
+tests/ui-replay.test.mjs:198:  assert.equal(get('tab-probability'), undefined);
+tests/ui-replay.test.mjs:199:  assert.equal(get('probability-progress').hidden, true);
+tests/ui-replay.test.mjs:200:  send('probability-link', 'click');
+tests/ui-replay.test.mjs:201:  assert.equal(document.activeElement, get('probability-title'));
+tests/ui-replay.test.mjs:202:  assert.equal(get('probability').scrolled, true);
+tests/ui-replay.test.mjs:203:  assert.equal(get('probability-progress').hidden, true);
+tests/ui-replay.test.mjs:204:  const probabilityInputs = { count: 100, minSpeed: .5, maxSpeed: 6, seed: 37 };
+tests/ui-replay.test.mjs:205:  get('probability-form').elements = {
+tests/ui-replay.test.mjs:206:    namedItem: name => ({ valueAsNumber: probabilityInputs[name] }),
+tests/ui-replay.test.mjs:208:  send('probability-form', 'submit');
+tests/ui-replay.test.mjs:209:  assert.equal(get('probability-progress').hidden, false);
+tests/ui-replay.test.mjs:210:  assert.equal(get('probability-run').disabled, true);
+tests/ui-replay.test.mjs:211:  for (let attempt = 0; get('probability-run').disabled && attempt < 100; attempt++) {
+tests/ui-replay.test.mjs:214:  assert.equal(get('probability-run').disabled, false);
+tests/ui-replay.test.mjs:215:  assert.equal(get('probability-progress').value, 100);
+tests/ui-replay.test.mjs:216:  assert.equal(get('probability-estimate').textContent, '1%');
+tests/ui-replay.test.mjs:217:  assert.match(get('probability-ci').textContent, /95% Wilson CI · 0\.177% to 5\.449%/);
+tests/ui-replay.test.mjs:218:  assert.match(get('probability-status').textContent, /Out of 100 random shots, 1 legally potted both balls/);
+tests/ui-replay.test.mjs:219:  assert.ok(get('probability-convergence').children[1].getAttribute('points'));
+tests/ui-replay.test.mjs:220:  assert.equal(get('probability-plots').hidden, false);
+tests/ui-replay.test.mjs:221:  probabilityInputs.maxSpeed = .5;
+tests/ui-replay.test.mjs:222:  send('probability-form', 'input');
+tests/ui-replay.test.mjs:223:  assert.equal(get('probability-plots').hidden, true);
+tests/ui-replay.test.mjs:224:  assert.equal(get('probability-estimate').hidden, true);
+tests/ui-replay.test.mjs:225:  assert.equal(get('probability-status').textContent, '');
+tests/ui-replay.test.mjs:226:  send('probability-form', 'submit');
+tests/ui-replay.test.mjs:227:  assert.equal(get('probability-progress').hidden, false);
+tests/ui-replay.test.mjs:228:  probabilityInputs.seed = 38;
+tests/ui-replay.test.mjs:229:  send('probability-form', 'input');
+tests/ui-replay.test.mjs:231:  assert.equal(get('probability-progress').hidden, true);
+tests/ui-replay.test.mjs:232:  assert.equal(get('probability-run').disabled, false);
+tests/ui-replay.test.mjs:233:  assert.equal(get('probability-plots').hidden, true);
+tests/ui-replay.test.mjs:234:  assert.equal(get('probability-status').textContent, '');
+tests/ui-replay.test.mjs:238:  assert.equal(get('probability-plots').hidden, true);
+
+exec
+/bin/bash -lc "cat >> web/js/montecarlo.js <<'EOF'
+
+// Both execution paths use the same trial stream and aggregation.
+export function runMonteCarlo({ balls, table, options }, onUpdate, batchMs = 8) {
+  const { count } = options;
+  const trials = sampleShots(balls, table, options);
+  const bins = Array(36).fill(0);
+  const checkpoints = [];
+  const stride = Math.ceil(count / 500);
+  let completed = 0;
+  let successes = 0;
+  let lastUpdate = performance.now();
+  let timer;
+
+  function batch() {
+    const deadline = performance.now() + batchMs;
+    try {
+      do {
+        const { success, direction } = trials.next().value;
+        if (success) {
+          successes++;
+          bins[Math.floor(direction / 10)]++;
+        }
+        completed++;
+        if (completed === 1 || completed % stride === 0 || completed === count) {
+          checkpoints.push({ shots: completed, frequency: successes / completed,
+            bounds: wilsonInterval(successes, completed) });
+        }
+      } while (completed < count && performance.now() < deadline);
+    } catch (error) {
+      console.error(error);
+      onUpdate({ type: 'error' });
+      return;
+    }
+    if (completed === count) {
+      onUpdate({ type: 'result', completed, successes, bins, checkpoints });
+      return;
+    }
+    timer = setTimeout(batch, 0);
+    const now = performance.now();
+    if (now - lastUpdate >= 100) {
+      lastUpdate = now;
+      onUpdate({ type: 'progress', completed });
+    }
+  }
+
+  timer = setTimeout(batch, 0);
+  return () => clearTimeout(timer);
+}
+EOF
+cat > web/js/montecarlo.worker.js <<'EOF'
+import { runMonteCarlo } from './montecarlo.js';
+
+self.onmessage = ({ data }) => {
+  runMonteCarlo(data, update => self.postMessage(update), 40);
+};
+EOF
+cat > web/js/montecarlo-runner.js <<'EOF'
+import { runMonteCarlo } from './montecarlo.js';
+
+export function startMonteCarlo(input, onUpdate) {
+  let worker;
+  let stopFallback;
+
+  function fallback() {
+    worker?.terminate();
+    worker = undefined;
+    stopFallback = runMonteCarlo(input, onUpdate);
+  }
+
+  try {
+    worker = new Worker(new URL('./montecarlo.worker.js', import.meta.url), { type: 'module' });
+    const activeWorker = worker;
+    worker.onmessage = ({ data }) => {
+      if (worker "'!== activeWorker) return;
+      if (data.type !== '"'progress') {
+        worker.terminate();
+        worker = undefined;
+      }
+      onUpdate(data);
+    };
+    worker.onerror = event => {
+      if (worker "'!== activeWorker) return;
+      event.preventDefault();
+      fallback();
+      onUpdate({ type: '"'progress', completed: 0 });
+    };
+    worker.postMessage(input);
+  } catch {
+    fallback();
+  }
+
+  return () => {
+    worker?.terminate();
+    worker = undefined;
+    stopFallback?.();
+  };
+}
+EOF
+python3 - <<'PY'
+from pathlib import Path
+p=Path('web/js/probability-ui.js')
+s=p.read_text().replace(\"import { sampleShots, wilsonInterval } from './montecarlo.js';\",\"import { startMonteCarlo } from './montecarlo-runner.js';\")
+s=s.replace(\"  const status =\", \"  const timing = document.querySelector('#probability-timing');\\n  const cancel = document.querySelector('#probability-cancel');\\n  const status =\")
+a=s.index('  function drawConvergence(')
+b=s.index('    convergence.replaceChildren(',a)
+s=s[:a]+'''  function drawConvergence(checkpoints, n) {
+    const maximum = checkpoints.reduce((max, { bounds }) => Math.max(max, bounds[1]), 0);
+    const x = shots => 78 + shots / n * 418;
+    const y = value => 148 - value / maximum * 128;
+    const point = (value, shots) => "'`${x(shots)},${y(value)}`;
+    const upper = checkpoints.map(({ bounds, shots }) => point(bounds[1], shots));
+    const lower = checkpoints.map(({ bounds, shots }) => point(bounds[0], shots)).reverse();
+'"'''+s[b:]
+s=s.replace(\"frequencies.map(point).join(' ')\", \"checkpoints.map(({ frequency, shots }) => point(frequency, shots)).join(' ')\")
+a=s.index('  function render()')
+s=s[:a]+'''  const format = (key, values) => t(key).replace(/\\{(\\w+)\\}/g, (_, name) => values[name]);
+  function duration(seconds) {
+    const rounded = Math.round(seconds);
+    return format('probabilityDuration', {
+      minutes: number(Math.floor(rounded / 60), 0),
+      seconds: number(rounded % 60, 0),
+    });
+  }
+
+  function render() {
+    const finished = run?.type === 'result';
+    const running = run?.type === 'progress';
+    button.disabled = running;
+    cancel.hidden = "'!running;
+    progress.hidden = timing.hidden = !running;
+    plots.hidden = estimate.hidden = interval.hidden = !finished;
+    idle.hidden = Boolean(run);
+    status.textContent = '"'';
+    if ("'!run) return;
+    if (run.error) {
+      status.textContent = t(run.error);
+      return;
+    }
+    const { count, completed, successes, bins, checkpoints } = run;
+    progress.max = count;
+    progress.value = completed;
+    if (running) {
+      const elapsed = (performance.now() - run.started) / 1000;
+      timing.textContent = format('"'probabilityTiming', {
+        done: number(completed, 0), total: number(count, 0), elapsed: duration(elapsed),
+        remaining: completed ? duration(elapsed * (count - completed) / completed) : t('probabilityEstimating'),
+      });
+      return;
+    }
+    const [low, high] = checkpoints.at(-1).bounds.map(percent);
+    const values = { count: number(completed, 0), successes: number(successes, 0),
+      frequency: percent(successes / completed), low, high };
+    estimate.textContent = values.frequency;
+    interval.textContent = format('probabilityCI', values);
+    status.textContent = format('probabilitySummary', values);
+    drawConvergence(checkpoints, completed);
+    drawDirections(bins);
+  }
+
+  function reset() {
+    run?.stop?.();
+    run = undefined;
+    render();
+  }
+
+  cancel.addEventListener('click', () => {
+    reset();
+    run = { error: 'probabilityCancelled' };
+    render();
+    button.focus();
+  });
+  form.addEventListener('input', reset);
+  form.addEventListener('change', reset);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    reset();
+    const read = name => form.elements.namedItem(name).valueAsNumber;
+    const options = { count: read('count'), seed: read('seed'), minSpeed: read('minSpeed'), maxSpeed: read('maxSpeed') };
+    if (options.maxSpeed < options.minSpeed || options.maxSpeed <= 0) {
+      run = { error: 'probabilityRangeError' };
+      render();
+      return;
+    }
+    const current = run = { type: 'progress', count: options.count, completed: 0, started: performance.now() };
+    current.stop = startMonteCarlo({ ...getLayout(), options }, update => {
+      if (run "'!== current) return;
+      Object.assign(current, update);
+      if (update.type === '"'error') current.error = 'probabilitySimulationError';
+      render();
+    });
+    render();
+  });
+
+  return { render, reset };
+}
+'''
+p.write_text(s)
+PY" in /home/user/lycee-biliard
+ succeeded in 0ms:
+<stdin>:17: SyntaxWarning: invalid escape sequence '\{'
+
+exec
+/bin/bash -lc "rg -n 'probability|\\[hidden\\]' web --glob '*.css'; sed -n '1,64p;189,243p' tests/ui-replay.test.mjs; sed -n '23,32p' docs/fr/conception.md; rg -n 'function number|export.*number' web/js/i18n.js; rg -n 'count|20_000' tests/worked-examples.test.mjs" in /home/user/lycee-biliard
+ succeeded in 0ms:
+web/css/app.css:70:#acceptance-options:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; margin-top: 8px; }
+web/css/app.css:93:.probability {
+web/css/app.css:94:  --probability-ink: #ebc765;
+web/css/app.css:99:.probability header h2 { font-size: 1.2rem; }
+web/css/app.css:100:.probability p, .probability figcaption, #probability-form small {
+web/css/app.css:106:.probability-grid {
+web/css/app.css:112:#probability-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-content: start; }
+web/css/app.css:113:#probability-form label { display: grid; gap: 4px; font-size: .84rem; }
+web/css/app.css:114:#probability-form input { width: 100%; padding: 7px; }
+web/css/app.css:115:#probability-form :is(small, button, progress) { grid-column: 1 / -1; }
+web/css/app.css:116:#probability-progress { width: 100%; accent-color: var(--accent); }
+web/css/app.css:117:.probability-result { background: #111e18; padding: 14px; border-radius: 10px; align-self: start; }
+web/css/app.css:118:#probability-estimate { color: var(--accent); font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1; font-weight: 750; }
+web/css/app.css:119:#probability-ci, #probability-status { color: inherit; }
+web/css/app.css:120:#probability-status:empty { display: none; }
+web/css/app.css:121:.probability-charts { display: grid; gap: 14px; }
+web/css/app.css:122:.probability-charts figure { margin: 0; }
+web/css/app.css:123:.probability-charts svg { display: block; width: 100%; max-height: 185px; background: #111e18; border-radius: 8px; }
+web/css/app.css:125:[hidden] { display: none !important; }
+web/css/app.css:222:  .probability-grid { grid-template-columns: minmax(0, 1fr); }
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
+import { solve } from '../web/js/solver.js';
+
+class Element extends EventTarget {
+  attributes = new Map();
+  children = [];
+  dataset = {};
+  style = {};
+  validity = { valid: true, stepMismatch: false };
+  value = '';
+  get valueAsNumber() { return this.value === '' ? NaN : Number(this.value); }
+  get textContent() { return this.text ?? this.children.map(child => child.textContent).join(''); }
+  set textContent(text) { this.text = text; }
+  append(...children) { this.children.push(...children); }
+  replaceChildren(...children) { this.text = undefined; this.children = children; }
+  add(option) { this.append(option); }
+  setAttribute(name, value) { this.attributes.set(name, String(value)); }
+  toggleAttribute(name, force) {
+    if (force) this.setAttribute(name, '');
+    else this.removeAttribute(name);
+  }
+  getAttribute(name) { return this.attributes.get(name); }
+  removeAttribute(name) { this.attributes.delete(name); }
+  focus() { document.activeElement = this; }
+  querySelectorAll(selector) {
+    return selector === 'button' ? this.children.flatMap(child =>
+      child.type === 'button' ? [child] : child.querySelectorAll(selector)) : [];
+  }
+  insertRow() { const row = new Element(); this.append(row); return row; }
+  insertCell() { const cell = new Element(); this.append(cell); return cell; }
+  scrollIntoView() { this.scrolled = true; }
+  getContext() { return {}; }
+  getBoundingClientRect() { return { width: 0, height: 0 }; }
+}
+
+test('simulator controls synchronize replay, solver families, coordinates and example presets', async () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  assert.match(html, /id="table-3d"[^>]*><\/div>\s*<\/section>\s*<\/div>\s*<section class="card results"/);
+  assert.match(html, /<section class="card probability" id="probability"[^>]*>(?:(?!<section\b)[\s\S])*<\/section>\s*<\/main>/);
+  const elements = new Map(Array.from(html.matchAll(/<[^>]+\bid="([^"]+)"[^>]*>/g), ([tag, id]) => {
+    const element = new Element();
+    element.value = tag.match(/\bvalue="([^"]+)"/)?.[1] ?? '';
+    element.max = tag.match(/\bmax="([^"]+)"/)?.[1];
+    return [id, element];
+  }));
+  const get = id => elements.get(id);
+  const coordinates = Array.from(html.matchAll(/data-ball="([^"]+)" data-axis="([^"]+)"/g),
+    ([, ball, axis]) => Object.assign(new Element(), { dataset: { ball, axis } }));
+  const translated = [];
+  const tooltips = [];
+  const menus = ['table-examples', 'toolbar-examples'].map(id => {
+    const menu = get(id);
+    const markup = html.match(new RegExp(`<details id="${id}"[^>]*>([\\s\\S]*?)</details>`))[1];
+    const summary = Object.assign(new Element(), { dataset: { i18n: 'examples' } });
+    assert.match(markup, /<summary data-i18n="examples">/);
+    translated.push(summary);
+    menu.querySelector = selector => selector === 'summary' ? summary : undefined;
+    const buttons = new Map(Array.from(markup.matchAll(/data-example="([^"]+)"(?: data-i18n="([^"]+)")? data-i18n-title="([^"]+)"/g),
+      ([, example, i18n, i18nTitle]) => {
+        const button = Object.assign(new Element(), { dataset: { example, i18n, i18nTitle } });
+        if (i18n) translated.push(button);
+  send(toolbarExamples.buttons.get('impossible'), 'click');
+  assert.equal(+get('speed-number').max, 6);
+  assert.equal(get('no-solution-note').hidden, false);
+  assert.match(get('no-solution-note').textContent, /seed 37, 0\.5 to 6 m\/s.*95% Wilson interval/);
+  send(languageButtons[0], 'click');
+  assert.match(get('no-solution-note').textContent, /graine 37, de 0,5 à 6 m\/s.*Wilson à 95 %/);
+  assert.equal(toolbarExamples.buttons.get('impossible').textContent, 'Disposition très difficile');
+  send(languageButtons[1], 'click');
+  assert.equal(coordinates.find(input => input.dataset.ball === 'cue' && input.dataset.axis === 'y').value, '0.046');
+  assert.equal(get('tab-probability'), undefined);
+  assert.equal(get('probability-progress').hidden, true);
+  send('probability-link', 'click');
+  assert.equal(document.activeElement, get('probability-title'));
+  assert.equal(get('probability').scrolled, true);
+  assert.equal(get('probability-progress').hidden, true);
+  const probabilityInputs = { count: 100, minSpeed: .5, maxSpeed: 6, seed: 37 };
+  get('probability-form').elements = {
+    namedItem: name => ({ valueAsNumber: probabilityInputs[name] }),
+  };
+  send('probability-form', 'submit');
+  assert.equal(get('probability-progress').hidden, false);
+  assert.equal(get('probability-run').disabled, true);
+  for (let attempt = 0; get('probability-run').disabled && attempt < 100; attempt++) {
+    await delay(20);
+  }
+  assert.equal(get('probability-run').disabled, false);
+  assert.equal(get('probability-progress').value, 100);
+  assert.equal(get('probability-estimate').textContent, '1%');
+  assert.match(get('probability-ci').textContent, /95% Wilson CI · 0\.177% to 5\.449%/);
+  assert.match(get('probability-status').textContent, /Out of 100 random shots, 1 legally potted both balls/);
+  assert.ok(get('probability-convergence').children[1].getAttribute('points'));
+  assert.equal(get('probability-plots').hidden, false);
+  probabilityInputs.maxSpeed = .5;
+  send('probability-form', 'input');
+  assert.equal(get('probability-plots').hidden, true);
+  assert.equal(get('probability-estimate').hidden, true);
+  assert.equal(get('probability-status').textContent, '');
+  send('probability-form', 'submit');
+  assert.equal(get('probability-progress').hidden, false);
+  probabilityInputs.seed = 38;
+  send('probability-form', 'input');
+  await delay(20);
+  assert.equal(get('probability-progress').hidden, true);
+  assert.equal(get('probability-run').disabled, false);
+  assert.equal(get('probability-plots').hidden, true);
+  assert.equal(get('probability-status').textContent, '');
+  send('random-layout', 'click');
+  assert.equal(+get('speed-number').max, 6);
+  assert.equal(get('no-solution-note').hidden, true);
+  assert.equal(get('probability-plots').hidden, true);
+
+  for (const { buttons } of menus) {
+    send('mu', 'input', .02);
+    send('restitution', 'input', .8);
+    send('ball-restitution', 'input', .9);
+### Estimer la probabilité de réussir un tir
+
+Ouvrez **Probabilité (Monte-Carlo)** sous les vues de la table, ou utilisez l’icône de la barre d’outils pour vous y rendre. Choisissez de 100 à 20 000 tirs et une plage de vitesses (0,5 à 6 m/s par défaut), puis cliquez sur **Lancer** dans ce bloc. Chaque tir utilise une direction uniforme dans $[0°,360°[$ et une vitesse uniforme dans la plage choisie. La graine reproduit les tirages avec les mêmes réglages. Modifier un paramètre efface le résultat et annule toute série en cours. Un tir réussi empoche les deux billes objets, garde la blanche sur la table et touche une bille objet au premier choc entre billes.
+
+Si $k$ tirs sur $N$ réussissent, la fréquence observée $k/N$ estime la probabilité $p$ du modèle pour ces règles de tirage. D’après la loi des grands nombres, cette fréquence se rapproche de $p$ quand l’échantillon grandit. Le graphique suit la fréquence cumulée et affiche une bande ombrée pour l’intervalle de Wilson à 95 % à chaque étape. Le diagramme polaire compte les réussites par secteurs de 10°, dont la longueur indique l’effectif.
+
+L’intervalle de confiance de Wilson à 95 % estime l’incertitude liée à l’échantillonnage, même si aucun tir ne réussit. Sur des expériences répétées, cette méthode couvre $p$ dans environ 95 % des cas. La couverture est approximative et peut varier si les réussites sont rares.
+
+## Hypothèses et conditions aux limites
+
+263:export function number(value, digits = 2, fixed = false) {
+73:    assert.equal(completed + rejected, difficultPresetTrials.count);
+76:    assert.ok(rejected / difficultPresetTrials.count < .001);
+
+codex
+The worker and fallback now share the same seeded simulation and aggregation code. I’m adding tests for parity and cancellation, and keeping the documented 20,000-shot experiments at their original sample size.
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+p=Path('web/index.html')
+s=p.read_text().replace('max=\"20000\"', 'max=\"100000\"')
+s=s.replace('direction et la vitesse de chaque coup.</p>', 'direction et la vitesse de chaque coup. Plus de tirs réduisent l’incertitude d’échantillonnage : la largeur de l’intervalle de confiance varie approximativement comme 1/√N.</p>')
+s=s.replace('          <progress id=\"probability-progress\"', '          <button type=\"button\" id=\"probability-cancel\" data-i18n=\"probabilityCancel\" hidden>Annuler</button>\\n          <progress id=\"probability-progress\"')
+s=s.replace('aria-label=\"Progression des tirs\" hidden></progress>', 'aria-label=\"Progression des tirs\" aria-describedby=\"probability-timing\" hidden></progress>\\n          <small id=\"probability-timing\" hidden></small>')
+p.write_text(s)
+p=Path('web/js/i18n.js')
+s=p.read_text()
+s=s.replace('direction et la vitesse de chaque coup.\",', 'direction et la vitesse de chaque coup. Plus de tirs réduisent l’incertitude d’échantillonnage : la largeur de l’intervalle de confiance varie approximativement comme 1/√N.\",')
+s=s.replace('each shot’s direction and speed at random.\",', 'each shot’s direction and speed at random. More shots reduce sampling uncertainty because the confidence interval width is roughly proportional to 1/√N.\",')
+for lang, strings in [
+    ('Lancer', ('Annuler', 'Série annulée.', '{done} / {total} tirs · Temps écoulé {elapsed} · Temps restant estimé {remaining}', '{minutes} min {seconds} s', 'en cours de calcul')),
+    ('Run', ('Cancel', 'Run cancelled.', '{done} / {total} shots · Elapsed {elapsed} · Estimated remaining {remaining}', '{minutes} min {seconds} s', 'calculating')),
+]:
+    anchor=f'  probabilityRun: \"{lang}\",\\n'
+    s=s.replace(anchor, anchor+''.join(f'  probability{key}: \"{value}\",\\n' for key, value in zip(
+        ('Cancel', 'Cancelled', 'Timing', 'Duration', 'Estimating'), strings)))
+p.write_text(s)
+for file, old, new, anchor, addition, ci, width in [
+    ('docs/en/design.md', '100 to 20,000', '100 to 100,000',
+     'Editing an input clears the result and cancels any run in progress.',
+     'The progress bar shows completed shots, elapsed time and the estimated time remaining. Select **Cancel** to stop the run.',
+     'Coverage is approximate and can vary for rare successes.',
+     'As sampling uncertainty decreases, the interval width is roughly proportional to "'$1/'"\\\\sqrt{N}"'$ away from probabilities close to zero or one.'"'),
+    ('docs/fr/conception.md', '100 à 20 000', '100 à 100 000',
+     'Modifier un paramètre efface le résultat et annule toute série en cours.',
+     'La barre de progression indique le nombre de tirs effectués, le temps écoulé et le temps restant estimé. Cliquez sur **Annuler** pour arrêter la série.',
+     'La couverture est approximative et peut varier si les réussites sont rares.',
+     'L’incertitude d’échantillonnage diminue avec le nombre de tirs. Lorsque la probabilité est suffisamment éloignée de zéro et de un, la largeur de l’intervalle varie approximativement comme "'$1/'"\\\\sqrt{N}"'$.'"'),
+]:
+    p=Path(file)
+    p.write_text(p.read_text().replace(old,new).replace(anchor, addition+' '+anchor).replace(ci, ci+' '+width))
+p=Path('presentation/index.html')
+s=p.read_text().replace('100 to 20,000', '100 to 100,000').replace('100 à 20 000', '100 à 100 000')
+s=s.replace('time across repeated experiments.\">Le diagramme', 'time across repeated experiments. Its width is roughly proportional to 1/√N.\">Le diagramme')
+s=s.replace('dans environ 95 % des expériences répétées.</p>', 'dans environ 95 % des expériences répétées. Sa largeur varie approximativement comme 1/√N.</p>')
+p.write_text(s)
+p=Path('process/index.html')
+s=p.read_text()
+anchor=next(line for line in s.splitlines() if '<p data-en=\"R51 ' in line)
+p.write_text(s.replace(anchor, anchor+'\\n    <p data-en=\"R52 raised the Monte Carlo cap to 100,000 shots and added a module worker, a chunked fallback, progress with time estimates, and cancellation. Both paths give the same results for the same seed and inputs.\">R52 a relevé le plafond Monte-Carlo à 100 000 tirs et ajouté un worker ES module, un calcul par lots en secours, une barre de progression avec estimation du temps et un bouton d’annulation. Les deux modes donnent les mêmes résultats pour les mêmes réglages et la même graine.</p>'))
+PY
+python3 - <<'PY'
+from pathlib import Path
+p=Path('tests/ui-replay.test.mjs')
+s=p.read_text()
+anchor=\"  const probabilityInputs = { count: 100, minSpeed: .5, maxSpeed: 6, seed: 37 };\"
+s=s.replace(anchor, '''  const countInput = html.match(/<input name=\"count\"["'^>]*>/)[0];
+  assert.match(countInput, /'"\\\\bmax=\"100000\"/);
+  const probabilityInputs = { count: 100000, minSpeed: .5, maxSpeed: 6, seed: 37 };''')
+anchor=\"  send('probability-form', 'submit');\\n  assert.equal(get('probability-progress').hidden, false);\"
+s=s.replace(anchor, '''  send('probability-form', 'submit');
+  assert.equal(get('probability-progress').max, 100000);
+  assert.equal(get('probability-cancel').hidden, false);
+  assert.match(get('probability-timing').textContent, /0 \\\\/ 100,000 shots · Elapsed .* · Estimated remaining calculating/);
+  send('probability-cancel', 'click');
+  await delay(20);
+  assert.equal(get('probability-progress').hidden, true);
+  assert.equal(get('probability-plots').hidden, true);
+  assert.equal(get('probability-status').textContent, 'Run cancelled.');
+  probabilityInputs.count = 100;
+'''+anchor,1)
+p.write_text(s)
+PY
+" in /home/user/lycee-biliard
+ succeeded in 0ms:
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+p=Path('tests/montecarlo.test.mjs')
+s=p.read_text().replace(\"import test from 'node:test';\", \"import test from 'node:test';\\nimport { Worker } from 'node:worker_threads';\\nimport { startMonteCarlo } from '../web/js/montecarlo-runner.js';\")
+s += '''
+test('module worker and main-thread fallback produce the same seeded result', { timeout: 5000 }, async () => {
+  const { balls } = shotPresets().solvable;
+  const options = { count: 100, seed: 37, minSpeed: .5, maxSpeed: 6 };
+  const input = { balls, table: TABLE, options };
+  const workerModule = new URL('../web/js/montecarlo.worker.js', import.meta.url);
+  const bridge = "'`
+    import { parentPort } from '"'node:worker_threads';
+    globalThis.self = { postMessage: update => parentPort.postMessage(update) };
+    await import("'${JSON.stringify(workerModule.href)});
+    parentPort.on('"'message', data => self.onmessage({ data }));
+  "'`;
+  const worker = new Worker(new URL(`data:text/javascript,${encodeURIComponent(bridge)}`));
+  try {
+    const workerResult = new Promise((resolve, reject) => {
+      worker.on('"'error', reject);
+      worker.on('message', update => {
+        if (update.type === 'result') resolve(update);
+        if (update.type === 'error') reject(new Error('Worker simulation failed'));
+      });
+      worker.postMessage(input);
+    });
+    const fallbackResult = new Promise((resolve, reject) => {
+      startMonteCarlo(input, update => {
+        if (update.type === 'result') resolve(update);
+        if (update.type === 'error') reject(new Error('Fallback simulation failed'));
+      });
+    });
+    const [actual, fallback] = await Promise.all([workerResult, fallbackResult]);
+    assert.deepEqual(actual, fallback);
+    const successes = [...sampleShots(balls, TABLE, options)].filter(shot => shot.success);
+    assert.equal(actual.completed, options.count);
+    assert.equal(actual.successes, successes.length);
+    assert.deepEqual(actual.checkpoints.at(-1).bounds, wilsonInterval(successes.length, options.count));
+  } finally {
+    await worker.terminate();
+  }
+});
+'''
+p.write_text(s)
+PY
+node --test > /tmp/lycee-r52-tests.log 2>&1" in /home/user/lycee-biliard
+exec
+/bin/bash -lc "git diff --check; git status --short; git diff --stat; rg -n 'not ok|# fail|# tests' /tmp/lycee-r52-tests.log; rg -in '20[ ,  _]?000' --glob '"'!process/**'"'; rg -n 'balls\\[["'^]]+'"\\]\\.|Object.assign\\(balls|balls\\.(push|splice)' web/js/ui.js" in /home/user/lycee-biliard
+ succeeded in 0ms:
+ M docs/en/design.md
+ M docs/fr/conception.md
+ M presentation/index.html
+ M process/index.html
+ M tests/montecarlo.test.mjs
+ M tests/ui-replay.test.mjs
+ M web/index.html
+ M web/js/i18n.js
+ M web/js/montecarlo.js
+ M web/js/probability-ui.js
+?? process/logs/R52-maker.log
+?? process/prompts/R52-maker.md
+?? web/js/montecarlo-runner.js
+?? web/js/montecarlo.worker.js
+ docs/en/design.md         |  4 +-
+ docs/fr/conception.md     |  4 +-
+ presentation/index.html   |  4 +-
+ process/index.html        |  1 +
+ tests/montecarlo.test.mjs | 40 +++++++++++++++++++
+ tests/ui-replay.test.mjs  | 14 ++++++-
+ web/index.html            |  8 ++--
+ web/js/i18n.js            | 14 ++++++-
+ web/js/montecarlo.js      | 48 +++++++++++++++++++++++
+ web/js/probability-ui.js  | 99 +++++++++++++++++++++++------------------------
+ 10 files changed, 174 insertions(+), 62 deletions(-)
+docs/fr/conception.md:131:Avec la physique par défaut, le solveur a échantillonné les premiers contacts directs et après une bande par pas angulaires d’au plus 0,05° et par pas de vitesse de 0,05 m/s, jusqu’à la limite de 6 m/s incluse. Le simulateur a suivi tous les événements ultérieurs de ces trajets. Pour l’expérience de Monte-Carlo, la graine 37 a généré 20 000 tirs par table, avec des directions uniformes et des vitesses uniformes de 0,5 à 6 m/s. La fréquence observée et l’intervalle de Wilson à 95 % portent sur les tirs terminés. Un tir rejeté s’interrompt lors de contacts simultanés en cours de jeu. Les écarts initiaux excluent ces contacts au départ.
+docs/fr/conception.md:140:| Snooker 12 ft | 45 280 | 2 | 20 000 | 0 | 0 | 0,000 % | 0,000 % à 0,019 % |
+docs/en/design.md:131:With default physics, the dense solver sampled direct and one-bank first contacts at angular steps of at most 0.05° and speed steps of 0.05 m/s, including the 6 m/s cap. The simulator followed all later events on those paths. In the Monte Carlo experiment, seed 37 generated 20,000 trials per table with uniform directions and uniform speeds from 0.5 to 6 m/s. The observed frequency and 95% Wilson interval use completed trials. A rejected trial stops at a simultaneous contact during play. The initial gaps exclude that condition at launch.
+docs/en/design.md:140:| Snooker 12 ft | 45,280 | 2 | 20,000 | 0 | 0 | 0.000% | 0.000% to 0.019% |
+tests/worked-examples.test.mjs:63:  test(`${name}: reported Monte Carlo result matches the 20,000 seeded shots`, () => {
+presentation/index.html:308:  <p class="note" data-en-html="Monte Carlo with seed 37, 20,000 shots per table, 0.5 to 6 m/s. Frequencies and 95% Wilson intervals use completed shots.">Monte-Carlo avec la graine 37, 20 000 tirs par table, de 0,5 à 6 m/s. Les fréquences et les intervalles de Wilson à 95 % portent sur les tirs terminés.</p>
+web/js/layout.js:7:export const difficultPresetTrials = { count: 20_000, seed: 37, minSpeed: .5, maxSpeed: 6 };
+139:      balls.some((ball, index) => ball.x !== presets.impossible.balls[index].x ||
+140:        ball.y !== presets.impossible.balls[index].y);
+
+exec
+/bin/bash -lc "tail -22 /tmp/lycee-r52-tests.log; command -v chromium || command -v google-chrome || true; git diff -U0 | rg '"'^[+][''^+].*[—–]'"' || true; node --input-type=module <<'EOF'
+import { runMonteCarlo } from './web/js/montecarlo.js';
+import { shotPresets } from './web/js/layout.js';
+import { TABLE } from './web/js/tables.js';
+import assert from 'node:assert/strict';
+
+const { balls } = shotPresets().solvable;
+await new Promise((resolve, reject) => {
+  let last = 0;
+  runMonteCarlo({ balls, table: TABLE, options: { count: 100000, seed: 37, minSpeed: .5, maxSpeed: 6 } }, update => {
+    if (update.type === 'error') reject(new Error('Simulation failed'));
+    if (update.type === 'progress') {
+      assert.ok(update.completed > last);
+      last = update.completed;
+    }
+    if (update.type === 'result') {
+      assert.ok(last > 0);
+      assert.equal(update.completed, 100000);
+      assert.equal(update.checkpoints.at(-1).shots, 100000);
+      console.log("'`Completed ${update.completed} shots with ${update.successes} successes and ${update.checkpoints.length} chart points.`);
+      resolve();
+    }
+  });
+});
+EOF' in /home/user/lycee-biliard
+exec
+/bin/bash -lc 'tail -30 /tmp/lycee-r52-tests.log; git diff --check' in /home/user/lycee-biliard
+ succeeded in 0ms:
+# Subtest: tests/engine.test.mjs
+ok 2 - tests/engine.test.mjs
+  ---
+  duration_ms: 22932.669199
+  type: 'test'
+  ...
+# Subtest: tests/layout.test.mjs
+ok 3 - tests/layout.test.mjs
+  ---
+  duration_ms: 103.922378
+  type: 'test'
+  ...
+# Subtest: tests/montecarlo.test.mjs
+ok 4 - tests/montecarlo.test.mjs
+  ---
+  duration_ms: 389.677065
+  type: 'test'
+  ...
+# Subtest: tests/pocket-replay.test.mjs
+ok 5 - tests/pocket-replay.test.mjs
+  ---
+  duration_ms: 7940.583456
+  type: 'test'
+  ...
+# Subtest: tests/replay.test.mjs
+ok 6 - tests/replay.test.mjs
+  ---
+  duration_ms: 7054.741992
+  type: 'test'
+  ...
+
+ succeeded in 11122ms:
+TAP version 13
+# Subtest: tests/acceptance.test.mjs
+ok 1 - tests/acceptance.test.mjs
+  ---
+  duration_ms: 108.105436
+  type: 'test'
+  ...
+/usr/bin/google-chrome
+Completed 100000 shots with 435 successes and 501 chart points.
+
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+for file in ['web/index.html','web/js/i18n.js']:
+    p=Path(file)
+    p.write_text(p.read_text().replace('Plus de tirs réduisent l’incertitude d’échantillonnage : la largeur', 'Plus de tirs réduisent l’incertitude d’échantillonnage. La largeur'))
+p=Path('docs/en/design.md')
+p.write_text(p.read_text().replace('at each sample size. The polar plot', 'at each plotted sample size. The polar plot'))
+p=Path('docs/fr/conception.md')
+p.write_text(p.read_text().replace('à 95 % à chaque étape. Le diagramme polaire', 'à 95 % aux étapes affichées. Le diagramme polaire'))
+PY
+tail -32 /tmp/lycee-r52-tests.log
+git diff --check" in /home/user/lycee-biliard
+ succeeded in 0ms:
+  type: 'test'
+  ...
+# Subtest: tests/solver-families.test.mjs
+ok 7 - tests/solver-families.test.mjs
+  ---
+  duration_ms: 19454.483074
+  type: 'test'
+  ...
+# Subtest: tests/table-svg.test.mjs
+ok 8 - tests/table-svg.test.mjs
+  ---
+  duration_ms: 138.061984
+  type: 'test'
+  ...
+# Subtest: tests/tables.test.mjs
+ok 9 - tests/tables.test.mjs
+  ---
+  duration_ms: 3497.448178
+  type: 'test'
+  ...
+# Subtest: tests/ui-replay.test.mjs
+ok 10 - tests/ui-replay.test.mjs
+  ---
+  duration_ms: 11470.377615
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 11 - tests/view2d.test.mjs
+  ---
+  duration_ms: 112.286465
+  type: 'test'
+  ...
+
+exec
+/bin/bash -lc 'tail -21 /tmp/lycee-r52-tests.log; git diff --numstat; cat web/js/montecarlo-runner.js' in /home/user/lycee-biliard
+ succeeded in 0ms:
+  duration_ms: 138.061984
+  type: 'test'
+  ...
+# Subtest: tests/tables.test.mjs
+ok 9 - tests/tables.test.mjs
+  ---
+  duration_ms: 3497.448178
+  type: 'test'
+  ...
+# Subtest: tests/ui-replay.test.mjs
+ok 10 - tests/ui-replay.test.mjs
+  ---
+  duration_ms: 11470.377615
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 11 - tests/view2d.test.mjs
+  ---
+  duration_ms: 112.286465
+  type: 'test'
+  ...
+3	3	docs/en/design.md
+3	3	docs/fr/conception.md
+2	2	presentation/index.html
+1	0	process/index.html
+40	0	tests/montecarlo.test.mjs
+13	1	tests/ui-replay.test.mjs
+5	3	web/index.html
+12	2	web/js/i18n.js
+48	0	web/js/montecarlo.js
+49	50	web/js/probability-ui.js
+import { runMonteCarlo } from './montecarlo.js';
+
+export function startMonteCarlo(input, onUpdate) {
+  let worker;
+  let stopFallback;
+
+  function fallback() {
+    worker?.terminate();
+    worker = undefined;
+    stopFallback = runMonteCarlo(input, onUpdate);
+  }
+
+  try {
+    worker = new Worker(new URL('./montecarlo.worker.js', import.meta.url), { type: 'module' });
+    const activeWorker = worker;
+    worker.onmessage = ({ data }) => {
+      if (worker !== activeWorker) return;
+      if (data.type !== 'progress') {
+        worker.terminate();
+        worker = undefined;
+      }
+      onUpdate(data);
+    };
+    worker.onerror = event => {
+      if (worker !== activeWorker) return;
+      event.preventDefault();
+      fallback();
+      onUpdate({ type: 'progress', completed: 0 });
+    };
+    worker.postMessage(input);
+  } catch {
+    fallback();
+  }
+
+  return () => {
+    worker?.terminate();
+    worker = undefined;
+    stopFallback?.();
+  };
+}
+
+codex
+A full fallback run completed all 100,000 shots. The seeded worker parity and UI cancellation tests passed. The full suite is still running.
+exec
+/bin/bash -lc 'tail -18 /tmp/lycee-r52-tests.log' in /home/user/lycee-biliard
+ succeeded in 0ms:
+# Subtest: tests/tables.test.mjs
+ok 9 - tests/tables.test.mjs
+  ---
+  duration_ms: 3497.448178
+  type: 'test'
+  ...
+# Subtest: tests/ui-replay.test.mjs
+ok 10 - tests/ui-replay.test.mjs
+  ---
+  duration_ms: 11470.377615
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 11 - tests/view2d.test.mjs
+  ---
+  duration_ms: 112.286465
+  type: 'test'
+  ...
+
+exec
+/bin/bash -lc "sed -n '1,95p' tests/worked-examples.test.mjs; ps -eo pid,etime,pcpu,args | rg '[n]ode.*test|[w]orked-examples'" in /home/user/lycee-biliard
+ succeeded in 0ms:
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { coordinateError, difficultPresetTrials, isValidLayout, shotPresets } from '../web/js/layout.js';
+import { isLegalSuccess, sampleShots } from '../web/js/montecarlo.js';
+import { createState, shoot, shotTimeLimit, simulate } from '../web/js/physics.js';
+import { TABLE, tables } from '../web/js/tables.js';
+import { solve } from '../web/js/solver.js';
+import { workedExamples } from '../web/js/worked-examples.js';
+
+const recipes = [
+  ['guide', [[.987, .783], [1.270, .443], [2.042, .461]], 315.020, 1.150, 'bottom-right'],
+  ['slides', [[.997, .631], [1.270, .450], [1.840, .548]], 335.596, 1.011281365, 'top-right'],
+];
+
+for (const [name, coordinates, angle, speed, corner] of recipes) {
+  const exact = workedExamples.get(name);
+  const grid = { angle, speed, balls: coordinates.map(([x, y], index) =>
+    ({ id: exact.balls[index].id, x, y })) };
+  for (const [mode, shot] of [['full-precision', exact], ['millimetre-grid', grid]]) {
+    test(`the ${name} ${mode} shot pots both objects and stops safely`, () => {
+      assert.ok(isValidLayout(shot.balls, TABLE));
+      const result = simulate(shoot(createState(shot.balls), shot.angle * Math.PI / 180, shot.speed),
+        { tMax: shotTimeLimit(shot.speed, TABLE) });
+      assert.ok(isLegalSuccess(result));
+      const pots = result.events.filter(event => event.type === 'pocket');
+      assert.deepEqual(pots.map(event => [event.ids[0], event.pocket]),
+        [['b1', 'bottom-middle'], ['b2', corner]]);
+    });
+  }
+}
+
+for (const [name, table] of Object.entries(tables)) {
+  test(`${name}: difficult preset clears balls, cushions and jaws by at least 5 mm`, () => {
+    const { balls, speed } = shotPresets(table).impossible;
+    assert.equal(speed, 6);
+    assert.ok(isValidLayout(balls, table));
+    for (const ball of balls) {
+      assert.equal(Number(ball.x.toFixed(3)), ball.x);
+      assert.equal(Number(ball.y.toFixed(3)), ball.y);
+      assert.equal(coordinateError(ball, balls, table, .005), undefined);
+      assert.ok(Math.min(ball.x, table.L - ball.x, ball.y, table.W - ball.y) - table.R >= .005);
+      for (const { mouth: { a, b } } of table.pockets) {
+        for (const jaw of [a, b]) {
+          assert.ok(Math.hypot(ball.x - jaw.x, ball.y - jaw.y) - table.R >= .005);
+        }
+      }
+    }
+  });
+
+  test(`${name}: dense direct and one-bank search verifies the result through 6 m/s`, () => {
+    const { balls } = shotPresets(table).impossible;
+    const state = createState(balls, table);
+    const result = solve(state, { maxSpeed: 6, angleStep: .05 * Math.PI / 180, speedStep: .05 });
+    assert.equal(result.success, true);
+    assert.ok(result.stats.evaluated > 0);
+    assert.ok(result.stats.simultaneous / result.stats.evaluated < .001);
+    assert.equal(result.stats.incomplete, 0);
+    const { angle, speed } = result.best;
+    assert.ok(isLegalSuccess(simulate(shoot(state, angle, speed),
+      { tMax: shotTimeLimit(speed, table), recordEvery: 0 })));
+  });
+
+  test(`${name}: reported Monte Carlo result matches the 20,000 seeded shots`, () => {
+    const { balls, verification } = shotPresets(table).impossible;
+    let completed = 0;
+    let rejected = 0;
+    let successes = 0;
+    for (const trial of sampleShots(balls, table, difficultPresetTrials)) {
+      completed += Number(trial.completed);
+      rejected += Number(trial.rejected);
+      successes += Number(trial.success);
+    }
+    assert.equal(completed + rejected, difficultPresetTrials.count);
+    assert.equal(rejected, verification.rejected);
+    assert.equal(successes, verification.successes);
+    assert.ok(rejected / difficultPresetTrials.count < .001);
+  });
+}
+      1       00:00  0.0 codex-linux-sandbox --sandbox-policy-cwd /home/user/lycee-biliard --command-cwd /home/user/lycee-biliard --permission-profile {"type":"managed","file_system":{"type":"restricted","entries":[{"path":{"type":"special","value":{"kind":"root"}},"access":"read"},{"path":{"type":"path","path":"/home/user/lycee-biliard"},"access":"write"},{"path":{"type":"special","value":{"kind":"slash_tmp"}},"access":"write"},{"path":{"type":"path","path":"/tmp"},"access":"write"},{"path":{"type":"path","path":"/home/user/lycee-biliard/.git"},"access":"read","missing_path_behavior":"skip"},{"path":{"type":"path","path":"/home/user/lycee-biliard/.agents"},"access":"read","missing_path_behavior":"skip"},{"path":{"type":"path","path":"/home/user/lycee-biliard/.codex"},"access":"read","missing_path_behavior":"skip"},{"path":{"type":"path","path":"/home/user/lycee-biliard/.aws"},"access":"read","missing_path_behavior":"skip"}]},"network":"restricted"} --apply-seccomp-then-exec -- /bin/bash -c __CODEX_SNAPSHOT_OVERRIDE_SET_0="${CODEX_APPLY_PATCH_PRESERVE_LINE_ENDINGS+x}" __CODEX_SNAPSHOT_OVERRIDE_0="${CODEX_APPLY_PATCH_PRESERVE_LINE_ENDINGS-}" __CODEX_SNAPSHOT_OVERRIDE_SET_1="${CODEX_PERMISSION_PROFILE+x}" __CODEX_SNAPSHOT_OVERRIDE_1="${CODEX_PERMISSION_PROFILE-}" __CODEX_SNAPSHOT_OVERRIDE_SET_2="${CODEX_PLUGIN_METRICS_OUTPUT+x}" __CODEX_SNAPSHOT_OVERRIDE_2="${CODEX_PLUGIN_METRICS_OUTPUT-}" __CODEX_SNAPSHOT_OVERRIDE_SET_3="${CODEX_SESSION_ID+x}" __CODEX_SNAPSHOT_OVERRIDE_3="${CODEX_SESSION_ID-}" __CODEX_SNAPSHOT_OVERRIDE_SET_4="${CODEX_THREAD_ID+x}" __CODEX_SNAPSHOT_OVERRIDE_4="${CODEX_THREAD_ID-}" __CODEX_SNAPSHOT_OVERRIDE_SET_5="${CODEX_TOOL_CALL_ID+x}" __CODEX_SNAPSHOT_OVERRIDE_5="${CODEX_TOOL_CALL_ID-}" __CODEX_SNAPSHOT_OVERRIDE_SET_6="${CODEX_VERSION+x}" __CODEX_SNAPSHOT_OVERRIDE_6="${CODEX_VERSION-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_0="${ALL_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_0="${ALL_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_1="${BUNDLE_HTTPS_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_1="${BUNDLE_HTTPS_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_2="${BUNDLE_HTTP_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_2="${BUNDLE_HTTP_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_3="${BUNDLE_NO_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_3="${BUNDLE_NO_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_4="${BUNDLE_SSL_CA_CERT+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_4="${BUNDLE_SSL_CA_CERT-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_5="${CARGO_HTTP_CAINFO+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_5="${CARGO_HTTP_CAINFO-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_6="${CODEX_CA_CERTIFICATE+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_6="${CODEX_CA_CERTIFICATE-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_7="${CODEX_NETWORK_ALLOW_LOCAL_BINDING+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_7="${CODEX_NETWORK_ALLOW_LOCAL_BINDING-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_8="${CODEX_NETWORK_PROXY_ACTIVE+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_8="${CODEX_NETWORK_PROXY_ACTIVE-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_9="${CODEX_NETWORK_PROXY_ATTRIBUTION+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_9="${CODEX_NETWORK_PROXY_ATTRIBUTION-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_10="${CODEX_NETWORK_PROXY_BROKERED_CREDENTIALS+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_10="${CODEX_NETWORK_PROXY_BROKERED_CREDENTIALS-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_11="${CODEX_NETWORK_PROXY_CREDENTIAL_BROKER_ACTIVE+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_11="${CODEX_NETWORK_PROXY_CREDENTIAL_BROKER_ACTIVE-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_12="${CURL_CA_BUNDLE+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_12="${CURL_CA_BUNDLE-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_13="${DOCKER_HTTPS_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_13="${DOCKER_HTTPS_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_14="${DOCKER_HTTP_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_14="${DOCKER_HTTP_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_15="${ELECTRON_GET_USE_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_15="${ELECTRON_GET_USE_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_16="${FTP_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_16="${FTP_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_17="${GIT_SSL_CAINFO+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_17="${GIT_SSL_CAINFO-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_18="${HTTPS_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_18="${HTTPS_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_19="${HTTP_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_19="${HTTP_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_20="${NODE_EXTRA_CA_CERTS+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_20="${NODE_EXTRA_CA_CERTS-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_21="${NODE_USE_ENV_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_21="${NODE_USE_ENV_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_22="${NO_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_22="${NO_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_23="${NPM_CONFIG_CAFILE+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_23="${NPM_CONFIG_CAFILE-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_24="${NPM_CONFIG_HTTPS_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_24="${NPM_CONFIG_HTTPS_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_25="${NPM_CONFIG_HTTP_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_25="${NPM_CONFIG_HTTP_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_26="${NPM_CONFIG_NOPROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_26="${NPM_CONFIG_NOPROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_27="${NPM_CONFIG_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_27="${NPM_CONFIG_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_28="${PIP_CERT+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_28="${PIP_CERT-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_29="${PIP_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_29="${PIP_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_30="${REQUESTS_CA_BUNDLE+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_30="${REQUESTS_CA_BUNDLE-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_31="${SSL_CERT_FILE+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_31="${SSL_CERT_FILE-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_32="${WSS_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_32="${WSS_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_33="${WS_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_33="${WS_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_34="${YARN_HTTPS_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_34="${YARN_HTTPS_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_35="${YARN_HTTP_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_35="${YARN_HTTP_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_36="${YARN_NO_PROXY+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_36="${YARN_NO_PROXY-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_37="${all_proxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_37="${all_proxy-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_38="${ftp_proxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_38="${ftp_proxy-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_39="${http_proxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_39="${http_proxy-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_40="${https_proxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_40="${https_proxy-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_41="${no_proxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_41="${no_proxy-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_42="${npm_config_cafile+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_42="${npm_config_cafile-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_43="${npm_config_http_proxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_43="${npm_config_http_proxy-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_44="${npm_config_https_proxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_44="${npm_config_https_proxy-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_45="${npm_config_noproxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_45="${npm_config_noproxy-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_46="${npm_config_proxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_46="${npm_config_proxy-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_47="${ws_proxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_47="${ws_proxy-}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_48="${wss_proxy+x}" __CODEX_SNAPSHOT_PROXY_OVERRIDE_48="${wss_proxy-}" __CODEX_SNAPSHOT_PROXY_ENV_SET="${CODEX_NETWORK_PROXY_ACTIVE+x}"  if . '/root/.codex/shell_snapshots/01a24d86-9bd8-7d32-b25a-a351fc947537.1796596998198368776.sh' >/dev/null 2>&1; then :; fi  if [ -n "${__CODEX_SNAPSHOT_OVERRIDE_SET_0}" ]; then   if [ -z "${CODEX_APPLY_PATCH_PRESERVE_LINE_ENDINGS+x}" ] || [ "${CODEX_APPLY_PATCH_PRESERVE_LINE_ENDINGS-}" != "${__CODEX_SNAPSHOT_OVERRIDE_0}" ]; then export CODEX_APPLY_PATCH_PRESERVE_LINE_ENDINGS="${__CODEX_SNAPSHOT_OVERRIDE_0}"; else export CODEX_APPLY_PATCH_PRESERVE_LINE_ENDINGS; fi else builtin unset CODEX_APPLY_PATCH_PRESERVE_LINE_ENDINGS 2>/dev/null || command unset CODEX_APPLY_PATCH_PRESERVE_LINE_ENDINGS; fi builtin unset __CODEX_SNAPSHOT_OVERRIDE_SET_0 __CODEX_SNAPSHOT_OVERRIDE_0 2>/dev/null || command unset __CODEX_SNAPSHOT_OVERRIDE_SET_0 __CODEX_SNAPSHOT_OVERRIDE_0 if [ -n "${__CODEX_SNAPSHOT_OVERRIDE_SET_1}" ]; then   if [ -z "${CODEX_PERMISSION_PROFILE+x}" ] || [ "${CODEX_PERMISSION_PROFILE-}" != "${__CODEX_SNAPSHOT_OVERRIDE_1}" ]; then export CODEX_PERMISSION_PROFILE="${__CODEX_SNAPSHOT_OVERRIDE_1}"; else export CODEX_PERMISSION_PROFILE; fi else builtin unset CODEX_PERMISSION_PROFILE 2>/dev/null || command unset CODEX_PERMISSION_PROFILE; fi builtin unset __CODEX_SNAPSHOT_OVERRIDE_SET_1 __CODEX_SNAPSHOT_OVERRIDE_1 2>/dev/null || command unset __CODEX_SNAPSHOT_OVERRIDE_SET_1 __CODEX_SNAPSHOT_OVERRIDE_1 if [ -n "${__CODEX_SNAPSHOT_OVERRIDE_SET_2}" ]; then   if [ -z "${CODEX_PLUGIN_METRICS_OUTPUT+x}" ] || [ "${CODEX_PLUGIN_METRICS_OUTPUT-}" != "${__CODEX_SNAPSHOT_OVERRIDE_2}" ]; then export CODEX_PLUGIN_METRICS_OUTPUT="${__CODEX_SNAPSHOT_OVERRIDE_2}"; else export CODEX_PLUGIN_METRICS_OUTPUT; fi else builtin unset CODEX_PLUGIN_METRICS_OUTPUT 2>/dev/null || command unset CODEX_PLUGIN_METRICS_OUTPUT; fi builtin unset __CODEX_SNAPSHOT_OVERRIDE_SET_2 __CODEX_SNAPSHOT_OVERRIDE_2 2>/dev/null || command unset __CODEX_SNAPSHOT_OVERRIDE_SET_2 __CODEX_SNAPSHOT_OVERRIDE_2 if [ -n "${__CODEX_SNAPSHOT_OVERRIDE_SET_3}" ]; then   if [ -z "${CODEX_SESSION_ID+x}" ] || [ "${CODEX_SESSION_ID-}" != "${__CODEX_SNAPSHOT_OVERRIDE_3}" ]; then export CODEX_SESSION_ID="${__CODEX_SNAPSHOT_OVERRIDE_3}"; else export CODEX_SESSION_ID; fi else builtin unset CODEX_SESSION_ID 2>/dev/null || command unset CODEX_SESSION_ID; fi builtin unset __CODEX_SNAPSHOT_OVERRIDE_SET_3 __CODEX_SNAPSHOT_OVERRIDE_3 2>/dev/null || command unset __CODEX_SNAPSHOT_OVERRIDE_SET_3 __CODEX_SNAPSHOT_OVERRIDE_3 if [ -n "${__CODEX_SNAPSHOT_OVERRIDE_SET_4}" ]; then   if [ -z "${CODEX_THREAD_ID+x}" ] || [ "${CODEX_THREAD_ID-}" != "${__CODEX_SNAPSHOT_OVERRIDE_4}" ]; then export CODEX_THREAD_ID="${__CODEX_SNAPSHOT_OVERRIDE_4}"; else export CODEX_THREAD_ID; fi else builtin unset CODEX_THREAD_ID 2>/dev/null || command unset CODEX_THREAD_ID; fi builtin unset __CODEX_SNAPSHOT_OVERRIDE_SET_4 __CODEX_SNAPSHOT_OVERRIDE_4 2>/dev/null || command unset __CODEX_SNAPSHOT_OVERRIDE_SET_4 __CODEX_SNAPSHOT_OVERRIDE_4 if [ -n "${__CODEX_SNAPSHOT_OVERRIDE_SET_5}" ]; then   if [ -z "${CODEX_TOOL_CALL_ID+x}" ] || [ "${CODEX_TOOL_CALL_ID-}" != "${__CODEX_SNAPSHOT_OVERRIDE_5}" ]; then export CODEX_TOOL_CALL_ID="${__CODEX_SNAPSHOT_OVERRIDE_5}"; else export CODEX_TOOL_CALL_ID; fi else builtin unset CODEX_TOOL_CALL_ID 2>/dev/null || command unset CODEX_TOOL_CALL_ID; fi builtin unset __CODEX_SNAPSHOT_OVERRIDE_SET_5 __CODEX_SNAPSHOT_OVERRIDE_5 2>/dev/null || command unset __CODEX_SNAPSHOT_OVERRIDE_SET_5 __CODEX_SNAPSHOT_OVERRIDE_5 if [ -n "${__CODEX_SNAPSHOT_OVERRIDE_SET_6}" ]; then   if [ -z "${CODEX_VERSION+x}" ] || [ "${CODEX_VERSION-}" != "${__CODEX_SNAPSHOT_OVERRIDE_6}" ]; then export CODEX_VERSION="${__CODEX_SNAPSHOT_OVERRIDE_6}"; else export CODEX_VERSION; fi else builtin unset CODEX_VERSION 2>/dev/null || command unset CODEX_VERSION; fi builtin unset __CODEX_SNAPSHOT_OVERRIDE_SET_6 __CODEX_SNAPSHOT_OVERRIDE_6 2>/dev/null || command unset __CODEX_SNAPSHOT_OVERRIDE_SET_6 __CODEX_SNAPSHOT_OVERRIDE_6 if [ -n "$__CODEX_SNAPSHOT_PROXY_ENV_SET" ] || [ -n "${CODEX_NETWORK_PROXY_ACTIVE+x}" ]; then if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_0}" ]; then   if [ -z "${ALL_PROXY+x}" ] || [ "${ALL_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_0}" ]; then export ALL_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_0}"; else export ALL_PROXY; fi else builtin unset ALL_PROXY 2>/dev/null || command unset ALL_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_0 __CODEX_SNAPSHOT_PROXY_OVERRIDE_0 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_0 __CODEX_SNAPSHOT_PROXY_OVERRIDE_0 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_1}" ]; then   if [ -z "${BUNDLE_HTTPS_PROXY+x}" ] || [ "${BUNDLE_HTTPS_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_1}" ]; then export BUNDLE_HTTPS_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_1}"; else export BUNDLE_HTTPS_PROXY; fi else builtin unset BUNDLE_HTTPS_PROXY 2>/dev/null || command unset BUNDLE_HTTPS_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_1 __CODEX_SNAPSHOT_PROXY_OVERRIDE_1 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_1 __CODEX_SNAPSHOT_PROXY_OVERRIDE_1 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_2}" ]; then   if [ -z "${BUNDLE_HTTP_PROXY+x}" ] || [ "${BUNDLE_HTTP_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_2}" ]; then export BUNDLE_HTTP_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_2}"; else export BUNDLE_HTTP_PROXY; fi else builtin unset BUNDLE_HTTP_PROXY 2>/dev/null || command unset BUNDLE_HTTP_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_2 __CODEX_SNAPSHOT_PROXY_OVERRIDE_2 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_2 __CODEX_SNAPSHOT_PROXY_OVERRIDE_2 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_3}" ]; then   if [ -z "${BUNDLE_NO_PROXY+x}" ] || [ "${BUNDLE_NO_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_3}" ]; then export BUNDLE_NO_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_3}"; else export BUNDLE_NO_PROXY; fi else builtin unset BUNDLE_NO_PROXY 2>/dev/null || command unset BUNDLE_NO_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_3 __CODEX_SNAPSHOT_PROXY_OVERRIDE_3 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_3 __CODEX_SNAPSHOT_PROXY_OVERRIDE_3 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_4}" ]; then   if [ -z "${BUNDLE_SSL_CA_CERT+x}" ] || [ "${BUNDLE_SSL_CA_CERT-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_4}" ]; then export BUNDLE_SSL_CA_CERT="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_4}"; else export BUNDLE_SSL_CA_CERT; fi else builtin unset BUNDLE_SSL_CA_CERT 2>/dev/null || command unset BUNDLE_SSL_CA_CERT; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_4 __CODEX_SNAPSHOT_PROXY_OVERRIDE_4 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_4 __CODEX_SNAPSHOT_PROXY_OVERRIDE_4 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_5}" ]; then   if [ -z "${CARGO_HTTP_CAINFO+x}" ] || [ "${CARGO_HTTP_CAINFO-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_5}" ]; then export CARGO_HTTP_CAINFO="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_5}"; else export CARGO_HTTP_CAINFO; fi else builtin unset CARGO_HTTP_CAINFO 2>/dev/null || command unset CARGO_HTTP_CAINFO; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_5 __CODEX_SNAPSHOT_PROXY_OVERRIDE_5 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_5 __CODEX_SNAPSHOT_PROXY_OVERRIDE_5 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_6}" ]; then   if [ -z "${CODEX_CA_CERTIFICATE+x}" ] || [ "${CODEX_CA_CERTIFICATE-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_6}" ]; then export CODEX_CA_CERTIFICATE="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_6}"; else export CODEX_CA_CERTIFICATE; fi else builtin unset CODEX_CA_CERTIFICATE 2>/dev/null || command unset CODEX_CA_CERTIFICATE; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_6 __CODEX_SNAPSHOT_PROXY_OVERRIDE_6 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_6 __CODEX_SNAPSHOT_PROXY_OVERRIDE_6 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_7}" ]; then   if [ -z "${CODEX_NETWORK_ALLOW_LOCAL_BINDING+x}" ] || [ "${CODEX_NETWORK_ALLOW_LOCAL_BINDING-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_7}" ]; then export CODEX_NETWORK_ALLOW_LOCAL_BINDING="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_7}"; else export CODEX_NETWORK_ALLOW_LOCAL_BINDING; fi else builtin unset CODEX_NETWORK_ALLOW_LOCAL_BINDING 2>/dev/null || command unset CODEX_NETWORK_ALLOW_LOCAL_BINDING; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_7 __CODEX_SNAPSHOT_PROXY_OVERRIDE_7 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_7 __CODEX_SNAPSHOT_PROXY_OVERRIDE_7 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_8}" ]; then   if [ -z "${CODEX_NETWORK_PROXY_ACTIVE+x}" ] || [ "${CODEX_NETWORK_PROXY_ACTIVE-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_8}" ]; then export CODEX_NETWORK_PROXY_ACTIVE="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_8}"; else export CODEX_NETWORK_PROXY_ACTIVE; fi else builtin unset CODEX_NETWORK_PROXY_ACTIVE 2>/dev/null || command unset CODEX_NETWORK_PROXY_ACTIVE; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_8 __CODEX_SNAPSHOT_PROXY_OVERRIDE_8 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_8 __CODEX_SNAPSHOT_PROXY_OVERRIDE_8 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_9}" ]; then   if [ -z "${CODEX_NETWORK_PROXY_ATTRIBUTION+x}" ] || [ "${CODEX_NETWORK_PROXY_ATTRIBUTION-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_9}" ]; then export CODEX_NETWORK_PROXY_ATTRIBUTION="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_9}"; else export CODEX_NETWORK_PROXY_ATTRIBUTION; fi else builtin unset CODEX_NETWORK_PROXY_ATTRIBUTION 2>/dev/null || command unset CODEX_NETWORK_PROXY_ATTRIBUTION; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_9 __CODEX_SNAPSHOT_PROXY_OVERRIDE_9 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_9 __CODEX_SNAPSHOT_PROXY_OVERRIDE_9 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_10}" ]; then   if [ -z "${CODEX_NETWORK_PROXY_BROKERED_CREDENTIALS+x}" ] || [ "${CODEX_NETWORK_PROXY_BROKERED_CREDENTIALS-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_10}" ]; then export CODEX_NETWORK_PROXY_BROKERED_CREDENTIALS="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_10}"; else export CODEX_NETWORK_PROXY_BROKERED_CREDENTIALS; fi else builtin unset CODEX_NETWORK_PROXY_BROKERED_CREDENTIALS 2>/dev/null || command unset CODEX_NETWORK_PROXY_BROKERED_CREDENTIALS; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_10 __CODEX_SNAPSHOT_PROXY_OVERRIDE_10 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_10 __CODEX_SNAPSHOT_PROXY_OVERRIDE_10 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_11}" ]; then   if [ -z "${CODEX_NETWORK_PROXY_CREDENTIAL_BROKER_ACTIVE+x}" ] || [ "${CODEX_NETWORK_PROXY_CREDENTIAL_BROKER_ACTIVE-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_11}" ]; then export CODEX_NETWORK_PROXY_CREDENTIAL_BROKER_ACTIVE="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_11}"; else export CODEX_NETWORK_PROXY_CREDENTIAL_BROKER_ACTIVE; fi else builtin unset CODEX_NETWORK_PROXY_CREDENTIAL_BROKER_ACTIVE 2>/dev/null || command unset CODEX_NETWORK_PROXY_CREDENTIAL_BROKER_ACTIVE; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_11 __CODEX_SNAPSHOT_PROXY_OVERRIDE_11 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_11 __CODEX_SNAPSHOT_PROXY_OVERRIDE_11 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_12}" ]; then   if [ -z "${CURL_CA_BUNDLE+x}" ] || [ "${CURL_CA_BUNDLE-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_12}" ]; then export CURL_CA_BUNDLE="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_12}"; else export CURL_CA_BUNDLE; fi else builtin unset CURL_CA_BUNDLE 2>/dev/null || command unset CURL_CA_BUNDLE; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_12 __CODEX_SNAPSHOT_PROXY_OVERRIDE_12 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_12 __CODEX_SNAPSHOT_PROXY_OVERRIDE_12 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_13}" ]; then   if [ -z "${DOCKER_HTTPS_PROXY+x}" ] || [ "${DOCKER_HTTPS_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_13}" ]; then export DOCKER_HTTPS_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_13}"; else export DOCKER_HTTPS_PROXY; fi else builtin unset DOCKER_HTTPS_PROXY 2>/dev/null || command unset DOCKER_HTTPS_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_13 __CODEX_SNAPSHOT_PROXY_OVERRIDE_13 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_13 __CODEX_SNAPSHOT_PROXY_OVERRIDE_13 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_14}" ]; then   if [ -z "${DOCKER_HTTP_PROXY+x}" ] || [ "${DOCKER_HTTP_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_14}" ]; then export DOCKER_HTTP_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_14}"; else export DOCKER_HTTP_PROXY; fi else builtin unset DOCKER_HTTP_PROXY 2>/dev/null || command unset DOCKER_HTTP_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_14 __CODEX_SNAPSHOT_PROXY_OVERRIDE_14 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_14 __CODEX_SNAPSHOT_PROXY_OVERRIDE_14 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_15}" ]; then   if [ -z "${ELECTRON_GET_USE_PROXY+x}" ] || [ "${ELECTRON_GET_USE_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_15}" ]; then export ELECTRON_GET_USE_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_15}"; else export ELECTRON_GET_USE_PROXY; fi else builtin unset ELECTRON_GET_USE_PROXY 2>/dev/null || command unset ELECTRON_GET_USE_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_15 __CODEX_SNAPSHOT_PROXY_OVERRIDE_15 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_15 __CODEX_SNAPSHOT_PROXY_OVERRIDE_15 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_16}" ]; then   if [ -z "${FTP_PROXY+x}" ] || [ "${FTP_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_16}" ]; then export FTP_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_16}"; else export FTP_PROXY; fi else builtin unset FTP_PROXY 2>/dev/null || command unset FTP_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_16 __CODEX_SNAPSHOT_PROXY_OVERRIDE_16 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_16 __CODEX_SNAPSHOT_PROXY_OVERRIDE_16 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_17}" ]; then   if [ -z "${GIT_SSL_CAINFO+x}" ] || [ "${GIT_SSL_CAINFO-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_17}" ]; then export GIT_SSL_CAINFO="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_17}"; else export GIT_SSL_CAINFO; fi else builtin unset GIT_SSL_CAINFO 2>/dev/null || command unset GIT_SSL_CAINFO; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_17 __CODEX_SNAPSHOT_PROXY_OVERRIDE_17 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_17 __CODEX_SNAPSHOT_PROXY_OVERRIDE_17 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_18}" ]; then   if [ -z "${HTTPS_PROXY+x}" ] || [ "${HTTPS_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_18}" ]; then export HTTPS_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_18}"; else export HTTPS_PROXY; fi else builtin unset HTTPS_PROXY 2>/dev/null || command unset HTTPS_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_18 __CODEX_SNAPSHOT_PROXY_OVERRIDE_18 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_18 __CODEX_SNAPSHOT_PROXY_OVERRIDE_18 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_19}" ]; then   if [ -z "${HTTP_PROXY+x}" ] || [ "${HTTP_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_19}" ]; then export HTTP_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_19}"; else export HTTP_PROXY; fi else builtin unset HTTP_PROXY 2>/dev/null || command unset HTTP_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_19 __CODEX_SNAPSHOT_PROXY_OVERRIDE_19 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_19 __CODEX_SNAPSHOT_PROXY_OVERRIDE_19 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_20}" ]; then   if [ -z "${NODE_EXTRA_CA_CERTS+x}" ] || [ "${NODE_EXTRA_CA_CERTS-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_20}" ]; then export NODE_EXTRA_CA_CERTS="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_20}"; else export NODE_EXTRA_CA_CERTS; fi else builtin unset NODE_EXTRA_CA_CERTS 2>/dev/null || command unset NODE_EXTRA_CA_CERTS; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_20 __CODEX_SNAPSHOT_PROXY_OVERRIDE_20 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_20 __CODEX_SNAPSHOT_PROXY_OVERRIDE_20 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_21}" ]; then   if [ -z "${NODE_USE_ENV_PROXY+x}" ] || [ "${NODE_USE_ENV_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_21}" ]; then export NODE_USE_ENV_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_21}"; else export NODE_USE_ENV_PROXY; fi else builtin unset NODE_USE_ENV_PROXY 2>/dev/null || command unset NODE_USE_ENV_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_21 __CODEX_SNAPSHOT_PROXY_OVERRIDE_21 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_21 __CODEX_SNAPSHOT_PROXY_OVERRIDE_21 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_22}" ]; then   if [ -z "${NO_PROXY+x}" ] || [ "${NO_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_22}" ]; then export NO_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_22}"; else export NO_PROXY; fi else builtin unset NO_PROXY 2>/dev/null || command unset NO_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_22 __CODEX_SNAPSHOT_PROXY_OVERRIDE_22 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_22 __CODEX_SNAPSHOT_PROXY_OVERRIDE_22 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_23}" ]; then   if [ -z "${NPM_CONFIG_CAFILE+x}" ] || [ "${NPM_CONFIG_CAFILE-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_23}" ]; then export NPM_CONFIG_CAFILE="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_23}"; else export NPM_CONFIG_CAFILE; fi else builtin unset NPM_CONFIG_CAFILE 2>/dev/null || command unset NPM_CONFIG_CAFILE; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_23 __CODEX_SNAPSHOT_PROXY_OVERRIDE_23 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_23 __CODEX_SNAPSHOT_PROXY_OVERRIDE_23 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_24}" ]; then   if [ -z "${NPM_CONFIG_HTTPS_PROXY+x}" ] || [ "${NPM_CONFIG_HTTPS_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_24}" ]; then export NPM_CONFIG_HTTPS_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_24}"; else export NPM_CONFIG_HTTPS_PROXY; fi else builtin unset NPM_CONFIG_HTTPS_PROXY 2>/dev/null || command unset NPM_CONFIG_HTTPS_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_24 __CODEX_SNAPSHOT_PROXY_OVERRIDE_24 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_24 __CODEX_SNAPSHOT_PROXY_OVERRIDE_24 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_25}" ]; then   if [ -z "${NPM_CONFIG_HTTP_PROXY+x}" ] || [ "${NPM_CONFIG_HTTP_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_25}" ]; then export NPM_CONFIG_HTTP_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_25}"; else export NPM_CONFIG_HTTP_PROXY; fi else builtin unset NPM_CONFIG_HTTP_PROXY 2>/dev/null || command unset NPM_CONFIG_HTTP_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_25 __CODEX_SNAPSHOT_PROXY_OVERRIDE_25 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_25 __CODEX_SNAPSHOT_PROXY_OVERRIDE_25 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_26}" ]; then   if [ -z "${NPM_CONFIG_NOPROXY+x}" ] || [ "${NPM_CONFIG_NOPROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_26}" ]; then export NPM_CONFIG_NOPROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_26}"; else export NPM_CONFIG_NOPROXY; fi else builtin unset NPM_CONFIG_NOPROXY 2>/dev/null || command unset NPM_CONFIG_NOPROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_26 __CODEX_SNAPSHOT_PROXY_OVERRIDE_26 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_26 __CODEX_SNAPSHOT_PROXY_OVERRIDE_26 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_27}" ]; then   if [ -z "${NPM_CONFIG_PROXY+x}" ] || [ "${NPM_CONFIG_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_27}" ]; then export NPM_CONFIG_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_27}"; else export NPM_CONFIG_PROXY; fi else builtin unset NPM_CONFIG_PROXY 2>/dev/null || command unset NPM_CONFIG_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_27 __CODEX_SNAPSHOT_PROXY_OVERRIDE_27 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_27 __CODEX_SNAPSHOT_PROXY_OVERRIDE_27 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_28}" ]; then   if [ -z "${PIP_CERT+x}" ] || [ "${PIP_CERT-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_28}" ]; then export PIP_CERT="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_28}"; else export PIP_CERT; fi else builtin unset PIP_CERT 2>/dev/null || command unset PIP_CERT; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_28 __CODEX_SNAPSHOT_PROXY_OVERRIDE_28 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_28 __CODEX_SNAPSHOT_PROXY_OVERRIDE_28 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_29}" ]; then   if [ -z "${PIP_PROXY+x}" ] || [ "${PIP_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_29}" ]; then export PIP_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_29}"; else export PIP_PROXY; fi else builtin unset PIP_PROXY 2>/dev/null || command unset PIP_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_29 __CODEX_SNAPSHOT_PROXY_OVERRIDE_29 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_29 __CODEX_SNAPSHOT_PROXY_OVERRIDE_29 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_30}" ]; then   if [ -z "${REQUESTS_CA_BUNDLE+x}" ] || [ "${REQUESTS_CA_BUNDLE-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_30}" ]; then export REQUESTS_CA_BUNDLE="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_30}"; else export REQUESTS_CA_BUNDLE; fi else builtin unset REQUESTS_CA_BUNDLE 2>/dev/null || command unset REQUESTS_CA_BUNDLE; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_30 __CODEX_SNAPSHOT_PROXY_OVERRIDE_30 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_30 __CODEX_SNAPSHOT_PROXY_OVERRIDE_30 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_31}" ]; then   if [ -z "${SSL_CERT_FILE+x}" ] || [ "${SSL_CERT_FILE-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_31}" ]; then export SSL_CERT_FILE="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_31}"; else export SSL_CERT_FILE; fi else builtin unset SSL_CERT_FILE 2>/dev/null || command unset SSL_CERT_FILE; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_31 __CODEX_SNAPSHOT_PROXY_OVERRIDE_31 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_31 __CODEX_SNAPSHOT_PROXY_OVERRIDE_31 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_32}" ]; then   if [ -z "${WSS_PROXY+x}" ] || [ "${WSS_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_32}" ]; then export WSS_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_32}"; else export WSS_PROXY; fi else builtin unset WSS_PROXY 2>/dev/null || command unset WSS_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_32 __CODEX_SNAPSHOT_PROXY_OVERRIDE_32 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_32 __CODEX_SNAPSHOT_PROXY_OVERRIDE_32 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_33}" ]; then   if [ -z "${WS_PROXY+x}" ] || [ "${WS_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_33}" ]; then export WS_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_33}"; else export WS_PROXY; fi else builtin unset WS_PROXY 2>/dev/null || command unset WS_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_33 __CODEX_SNAPSHOT_PROXY_OVERRIDE_33 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_33 __CODEX_SNAPSHOT_PROXY_OVERRIDE_33 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_34}" ]; then   if [ -z "${YARN_HTTPS_PROXY+x}" ] || [ "${YARN_HTTPS_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_34}" ]; then export YARN_HTTPS_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_34}"; else export YARN_HTTPS_PROXY; fi else builtin unset YARN_HTTPS_PROXY 2>/dev/null || command unset YARN_HTTPS_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_34 __CODEX_SNAPSHOT_PROXY_OVERRIDE_34 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_34 __CODEX_SNAPSHOT_PROXY_OVERRIDE_34 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_35}" ]; then   if [ -z "${YARN_HTTP_PROXY+x}" ] || [ "${YARN_HTTP_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_35}" ]; then export YARN_HTTP_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_35}"; else export YARN_HTTP_PROXY; fi else builtin unset YARN_HTTP_PROXY 2>/dev/null || command unset YARN_HTTP_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_35 __CODEX_SNAPSHOT_PROXY_OVERRIDE_35 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_35 __CODEX_SNAPSHOT_PROXY_OVERRIDE_35 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_36}" ]; then   if [ -z "${YARN_NO_PROXY+x}" ] || [ "${YARN_NO_PROXY-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_36}" ]; then export YARN_NO_PROXY="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_36}"; else export YARN_NO_PROXY; fi else builtin unset YARN_NO_PROXY 2>/dev/null || command unset YARN_NO_PROXY; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_36 __CODEX_SNAPSHOT_PROXY_OVERRIDE_36 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_36 __CODEX_SNAPSHOT_PROXY_OVERRIDE_36 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_37}" ]; then   if [ -z "${all_proxy+x}" ] || [ "${all_proxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_37}" ]; then export all_proxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_37}"; else export all_proxy; fi else builtin unset all_proxy 2>/dev/null || command unset all_proxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_37 __CODEX_SNAPSHOT_PROXY_OVERRIDE_37 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_37 __CODEX_SNAPSHOT_PROXY_OVERRIDE_37 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_38}" ]; then   if [ -z "${ftp_proxy+x}" ] || [ "${ftp_proxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_38}" ]; then export ftp_proxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_38}"; else export ftp_proxy; fi else builtin unset ftp_proxy 2>/dev/null || command unset ftp_proxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_38 __CODEX_SNAPSHOT_PROXY_OVERRIDE_38 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_38 __CODEX_SNAPSHOT_PROXY_OVERRIDE_38 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_39}" ]; then   if [ -z "${http_proxy+x}" ] || [ "${http_proxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_39}" ]; then export http_proxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_39}"; else export http_proxy; fi else builtin unset http_proxy 2>/dev/null || command unset http_proxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_39 __CODEX_SNAPSHOT_PROXY_OVERRIDE_39 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_39 __CODEX_SNAPSHOT_PROXY_OVERRIDE_39 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_40}" ]; then   if [ -z "${https_proxy+x}" ] || [ "${https_proxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_40}" ]; then export https_proxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_40}"; else export https_proxy; fi else builtin unset https_proxy 2>/dev/null || command unset https_proxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_40 __CODEX_SNAPSHOT_PROXY_OVERRIDE_40 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_40 __CODEX_SNAPSHOT_PROXY_OVERRIDE_40 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_41}" ]; then   if [ -z "${no_proxy+x}" ] || [ "${no_proxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_41}" ]; then export no_proxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_41}"; else export no_proxy; fi else builtin unset no_proxy 2>/dev/null || command unset no_proxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_41 __CODEX_SNAPSHOT_PROXY_OVERRIDE_41 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_41 __CODEX_SNAPSHOT_PROXY_OVERRIDE_41 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_42}" ]; then   if [ -z "${npm_config_cafile+x}" ] || [ "${npm_config_cafile-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_42}" ]; then export npm_config_cafile="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_42}"; else export npm_config_cafile; fi else builtin unset npm_config_cafile 2>/dev/null || command unset npm_config_cafile; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_42 __CODEX_SNAPSHOT_PROXY_OVERRIDE_42 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_42 __CODEX_SNAPSHOT_PROXY_OVERRIDE_42 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_43}" ]; then   if [ -z "${npm_config_http_proxy+x}" ] || [ "${npm_config_http_proxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_43}" ]; then export npm_config_http_proxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_43}"; else export npm_config_http_proxy; fi else builtin unset npm_config_http_proxy 2>/dev/null || command unset npm_config_http_proxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_43 __CODEX_SNAPSHOT_PROXY_OVERRIDE_43 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_43 __CODEX_SNAPSHOT_PROXY_OVERRIDE_43 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_44}" ]; then   if [ -z "${npm_config_https_proxy+x}" ] || [ "${npm_config_https_proxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_44}" ]; then export npm_config_https_proxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_44}"; else export npm_config_https_proxy; fi else builtin unset npm_config_https_proxy 2>/dev/null || command unset npm_config_https_proxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_44 __CODEX_SNAPSHOT_PROXY_OVERRIDE_44 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_44 __CODEX_SNAPSHOT_PROXY_OVERRIDE_44 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_45}" ]; then   if [ -z "${npm_config_noproxy+x}" ] || [ "${npm_config_noproxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_45}" ]; then export npm_config_noproxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_45}"; else export npm_config_noproxy; fi else builtin unset npm_config_noproxy 2>/dev/null || command unset npm_config_noproxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_45 __CODEX_SNAPSHOT_PROXY_OVERRIDE_45 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_45 __CODEX_SNAPSHOT_PROXY_OVERRIDE_45 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_46}" ]; then   if [ -z "${npm_config_proxy+x}" ] || [ "${npm_config_proxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_46}" ]; then export npm_config_proxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_46}"; else export npm_config_proxy; fi else builtin unset npm_config_proxy 2>/dev/null || command unset npm_config_proxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_46 __CODEX_SNAPSHOT_PROXY_OVERRIDE_46 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_46 __CODEX_SNAPSHOT_PROXY_OVERRIDE_46 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_47}" ]; then   if [ -z "${ws_proxy+x}" ] || [ "${ws_proxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_47}" ]; then export ws_proxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_47}"; else export ws_proxy; fi else builtin unset ws_proxy 2>/dev/null || command unset ws_proxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_47 __CODEX_SNAPSHOT_PROXY_OVERRIDE_47 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_47 __CODEX_SNAPSHOT_PROXY_OVERRIDE_47 if [ -n "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_48}" ]; then   if [ -z "${wss_proxy+x}" ] || [ "${wss_proxy-}" != "${__CODEX_SNAPSHOT_PROXY_OVERRIDE_48}" ]; then export wss_proxy="${__CODEX_SNAPSHOT_PROXY_OVERRIDE_48}"; else export wss_proxy; fi else builtin unset wss_proxy 2>/dev/null || command unset wss_proxy; fi builtin unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_48 __CODEX_SNAPSHOT_PROXY_OVERRIDE_48 2>/dev/null || command unset __CODEX_SNAPSHOT_PROXY_OVERRIDE_SET_48 __CODEX_SNAPSHOT_PROXY_OVERRIDE_48 fi if [ -n "${PATH:-}" ]; then export PATH='/opt/node22/lib/node_modules/@openai/codex/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/codex-path':"$PATH"; else export PATH='/opt/node22/lib/node_modules/@openai/codex/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/codex-path'; fi  exec '/bin/bash' -c 'sed -n '"'"'1,95p'"'"' tests/worked-examples.test.mjs; ps -eo pid,etime,pcpu,args | rg '"'"'[n]ode.*test|[w]orked-examples'"'"''
+      2       00:00  0.0 /bin/bash -c sed -n '1,95p' tests/worked-examples.test.mjs; ps -eo pid,etime,pcpu,args | rg '[n]ode.*test|[w]orked-examples'
+
+exec
+/bin/bash -lc 'node --test tests/montecarlo.test.mjs tests/ui-replay.test.mjs' in /home/user/lycee-biliard
+ succeeded in 11909ms:
+TAP version 13
+# Subtest: tests/montecarlo.test.mjs
+ok 1 - tests/montecarlo.test.mjs
+  ---
+  duration_ms: 322.000068
+  type: 'test'
+  ...
+# Subtest: tests/ui-replay.test.mjs
+ok 2 - tests/ui-replay.test.mjs
+  ---
+  duration_ms: 11991.114687
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12001.142218
+
+exec
+/bin/bash -lc 'tail -22 /tmp/lycee-r52-tests.log; git diff --check' in /home/user/lycee-biliard
+ succeeded in 0ms:
+  ---
+  duration_ms: 138.061984
+  type: 'test'
+  ...
+# Subtest: tests/tables.test.mjs
+ok 9 - tests/tables.test.mjs
+  ---
+  duration_ms: 3497.448178
+  type: 'test'
+  ...
+# Subtest: tests/ui-replay.test.mjs
+ok 10 - tests/ui-replay.test.mjs
+  ---
+  duration_ms: 11470.377615
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 11 - tests/view2d.test.mjs
+  ---
+  duration_ms: 112.286465
+  type: 'test'
+  ...
+
+codex
+The full suite has reached the worked-example checks, which include dense solver searches on all four tables. Every test file reported so far has passed.
+ succeeded in 192246ms:
+exec
+/bin/bash -lc 'tail -24 /tmp/lycee-r52-tests.log' in /home/user/lycee-biliard
+ succeeded in 0ms:
+  duration_ms: 11470.377615
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 11 - tests/view2d.test.mjs
+  ---
+  duration_ms: 112.286465
+  type: 'test'
+  ...
+# Subtest: tests/worked-examples.test.mjs
+ok 12 - tests/worked-examples.test.mjs
+  ---
+  duration_ms: 169197.055128
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 192285.121232
+
+codex
+R52 raises the Monte Carlo cap to **100,000 shots**. Simulations use an ES module Web Worker, with a chunked main-thread fallback. The panel shows shots completed, elapsed time, and estimated time remaining. **Cancel** stops the run, and changing a simulation input cancels any active run and clears its results.
+
+Updated the English and French docs, the presentation, and the project history. The probability panel now explains why confidence interval width shrinks roughly as \(1/\sqrt{N}\). The published 20,000-shot experiments retain their original sample sizes.
+
+`node --test` passed all 12 test files. The worker and fallback produced identical results for the same seed and inputs, and a separate fallback run completed all 100,000 shots. No commit was made.
+tokens used
+56,625
+R52 raises the Monte Carlo cap to **100,000 shots**. Simulations use an ES module Web Worker, with a chunked main-thread fallback. The panel shows shots completed, elapsed time, and estimated time remaining. **Cancel** stops the run, and changing a simulation input cancels any active run and clears its results.
+
+Updated the English and French docs, the presentation, and the project history. The probability panel now explains why confidence interval width shrinks roughly as \(1/\sqrt{N}\). The published 20,000-shot experiments retain their original sample sizes.
+
+`node --test` passed all 12 test files. The worker and fallback produced identical results for the same seed and inputs, and a separate fallback run completed all 100,000 shots. No commit was made.

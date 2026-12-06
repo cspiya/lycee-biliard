@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { Worker } from 'node:worker_threads';
+import { startMonteCarlo } from '../web/js/montecarlo-runner.js';
 import { isLegalSuccess, sampleShots, wilsonInterval } from '../web/js/montecarlo.js';
 import { shotPresets } from '../web/js/layout.js';
 import { createState, shoot, simulate } from '../web/js/physics.js';
@@ -48,4 +50,42 @@ test('Monte Carlo counts the low-friction review shot only once the cue comes to
   assert.equal(truncated.events.filter(event => event.type === 'pocket').length, 2);
   assert.equal(isLegalSuccess(truncated), false);
   assert.equal(trial.success, true);
+});
+
+test('module worker and main-thread fallback produce the same seeded result', { timeout: 5000 }, async () => {
+  const { balls } = shotPresets().solvable;
+  const options = { count: 100, seed: 37, minSpeed: .5, maxSpeed: 6 };
+  const input = { balls, table: TABLE, options };
+  const workerModule = new URL('../web/js/montecarlo.worker.js', import.meta.url);
+  const bridge = `
+    import { parentPort } from 'node:worker_threads';
+    globalThis.self = { postMessage: update => parentPort.postMessage(update) };
+    await import(${JSON.stringify(workerModule.href)});
+    parentPort.on('message', data => self.onmessage({ data }));
+  `;
+  const worker = new Worker(new URL(`data:text/javascript,${encodeURIComponent(bridge)}`));
+  try {
+    const workerResult = new Promise((resolve, reject) => {
+      worker.on('error', reject);
+      worker.on('message', update => {
+        if (update.type === 'result') resolve(update);
+        if (update.type === 'error') reject(new Error('Worker simulation failed'));
+      });
+      worker.postMessage(input);
+    });
+    const fallbackResult = new Promise((resolve, reject) => {
+      startMonteCarlo(input, update => {
+        if (update.type === 'result') resolve(update);
+        if (update.type === 'error') reject(new Error('Fallback simulation failed'));
+      });
+    });
+    const [actual, fallback] = await Promise.all([workerResult, fallbackResult]);
+    assert.deepEqual(actual, fallback);
+    const successes = [...sampleShots(balls, TABLE, options)].filter(shot => shot.success);
+    assert.equal(actual.completed, options.count);
+    assert.equal(actual.successes, successes.length);
+    assert.deepEqual(actual.checkpoints.at(-1).bounds, wilsonInterval(successes.length, options.count));
+  } finally {
+    await worker.terminate();
+  }
 });
