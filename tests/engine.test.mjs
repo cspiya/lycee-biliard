@@ -57,11 +57,14 @@ test('an oblique collision conserves vector momentum and kinetic energy', () => 
   near(energy(before), energy(after));
 });
 
-test('ball restitution scales the relative normal speed while conserving momentum', () => {
+test('ball restitution scales relative normal speed and determines energy loss', () => {
   for (const ballRestitution of [0, 0.6]) {
     const { before, after, normal } = obliqueImpact({ ...TABLE, ballRestitution });
     const relativeNormal = ([a, b]) => (a.vx - b.vx) * normal.x + (a.vy - b.vy) * normal.y;
+    const energy = ([a, b]) => TABLE.m * (a.speed ** 2 + b.speed ** 2) / 2;
     near(relativeNormal(after), -ballRestitution * relativeNormal(before));
+    near(energy(before) - energy(after),
+      TABLE.m * (1 - ballRestitution ** 2) * relativeNormal(before) ** 2 / 4);
     near(after[0].vx + after[1].vx, before[0].vx + before[1].vx);
     near(after[0].vy + after[1].vy, before[0].vy + before[1].vy);
   }

@@ -320,6 +320,8 @@ function start() {
       button.setAttribute('aria-pressed', String(selectedFamily === family));
       button.addEventListener('click', () => {
         clearRun();
+        verdict = null;
+        solverVerdict.key = index === 0 ? 'found' : 'selectedFamily';
         selectFamily(family);
         renderEvents();
         showVerdict();
@@ -728,7 +730,10 @@ function start() {
       button.addEventListener('click', () => {
         const { example } = button.dataset;
         if (workedExamples.has(example)) loadExample(example);
-        else load(example);
+        else {
+          if (example === 'solvable') selectTable(tables[tableSelect.value], TABLE);
+          load(example);
+        }
         menu.open = false;
         menu.querySelector('summary').focus();
       });

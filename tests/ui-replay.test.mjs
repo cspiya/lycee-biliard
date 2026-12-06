@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { solve } from '../web/js/solver.js';
 
 class Element extends EventTarget {
   attributes = new Map();
@@ -23,14 +24,17 @@ class Element extends EventTarget {
   getAttribute(name) { return this.attributes.get(name); }
   removeAttribute(name) { this.attributes.delete(name); }
   focus() { document.activeElement = this; }
-  querySelectorAll() { return []; }
+  querySelectorAll(selector) {
+    return selector === 'button' ? this.children.flatMap(child =>
+      child.type === 'button' ? [child] : child.querySelectorAll(selector)) : [];
+  }
   insertRow() { const row = new Element(); this.append(row); return row; }
   insertCell() { const cell = new Element(); this.append(cell); return cell; }
   getContext() { return {}; }
   getBoundingClientRect() { return { width: 0, height: 0 }; }
 }
 
-test('simulator controls publish replay results, restore invalid coordinates and load worked shots', async () => {
+test('simulator controls synchronize replay, solver families, coordinates and example presets', async () => {
   const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
   const elements = new Map(Array.from(html.matchAll(/<[^>]+\bid="([^"]+)"[^>]*>/g), ([tag, id]) => {
     const element = new Element();
@@ -62,6 +66,8 @@ test('simulator controls publish replay results, restore invalid coordinates and
     return { menu, summary, buttons };
   });
   const [tableExamples, toolbarExamples] = menus;
+  const languageButtons = ['fr', 'en'].map(language =>
+    Object.assign(new Element(), { dataset: { language } }));
   globalThis.document = {
     createElement: () => new Element(),
     createElementNS: () => new Element(),
@@ -70,11 +76,13 @@ test('simulator controls publish replay results, restore invalid coordinates and
     getElementById: get,
     querySelector: selector => selector === '.views' ? new Element() : get(selector.slice(1)),
     querySelectorAll: selector => ({ '[data-axis]': coordinates, '[data-i18n]': translated,
+      'button[data-language]': languageButtons,
       '[data-i18n-title]': tooltips,
       '[data-example="impossible"]': menus.map(({ buttons }) => buttons.get('impossible')),
       '.coordinate-error': ['cue', 'b1', 'b2'].map(ball => get(ball + '-coordinate-error')) })[selector] ?? [],
   };
   globalThis.location = new URL('https://example.test/web/?lang=en&example=slides');
+  globalThis.history = { replaceState: (_state, _title, url) => { globalThis.location = url; } };
   globalThis.window = { matchMedia: () => new EventTarget() };
   globalThis.ResizeObserver = class { observe() {} };
   globalThis.Option = class extends Element {
@@ -83,6 +91,10 @@ test('simulator controls publish replay results, restore invalid coordinates and
   let pendingFrame;
   globalThis.requestAnimationFrame = callback => { pendingFrame = callback; return 1; };
   globalThis.cancelAnimationFrame = () => { pendingFrame = undefined; };
+  globalThis.Worker = class {
+    postMessage({ state, maxSpeed }) { this.onmessage({ data: { result: solve(state, { maxSpeed }) } }); }
+    terminate() {}
+  };
   await import('../web/js/ui.js');
 
   const send = (id, event, value) => {
@@ -173,6 +185,51 @@ test('simulator controls publish replay results, restore invalid coordinates and
   assert.equal(+get('speed-number').max, .75);
   send('random-layout', 'click');
   assert.equal(+get('speed-number').max, 6);
+
+  for (const { buttons } of menus) {
+    send('mu', 'input', .02);
+    send('restitution', 'input', .8);
+    send('ball-restitution', 'input', .9);
+    send(buttons.get('solvable'), 'click');
+    for (const [id, value] of [['mu', '0.015'], ['restitution', '0.90'], ['ball-restitution', '1.00']]) {
+      assert.equal(+get(id).value, +value);
+      assert.equal(get(id + '-value').textContent, value);
+    }
+    send('shoot', 'click');
+    scrub(end());
+    assert.match(status(), /Successful shot/);
+  }
+
+  send('solve', 'click');
+  const [firstFamily, secondFamily] = get('family-list').querySelectorAll('button');
+  assert.equal(firstFamily.getAttribute('aria-pressed'), 'true');
+  assert.match(status(), /most tolerant shot is selected/);
+  send('shoot', 'click');
+  scrub(end());
+  assert.match(status(), /Successful shot/);
+  const firstFamilyEvents = get('events').textContent;
+  send(secondFamily, 'click');
+  assert.equal(+end(), 0);
+  assert.equal(+get('timeline').value, 0);
+  assert.equal(firstFamily.getAttribute('aria-pressed'), 'false');
+  assert.equal(secondFamily.getAttribute('aria-pressed'), 'true');
+  assert.notEqual(get('events').textContent, firstFamilyEvents);
+  assert.match(status(), /^The representative shot for the chosen family is selected\./);
+  assert.doesNotMatch(status(), /Successful shot|most tolerant/);
+
+  send(languageButtons[0], 'click');
+  assert.match(status(), /^Le tir représentatif de la famille choisie est sélectionné\./);
+  send('shoot', 'click');
+  assert.ok(pendingFrame);
+  assert.equal(get('verdict').children.length, 2);
+  const [firstFamilyInFrench] = get('family-list').querySelectorAll('button');
+  send(firstFamilyInFrench, 'click');
+  assert.equal(pendingFrame, undefined);
+  assert.equal(+end(), 0);
+  assert.match(status(), /Le tir le plus tolérant est sélectionné/);
+  assert.equal(get('verdict').children.length, 1);
+  assert.equal(firstFamilyInFrench.getAttribute('aria-pressed'), 'true');
+  send(languageButtons[1], 'click');
 
   send(tableExamples.buttons.get('solvable'), 'click');
   send('mu', 'input', .005);
