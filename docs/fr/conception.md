@@ -119,6 +119,16 @@ Le solveur explore des trajets directs et des trajets avec un rebond sur une ban
 
 Le modèle détecte et rejette les contacts simultanés qui impliquent une même bille. Cela inclut une bille qui heurte deux autres billes, qui heurte une autre bille et une bande, qui touche deux bandes ou qui entre dans une poche ou sort de la table au moment d'un autre contact impliquant cette bille. Le moteur regroupe les contacts à 1 ns ($10^{-9}$ s) ou moins du premier et s'arrête à cet instant avant d'appliquer les impulsions ou de retirer des billes. L'interface signale l'arrêt sur un événement `simultaneous` qui contient les identifiants des billes concernées dans l'ordre alphabétique, et le solveur écarte le tir. Les contacts qui concernent des billes distinctes peuvent être traités indépendamment. Le moteur rejette aussi toute impulsion qui pousserait une bille contre une bande pleine ou une autre bille qu'elle touche déjà. Une impulsion qui sépare des corps en contact peut être appliquée normalement.
 
+## Une seule solution ?
+
+Un placement admet généralement zéro solution ou une infinité. Lorsqu’un tir réussit avec une marge, des plages continues d’angles et de vitesses proches conviennent aussi. Plusieurs familles peuvent coexister. Une famille partage la première bille touchée, la poche de chaque bille objet, l’ordre des empochages et les nombres de contacts avec les bandes. On compte ces contacts jusqu’à l’empochage de chaque bille objet et, pour la blanche, jusqu’au deuxième empochage. La méthode papier fixe les poches et construit un trajet direct avec une trajectoire verticale pour la première bille objet et horizontale pour la blanche après le choc. Elle choisit ainsi une famille.
+
+Sur la table de 9 pieds par défaut, la famille la mieux classée touche la jaune en premier, l’empoche en haut au milieu, puis empoche la rouge en haut à droite, sans toucher les bandes. La recherche a trouvé des angles d’environ **44,978° à 45,021°** et des vitesses de **0,974 à 6,000 m/s**. Le tir représentatif est à **44,999° et 1,989 m/s**. Ses marges, en variant un seul réglage à la fois, sont de **±0,021°** et **±0,994 m/s**. Une autre famille empoche les mêmes billes dans le même ordre avec un contact de la blanche avec une bande. Son tir représentatif est à **282,120° et 4,584 m/s**, avec des marges de **±0,009°** et **±1,416 m/s**.
+
+Le « meilleur » tir offre la plus grande marge angulaire symétrique mesurée autour d’un tir représentatif. La marge en vitesse départage les ex æquo. Chaque marge maintient l’autre réglage fixe. Les intervalles d’angle et les bornes de vitesse affichés projettent la zone échantillonnée sur deux axes distincts. Certaines combinaisons à l’intérieur de ces bornes peuvent échouer. Une famille découverte pendant l’affinage des bornes peut avoir un angle échantillonné isolé et une marge mesurée nulle. Dans le simulateur, **Résoudre** affiche les familles trouvées, **Jouer** rejoue un tir et l’éventail cyan montre les angles de départ échantillonnés.
+
+Le résultat de `solve()` fournit la liste classée `families`. Le champ `best` contient le tir `representative` de la première famille. Chaque famille fournit sa `signature`, ses `angleIntervals` en radians, son `speedInterval` en m/s et ses marges `robustness` dans `angleDegrees` et `speed` en m/s. Un intervalle qui traverse 0° se termine au-delà d’un tour complet.
+
 ## Navigateur et tests
 
 Dans le simulateur, **Placement aléatoire** crée un placement de départ personnalisé en laissant un espace entre les billes, les bandes et les ouvertures des poches. Le bouton efface le tir précédent et ses résultats. Faites glisser une bille pour ajuster le placement ou sélectionnez une configuration prédéfinie dans **Placement**.
@@ -159,6 +169,7 @@ Claude (Anthropic) a coordonné le projet et défini l’interface commune. Code
 28. **R28.** La relecture indépendante a reproduit le chevauchement de deux billes empochées dans la même poche en 3D.
 29. **R29.** Chaque bille empochée en 3D a sa propre place. La vue 2D conserve les proportions de la table, bandes comprises, dessine des poches circulaires et tient compte de la densité de pixels. La page d’accueil utilise une géométrie circulaire pour les poches.
 30. **R30.** L’accueil utilise le moteur de rendu 3D de la simulation. Les vues 2D et 3D ainsi que la présentation partagent la géométrie circulaire des poches. Le nom du projet apparaît seul dans l’en-tête de l’accueil.
+31. **R31.** Le solveur regroupe les tirs réussis par résultat et classe les familles par marge. Le simulateur rejoue chaque famille et affiche ses angles. Les guides et le diaporama expliquent le résultat.
 
 Les archives regroupent les prompts exacts, les relectures et le journal qui indique la durée et le nombre de jetons de chaque exécution de Codex. [Archives du projet](../../process/index.html)
 

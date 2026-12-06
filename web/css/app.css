@@ -53,6 +53,12 @@ input[type=range] { display: block; width: 100%; margin: 6px 0 13px; accent-colo
 .actions { display: flex; flex-wrap: wrap; gap: 7px; }
 .actions button { flex: 1; font-size: .82rem; }
 .results { margin: 16px 0 32px; }
+#solution-families { padding: 0 16px 12px; }
+#solution-families p { color: var(--muted); }
+#family-list { max-height: 26rem; overflow-y: auto; padding-inline-start: 24px; }
+#family-list li { padding: 8px 0; border-top: 1px solid var(--line); }
+#family-list li > div { display: inline-grid; gap: 4px; margin: 0 12px 6px 0; vertical-align: middle; }
+#family-list li > div span { font-size: .85rem; }
 .results-header { border-bottom: 1px solid var(--line); }
 #verdict { margin: 14px 16px; color: var(--muted); line-height: 1.45; }
 #verdict[data-success=true] { color: var(--accent); }

@@ -311,9 +311,20 @@ nav{display:none}.demo{background:#fff;color:#075639}
   <ol>
     <li data-en-html="Explore angle and speed combinations up to 6 m/s on direct paths or with one cushion rebound before the first ball collision.">Explorer des couples (angle, vitesse) jusqu’à 6 m/s, sur des trajets directs ou avec un rebond avant le premier choc entre billes.</li>
     <li data-en-html="Simulate each candidate and read the log of first contacts, rebounds and pockets.">Simuler chaque candidat et lire le journal des premiers contacts, rebonds et empochages.</li>
-    <li data-en-html="Keep shots that meet the challenge rules. Show the best shot with its events, a verified reason for failure, or “Search found no shot.”">Retenir les tirs respectant les règles du défi. Afficher un meilleur tir avec ses événements, une cause d’échec certifiée ou « Aucun tir trouvé par la recherche ».</li>
+    <li data-en-html="Keep shots that meet the challenge rules. Show the families found, with the most tolerant shot selected, or report the search result.">Retenir les tirs respectant les règles du défi. Afficher les familles trouvées en sélectionnant le tir le plus tolérant, ou indiquer le résultat de la recherche.</li>
   </ol>
   <p class="note" data-en-html="The shot counter shows how many candidates the solver evaluated.">Le compteur des tirs évalués donne la taille de la recherche.</p>
+</section>
+
+<section class="slide" id="une-seule-solution">
+  <h2 data-en-html="Only one solution?">Une seule solution ?</h2>
+  <p class="lead" data-en-html="Usually zero or infinitely many. A shot with room to spare also works over continuous ranges of angle and speed.">En général, zéro ou une infinité. Un tir qui réussit avec une marge admet des plages continues d’angles et de vitesses.</p>
+  <ul>
+    <li data-en-html="Several families can coexist, with different first hits, pockets, potting orders or cushion counts. The paper method fixes the pockets and constructs a direct route.">Plusieurs familles peuvent coexister selon le premier choc, les poches, l’ordre des empochages ou les contacts avec les bandes. La méthode papier fixe les poches et construit un trajet direct.</li>
+    <li data-en-html="Default layout, zero cushions. Yellow pots in the top middle, then red in the top right. The search found 44.978° to 45.021° and 0.974 to 6.000 m/s. At 44.999° and 1.989 m/s, the margins are ±0.021° and ±0.994 m/s.">Placement par défaut, zéro contact avec les bandes. La jaune entre en haut au milieu, puis la rouge en haut à droite. La recherche trouve 44,978° à 45,021° et 0,974 à 6,000 m/s. À 44,999° et 1,989 m/s, les marges sont de ±0,021° et ±0,994 m/s.</li>
+    <li data-en-html="With one cue cushion contact, another family makes the same pots. Its shot at 282.120° and 4.584 m/s has margins of ±0.009° and ±1.416 m/s.">Avec un contact de la blanche sur une bande, une autre famille réalise les mêmes empochages. À 282,120° et 4,584 m/s, ses marges valent ±0,009° et ±1,416 m/s.</li>
+  </ul>
+  <p class="note" data-en-html="The best shot has the largest measured angle tolerance. Speed tolerance breaks ties. Vary one setting at a time when reading these margins.">Le meilleur tir a la plus grande marge angulaire mesurée. La marge en vitesse départage les ex æquo. Chaque marge fait varier un seul réglage à la fois.</p>
 </section>
 
 <section class="slide" id="demo">

@@ -39,6 +39,8 @@ function start() {
   const rateRange = byId('rate');
   const shootButton = byId('shoot');
   const solveButton = byId('solve');
+  const familyList = byId('family-list');
+  const views = document.querySelector('.views');
   const acceptanceToggle = byId('acceptance-toggle');
   const acceptanceBall = byId('acceptance-ball');
   const acceptancePocket = byId('acceptance-pocket');
@@ -65,6 +67,8 @@ function start() {
   let verdict = { key: 'ready' };
   let solverVerdict;
   let solverEvents = [];
+  let families = [];
+  let selectedFamily;
   let time = 0;
 
   const top = createTopView(byId('table-2d'), { onMove: moveBall, canDrag: () => !animation && !worker });
@@ -102,8 +106,15 @@ function start() {
     byId('time').textContent = number(time, 3) + ' s';
   }
 
+  function familyFan() {
+    return selectedFamily && {
+      from: balls.find(ball => ball.id === 'cue'),
+      intervals: selectedFamily.angleIntervals,
+    };
+  }
+
   function draw(frameBalls, aim, playback = {}) {
-    current = { table, balls: frameBalls, aim, angle: toRadians(angle), acceptance: aim && acceptance, ...playback };
+    current = { table, balls: frameBalls, aim, angle: toRadians(angle), acceptance: aim && acceptance, familyFan: familyFan(), ...playback };
     top.draw(current);
     perspective?.draw(current);
   }
@@ -134,7 +145,7 @@ function start() {
   function preview(keepPerspective = false) {
     updateAcceptance();
     if (keepPerspective) {
-      top.draw({ table, balls, aim: aimLine(), acceptance });
+      top.draw({ table, balls, aim: aimLine(), acceptance, familyFan: familyFan() });
     } else {
       draw(balls, aimLine());
     }
@@ -188,6 +199,62 @@ function start() {
     }));
   }
 
+  function selectFamily(family) {
+    selectedFamily = family;
+    for (const [index, button] of [...familyList.querySelectorAll('button')].entries()) {
+      button.setAttribute('aria-pressed', String(families[index] === family));
+    }
+    if (!family) return;
+    const { angle, speed, events } = family.representative;
+    applySettings(normalizeDegrees(toDegrees(angle)), speed);
+    solverEvents = events;
+  }
+
+  function renderFamilies() {
+    byId('solution-families').hidden = !families.length;
+    familyList.replaceChildren(...families.map((family, index) => {
+      const { signature, angleIntervals, speedInterval, robustness } = family;
+      const { firstHit, pockets, potOrder, cushions } = signature;
+      const item = document.createElement('li');
+      const details = document.createElement('div');
+      const description = document.createElement('strong');
+      description.textContent = potOrder.map(id => t(id) + ' → ' + t(pockets[id])).join(', ');
+      const contacts = document.createElement('span');
+      contacts.textContent = t('familyFirst') + ' ' + t(firstHit) + ' · ' + t('familyCushions') + ' ' +
+        Object.entries(cushions).map(([id, count]) => t(id) + ' ' + count).join(', ');
+      const ranges = document.createElement('span');
+      const angles = angleIntervals.map(({ start, end }) => {
+        const first = number(toDegrees(start), 3);
+        const last = number(end > 2 * Math.PI ? normalizeDegrees(toDegrees(end)) : toDegrees(end), 3);
+        return (first === last ? first : first + '..' + last) + '°';
+      });
+      ranges.textContent = t('angle') + ' ' + angles.join(', ') + ' · ' + t('speed') + ' ' +
+        number(speedInterval.min, 3) + '..' + number(speedInterval.max, 3) + ' m/s';
+      const tolerance = document.createElement('span');
+      tolerance.textContent = t('familyTolerance') + ' ±' + number(robustness.angleDegrees, 3) +
+        '° / ±' + number(robustness.speed, 3) + ' m/s';
+      details.append(description, contacts, ranges, tolerance);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = t('familyPlay');
+      button.setAttribute('aria-label', t('familyPlay') + ' ' + (index + 1));
+      button.setAttribute('aria-pressed', String(selectedFamily === family));
+      button.addEventListener('click', () => {
+        selectFamily(family);
+        views.querySelector('.view-' + views.dataset.active).scrollIntoView({ block: 'nearest' });
+        runShot();
+      });
+      item.append(details, button);
+      return item;
+    }));
+  }
+
+  function clearFamilies() {
+    families = [];
+    selectedFamily = null;
+    renderFamilies();
+  }
+
   function clearRun() {
     if (animation) cancelAnimationFrame(animation.id);
     animation = null;
@@ -208,6 +275,7 @@ function start() {
 
   function load(name) {
     clearRun();
+    clearFamilies();
     home = name;
     const layout = presets[name];
     preset.value = name;
@@ -234,6 +302,7 @@ function start() {
 
   function setCustomLayout(layout) {
     clearRun();
+    clearFamilies();
     balls = layout;
     preset.querySelector('[value="custom"]').hidden = false;
     preset.value = 'custom';
@@ -248,6 +317,7 @@ function start() {
 
   function changeShot(nextAngle, nextSpeed) {
     clearRun();
+    selectFamily(null);
     angle = nextAngle;
     speed = nextSpeed;
     angleRange.value = angle;
@@ -312,7 +382,8 @@ function start() {
 
   function runShot() {
     clearRun();
-    const initial = shoot(createState(balls, table), toRadians(angle), speed);
+    const launchAngle = selectedFamily?.representative.angle ?? toRadians(angle);
+    const initial = shoot(createState(balls, table), launchAngle, speed);
     try {
       simulation = simulate(initial, { recordEvery: .01 });
       verdict = { key: 'running' };
@@ -342,6 +413,7 @@ function start() {
 
   function runSolver() {
     clearRun();
+    clearFamilies();
     preview();
     verdict = { key: 'searching' };
     solverVerdict = null;
@@ -355,9 +427,9 @@ function start() {
       worker = null;
       verdict = null;
       if (result?.success && result.best) {
-        const degrees = normalizeDegrees(toDegrees(result.best.angle));
-        applySettings(degrees, result.best.speed);
-        solverEvents = result.best.events;
+        families = result.families;
+        selectFamily(families[0]);
+        renderFamilies();
         solverVerdict = { key: 'found', evaluated: result.stats?.evaluated, success: true };
       } else if (result) {
         solverVerdict = {
@@ -464,9 +536,9 @@ function start() {
     updateReadouts();
     showVerdict();
     renderEvents();
+    renderFamilies();
     if (overlayEnabled) updateAcceptance();
   }
-  const views = document.querySelector('.views');
   const viewButtons = [...document.querySelectorAll('[data-view]')];
   for (const button of viewButtons) {
     button.addEventListener('click', () => {

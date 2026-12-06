@@ -1,4 +1,4 @@
-import { TABLE } from './physics.js';
+import { TABLE, firstBoundaryDistance } from './physics.js';
 import { cushionDepth, getTableGeometry, pocketColor, railDepth } from './table-geometry.js';
 import { mouthCrossing } from './acceptance.js';
 
@@ -57,6 +57,21 @@ export function createTopView(canvas, { onMove, canDrag }) {
       ctx.fillStyle = '#133e31';
       if (axis === 'x') ctx.fillRect(start, lo, cushionDepth, hi - lo);
       else ctx.fillRect(lo, start, hi - lo, cushionDepth);
+    }
+    if (frame.familyFan) {
+      const { from, intervals } = frame.familyFan;
+      const tip = angle => {
+        const direction = { x: Math.cos(angle), y: Math.sin(angle) };
+        const distance = Math.min(.85, firstBoundaryDistance(from, direction, table));
+        return { x: from.x + distance * direction.x, y: from.y + distance * direction.y };
+      };
+      for (const { start, end } of intervals) {
+        const left = tip(start);
+        const right = tip(end);
+        if (end > start) polygon([from, left, right], '#82eaff88');
+        line(from, left, '#82eaff', .003);
+        if (end > start) line(from, right, '#82eaff', .003);
+      }
     }
     if (frame.acceptance) drawAcceptance(frame.acceptance);
     for (const pocket of pocketCircles) circle(pocket, pocket.radius, pocketColor);

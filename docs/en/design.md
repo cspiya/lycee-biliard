@@ -119,6 +119,16 @@ The solver searches direct routes and routes with one cushion rebound before the
 
 The model detects and rejects simultaneous contacts that share a ball. This includes a ball hitting two other balls, hitting another ball and a cushion, touching two cushions, or reaching a pocket or table exit while another contact involves that ball. The engine groups contacts within 1 ns ($10^{-9}$ s) of the earliest contact and stops there before applying impulses or removing balls. Playback reports a terminal `simultaneous` event with the affected ball IDs in sorted order, and the solver skips the shot. Contacts on separate balls can resolve independently. The engine also rejects an impulse that would drive a ball into a solid cushion or another ball it is already touching. An impulse that separates touching bodies can resolve normally.
 
+## Only one solution?
+
+A layout usually has either zero solutions or infinitely many. If a shot succeeds with room to spare, a continuous range of nearby angles and speeds also succeeds. Several families can coexist. A family shares the first object hit, the pocket for each object ball, the potting order and cushion counts. Contacts count until each object is potted, and until the second pot for the cue ball. The paper method fixes the target pockets and builds a direct route with a vertical first object path and a horizontal cue path after impact, so it picks one family.
+
+On the default 9 ft layout, the highest-ranked family hits yellow first, pots yellow in the top middle and then red in the top right, with zero cushion contacts. The search found angles from about **44.978° to 45.021°** and speeds from **0.974 to 6.000 m/s**. Its representative is **44.999° at 1.989 m/s**. The one-setting-at-a-time margins there are **±0.021°** and **±0.994 m/s**. Another family pots the same balls in the same order with one cue cushion contact. Its representative is **282.120° at 4.584 m/s**, with margins of **±0.009°** and **±1.416 m/s**.
+
+“Best” means the largest sampled symmetric angular tolerance around a representative shot, with speed tolerance breaking ties. Each tolerance holds the other setting fixed. The displayed angle intervals and speed bounds project the sampled feasible region onto separate axes. Some combinations inside those bounds can fail. A family discovered only during boundary refinement may have an isolated sampled angle and a zero measured margin. In the simulator, **Solve** lists the families found, **Play** replays one, and the cyan fan shows its sampled launch angles.
+
+The `solve()` result includes `families` in ranked order, and `best` is the top family's `representative`. Each family reports its `signature`, `angleIntervals` in radians, `speedInterval` in m/s and `robustness` with `angleDegrees` and `speed` in m/s. An angle interval crossing 0° ends above one full turn.
+
 ## Browser and tests
 
 In the simulator, **Random placement** creates a custom starting layout with clearance between the balls, cushions and pocket mouths. It clears the previous shot and results. Drag any ball to adjust the layout or choose a preset from **Layout**.
@@ -159,6 +169,7 @@ Claude (Anthropic) coordinated the project and defined the shared interface. Cod
 28. **R28.** The independent review reproduced two balls overlapping after entering the same pocket in the 3D replay.
 29. **R29.** The 3D replay gives each ball a separate resting slot. The 2D view preserves the table proportions including the rails, draws circular pockets and accounts for device pixel ratio. The landing page uses circular pocket geometry.
 30. **R30.** The landing hero uses the simulation's 3D renderer. The 2D view, 3D view and presentation share the circular pocket geometry. The landing wordmark is text only.
+31. **R31.** The solver groups successful shots by outcome and ranks them by tolerance. The simulator plays each family and highlights its angles, and the guides and presentation explain the result.
 
 The project records include the exact prompts, reviews and the run log with elapsed time and Codex token counts. [Project records](../../process/index.html)
 
