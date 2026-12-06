@@ -8,7 +8,7 @@ This six-pocket billiards simulation is designed for French Terminale mathematic
 
 ### Exact starting positions
 
-Enter each ball centre as x and y in metres, to the nearest millimetre. In the 2D view, the origin is the bottom-left corner of the playing surface. The x-axis runs to the right along the long side and y points up. Dragging, random placement, presets and table changes refresh the fields. The centre must stay at least one radius from each edge, clear the pocket mouths and avoid overlapping another ball. The last valid position stays in use if an entry fails.
+Enter each ball centre as x and y in metres, to the nearest millimetre. In the 2D view, the origin is the bottom-left corner of the playing surface. The x-axis runs to the right along the long side and y points up. Dragging, random placement, presets and table changes refresh the fields. The centre must stay at least one radius from each edge, clear the full pocket cutouts and avoid overlapping another ball. The last valid position stays in use if an entry fails.
 
 ### Reading the replay
 
@@ -17,6 +17,14 @@ Use Play, Pause, the time slider and the frame buttons to inspect the three ball
 ### Adjusting the physics
 
 The rolling resistance coefficient μ sets the deceleration μg. Its default is 0.015, its slider runs from 0.005 to 0.050, and typical cloth values are 0.005 to 0.015. Cushion restitution e sets the ratio of outgoing to incoming normal speed. The normal component retains a fraction e² of its kinetic energy. The default is 0.90, the slider runs from 0.50 to 1.00, and typical pool values are 0.60 to 0.90. The solver and aim overlay use the selected settings. The certified lower speed bound uses μ and assumes no cushion loss, so it remains valid for every e. [Pool equipment physics values](https://drdavepoolinfo.com/faq/physics/physical-properties/)
+
+### Estimating the probability of a successful shot
+
+In **Probability**, keep the layout and physics settings fixed. Choose 100 to 5,000 shots and a speed range (3 to 6 m/s by default). Each shot draws a direction uniformly from $[0°,360°)$ and a speed uniformly from the selected range. The seed reproduces the draws with the same settings. A success pots both object balls, keeps the cue ball on the table and hits an object ball at the first ball contact.
+
+If $k$ of $N$ shots succeed, the observed frequency $k/N$ estimates the model probability $p$ under these sampling rules. The law of large numbers says that this frequency approaches $p$ as the sample grows. The running frequency plot shows the evolution of the estimate, and the histogram counts successes in 10° direction bins.
+
+The 95% Wilson confidence interval estimates the uncertainty from sampling and remains informative when no shots succeed. Across repeated experiments, this method covers $p$ about 95% of the time. Coverage is approximate and can vary for rare successes.
 
 ## Model assumptions and boundary conditions
 
@@ -39,7 +47,7 @@ The pool models use the WPA mouth-range midpoints and a nose height of 63.5% of 
 
 The WPBSA specifies the snooker playing area and ball diameter and refers to templates for the pockets. The simulator uses approximate mouth widths and a nominal cushion nose height. The ball mass is representative of tournament equipment. Carom tables have no pockets, so the two-pot exercise excludes them. [WPBSA rulebook](https://www.wpbsa.com/rules/) · [Tournament snooker ball mass](https://thesnookershop.com.au/products/aramith-cue-ball-2-1-16-tournament-champion)
 
-Each mouth joins two cushion tips. At a corner the tips are one mouth width divided by $\sqrt2$ from the corner along the adjacent rails. Side mouths are centred at $x=L/2$. The rendered circle uses the mouth segment as its diameter. After the ball crosses the mouth, the 3D replay shows a short drop. The engine ends the ball’s planar motion at the crossing.
+Each mouth joins two cushion tips. At a corner the tips are one mouth width divided by $\sqrt2$ from the corner along the adjacent rails. Side mouths are centred at $x=L/2$. The mouth segment is the diameter of the opening in the cloth. The cushion jaws curve into the well. The cutout is flush on the playing-surface side, and the raised liner follows the outer semicircle to catch a fast ball. The engine captures the centre at the mouth segment at any entry speed, ending planar motion there. The 3D replay then shows the ball drop.
 
 The centre must cross the mouth segment outward to score a pot. A ball that reaches a jaw tip first rebounds using the normal from the tip to the ball centre, with the same restitution as a straight cushion. If a centre exits through a table edge without a mouth crossing, the engine records an `out` event. An object ball that goes out scores no pot, and a cue ball that goes out makes the shot a foul. The run ends when every ball still in play is at rest or at the time limit, by default $20\ \mathrm s$.
 
@@ -261,7 +269,8 @@ lycee-biliard/
 34. **R34.** The Reviewer requested fixes for 3D pocket visibility, the preset speed cap label and two documentation details.
 35. **R35b.** The Maker clarified the side-pocket angle and robustness units, and documented how the application was built.
 36. **R36.** The Maker added millimetre placement, true-scale pocket openings, replay kinematics and adjustable friction and restitution.
-37. **R37.** Review of the R36 changes is pending.
+37. **R37.** Opened the cloth-side pocket entrances, checked full starting-position clearance, and added the seeded Monte Carlo experiment.
+38. **R38.** Review of the R37 changes is pending.
 
 The project records include the exact prompts, reviews and the run log with elapsed time and Codex token counts. [Project records](../../process/index.html)
 

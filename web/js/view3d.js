@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TABLE } from './tables.js';
-import { pocketColor, railDepth } from './table-geometry.js';
+import { pocketColor, pocketLinerColor, railDepth } from './table-geometry.js';
 import { getTableGeometry3D } from './table-geometry3d.js';
 import { ballColors } from './view2d.js';
 import { pocketDropPosition } from './pocket-replay.js';
@@ -38,8 +38,8 @@ export function createPerspectiveView(container, table = TABLE, { canvas, contex
   const rubber = new THREE.MeshStandardMaterial({ color: '#164f3b', roughness: .9 });
   const cloth = new THREE.MeshStandardMaterial({ color: '#21855f', roughness: 1 });
   const pocket = new THREE.MeshStandardMaterial({ color: pocketColor, roughness: 1 });
-  const rim = new THREE.MeshStandardMaterial({ color: '#29221b', roughness: .8 });
-  const materials = { wood, rubber, cloth, pocket, rim };
+  const liner = new THREE.MeshStandardMaterial({ color: pocketLinerColor, roughness: .8 });
+  const materials = { wood, rubber, cloth, pocket, liner };
   const worldX = x => x - L / 2;
   const worldZ = y => W / 2 - y;
 

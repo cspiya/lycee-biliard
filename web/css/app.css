@@ -115,3 +115,12 @@ td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
 #speed-plot { display: block; width: 100%; margin-top: 6px; background: #111e18; border-radius: 8px; }
 #speed-plot text { fill: var(--muted); font-size: 11px; }
 #speed-legend { margin-top: 6px; }
+
+.probability { --probability-ink: #ebc765; }
+#probability-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+#probability-form label { display: grid; gap: 4px; }
+#probability-form input { width: 10ch; }
+#probability-progress { width: 100%; margin-top: 12px; }
+.probability-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.probability-charts figure { margin: 0; }
+.probability-charts svg { display: block; width: 100%; }

@@ -223,6 +223,7 @@ nav{display:none}.demo{background:#fff;color:#075639}
     <svg viewBox="0 0 385 190" preserveAspectRatio="xMidYMid meet" role="img" aria-label="La blanche vise G, centre de la bille fantôme tangente à B sur la ligne prolongée de la poche P" data-en-label="The cue ball aims at G, the ghost ball centre, tangent to B along the line to pocket P">
       <path id="ghost-jaws" class="cushion"/>
       <circle id="ghost-pocket" class="pocket"/>
+      <path id="ghost-liner" fill="#29221b"/>
       <circle class="cue" cx="42" cy="147" r="20"/><circle class="ghost" cx="137" cy="90" r="20"/><circle class="b1" cx="177" cy="90" r="20"/>
       <path class="track" d="M64 133.8L136 90"/><path class="track gold" d="M199 90H319"/>
       <path d="M137 90H188M137 90L185 61" stroke="var(--muted)" fill="none" stroke-dasharray="3 3"/>
@@ -359,6 +360,27 @@ nav{display:none}.demo{background:#fff;color:#075639}
   <p data-en-html="e controls the rebound speed perpendicular to the cushion. The retained fraction of normal kinetic energy is e². Default 0.90. Slider 0.50 to 1.00. Typical pool cushions 0.60 to 0.90.">e règle la vitesse de rebond perpendiculaire à la bande. La fraction d’énergie cinétique normale conservée vaut e². Défaut 0,90. Réglage de 0,50 à 1,00. Bandes de pool usuelles de 0,60 à 0,90.</p>
   <p data-en-html="Try changing one setting, then compare the same shot or run the solver again.">Changez un réglage, puis comparez le même tir ou relancez le solveur.</p>
   <p class="note"><a href="https://drdavepoolinfo.com/faq/physics/physical-properties/" data-en-html="Pool equipment physics values">Valeurs physiques du matériel de pool</a></p>
+</section>
+
+<section class="slide" id="forme-des-poches">
+  <h2 data-en-html="How a pocket catches a ball">Comment la poche retient une bille</h2>
+  <div class="grid">
+    <div>
+      <p data-en-html="On the playing side, the opening is cut into the bed and flush with the cloth. The cushion jaws curve into the mouth. The raised liner follows only the outer semicircle, where it catches fast arrivals and guides them down.">Côté jeu, l’ouverture est découpée dans le plateau et affleure le tapis. Les mâchoires des bandes s’incurvent vers l’ouverture. Le rebord surélevé suit uniquement le demi-cercle extérieur, où il retient les billes rapides et les guide vers le bas.</p>
+      <p data-en-html="The simulation pots the ball when its centre crosses the segment between the jaws, regardless of entry speed.">La simulation empoche la bille lorsque son centre franchit le segment entre les mâchoires, quelle que soit sa vitesse.</p>
+    </div>
+    <svg class="table-diagram" viewBox="1040 -108 460 275" role="img" aria-label="Entrée d’une poche centrale depuis le tapis" data-en-label="Approaching a side pocket from the cloth">
+      <use href="#pool-table"/>
+      <path class="track" d="M1270 145V12"/>
+    </svg>
+  </div>
+</section>
+
+<section class="slide" id="probabilite">
+  <h2 data-en-html="Estimating a probability by Monte Carlo">Estimer une probabilité par Monte-Carlo</h2>
+  <p data-en-html="Fix the layout. Sample 100 to 5,000 shots with a uniform direction from 0° up to 360° and a uniform speed in the selected range, initially 3 to 6 m/s. Use the same seed to repeat the draws.">Fixez le placement. Tirez de 100 à 5 000 coups avec une direction uniforme de 0° à 360° exclu et une vitesse uniforme dans la plage choisie, initialement de 3 à 6 m/s. La même graine reproduit les tirages.</p>
+  <p data-en-html="Divide the number of legal successes by the number of shots. This observed frequency estimates the probability of potting both object balls legally. The law of large numbers describes how the running frequency approaches that probability as the number of trials grows.">Divisez le nombre de réussites légales par le nombre de tirs. Cette fréquence observée estime la probabilité d’empocher légalement les deux billes objets. La loi des grands nombres décrit comment la fréquence cumulée se rapproche de cette probabilité à mesure que le nombre de tirs augmente.</p>
+  <p data-en-html="The direction histogram shows where successes occur. The 95% Wilson interval describes sampling uncertainty and covers the model probability about 95% of the time across repeated experiments.">L’histogramme indique les directions des réussites. L’intervalle de Wilson à 95 % décrit l’incertitude d’échantillonnage et contient la probabilité du modèle dans environ 95 % des expériences répétées.</p>
 </section>
 
 <section class="slide" id="angles-de-visee">
@@ -538,7 +560,7 @@ nav{display:none}.demo{background:#fff;color:#075639}
     <p class="card" data-en-html="&lt;strong&gt;R26 to R31&lt;/strong&gt; Table types and 3D pockets in R26, landing redesign and shared language in R27, round pockets in R29 and R30, solution families in R31."><strong>R26 à R31</strong> Types de table et poches 3D en R26, nouvel accueil et langue commune en R27, poches rondes en R29 et R30, familles de solutions en R31.</p>
     <p class="card" data-en-html="&lt;strong&gt;R32 to R35&lt;/strong&gt; Reviews and fixes for rendering, solver tolerances and explanations. &lt;a href=&quot;../process/index.html&quot;&gt;Project records&lt;/a&gt;"><strong>R32 à R35</strong> Relectures et corrections du rendu, des marges du solveur et des explications. <a href="../process/index.html">Archives du projet</a></p>
   </div>
-  <p class="note" data-en-html="R36 added millimetre placement, true-scale pocket openings, replay kinematics and adjustable friction and restitution. R37 is reserved for review of the R36 changes.">R36 a ajouté le placement au millimètre, les ouvertures de poche à l’échelle, la cinématique du replay et les réglages de frottement et de restitution. R37 est réservé à la relecture des changements de R36.</p>
+  <p class="note" data-en-html="R36 added millimetre placement, true-scale pocket openings, replay kinematics and adjustable friction and restitution. R37 opened the pocket entrances, strengthened placement validation and added Monte Carlo sampling. R38 is reserved for review.">R36 a ajouté le placement au millimètre, les ouvertures de poche à l’échelle, la cinématique du replay et les réglages de frottement et de restitution. R37 a ouvert les entrées des poches, renforcé la validation du placement et ajouté la simulation de Monte-Carlo. R38 est réservé à la relecture.</p>
 </section>
 
 <section class="slide" id="conclusion">
@@ -562,7 +584,7 @@ nav{display:none}.demo{background:#fff;color:#075639}
 </nav>
 <script type="module">
   import { applyLanguage, bindLanguage } from '../assets/lang.js';
-  import { getTableGeometry } from '../web/js/table-geometry.js';
+  import { getTableGeometry, pocketBackWall, pocketRimWidth } from '../web/js/table-geometry.js';
   import { drawTableSvg } from '../web/js/table-svg.js';
   import { TABLE } from '../web/js/tables.js';
 
@@ -577,8 +599,15 @@ nav{display:none}.demo{background:#fff;color:#075639}
   pocket.setAttribute('cy', middleY + (side.x - TABLE.L / 2) * scale);
   pocket.setAttribute('r', side.radius * scale);
   const halfMouth = TABLE.sideMouth * scale / 2;
+  const rim = pocketRimWidth(TABLE.R) * scale;
+  const jawEnd = Math.sqrt((halfMouth + rim) ** 2 - halfMouth ** 2);
   document.querySelector('#ghost-jaws').setAttribute('d',
-    `M319 18H349V${middleY - halfMouth}H319Z M319 ${middleY + halfMouth}H349V172H319Z`);
+    `M319 18H349V${middleY - halfMouth}H${mouthX + jawEnd}A${halfMouth + rim} ${halfMouth + rim} 0 0 0 319 ${middleY - halfMouth - rim}Z
+     M319 ${middleY + halfMouth + rim}A${halfMouth + rim} ${halfMouth + rim} 0 0 0 ${mouthX + jawEnd} ${middleY + halfMouth}H349V172H319Z`);
+  document.querySelector('#ghost-liner').setAttribute('d', pocketBackWall(side, TABLE.R)
+    .map(outline => 'M' + outline.map(({ x, y }) =>
+      `${mouthX - y * scale} ${middleY + (x - TABLE.L / 2) * scale}`).join('L') + 'Z').join(''));
+
 
   const translations = [...document.querySelectorAll('[data-en-html], [data-en-label]')].map(element => {
     const isLabel = element.hasAttribute('data-en-label');

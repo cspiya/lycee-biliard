@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { impossiblePresetLabel, setLanguage } from '../web/js/i18n.js';
-import { coordinateError, editCoordinate, randomLayout, shotPresets } from '../web/js/layout.js';
+import { coordinateError, editCoordinate, isValidLayout, randomLayout, shotPresets } from '../web/js/layout.js';
 import { TABLE, createState, distanceToMouth, shoot, simulate } from '../web/js/physics.js';
 import { tables } from '../web/js/tables.js';
 
@@ -85,5 +85,19 @@ test('preset and random coordinates round-trip through the millimetre fields', (
     const { final } = simulate(shoot(createState(balls, table), angle * Math.PI / 180, speed));
     assert.deepEqual(final.balls.map(ball => ball.potted), [false, true, true]);
     assert.equal(final.balls[0].out, false);
+  }
+});
+
+test('every table rejects overlap with the cloth-side cutout even before the capture segment', () => {
+  for (const table of Object.values(tables)) {
+    for (const { mouth: { midpoint, width, outward } } of table.pockets) {
+      const atDepth = distance => ({ id: 'cue',
+        x: midpoint.x - distance * outward.x, y: midpoint.y - distance * outward.y });
+      const overlap = atDepth(width / 2 + table.R / 2);
+      assert.equal(coordinateError(overlap, [], table), 'coordinatePocket');
+      assert.equal(isValidLayout([overlap], table), false);
+      const clear = atDepth(width / 2 + table.R + .001);
+      assert.equal(coordinateError(clear, [], table), undefined);
+    }
   }
 });

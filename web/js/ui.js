@@ -2,13 +2,14 @@ import { bindLanguage } from '../../assets/lang.js';
 import { TABLE, tables } from './tables.js';
 import { firstBoundaryDistance, createState, isAtRest, shoot, simulate } from './physics.js';
 import { impossiblePresetLabel, t, number, setLanguage } from './i18n.js';
-import { coordinateError, editCoordinate, randomLayout, shotPresets } from './layout.js';
+import { coordinateError, editCoordinate, isValidLayout, randomLayout, shotPresets } from './layout.js';
 import { createTopView } from './view2d.js';
 import { pocketDropDuration } from './pocket-replay.js';
 import { normalizeDegrees } from './angle.js';
 import { frameIndex, kinematics, replayAt } from './replay.js';
 import { drawSpeedPlot } from './speed-plot.js';
 import { minimumLaunchSpeed } from './solver.js';
+import { setupProbability } from './probability-ui.js';
 import { acceptanceRange, minimumApproachAngle } from './acceptance.js';
 
 if (typeof document === 'undefined') {
@@ -76,6 +77,7 @@ function start() {
   const cameraButtons = [...document.querySelectorAll('[data-camera]')];
   let home = 'solvable';
   let balls = [];
+  const probability = setupProbability(() => ({ balls, table }));
   let angle = 0;
   let speed = 0;
   let perspective;
@@ -354,7 +356,9 @@ function start() {
     const layout = presets[name];
     preset.value = name;
     preset.querySelector('[value="custom"]').hidden = true;
-    balls = layout.balls.map(ball => ({ ...ball }));
+    balls = isValidLayout(layout.balls, table)
+      ? layout.balls.map(ball => ({ ...ball })) : randomLayout(Math.random, table);
+    probability.reset();
     syncCoordinates();
     speedRange.max = layout.maxSpeed ?? defaultSpeedCap;
     applySettings(layout.angle, layout.speed);
@@ -376,6 +380,8 @@ function start() {
   }
 
   function setCustomLayout(layout, activeInput) {
+    if (!isValidLayout(layout, table)) return;
+    probability.reset();
     clearRun();
     clearFamilies();
     balls = layout;
@@ -621,6 +627,7 @@ function start() {
   }
 
   function updateParameters() {
+    probability.reset();
     table = { ...table, mu: Number(muInput.value), e: Number(restitutionInput.value) };
     clearFamilies();
     updatePresetLabel();
@@ -702,6 +709,7 @@ function start() {
   }
   function showLanguage(language) {
     setLanguage(language);
+    probability.render();
     updatePresetLabel();
     updateDimensions();
     updateReadouts();

@@ -138,7 +138,7 @@ function mouthSide(point, { midpoint, outward }) {
 
 export function clearsPockets(point, clearance = 0, { pockets, R } = TABLE) {
   return pockets.every(({ mouth }) => mouthSide(point, mouth) < 0 &&
-    distanceToMouth(point, mouth) > R + clearance);
+    Math.hypot(point.x - mouth.midpoint.x, point.y - mouth.midpoint.y) > mouth.width / 2 + R + clearance);
 }
 
 function* boundaries(ball, move, { pockets, rails, R }) {

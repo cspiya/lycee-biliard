@@ -1,5 +1,6 @@
 import { TABLE, firstBoundaryDistance } from './physics.js';
-import { cushionDepth, getTableGeometry, pocketColor, railDepth } from './table-geometry.js';
+import { getTableGeometry, pocketColor, pocketLinerColor, railDepth } from './table-geometry.js';
+import { getTableGeometry3D } from './table-geometry3d.js';
 import { mouthCrossing } from './acceptance.js';
 
 export const ballColors = { cue: '#f7f4e9', b1: '#f8ca43', b2: '#eb514b' };
@@ -8,6 +9,7 @@ export function createTopView(canvas, { onMove, canDrag }) {
   const ctx = canvas.getContext('2d');
   let table;
   let tableGeometry;
+  let railSolids;
   let frame;
   let dragged;
   let geometry;
@@ -19,11 +21,13 @@ export function createTopView(canvas, { onMove, canDrag }) {
     if (table !== selected) {
       table = selected;
       tableGeometry = getTableGeometry(table);
+      railSolids = getTableGeometry3D(table).solids.filter(({ material }) =>
+        material === 'rubber' || material === 'liner');
       const { padding } = tableGeometry;
       canvas.style.aspectRatio = `${table.L + 2 * padding} / ${table.W + 2 * padding}`;
     }
     const { L, W, R } = table;
-    const { clothOutline, cushionSpans, pocketCircles, padding } = tableGeometry;
+    const { clothOutline, pocketCircles, padding } = tableGeometry;
     const outerLength = L + 2 * railDepth;
     const outerWidth = W + 2 * railDepth;
     const { width, height } = canvas.getBoundingClientRect();
@@ -53,11 +57,9 @@ export function createTopView(canvas, { onMove, canDrag }) {
     cloth.addColorStop(0, '#197a58');
     cloth.addColorStop(1, '#248c65');
     polygon(clothOutline, cloth);
-    for (const { axis, edge, outward, lo, hi } of cushionSpans) {
-      const start = edge + Math.min(0, outward * cushionDepth);
-      ctx.fillStyle = '#133e31';
-      if (axis === 'x') ctx.fillRect(start, lo, cushionDepth, hi - lo);
-      else ctx.fillRect(lo, start, hi - lo, cushionDepth);
+    for (const pocket of pocketCircles) circle(pocket, pocket.radius, pocketColor);
+    for (const { outline, material } of railSolids) {
+      polygon(outline, material === 'rubber' ? '#133e31' : pocketLinerColor);
     }
     if (frame.familyFan) {
       const { from, intervals } = frame.familyFan;
@@ -75,7 +77,6 @@ export function createTopView(canvas, { onMove, canDrag }) {
       }
     }
     if (frame.acceptance) drawAcceptance(frame.acceptance);
-    for (const pocket of pocketCircles) circle(pocket, pocket.radius, pocketColor);
     if (frame.aim) {
       const { from, to, ghost } = frame.aim;
       ctx.setLineDash([.036, .025]);

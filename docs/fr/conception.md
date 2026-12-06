@@ -18,6 +18,14 @@ Utilisez les commandes de lecture, de pause, le curseur et les boutons image par
 
 Le coefficient de résistance au roulement μ fixe la décélération μg. Sa valeur par défaut est 0,015, la plage de réglage va de 0,005 à 0,050 et les valeurs usuelles sur tapis vont de 0,005 à 0,015. Le coefficient de restitution des bandes e donne le rapport des vitesses normales après et avant le rebond. La composante normale conserve une fraction e² de son énergie cinétique. La valeur par défaut est 0,90, la plage va de 0,50 à 1,00 et les valeurs usuelles au pool vont de 0,60 à 0,90. Le solveur et l’aide à la visée utilisent les réglages choisis. La borne inférieure certifiée dépend de μ et suppose des rebonds sans perte. Elle reste valable pour tout e. [Valeurs physiques du matériel de pool](https://drdavepoolinfo.com/faq/physics/physical-properties/)
 
+### Estimer la probabilité de réussir un tir
+
+Dans **Probabilité**, gardez le placement et les réglages physiques fixes. Choisissez de 100 à 5 000 tirs et une plage de vitesses (3 à 6 m/s par défaut). Chaque tir utilise une direction uniforme dans $[0°,360°[$ et une vitesse uniforme dans la plage choisie. La graine reproduit les tirages avec les mêmes réglages. Un tir réussi empoche les deux billes objets, garde la blanche sur la table et touche une bille objet au premier choc entre billes.
+
+Si $k$ tirs sur $N$ réussissent, la fréquence observée $k/N$ estime la probabilité $p$ du modèle pour ces règles de tirage. D’après la loi des grands nombres, cette fréquence se rapproche de $p$ quand l’échantillon grandit. Le graphique de fréquence cumulée suit cette évolution et l’histogramme compte les réussites par tranche de 10°.
+
+L’intervalle de confiance de Wilson à 95 % estime l’incertitude liée à l’échantillonnage, même si aucun tir ne réussit. Sur des expériences répétées, cette méthode couvre $p$ dans environ 95 % des cas. La couverture est approximative et peut varier si les réussites sont rares.
+
 ## Hypothèses et conditions aux limites
 
 La table est horizontale. Sur le pool de 9 pieds, choisi par défaut et utilisé dans les exemples, la surface de jeu mesure $L=2{,}54\ \mathrm m$ sur $W=1{,}27\ \mathrm m$. L'origine est au coin inférieur gauche, l'axe $x$ est orienté vers la droite et l'axe $y$ vers le haut. On suit les centres des billes dans ce plan. Chaque bille a un rayon $R=0{,}028575\ \mathrm m$ et une masse $m=0{,}17\ \mathrm{kg}$. On place les billes au repos sur la surface de jeu, sans chevauchement et hors des ouvertures des poches. Au lancer, seule la blanche reçoit une vitesse, $v_0(\cos\alpha,\sin\alpha)$, où $\alpha$ est mesuré à partir de l'axe $+x$.
@@ -39,7 +47,7 @@ Les modèles de pool utilisent le milieu des plages d'ouverture de la WPA et une
 
 La WPBSA fixe la surface de jeu et le diamètre des billes et renvoie à des gabarits pour les poches. Le simulateur utilise des largeurs d'ouverture approximatives et une hauteur de nez nominale. La masse est représentative des billes de tournoi. Les tables de carambole sont dépourvues de poches, ce qui les exclut de l'exercice d'empochage. [Règlement WPBSA](https://www.wpbsa.com/rules/) · [Masse d'une bille de snooker de tournoi](https://thesnookershop.com.au/products/aramith-cue-ball-2-1-16-tournament-champion)
 
-Chaque ouverture relie deux pointes de bande. Dans un coin, la distance du sommet à chacune des pointes, le long de la bande, vaut la largeur de l'ouverture divisée par $\sqrt2$. Les ouvertures centrales sont centrées en $x=L/2$. Le segment d’ouverture est le diamètre du cercle dessiné. Une fois ce segment franchi, la vue 3D montre une courte chute. Le moteur termine le mouvement dans le plan au franchissement.
+Chaque ouverture relie deux pointes de bande. Dans un coin, la distance du sommet à chacune des pointes, le long de la bande, vaut la largeur de l'ouverture divisée par $\sqrt2$. Les ouvertures centrales sont centrées en $x=L/2$. Le segment d’ouverture est le diamètre de la découpe dans le tapis. Les mâchoires des bandes s’incurvent vers le puits. La découpe est à fleur du tapis côté jeu. Le rebord surélevé suit uniquement le demi-cercle extérieur pour retenir les billes rapides. Le moteur capture le centre au franchissement du segment, quelle que soit la vitesse, puis la vue 3D montre la chute.
 
 La bille est empochée quand son centre traverse le segment vers l'extérieur. Si elle touche d'abord une pointe, elle rebondit suivant la même loi que sur une bande droite, avec la normale allant de la pointe au centre de la bille. Si le centre franchit un bord sans traverser une ouverture, le moteur enregistre un événement `out`. Une bille objet sortie ne compte pas comme empochée. Une sortie de la blanche est une faute. La simulation s'arrête quand toutes les billes encore en jeu sont au repos ou à la durée maximale, par défaut $20\ \mathrm s$.
 
@@ -261,7 +269,8 @@ lycee-biliard/
 34. **R34.** La relecture a demandé des corrections sur la visibilité des poches en 3D, le libellé de la vitesse limite et deux détails de documentation.
 35. **R35b.** Le Maker a précisé l’angle minimal des poches centrales et les unités des marges, puis décrit la construction de l’application.
 36. **R36.** Le Maker a ajouté le placement au millimètre, les ouvertures de poche à l’échelle, la cinématique du replay et les réglages de frottement et de restitution.
-37. **R37.** La relecture des changements de R36 est à venir.
+37. **R37.** Ouverture des poches côté tapis, validation de la position initiale des billes et ajout de l’expérience de Monte-Carlo avec graine.
+38. **R38.** La relecture des changements de R37 est à venir.
 
 Les archives regroupent les prompts exacts, les relectures et le journal qui indique la durée et le nombre de jetons de chaque exécution de Codex. [Archives du projet](../../process/index.html)
 

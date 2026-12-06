@@ -168,6 +168,32 @@
         </table>
       </div>
     </section>
+    <section class="card results probability" aria-labelledby="probability-title">
+      <h2 id="probability-title" data-i18n="probability">Probabilité</h2>
+      <p data-i18n="probabilityHelp">Ajustez les vitesses et lancez des tirs aléatoires sur le placement initial actuel.</p>
+      <form id="probability-form">
+        <label><span data-i18n="probabilityShots">Nombre de tirs</span><input name="count" type="number" min="100" max="5000" step="1" value="1000" required></label>
+        <label><span data-i18n="probabilityMin">Vitesse min. (m/s)</span><input name="minSpeed" type="number" min="0" max="6" step="any" value="3" required></label>
+        <label><span data-i18n="probabilityMax">Vitesse max. (m/s)</span><input name="maxSpeed" type="number" min="0" max="6" step="any" value="6" required></label>
+        <label><span data-i18n="probabilitySeed">Graine</span><input name="seed" type="number" min="0" max="4294967295" step="1" value="37" required></label>
+        <button type="submit" data-i18n="probabilityRun">Simuler les tirs</button>
+      </form>
+      <progress id="probability-progress" max="1000" value="0" data-i18n-aria="probabilityProgress" aria-label="Progression des tirs" hidden></progress>
+      <p id="probability-status" role="status"></p>
+      <div id="probability-plots" hidden>
+        <p data-i18n="probabilityIntervalHelp">Sur des séries répétées, l’intervalle de Wilson à 95 % contient la probabilité réelle dans environ 95 % des cas.</p>
+        <div class="probability-charts">
+          <figure>
+            <figcaption id="probability-direction-label" data-i18n="probabilityDirections">Nombre de réussites par tranche de 10°</figcaption>
+            <svg id="probability-directions" viewBox="0 0 520 166" role="img" aria-labelledby="probability-direction-label"></svg>
+          </figure>
+          <figure>
+            <figcaption id="probability-convergence-label" data-i18n="probabilityConvergence">Fréquence cumulée selon le nombre de tirs</figcaption>
+            <svg id="probability-convergence" viewBox="0 0 520 166" role="img" aria-labelledby="probability-convergence-label"></svg>
+          </figure>
+        </div>
+      </div>
+    </section>
   </main>
 </body>
 </html>

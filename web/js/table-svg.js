@@ -1,4 +1,6 @@
-import { cushionDepth, getTableGeometry, pocketColor, railDepth } from './table-geometry.js';
+import { getTableGeometry, pocketColor, pocketLinerColor, railDepth } from './table-geometry.js';
+
+import { getTableGeometry3D } from './table-geometry3d.js';
 
 export const svgUnitsPerMetre = 1000;
 
@@ -10,7 +12,7 @@ export function svgElement(name, attributes) {
 
 export function drawTableSvg(group, table) {
   const { L, W } = table;
-  const { clothOutline, cushionSpans, pocketCircles, padding } = getTableGeometry(table);
+  const { clothOutline, pocketCircles, padding } = getTableGeometry(table);
   const mm = svgUnitsPerMetre;
   // When drawing directly into an SVG, include the wells in its current frame.
   const viewBox = group.viewBox?.baseVal;
@@ -31,16 +33,17 @@ export function drawTableSvg(group, table) {
       class: 'table-cloth', fill: '#21855f',
     }),
   );
-  for (const { axis, edge, outward, lo, hi } of cushionSpans) {
-    const start = edge + Math.min(0, outward * cushionDepth);
-    const style = { class: 'cushion', fill: '#164f3b' };
-    group.append(axis === 'x'
-      ? rect(start, lo, cushionDepth, hi - lo, style)
-      : rect(lo, start, hi - lo, cushionDepth, style));
-  }
   for (const { x, y, radius } of pocketCircles) {
     group.append(svgElement('circle', {
       cx: x * mm, cy: (W - y) * mm, r: radius * mm, class: 'pocket', fill: pocketColor,
+    }));
+  }
+  for (const { outline, material } of getTableGeometry3D(table).solids) {
+    if (material !== 'rubber' && material !== 'liner') continue;
+    group.append(svgElement('polygon', {
+      points: outline.map(({ x, y }) => `${x * mm},${(W - y) * mm}`).join(' '),
+      class: material === 'rubber' ? 'cushion' : 'pocket-liner',
+      fill: material === 'rubber' ? '#164f3b' : pocketLinerColor,
     }));
   }
 }

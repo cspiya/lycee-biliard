@@ -1,4 +1,4 @@
-import { cushionDepth, getTableGeometry, pocketRimWidth, pocketSegments, railDepth } from './table-geometry.js';
+import { cushionDepth, getTableGeometry, pocketBackWall, pocketRimWidth, pocketSegments, railDepth } from './table-geometry.js';
 
 const floor = -.09;
 const railTop = .05;
@@ -79,7 +79,9 @@ export function getTableGeometry3D(table) {
     cuts.push({ x: pocket.x, y: pocket.y, radius: outerRadius / Math.cos(Math.PI / pocketSegments), outline: outer });
     solids.push(
       { outline: outer, bottom: floor - .012, top: floor, material: 'pocket' },
-      { outline: outer, hole: inner, bottom: floor, top: 0, material: 'rim' },
+      ...pocketBackWall(pocket, R).map(outline => ({
+        outline, bottom: floor, top: noseHeight, material: 'liner', pocket: name,
+      })),
     );
     wells.set(name, { x: pocket.x, y: pocket.y, floor, inner });
   }

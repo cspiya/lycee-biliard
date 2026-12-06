@@ -14,9 +14,9 @@ export function randomLayout(rng, table = TABLE) {
     while (true) {
       const x = millimetre(inset + rng() * (L - 2 * inset));
       const y = millimetre(inset + rng() * (W - 2 * inset));
-      if (!clearsPockets({ x, y }, clearance, table)) continue;
-      if (balls.some(ball => Math.hypot(x - ball.x, y - ball.y) <= 2 * R + clearance)) continue;
-      balls.push({ id, x, y });
+      const point = { id, x, y };
+      if (coordinateError(point, balls, table, clearance)) continue;
+      balls.push(point);
       break;
     }
   }
@@ -61,13 +61,13 @@ export function shotPresets(table = TABLE) {
   };
 }
 
-export function coordinateError(point, balls, table = TABLE) {
+export function coordinateError(point, balls, table = TABLE, clearance = 0) {
   const { L, W, R } = table;
   const { id, x, y } = point;
   if (!Number.isFinite(x) || !Number.isFinite(y)) return 'coordinateNumber';
   if (x < R || x > L - R || y < R || y > W - R) return 'coordinateBounds';
-  if (!clearsPockets(point, 0, table)) return 'coordinatePocket';
-  if (balls.some(ball => ball.id !== id && Math.hypot(x - ball.x, y - ball.y) < 2 * R)) {
+  if (!clearsPockets(point, clearance, table)) return 'coordinatePocket';
+  if (balls.some(ball => ball.id !== id && Math.hypot(x - ball.x, y - ball.y) < 2 * R + clearance)) {
     return 'coordinateOverlap';
   }
 }
@@ -77,4 +77,8 @@ export function editCoordinate(balls, id, axis, value, table) {
   const point = { ...ball, [axis]: value };
   const error = coordinateError(point, balls, table);
   return error ? { balls, error } : { balls: balls.map(item => item === ball ? point : item) };
+}
+
+export function isValidLayout(balls, table = TABLE) {
+  return balls.every(ball => !coordinateError(ball, balls, table));
 }

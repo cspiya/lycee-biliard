@@ -93,3 +93,34 @@ test('the R28 replay has time to clear the first drop before the second ball arr
   assert.ok(pots[1].t - pots[0].t > pocketDropDuration);
 
 });
+
+test('every pocket has a raised liner confined to the outer half of its mouth', () => {
+  for (const table of Object.values(tables)) {
+    const { solids } = getTableGeometry3D(table);
+    for (const { name, mouth: { midpoint, outward, width } } of table.pockets) {
+      const signed = ({ x, y }) => (x - midpoint.x) * outward.x + (y - midpoint.y) * outward.y;
+      const liner = solids.filter(solid => solid.pocket === name && solid.top > 0);
+      assert.ok(liner.length > 0, name);
+      assert.ok(liner.every(({ outline, bottom }) => bottom < 0 && outline.every(point => signed(point) >= -1e-12)));
+      const back = { x: midpoint.x + (width / 2 + .0005) * outward.x,
+        y: midpoint.y + (width / 2 + .0005) * outward.y };
+      assert.ok(liner.some(({ outline }) => contains(back, outline)), name);
+    }
+  }
+});
+
+test('a straight shot at 6 m/s is captured by every pocket on every table', () => {
+  for (const table of Object.values(tables)) {
+    for (const { name, mouth: { midpoint, outward } } of table.pockets) {
+      const initial = createState([{ id: 'cue', x: midpoint.x - .25 * outward.x,
+        y: midpoint.y - .25 * outward.y }], table);
+      const { events, final } = simulate(shoot(initial, Math.atan2(outward.y, outward.x), 6));
+      assert.equal(events.length, 1, name);
+      assert.equal(events[0].type, 'pocket', name);
+      assert.ok(events[0].data.speed > 5.9, name);
+      assert.equal(final.balls[0].pocket, name);
+      assert.equal(final.balls[0].potted, true);
+      assert.equal(final.balls[0].out, false);
+    }
+  }
+});

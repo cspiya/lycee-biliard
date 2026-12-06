@@ -1,6 +1,21 @@
 import { applyLanguage } from '../../assets/lang.js';
 
 const fr = {
+  probability: "Probabilité",
+  probabilityHelp: "Ajustez les vitesses et lancez des tirs aléatoires sur le placement initial actuel.",
+  probabilityShots: "Nombre de tirs",
+  probabilityMin: "Vitesse min. (m/s)",
+  probabilityMax: "Vitesse max. (m/s)",
+  probabilitySeed: "Graine",
+  probabilityRun: "Simuler les tirs",
+  probabilityProgress: "Progression des tirs",
+  probabilityFrequency: "Fréquence",
+  probabilityCI: "IC 95 % de Wilson",
+  probabilityIntervalHelp: "Sur des séries répétées, l’intervalle de Wilson à 95 % contient la probabilité réelle dans environ 95 % des cas.",
+  probabilityDirections: "Nombre de réussites par tranche de 10°",
+  probabilityConvergence: "Fréquence cumulée selon le nombre de tirs",
+  probabilityRangeError: "La vitesse maximale doit être positive et au moins égale à la vitesse minimale.",
+  probabilitySimulationError: "La simulation a été interrompue par une erreur.",
   'pool-7': 'Pool 7 pi', 'pool-8': 'Pool 8 pi', 'pool-9': 'Pool 9 pi', 'snooker-12': 'Snooker 12 pi',
   coordinates: "Coordonnées initiales",
   coordinateHelp: "En mètres. Origine en bas à gauche de la surface de jeu, x le long de la grande bande, y vers le haut.",
@@ -82,6 +97,21 @@ const fr = {
 };
 
 const en = {
+  probability: "Probability",
+  probabilityHelp: "Set the speed range and sample random shots from the current starting layout.",
+  probabilityShots: "Number of shots",
+  probabilityMin: "Min speed (m/s)",
+  probabilityMax: "Max speed (m/s)",
+  probabilitySeed: "Seed",
+  probabilityRun: "Simulate shots",
+  probabilityProgress: "Shot progress",
+  probabilityFrequency: "Frequency",
+  probabilityCI: "95% Wilson CI",
+  probabilityIntervalHelp: "Across repeated experiments, the 95% Wilson interval contains the true probability about 95% of the time.",
+  probabilityDirections: "Successful shots per 10° bin",
+  probabilityConvergence: "Running frequency by number of shots",
+  probabilityRangeError: "Maximum speed must be positive and at least the minimum speed.",
+  probabilitySimulationError: "An error interrupted the simulation.",
   'pool-7': 'Pool 7 ft', 'pool-8': 'Pool 8 ft', 'pool-9': 'Pool 9 ft', 'snooker-12': 'Snooker 12 ft',
   coordinates: "Initial coordinates",
   coordinateHelp: "In metres. Origin at the bottom-left of the playing surface, x along the long side, y up.",

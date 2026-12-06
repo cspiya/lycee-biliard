@@ -4,7 +4,7 @@ import { drawTableSvg, svgUnitsPerMetre } from '../web/js/table-svg.js';
 import { getTableGeometry } from '../web/js/table-geometry.js';
 import { tables } from '../web/js/tables.js';
 
-test('table SVG draws each full shared pocket circle above the cloth and cushions', t => {
+test('table SVG draws shared openings and outer liners', t => {
   const previousDocument = globalThis.document;
   globalThis.document = {
     createElementNS(namespace, name) {
@@ -27,8 +27,9 @@ test('table SVG draws each full shared pocket circle above the cloth and cushion
         frame = value.split(' ').map(Number);
       },
     }, table);
-    const circles = children.slice(-table.pockets.length);
-    assert.equal(children.filter(({ name }) => name === 'circle').length, table.pockets.length);
+    const circles = children.filter(({ name }) => name === 'circle');
+    assert.ok(children.some(({ attributes }) => attributes.class === 'pocket-liner'));
+    assert.equal(circles.length, table.pockets.length);
     assert.deepEqual(circles.map(({ name, attributes }) => ({
       name, x: Number(attributes.cx), y: Number(attributes.cy), radius: Number(attributes.r),
     })), getTableGeometry(table).pocketCircles.map(({ x, y, radius }) => ({
