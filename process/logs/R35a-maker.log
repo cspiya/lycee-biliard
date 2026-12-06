@@ -1,0 +1,2013 @@
+Reading additional input from stdin...
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.174.0
+--------
+workdir: /home/user/wt-r35a
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a24c10-fe3b-7b92-a64c-e685ab57d629
+--------
+user
+ROLE: MAKER (round R35a). Fix required items 1 and 2 of process/reviews/R34-review.md exactly as described (1: one shared definition of the visible pocket circles for all renderers (2D, SVG, 3D, landing hero), trim/cut the 3D rail and cushion solids so the whole circular opening is visible from above, keep drop clearance and support for all resting slots, add a test of vertical visibility around the full perimeter; 2: impossible preset label must use the current table's cap, localized). You own web/ and tests/ only. Do not edit presentation/, docs/, process/. Run node --test until green. No em-dashes or en-dashes. Do not commit.
+warning: Codex could not find bubblewrap on PATH. Install bubblewrap with your OS package manager. See the sandbox prerequisites: https://developers.openai.com/codex/concepts/sandboxing#prerequisites. Codex will use the bundled bubblewrap in the meantime.
+codex
+I’ll read the R34 review, trace the pocket geometry and preset label through the web code, then run `node --test`.
+exec
+/bin/bash -lc "cat process/reviews/R34-review.md; rg --files -g AGENTS.md -g '*pocket*' -g '*rail*' -g '*preset*'; git status --short" in /home/user/wt-r35a
+ succeeded in 0ms:
+# Verdict: CHANGES REQUESTED
+
+## Required fixes
+
+1. **`web/js/table-geometry3d.js:31–55`, `web/js/view3d.js:67–74` — raised rails obscure the circular 3D openings.** On Pool 9 ft, the top-middle opening has centre `(1.270, 1.367155)` and inner radius `0.091011375 m`. Its rightmost vertex `(1.361011375, 1.367155)` is under opaque wood extending from `x = 1.33429375` and across `y = 1.303–1.375`. The rail reaches 0.05 m above the cloth-height rim, so the opening is clipped even directly overhead. The live landing hero inherits the issue. The 2D and SVG versions also use a different centre and radius for the same pocket, `(1.270, 1.2842875)` and `0.06429375 m`. Define the visible circles once for all renderers and trim or cut the 3D solids so the whole opening is visible from above. Preserve clearance through the drop and support under all three resting slots. Test vertical visibility around the full perimeter alongside the existing drop clearance tests.
+2. **`web/js/i18n.js:14,66`, `web/js/ui.js:284` — the impossible preset displays the wrong speed limit after a table change.** Both languages hard-code 0.75 m/s. Pool 7 ft caps the shot at 0.662382 m/s, Pool 8 ft at 0.703562 m/s, and Snooker 12 ft at 0.889033 m/s. Generate the localized label from the current preset's cap, or move the number to a separate cap readout and keep the preset label generic.
+3. **`presentation/index.html:339` — the 16.6° side-pocket minimum is stated without its table assumption.** The value applies to the pool models. The Snooker 12 ft simulator gives 19.47122°. Qualify the 16.6° figure as the pool result in both languages, as the guides already do.
+4. **`docs/en/design.md:130`, `docs/fr/conception.md:130` — the family API description attaches m/s to a list of both robustness fields.** Specify `robustness.angleDegrees` in degrees and `robustness.speed` in m/s independently in both guides.
+
+## Verification
+
+- **R32 fixes.** The original R28 replay clears the replacement solids and the occupied slot, and the new well floor supports both resting positions. The original blocking cylinder is gone. Item 1 above covers the resulting visibility regression. The 52.0027932553° / 5.800 m/s scratch still reproduces and the refined speed slice now stops above it for the original 5.819140625 m/s representative. The UI labels tolerances as sampled. Both slide languages now give the jaw's normal and tangential component rules. Both guides and the deck distinguish angle seeding from the full trajectory, which can include additional rebounds.
+- **Engine and solver.** `node --test` passed all eight test files. The ball impulse exchanges normal components while preserving tangential components, conserving momentum and kinetic energy. The engine advances with constant deceleration to stops or swept events. The stationary-target distance quadratic and moving-target time quartic prevent step-size tunnelling. Cushion restitution, rounded jaw-tip contact and outward mouth crossing agree with the later model in the guides. The best shots on Pool 7, 8 and 9 ft and Snooker 12 ft replayed at 1.756704, 1.865234, 1.989268 and 3.604678 m/s respectively, with two object pots and the cue retained. The four reduced caps returned `speed_limit`.
+- **Arithmetic and translation.** Reconstructed both shots from the given ghost centres, applied the velocity projections and friction equations, and replayed the unrounded shots. The guide threshold is 1.105472 m/s. Its 1.15 m/s shot pots at 0.961247 s and 3.392656 s. The two impossibility bounds are 0.652868 and 0.800438 m/s. The slide shot launches at 1.011281 m/s and −24.443955°, pots at 1.893378 s and 3.687515 s and stops after two rebounds at (2.465340, 0.262499) m at 4.614439 s. The R31 examples match current results with the UI's conservative margin rounding. The raw margins are 0.021328° and 0.993682 m/s for the first family, and 0.008750° and 1.415928 m/s for the second. The worked examples agree at displayed precision. The guides cover equivalent material and the French is clear. The process totals are scoped to R16.
+- **Renderers and Pages.** Canvas compensates for bitmap rounding before using one geometric scale and whole-circle arcs. The landing SVG fallback and the full-table slide diagrams use shared SVG circles with uniform aspect ratio, and the ghost-ball slide scales a full circle from the same geometry. The landing wordmark is text, with the old circular mark removed. Local imports and exports, UI IDs, the 90 keys in each dictionary, local links and SVG references checked out under `/lycee-biliard/`. The pinned CDN directories and slide reference checked out. [Three.js r170 build](https://cdn.jsdelivr.net/npm/three@0.170.0/build/) · [OrbitControls r170](https://github.com/mrdoob/three.js/blob/r170/examples/jsm/controls/OrbitControls.js) · [WPA slide reference](https://www.wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf)
+- **Slides and browser limits.** A DOM harness exercised the 22-slide navigation, including buttons, keyboard, slide click and hash navigation. The sandbox denied the loopback HTTP socket and Chromium startup, and both escalation requests were rejected. Visual rendering, OrbitControls interaction and browser console output remain unverified.
+
+## Optional suggestions
+
+- Measure refinement latency on the standard layouts. The serial trials in this environment took about 12 s for default Pool 9 ft and 20 s for Pool 8 ft. Keep the worker and consider reducing duplicate slice work to recover the original 3 s search target.
+- Offer the slide construction as a preset so students can replay its exact layout and observe both cue rebounds.
+tests/pocket-replay.test.mjs
+process/notes/R30-round-pockets.md
+web/js/pocket-replay.js
+
+exec
+/bin/bash -lc "rg --files web tests; cat web/js/table-geometry3d.js; rg -n 'pocket|impossible' web/js/{view3d,view2d,ui,i18n}.js" in /home/user/wt-r35a
+ succeeded in 0ms:
+web/js/solver.js
+web/js/layout.js
+web/js/physics.js
+web/js/angle.js
+web/js/view2d.js
+web/js/pocket-replay.js
+web/js/tables.js
+web/js/table-svg.js
+web/js/view3d.js
+web/js/table-geometry.js
+web/js/table-geometry3d.js
+web/css/app.css
+web/index.html
+web/js/i18n.js
+web/js/acceptance.js
+web/js/ui.js
+tests/view2d.test.mjs
+tests/layout.test.mjs
+tests/tables.test.mjs
+tests/solver-families.test.mjs
+tests/engine.test.mjs
+tests/acceptance.test.mjs
+tests/table-svg.test.mjs
+tests/pocket-replay.test.mjs
+import { cushionDepth, getTableGeometry, pocketSegments, railDepth } from './table-geometry.js';
+import { pocketRestingSlots } from './pocket-replay.js';
+
+const floor = -.09;
+const railTop = .05;
+
+function circle(center, radius) {
+  return Array.from({ length: pocketSegments }, (_, index) => {
+    const angle = 2 * Math.PI * index / pocketSegments;
+    return { x: center.x + radius * Math.cos(angle), y: center.y + radius * Math.sin(angle) };
+  });
+}
+
+function railFootprint(axis, edge, outward, lo, hi, start, end) {
+  return [[start, lo], [end, lo], [end, hi], [start, hi]].map(([depth, along]) => {
+    const across = edge + outward * depth;
+    return axis === 'x' ? { x: across, y: along } : { x: along, y: across };
+  });
+}
+
+export function getTableGeometry3D(table) {
+  const { L, W, R, noseHeight } = table;
+  const { clothOutline, cushionSpans } = getTableGeometry(table);
+  const base = [
+    { x: -railDepth, y: -railDepth }, { x: L + railDepth, y: -railDepth },
+    { x: L + railDepth, y: W + railDepth }, { x: -railDepth, y: W + railDepth },
+  ];
+  const solids = [
+    { outline: base, bottom: floor - .077, top: floor - .002, material: 'wood' },
+    { outline: clothOutline, bottom: floor, top: -.012, material: 'wood' },
+    { outline: clothOutline, bottom: -.012, top: 0, material: 'cloth' },
+  ];
+  for (const { axis, edge, outward, lo, hi } of cushionSpans) {
+    solids.push(
+      { outline: railFootprint(axis, edge, outward, lo, hi, 0, cushionDepth),
+        bottom: -.045, top: noseHeight, material: 'rubber' },
+      { outline: railFootprint(axis, edge, outward, lo, hi, cushionDepth, railDepth),
+        bottom: -.045, top: railTop, material: 'wood' },
+    );
+  }
+
+  const wells = new Map();
+  for (const { name, mouth } of table.pockets) {
+    const slots = pocketRestingSlots(mouth, R);
+    const front = slots.at(-1);
+    const back = slots[0];
+    const center = { x: (front.x + back.x) / 2, y: (front.y + back.y) / 2 };
+    // Fit a ball at each end of the slot row, with clearance from the
+    // inscribed polygon walls. Keep the rim behind the mouth at cloth height.
+    const innerRadius = Math.hypot(back.x - front.x, back.y - front.y) / 2 + 1.035 * R;
+    const outer = circle(center, innerRadius + .04 * R);
+    const inner = circle(center, innerRadius);
+    solids.push(
+      { outline: outer, bottom: floor - .012, top: floor, material: 'pocket' },
+      { outline: outer, hole: inner, bottom: floor, top: 0, material: 'rim' },
+    );
+    wells.set(name, { slots, floor, inner });
+  }
+  return { solids, wells };
+}
+web/js/i18n.js:14:  impossible: 'Coup impossible à 0,75 m/s max.', custom: 'Personnalisé',
+web/js/i18n.js:28:  ball: 'Choc entre billes', cushion: 'Rebond sur une bande', pocket: 'Empochage', out: 'Sortie de table', stop: 'Arrêt',
+web/js/i18n.js:66:  impossible: 'Impossible shot at 0.75 m/s max', custom: 'Custom',
+web/js/i18n.js:70:  acceptance: 'Acceptance angles', objectBall: 'Object ball', noObjectBall: 'None', targetPocket: 'Target pocket',
+web/js/i18n.js:80:  ball: 'Ball collision', cushion: 'Cushion rebound', pocket: 'Pot', out: 'Off the table', stop: 'Stop',
+web/js/i18n.js:89:  unsupportedSimultaneous: 'Playback stopped. The model does not support simultaneous contacts involving the same ball (collision, rebound, pocket entry, or table exit).',
+web/js/ui.js:7:import { pocketDropDuration } from './pocket-replay.js';
+web/js/ui.js:46:  const acceptancePocket = byId('acceptance-pocket');
+web/js/ui.js:50:  for (const { name } of TABLE.pockets) {
+web/js/ui.js:160:    const pocket = table.pockets.find(item => item.name === acceptancePocket.value);
+web/js/ui.js:162:    if (acceptance?.layout !== balls || acceptance?.pocket !== pocket || acceptance?.ball !== ball) {
+web/js/ui.js:163:      acceptance = { layout: balls, pocket, ball, minimum: minimumApproachAngle(pocket.name, table),
+web/js/ui.js:164:        range: ball && acceptanceRange(createState(balls, table), ball.id, pocket.name) };
+web/js/ui.js:169:      acceptanceResult.textContent = t(pocket.name) + ' · ' +
+web/js/ui.js:181:      ball.id + ' → ' + t(pocket.name) + ' · ' + directions,
+web/js/ui.js:217:      const { firstHit, pockets, potOrder, cushions } = signature;
+web/js/ui.js:221:      description.textContent = potOrder.map(id => t(id) + ' → ' + t(pockets[id])).join(', ');
+web/js/ui.js:395:      for (const event of simulation.events.filter(item => item.type === 'pocket')) {
+web/js/ui.js:398:        const previous = previousDrops.get(event.pocket);
+web/js/ui.js:401:        const drop = { t: event.t, pocket: event.pocket, arrival: previous ? previous.arrival + 1 : 0,
+web/js/ui.js:402:          duration: pocketDropDuration, x, y };
+web/js/ui.js:404:        previousDrops.set(event.pocket, drop);
+web/js/ui.js:405:        end = Math.max(end, event.t + pocketDropDuration);
+web/js/ui.js:473:      if (event.pocket) details.push(t(event.pocket));
+web/js/view3d.js:4:import { pocketColor, railDepth } from './table-geometry.js';
+web/js/view3d.js:7:import { pocketDropPosition } from './pocket-replay.js';
+web/js/view3d.js:40:  const pocket = new THREE.MeshStandardMaterial({ color: pocketColor, roughness: 1 });
+web/js/view3d.js:42:  const materials = { wood, rubber, cloth, pocket, rim };
+web/js/view3d.js:66:    const object = mesh(geometry, materials[material], 0, bottom, 0, material !== 'pocket');
+web/js/view3d.js:85:      const well = drop && wells.get(drop.pocket);
+web/js/view3d.js:90:        const { x, y, height } = pocketDropPosition(drop, slots, drop.arrival, progress, R, floor);
+web/js/view2d.js:2:import { cushionDepth, getTableGeometry, pocketColor, railDepth } from './table-geometry.js';
+web/js/view2d.js:25:    const { clothOutline, cushionSpans, pocketCircles } = tableGeometry;
+web/js/view2d.js:77:    for (const pocket of pocketCircles) circle(pocket, pocket.radius, pocketColor);
+web/js/view2d.js:97:  function drawAcceptance({ pocket, ball, minimum, range }) {
+web/js/view2d.js:98:    const { mouth } = pocket;
+
+exec
+/bin/bash -lc "cat web/js/{table-geometry,table-svg,tables,pocket-replay}.js; cat tests/{pocket-replay,table-svg,view2d}.test.mjs; sed -n '1,145p;260,335p' web/js/ui.js; tail -45 web/js/i18n.js; rg -n 'createView3D|tableSvg|tableSVG|table-svg' -g '*.js' -g '*.html'" in /home/user/wt-r35a
+ succeeded in 0ms:
+export const railDepth = 0.105;
+export const cushionDepth = .033;
+export const pocketColor = '#101814';
+export const pocketSegments = 64;
+
+// The only cloth cutouts inside the nose rectangle are the corner
+// triangles behind the diagonal mouths.
+export function getTableGeometry({ L, W, rails, pockets }) {
+  const corner = pockets[0].mouth.a.x;
+  const clothOutline = [
+    { x: corner, y: 0 }, { x: L - corner, y: 0 },
+    { x: L, y: corner }, { x: L, y: W - corner },
+    { x: L - corner, y: W }, { x: corner, y: W },
+    { x: 0, y: W - corner }, { x: 0, y: corner },
+  ];
+  const cushionSpans = rails.flatMap(({ axis, edge, outward, spans }) =>
+    spans.map(([lo, hi]) => ({ axis, edge, outward, lo, hi })));
+  const pocketCircles = pockets.map(({ name, x, y, rc }) => ({ name, x, y, radius: rc }));
+  return { clothOutline, cushionSpans, pocketCircles };
+}
+export function pocketOutline({ x, y, mouth: { a, b, outward } }) {
+  const tangent = { x: (b.x - a.x) / 2, y: (b.y - a.y) / 2 };
+  const back = { x: x + 0.065 * outward.x, y: y + 0.065 * outward.y };
+  return [
+    a, b,
+    { x: back.x + tangent.x, y: back.y + tangent.y },
+    { x: back.x + 0.025 * outward.x, y: back.y + 0.025 * outward.y },
+    { x: back.x - tangent.x, y: back.y - tangent.y },
+  ];
+}
+import { cushionDepth, getTableGeometry, pocketColor, railDepth } from './table-geometry.js';
+
+export const svgUnitsPerMetre = 1000;
+
+export function svgElement(name, attributes) {
+  const element = document.createElementNS('http://www.w3.org/2000/svg', name);
+  for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+  return element;
+}
+
+export function drawTableSvg(group, table) {
+  const { L, W } = table;
+  const { clothOutline, cushionSpans, pocketCircles } = getTableGeometry(table);
+  const mm = svgUnitsPerMetre;
+  const rect = (x, y, width, height, style) => svgElement('rect', {
+    x: x * mm, y: (W - y - height) * mm, width: width * mm, height: height * mm, ...style,
+  });
+  group.append(
+    rect(-railDepth, -railDepth, L + 2 * railDepth, W + 2 * railDepth, { rx: 48, fill: '#624631' }),
+    svgElement('polygon', {
+      points: clothOutline.map(({ x, y }) => `${x * mm},${(W - y) * mm}`).join(' '),
+      class: 'table-cloth', fill: '#21855f',
+    }),
+  );
+  for (const { axis, edge, outward, lo, hi } of cushionSpans) {
+    const start = edge + Math.min(0, outward * cushionDepth);
+    const style = { class: 'cushion', fill: '#164f3b' };
+    group.append(axis === 'x'
+      ? rect(start, lo, cushionDepth, hi - lo, style)
+      : rect(lo, start, hi - lo, cushionDepth, style));
+  }
+  for (const { x, y, radius } of pocketCircles) {
+    group.append(svgElement('circle', {
+      cx: x * mm, cy: (W - y) * mm, r: radius * mm, class: 'pocket', fill: pocketColor,
+    }));
+  }
+}
+function makeTable(L, W, diameter, m, cornerMouth, sideMouth, noseHeight) {
+  const R = diameter / 2;
+  const cornerInset = cornerMouth / Math.SQRT2;
+
+  // The mouth joins the two cushion noses. The well extends only behind it.
+  const pockets = [0, W].flatMap(y => {
+    const inwardY = y === 0 ? 1 : -1;
+    const name = y === 0 ? 'bottom' : 'top';
+    return [0, L / 2, L].map(x => {
+      const side = x === L / 2;
+      const inwardX = x === 0 ? 1 : -1;
+      const a = side ? { x: x - sideMouth / 2, y } : { x: x + inwardX * cornerInset, y };
+      const b = side ? { x: x + sideMouth / 2, y } : { x, y: y + inwardY * cornerInset };
+      const midpoint = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      return {
+        x, y: side ? y - inwardY * R / 2 : y,
+        rc: (side ? sideMouth : cornerMouth) / 2, // nominal mouth half-width
+        name: name + (side ? '-middle' : x === 0 ? '-left' : '-right'),
+        mouth: { a, b, midpoint, width: side ? sideMouth : cornerMouth,
+          outward: side ? { x: 0, y: -inwardY } : { x: -inwardX / Math.SQRT2, y: -inwardY / Math.SQRT2 } },
+      };
+    });
+  });
+
+  const rails = [
+    { axis: 'x', edge: 0, outward: -1, name: 'left', spans: [[cornerInset, W - cornerInset]] },
+    { axis: 'x', edge: L, outward: 1, name: 'right', spans: [[cornerInset, W - cornerInset]] },
+    ...[0, W].map(edge => ({
+      axis: 'y', edge, outward: edge === 0 ? -1 : 1, name: edge === 0 ? 'bottom' : 'top',
+      spans: [[cornerInset, L / 2 - sideMouth / 2], [L / 2 + sideMouth / 2, L - cornerInset]],
+    })),
+  ].map(rail => ({ ...rail, line: rail.edge - rail.outward * R, along: rail.axis === 'x' ? 'y' : 'x' }));
+
+  return { L, W, R, m, cornerMouth, sideMouth, noseHeight, mu: .015, g: 9.81, e: .9, pockets, rails };
+}
+
+const inch = .0254;
+
+// WPA equipment specifications: https://wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf
+// Pool uses the midpoint of the WPA mouth ranges, nominal nose height, and
+// 170 g balls (approximately 6 oz). The 7 ft bar-box footprint is 78 x 39 in.
+function pool(length, width) {
+  const diameter = 2.25 * inch;
+  return makeTable(length * inch, width * inch, diameter, .170,
+    4.5625 * inch, 5.0625 * inch, .635 * diameter);
+}
+
+// WPBSA rulebook: https://www.wpbsa.com/rules/
+// WPBSA specifies playing dimensions and ball diameter, and refers to templates
+// for pockets. Mouths (86/105 mm), mass (142 g), and nose height (37 mm)
+// are nominal modelling values for this simulator. For the ball mass, see
+// https://thesnookershop.com.au/products/aramith-cue-ball-2-1-16-tournament-champion
+export const tables = {
+  'pool-7': { ...pool(78, 39), label: 'Pool 7 ft' },
+  'pool-8': { ...pool(88, 44), label: 'Pool 8 ft' },
+  'pool-9': { ...pool(100, 50), label: 'Pool 9 ft' },
+  'snooker-12': { ...makeTable(3.569, 1.778, .0525, .142, .086, .105, .037), label: 'Snooker 12 ft' },
+};
+
+export const TABLE = tables['pool-9'];
+const entranceDepth = 1.25;
+const slotSpacing = 2.15;
+const capacity = 3; // The cue ball and both object balls can all be potted.
+
+export const pocketDropDuration = .32;
+
+function alongPocket({ midpoint, outward }, distance) {
+  return { x: midpoint.x + outward.x * distance, y: midpoint.y + outward.y * distance };
+}
+
+export function pocketRestingSlots(mouth, radius) {
+  // Fill from the back so each later ball stops before the occupied slots.
+  return Array.from({ length: capacity }, (_, arrival) =>
+    alongPocket(mouth, radius * (entranceDepth + (capacity - 1 - arrival) * slotSpacing)));
+}
+
+export function pocketDropPosition(from, slots, arrival, progress, radius, floor) {
+  const entrance = slots.at(-1);
+  const rest = slots[arrival];
+  const approach = Math.min(1, progress / .35);
+  const descent = Math.max(0, (progress - .35) / .65);
+  return {
+    x: from.x + (entrance.x - from.x) * approach + (rest.x - entrance.x) * descent,
+    y: from.y + (entrance.y - from.y) * approach + (rest.y - entrance.y) * descent,
+    height: radius + floor * descent ** 2,
+  };
+}
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createState, shoot, simulate } from '../web/js/physics.js';
+import { getTableGeometry3D } from '../web/js/table-geometry3d.js';
+import { TABLE, tables } from '../web/js/tables.js';
+import { pocketDropDuration, pocketDropPosition, pocketRestingSlots } from '../web/js/pocket-replay.js';
+
+function contains(point, polygon) {
+  return polygon.every((a, i) => {
+    const b = polygon[(i + 1) % polygon.length];
+    return (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x) >= 0;
+  }) || polygon.every((a, i) => {
+    const b = polygon[(i + 1) % polygon.length];
+    return (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x) <= 0;
+  });
+}
+
+function distanceToEdges(point, polygon) {
+  return Math.min(...polygon.map((a, i) => {
+    const b = polygon[(i + 1) % polygon.length];
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const t = Math.max(0, Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy)));
+    return Math.hypot(point.x - a.x - t * dx, point.y - a.y - t * dy);
+  }));
+}
+
+function assertClear(ball, radius, solids) {
+  for (const { outline, hole, bottom, top, material } of solids) {
+    const horizontal = !contains(ball, outline) ? distanceToEdges(ball, outline)
+      : hole && contains(ball, hole) ? distanceToEdges(ball, hole) : 0;
+    const vertical = Math.max(0, bottom - ball.height, ball.height - top);
+    assert.ok(Math.hypot(horizontal, vertical) >= radius - 1e-10,
+      `ball at ${JSON.stringify(ball)} intersects ${material}`);
+  }
+}
+
+test('resting slots fill each pocket from the back with room for three balls', () => {
+  for (const table of Object.values(tables)) {
+    const { R, pockets } = table;
+    const { solids, wells } = getTableGeometry3D(table);
+    for (const { mouth, name } of pockets) {
+      const { slots, floor } = wells.get(name);
+      assert.deepEqual(slots, pocketRestingSlots(mouth, R));
+      assert.equal(slots.length, 3);
+      let previous = Infinity;
+      for (const [arrival, slot] of slots.entries()) {
+        const dx = slot.x - mouth.midpoint.x;
+        const dy = slot.y - mouth.midpoint.y;
+        const depth = dx * mouth.outward.x + dy * mouth.outward.y;
+        assert.ok(Math.abs(dx * mouth.outward.y - dy * mouth.outward.x) < 1e-12);
+        assert.ok(depth > R);
+        assert.ok(previous - depth > 2 * R);
+        previous = depth;
+        assertClear({ ...slot, height: floor + R }, R, solids);
+        assert.ok(solids.some(({ outline, top, material }) =>
+          material === 'pocket' && top === floor && contains(slot, outline)));
+        for (const [a, b] of [[mouth.a, mouth.b], [mouth.b, mouth.a]]) {
+          const fraction = R / mouth.width;
+          const start = { x: a.x + (b.x - a.x) * fraction, y: a.y + (b.y - a.y) * fraction };
+          for (let i = 0; i <= 40; i++) {
+            assertClear(pocketDropPosition(start, slots, arrival, i / 40, R, floor), R, solids);
+          }
+        }
+      }
+    }
+  }
+});
+
+test('the R28 replay pots two balls into one pocket along paths clear of the occupied slots', () => {
+  const initial = createState([
+    { id: 'cue', x: 1.69510724, y: .28946695 },
+    { id: 'b1', x: .41642726, y: .70574020 },
+    { id: 'b2', x: 1.29496111, y: .48893817 },
+  ]);
+  const { events, final } = simulate(shoot(initial, 152.03518754 * Math.PI / 180, 2.875));
+  const pots = events.filter(event => event.type === 'pocket');
+  assert.equal(pots.length, 2);
+  assert.deepEqual(pots.map(pot => pot.pocket), ['top-middle', 'top-middle']);
+  assert.deepEqual(pots.map(pot => pot.ids[0]).sort(), ['b1', 'b2']);
+  assert.ok(pots[1].t - pots[0].t > pocketDropDuration);
+
+  const { R } = TABLE;
+  const { solids, wells } = getTableGeometry3D(TABLE);
+  const { slots, floor } = wells.get(pots[0].pocket);
+  const starts = pots.map(pot => final.balls.find(ball => ball.id === pot.ids[0]));
+  const first = pocketDropPosition(starts[0], slots, 0, 1, R, floor);
+  for (const [arrival, start] of starts.entries()) {
+    for (let i = 0; i <= 1000; i++) {
+      const next = pocketDropPosition(start, slots, arrival, i / 1000, R, floor);
+      assertClear(next, R, solids);
+      if (arrival === 1) {
+        assert.ok(Math.hypot(next.x - first.x, next.y - first.y, next.height - first.height) > 2 * R);
+      }
+    }
+    const rest = pocketDropPosition(start, slots, arrival, 1, R, floor);
+    assert.ok(Math.hypot(rest.x - slots[arrival].x, rest.y - slots[arrival].y) < 1e-12);
+    assert.equal(rest.height, R + floor);
+  }
+});
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { drawTableSvg, svgUnitsPerMetre } from '../web/js/table-svg.js';
+import { tables } from '../web/js/tables.js';
+
+test('table SVG draws each full shared pocket circle above the cloth and cushions', t => {
+  const previousDocument = globalThis.document;
+  globalThis.document = {
+    createElementNS(namespace, name) {
+      assert.equal(namespace, 'http://www.w3.org/2000/svg');
+      const attributes = {};
+      return { name, attributes, setAttribute(key, value) { attributes[key] = String(value); } };
+    },
+  };
+  t.after(() => { globalThis.document = previousDocument; });
+
+  for (const table of Object.values(tables)) {
+    const children = [];
+    drawTableSvg({ append: (...elements) => children.push(...elements) }, table);
+    const circles = children.slice(-table.pockets.length);
+    assert.equal(children.filter(({ name }) => name === 'circle').length, table.pockets.length);
+    assert.deepEqual(circles.map(({ name, attributes }) => ({
+      name, x: Number(attributes.cx), y: Number(attributes.cy), radius: Number(attributes.r),
+    })), table.pockets.map(({ x, y, rc }) => ({
+      name: 'circle',
+      x: x * svgUnitsPerMetre,
+      y: (table.W - y) * svgUnitsPerMetre,
+      radius: rc * svgUnitsPerMetre,
+    })));
+  }
+});
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { railDepth } from '../web/js/table-geometry.js';
+import { tables } from '../web/js/tables.js';
+import { createTopView } from '../web/js/view2d.js';
+
+test('top view projects balls, pockets and the selected family fan', t => {
+  const arcs = [];
+  const fanRays = [];
+  let from;
+  let to;
+  let backingScale;
+  let tableScale;
+  let width;
+  let height;
+  let dpr;
+  const ctx = new Proxy({
+    setTransform(a, b, c, d) { backingScale = [a, d]; },
+    scale(x, y) { tableScale = [x, y]; },
+    arc(x, y, radius) { arcs.push({ x, y, radius }); },
+    moveTo(x, y) { from = { x, y }; },
+    lineTo(x, y) { to = { x, y }; },
+    stroke() {
+      if (this.strokeStyle === '#82eaff') fanRays.push({ from, to });
+    },
+    createLinearGradient() { return { addColorStop() {} }; },
+  }, { get: (target, key) => target[key] ?? (() => {}) });
+  const canvas = {
+    style: {},
+    getContext: () => ctx,
+    getBoundingClientRect: () => ({ width, height }),
+    addEventListener() {},
+  };
+  const oldWindow = globalThis.window;
+  const oldObserver = globalThis.ResizeObserver;
+  globalThis.window = { get devicePixelRatio() { return dpr; }, matchMedia: () => ({ addEventListener() {} }) };
+  globalThis.ResizeObserver = class { observe() {} };
+  t.after(() => {
+    globalThis.window = oldWindow;
+    globalThis.ResizeObserver = oldObserver;
+  });
+
+  const view = createTopView(canvas, {});
+  for (const table of Object.values(tables)) {
+    const expectedRatio = (table.L + 2 * railDepth) / (table.W + 2 * railDepth);
+    const ball = { id: 'cue', x: table.L / 2, y: table.W / 2 };
+    for ([width, height, dpr] of [[251.375, 158.71875, 1.25], [637.625, 322.171875, 2.75]]) {
+      arcs.length = 0;
+      view.draw({ table, balls: [ball] });
+      const [length, breadth] = canvas.style.aspectRatio.split(' / ').map(Number);
+      assert.equal(length / breadth, expectedRatio);
+      assert.equal(canvas.width, Math.round(width * dpr));
+      assert.equal(canvas.height, Math.round(height * dpr));
+      const cssX = backingScale[0] * tableScale[0] * width / canvas.width;
+      const cssY = -backingScale[1] * tableScale[1] * height / canvas.height;
+      assert.ok(Math.abs(cssX - cssY) < 1e-10);
+      assert.deepEqual(arcs.slice(0, 6), table.pockets.map(({ x, y, rc }) => ({ x, y, radius: rc })));
+      assert.ok(arcs.some(({ x, y, radius }) => x === ball.x && y === ball.y && radius === table.R));
+    }
+  }
+
+  const table = tables['pool-9'];
+  const cue = { id: 'cue', x: table.L / 2, y: table.W / 2 };
+  const intervals = [{ start: .5, end: .52 }, { start: 2, end: 2.03 }];
+  view.draw({ table, balls: [cue], familyFan: { from: cue, intervals } });
+  assert.equal(fanRays.length, 4);
+  for (const [index, { from, to }] of fanRays.entries()) {
+    assert.deepEqual(from, { x: cue.x, y: cue.y });
+    const expected = intervals[Math.floor(index / 2)][index % 2 ? 'end' : 'start'];
+    assert.ok(Math.abs(Math.atan2(to.y - from.y, to.x - from.x) - expected) < 1e-10);
+  }
+});
+import { bindLanguage } from '../../assets/lang.js';
+import { TABLE, tables } from './tables.js';
+import { clearsPockets, firstBoundaryDistance, createState, isAtRest, shoot, simulate } from './physics.js';
+import { t, number, setLanguage } from './i18n.js';
+import { randomLayout, shotPresets } from './layout.js';
+import { createTopView } from './view2d.js';
+import { pocketDropDuration } from './pocket-replay.js';
+import { normalizeDegrees } from './angle.js';
+import { acceptanceRange, minimumApproachAngle } from './acceptance.js';
+
+if (typeof document === 'undefined') {
+  self.addEventListener('message', async ({ data }) => {
+    try {
+      const { solve } = await import('./solver.js');
+      const { state, maxSpeed } = data;
+      self.postMessage({ result: solve(state, { maxSpeed }) });
+    } catch (error) {
+      self.postMessage({ error: error.message });
+    }
+  });
+} else {
+  start();
+}
+
+function start() {
+  const byId = id => document.getElementById(id);
+  let table = TABLE;
+  const tableSelect = byId('table-type');
+  for (const [id, definition] of Object.entries(tables)) tableSelect.add(new Option(definition.label, id));
+  tableSelect.value = 'pool-9';
+  const toRadians = degrees => degrees * Math.PI / 180;
+  const toDegrees = radians => radians * 180 / Math.PI;
+  const defaultSpeedCap = Number(byId('speed').max);
+  let presets = shotPresets(table);
+  const preset = byId('preset');
+  const angleRange = byId('angle');
+  const angleNumber = byId('angle-number');
+  const speedRange = byId('speed');
+  const rateRange = byId('rate');
+  const shootButton = byId('shoot');
+  const solveButton = byId('solve');
+  const familyList = byId('family-list');
+  const views = document.querySelector('.views');
+  const acceptanceToggle = byId('acceptance-toggle');
+  const acceptanceBall = byId('acceptance-ball');
+  const acceptancePocket = byId('acceptance-pocket');
+  const acceptanceResult = byId('acceptance-result');
+  let overlayEnabled = false;
+  let acceptance;
+  for (const { name } of TABLE.pockets) {
+    const option = new Option(name, name);
+    option.dataset.i18n = name;
+    acceptancePocket.add(option);
+  }
+  acceptancePocket.value = 'top-middle';
+  const cameraButtons = [...document.querySelectorAll('[data-camera]')];
+  let home = 'solvable';
+  let balls = [];
+  let angle = 0;
+  let speed = 0;
+  let perspective;
+  let perspectiveModule;
+  let current;
+  let worker;
+  let animation;
+  let simulation;
+  let verdict = { key: 'ready' };
+  let solverVerdict;
+  let solverEvents = [];
+  let families = [];
+  let selectedFamily;
+  let time = 0;
+
+  const top = createTopView(byId('table-2d'), { onMove: moveBall, canDrag: () => !animation && !worker });
+
+  for (const button of cameraButtons) {
+    button.disabled = true;
+    button.addEventListener('click', () => perspective?.preset(button.dataset.camera));
+  }
+  function rebuildPerspective() {
+    if (!perspectiveModule) return;
+    perspective?.dispose();
+    perspective = perspectiveModule.createPerspectiveView(byId('table-3d'), table);
+  }
+  import('./view3d.js').then(module => {
+    perspectiveModule = module;
+    rebuildPerspective();
+    perspective.draw(current);
+    for (const button of cameraButtons) button.disabled = false;
+  }).catch(() => {
+    perspectiveModule = null;
+    const container = byId('table-3d');
+    const message = document.createElement('p');
+    message.dataset.i18n = 'no3d';
+    message.textContent = t('no3d');
+    container.replaceChildren(message);
+  });
+
+  function updateDimensions() {
+    byId('table-dimensions').textContent = number(table.L, 4) + ' × ' + number(table.W, 4) + ' m';
+  }
+
+  function updateReadouts() {
+    byId('speed-value').textContent = number(speed, 3) + ' m/s';
+    byId('rate-value').textContent = number(Number(rateRange.value)) + '×';
+    byId('time').textContent = number(time, 3) + ' s';
+  }
+
+  function familyFan() {
+    return selectedFamily && {
+      from: balls.find(ball => ball.id === 'cue'),
+      intervals: selectedFamily.angleIntervals,
+    };
+  }
+
+  function draw(frameBalls, aim, playback = {}) {
+    current = { table, balls: frameBalls, aim, angle: toRadians(angle), acceptance: aim && acceptance, familyFan: familyFan(), ...playback };
+    top.draw(current);
+    perspective?.draw(current);
+  }
+
+  function aimLine() {
+    const { R } = table;
+    const cue = balls.find(ball => ball.id === 'cue');
+    const dx = Math.cos(toRadians(angle));
+    const dy = Math.sin(toRadians(angle));
+    const stoppingDistance = speed ** 2 / (2 * table.mu * table.g);
+    let distance = Math.min(firstBoundaryDistance(cue, { x: dx, y: dy }, table), stoppingDistance);
+    let ghost = false;
+    for (const object of balls.filter(ball => ball.id !== 'cue')) {
+      const x = object.x - cue.x;
+      const y = object.y - cue.y;
+      const axial = x * dx + y * dy;
+      const discriminant = (2 * R) ** 2 - (x * dy - y * dx) ** 2;
+      if (axial <= 0 || discriminant < 0) continue;
+      const hit = Math.max(0, axial - Math.sqrt(discriminant));
+      if (hit <= distance) {
+        distance = hit;
+        ghost = true;
+      }
+    }
+    return { from: cue, to: { x: cue.x + distance * dx, y: cue.y + distance * dy }, ghost };
+  }
+
+  function preview(keepPerspective = false) {
+    animation = null;
+    worker?.terminate();
+    worker = null;
+    simulation = null;
+    time = 0;
+    shootButton.disabled = false;
+    solveButton.disabled = false;
+  }
+
+  function applySettings(nextAngle, nextSpeed) {
+    angle = nextAngle;
+    speed = nextSpeed;
+    angleRange.value = angleNumber.value = angle;
+    speedRange.value = speed;
+  }
+
+  function load(name) {
+    clearRun();
+    clearFamilies();
+    home = name;
+    const layout = presets[name];
+    preset.value = name;
+    preset.querySelector('[value="custom"]').hidden = true;
+    balls = layout.balls.map(ball => ({ ...ball }));
+    speedRange.max = layout.maxSpeed ?? defaultSpeedCap;
+    applySettings(layout.angle, layout.speed);
+    solverVerdict = null;
+    solverEvents = [];
+    renderEvents();
+    verdict = { key: 'ready' };
+    showVerdict();
+    preview();
+  }
+
+  function moveBall(id, x, y) {
+    const { L, W, R } = table;
+    x = Math.min(L - R, Math.max(R, x));
+    y = Math.min(W - R, Math.max(R, y));
+    if (!clearsPockets({ x, y }, 0, table)) return;
+    if (balls.some(ball => ball.id !== id && Math.hypot(x - ball.x, y - ball.y) < 2 * R)) return;
+    setCustomLayout(balls.map(ball => ball.id === id ? { id, x, y } : ball));
+  }
+
+  function setCustomLayout(layout) {
+    clearRun();
+    clearFamilies();
+    balls = layout;
+    preset.querySelector('[value="custom"]').hidden = false;
+    preset.value = 'custom';
+    speedRange.max = defaultSpeedCap;
+    solverVerdict = null;
+    solverEvents = [];
+    renderEvents();
+    verdict = { key: 'ready' };
+    showVerdict();
+    preview();
+  }
+
+  function changeShot(nextAngle, nextSpeed) {
+    clearRun();
+    selectFamily(null);
+    angle = nextAngle;
+    speed = nextSpeed;
+    angleRange.value = angle;
+    speedRange.value = speed;
+    solverVerdict = null;
+    solverEvents = [];
+    renderEvents();
+    verdict = { key: 'ready' };
+    showVerdict();
+    preview();
+  }
+
+  function finishShot() {
+    const { L, W } = table;
+    const { events, final } = simulation;
+  cueOffTable: 'Foul. The cue ball left the table.',
+  inconclusive: 'Inconclusive shot. The simulation reached its time limit while balls were still moving.',
+  simultaneous: 'Simultaneous impacts',
+  unsupportedSimultaneous: 'Playback stopped. The model does not support simultaneous contacts involving the same ball (collision, rebound, pocket entry, or table exit).',
+  skippedSimultaneous: 'Shots skipped due to simultaneous impacts',
+  firstContact: 'Foul. The first ball collision must be between the cue ball and an object ball.',
+  missed: 'Missed shot. Both object balls must be potted.',
+  found: 'Solution families found. The most tolerant shot is selected.',
+  families: 'Solution families',
+  familyRanking: 'Ranked by angle tolerance, then by speed tolerance. Each margin varies one setting at a time.',
+  familyFirst: 'First ball hit', familyCushions: 'Cushion contacts',
+  familyBounds: 'Sampled bounds', familyTolerance: 'Sampled tolerances', familyPlay: 'Play',
+  views: 'Table views',
+  speed_limit: 'The speed cap is below the minimum required to overcome friction.',
+  not_found: 'The search found no valid shot.',
+  evaluated: 'Shots evaluated', error: 'The calculation failed.',
+  no3d: 'The 3D view is unavailable. You can still use the top view.',
+  'bottom-left': 'Bottom left', 'bottom-middle': 'Bottom middle', 'bottom-right': 'Bottom right',
+  'top-left': 'Top left', 'top-middle': 'Top middle', 'top-right': 'Top right'
+};
+
+const dictionaries = { fr, en };
+let language = 'fr';
+const formatters = {};
+
+export function setLanguage(next) {
+  language = next;
+  applyLanguage(next);
+  for (const element of document.querySelectorAll('[data-i18n]')) {
+    element.textContent = t(element.dataset.i18n);
+  }
+  for (const element of document.querySelectorAll('[data-i18n-aria]')) {
+    element.setAttribute('aria-label', t(element.dataset.i18nAria));
+  }
+}
+
+export function t(key) {
+  return dictionaries[language][key] ?? key;
+}
+
+export function number(value, digits = 2) {
+  const key = language + digits;
+  formatters[key] ??= new Intl.NumberFormat(language, { maximumFractionDigits: digits });
+  return formatters[key].format(value);
+}
+presentation/index.html:382:  import { drawTableSvg } from '../web/js/table-svg.js';
+assets/landing.js:2:import { drawTableSvg, svgElement, svgUnitsPerMetre } from '../web/js/table-svg.js';
+
+exec
+/bin/bash -lc "cat assets/landing.js; rg -n 'impossible|setLanguage|shotPresets|updateDimensions' web/{index.html,js/ui.js,js/layout.js}; cat web/js/view3d.js | head -85; rg -n 'viewBox|pocketCircles|pocketOutline' index.html presentation/index.html web" in /home/user/wt-r35a
+ succeeded in 0ms:
+import { railDepth } from '../web/js/table-geometry.js';
+import { drawTableSvg, svgElement, svgUnitsPerMetre } from '../web/js/table-svg.js';
+import { TABLE } from '../web/js/tables.js';
+import { ballColors } from '../web/js/view2d.js';
+import { applyLanguage, bindLanguage } from './lang.js';
+
+bindLanguage(applyLanguage);
+
+const contact = document.querySelector('#contact');
+const email = document.querySelector('#email');
+contact.hidden = false;
+contact.addEventListener('click', () => {
+  const address = ['alinapijaszepesi', ['gmail', 'com'].join('.')].join('@');
+  email.textContent = address;
+  email.href = 'mailto:' + address;
+  email.hidden = false;
+  email.focus();
+  contact.hidden = true;
+});
+
+const demoBalls = [
+  { id: 'cue', x: .63, y: .48 },
+  { id: 'b1', x: 1.36, y: .57 },
+  { id: 'b2', x: 1.78, y: .91 },
+];
+const visual = document.querySelector('.hero-visual');
+const fallback = visual.querySelector('.hero-fallback');
+const mm = svgUnitsPerMetre;
+const padding = (railDepth + .04) * mm;
+fallback.setAttribute('viewBox',
+  [-padding, -padding, TABLE.L * mm + 2 * padding, TABLE.W * mm + 2 * padding].join(' '));
+drawTableSvg(fallback, TABLE);
+for (const { id, x, y } of demoBalls) {
+  fallback.append(svgElement('circle', {
+    cx: x * mm, cy: (TABLE.W - y) * mm, r: TABLE.R * mm, fill: ballColors[id],
+  }));
+}
+
+const canvas = document.createElement('canvas');
+const context = canvas.getContext('webgl2', { alpha: true, antialias: true });
+if (context) {
+  import('./table-hero.js')
+    .then(({ renderHero }) => renderHero(visual, canvas, context, demoBalls))
+    .catch(() => { delete visual.dataset.live; });
+}
+web/js/layout.js:22:export function shotPresets(table = TABLE) {
+web/js/layout.js:39:    impossible: {
+web/js/ui.js:4:import { t, number, setLanguage } from './i18n.js';
+web/js/ui.js:5:import { randomLayout, shotPresets } from './layout.js';
+web/js/ui.js:34:  let presets = shotPresets(table);
+web/js/ui.js:99:  function updateDimensions() {
+web/js/ui.js:497:    presets = shotPresets(table);
+web/js/ui.js:499:    updateDimensions();
+web/js/ui.js:534:    setLanguage(language);
+web/js/ui.js:535:    updateDimensions();
+web/index.html:70:          <option value="impossible" data-i18n="impossible">Coup impossible</option>
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TABLE } from './tables.js';
+import { pocketColor, railDepth } from './table-geometry.js';
+import { getTableGeometry3D } from './table-geometry3d.js';
+import { ballColors } from './view2d.js';
+import { pocketDropPosition } from './pocket-replay.js';
+
+export function createPerspectiveView(container, table = TABLE, { canvas, context, interactive = true } = {}) {
+  const { L, W, R } = table;
+  const { solids, wells } = getTableGeometry3D(table);
+  const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  container.append(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#111e18');
+  const camera = new THREE.PerspectiveCamera(38, 1, .015, 30);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enabled = interactive;
+  controls.minDistance = .055;
+  controls.maxDistance = 8;
+  controls.maxPolarAngle = Math.PI * .49;
+  controls.addEventListener('change', render);
+
+  scene.add(new THREE.HemisphereLight('#fff5e3', '#537667', 2.2));
+  const lamp = new THREE.DirectionalLight('#fff5dd', 2.4);
+  lamp.position.set(-2, 4, 1);
+  lamp.castShadow = true;
+  lamp.shadow.mapSize.set(1024, 1024);
+  lamp.shadow.normalBias = .006;
+  for (const side of ['left', 'bottom']) lamp.shadow.camera[side] = -2;
+  for (const side of ['right', 'top']) lamp.shadow.camera[side] = 2;
+  scene.add(lamp);
+
+  const wood = new THREE.MeshStandardMaterial({ color: '#63462f', roughness: .62 });
+  const rubber = new THREE.MeshStandardMaterial({ color: '#164f3b', roughness: .9 });
+  const cloth = new THREE.MeshStandardMaterial({ color: '#21855f', roughness: 1 });
+  const pocket = new THREE.MeshStandardMaterial({ color: pocketColor, roughness: 1 });
+  const rim = new THREE.MeshStandardMaterial({ color: '#29221b', roughness: .8 });
+  const materials = { wood, rubber, cloth, pocket, rim };
+  const worldX = x => x - L / 2;
+  const worldZ = y => W / 2 - y;
+
+  function mesh(geometry, material, x, height, y, cast = true) {
+    const object = new THREE.Mesh(geometry, material);
+    object.position.set(worldX(x), height, worldZ(y));
+    object.castShadow = cast;
+    object.receiveShadow = true;
+    scene.add(object);
+    return object;
+  }
+
+  function traceOutline(path, [first, ...rest]) {
+    path.moveTo(first.x, first.y);
+    for (const { x, y } of rest) path.lineTo(x, y);
+    path.closePath();
+    return path;
+  }
+
+  for (const { outline, hole, bottom, top, material } of solids) {
+    const shape = traceOutline(new THREE.Shape(), outline);
+    if (hole) shape.holes.push(traceOutline(new THREE.Path(), hole));
+    const geometry = new THREE.ExtrudeGeometry(shape, { depth: top - bottom, bevelEnabled: false });
+    const object = mesh(geometry, materials[material], 0, bottom, 0, material !== 'pocket');
+    object.rotation.x = -Math.PI / 2;
+  }
+
+  const sphere = new THREE.SphereGeometry(R, 32, 20);
+  const balls = Object.fromEntries(Object.entries(ballColors).map(([id, color]) => [
+    id, mesh(sphere, new THREE.MeshStandardMaterial({ color, roughness: .26 }), 0, R, 0)
+  ]));
+  let frame;
+
+  function render() {
+    renderer.render(scene, camera);
+  }
+
+  function draw(next) {
+    frame = next;
+    for (const ball of frame.balls) {
+      const object = balls[ball.id];
+      const drop = frame.drops?.get(ball.id);
+      const well = drop && wells.get(drop.pocket);
+presentation/index.html:73:    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--mint)"/></marker>
+presentation/index.html:74:    <marker id="arrow-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--gold)"/></marker>
+presentation/index.html:75:    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--blue)"/></marker>
+presentation/index.html:90:      <svg class="table-diagram" viewBox="-210 -105 2960 1480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Table à six poches avec une blanche, une bille jaune b1 et une bille bleue b2" data-en-label="Six-pocket table with a cue ball, a yellow ball b1 and a blue ball b2">
+presentation/index.html:139:    <svg class="table-diagram" viewBox="-210 -105 2960 1480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Repère avec x vers la droite, y vers le haut et vecteur vitesse oblique" data-en-label="Coordinate axes with x pointing right, y pointing up and a diagonal velocity vector">
+presentation/index.html:166:    <svg viewBox="0 0 350 190" role="img" aria-label="Trajectoire incidente et trajectoires réfléchies pour e égal à 1 et à 0,9" data-en-label="Incoming path and rebound paths for e equal to 1 and 0.9">
+presentation/index.html:182:    <svg viewBox="0 0 360 192" role="img" aria-label="Billes tangentes avec ligne des centres horizontale et projection de la vitesse incidente" data-en-label="Touching balls with a horizontal line of centres and the incoming velocity projection">
+presentation/index.html:200:    <svg viewBox="0 0 350 190" role="img" aria-label="Après un choc oblique, les deux directions sont à angle droit" data-en-label="After an oblique collision, the two outgoing directions are at right angles">
+presentation/index.html:218:    <svg viewBox="0 0 385 190" preserveAspectRatio="xMidYMid meet" role="img" aria-label="La blanche vise G, centre de la bille fantôme tangente à B sur la ligne prolongée de la poche P" data-en-label="The cue ball aims at G, the ghost ball centre, tangent to B along the line to pocket P">
+presentation/index.html:240:      <svg class="table-diagram" viewBox="-210 -105 2960 1480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Trajet de la blanche vers G1 puis horizontalement vers G2, avec b1 envoyée en bas et b2 en haut à droite" data-en-label="Cue ball path to G1, then horizontally to G2, sending b1 downwards and b2 to the top right">
+presentation/index.html:390:  const side = getTableGeometry(TABLE).pocketCircles.find(({ name }) => name === 'bottom-middle');
+web/js/table-geometry.js:18:  const pocketCircles = pockets.map(({ name, x, y, rc }) => ({ name, x, y, radius: rc }));
+web/js/table-geometry.js:19:  return { clothOutline, cushionSpans, pocketCircles };
+web/js/table-geometry.js:21:export function pocketOutline({ x, y, mouth: { a, b, outward } }) {
+web/js/table-svg.js:13:  const { clothOutline, cushionSpans, pocketCircles } = getTableGeometry(table);
+web/js/table-svg.js:32:  for (const { x, y, radius } of pocketCircles) {
+web/js/view2d.js:25:    const { clothOutline, cushionSpans, pocketCircles } = tableGeometry;
+web/js/view2d.js:77:    for (const pocket of pocketCircles) circle(pocket, pocket.radius, pocketColor);
+
+exec
+/bin/bash -lc "sed -n '380,430p' presentation/index.html; cat web/js/view2d.js; sed -n '483,550p' web/js/ui.js; cat assets/table-hero.js; cat assets/lang.js; cat web/js/layout.js | head -58; rg -n 'data-en|impossible' web/index.html" in /home/user/wt-r35a
+ succeeded in 0ms:
+  import { applyLanguage, bindLanguage } from '../assets/lang.js';
+  import { getTableGeometry } from '../web/js/table-geometry.js';
+  import { drawTableSvg } from '../web/js/table-svg.js';
+  import { TABLE } from '../web/js/tables.js';
+
+  drawTableSvg(document.querySelector('#pool-table'), TABLE);
+  // Rotate the bottom side pocket to face left. A ball radius is 20 SVG units.
+  const mouthX = 319;
+  const middleY = 90;
+  const scale = 20 / TABLE.R;
+  const side = getTableGeometry(TABLE).pocketCircles.find(({ name }) => name === 'bottom-middle');
+  const pocket = document.querySelector('#ghost-pocket');
+  pocket.setAttribute('cx', mouthX - side.y * scale);
+  pocket.setAttribute('cy', middleY + (side.x - TABLE.L / 2) * scale);
+  pocket.setAttribute('r', side.radius * scale);
+  const halfMouth = TABLE.sideMouth * scale / 2;
+  document.querySelector('#ghost-jaws').setAttribute('d',
+    `M319 18H349V${middleY - halfMouth}H319Z M319 ${middleY + halfMouth}H349V172H319Z`);
+
+  const translations = [...document.querySelectorAll('[data-en-html], [data-en-label]')].map(element => {
+    const isLabel = element.hasAttribute('data-en-label');
+    return {
+      element,
+      isLabel,
+      fr: isLabel ? element.getAttribute('aria-label') : element.innerHTML,
+      en: isLabel ? element.dataset.enLabel : element.dataset.enHtml,
+    };
+  });
+  bindLanguage(language => {
+    for (const translation of translations) {
+      if (translation.isLabel) translation.element.setAttribute('aria-label', translation[language]);
+      else translation.element.innerHTML = translation[language];
+    }
+    applyLanguage(language);
+  });
+
+  const slides = [...document.querySelectorAll('.slide')];
+  const navigation = document.querySelector('nav');
+  const previous = document.querySelector('#previous');
+  const next = document.querySelector('#next');
+  const counter = document.querySelector('#counter');
+  let current = Math.max(0, slides.findIndex(slide => '#' + slide.id === location.hash));
+
+  function show(index) {
+    current = Math.max(0, Math.min(index, slides.length - 1));
+    slides.forEach((slide, position) => { slide.hidden = position !== current; });
+    previous.disabled = current === 0;
+    next.disabled = current === slides.length - 1;
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+    history.replaceState(null, '', '#' + slides[current].id);
+    window.scrollTo(0, 0);
+import { TABLE, firstBoundaryDistance } from './physics.js';
+import { cushionDepth, getTableGeometry, pocketColor, railDepth } from './table-geometry.js';
+import { mouthCrossing } from './acceptance.js';
+
+export const ballColors = { cue: '#f7f4e9', b1: '#f8ca43', b2: '#eb514b' };
+
+export function createTopView(canvas, { onMove, canDrag }) {
+  const ctx = canvas.getContext('2d');
+  let table;
+  let tableGeometry;
+  let frame;
+  let dragged;
+  let geometry;
+
+  function draw(next = frame) {
+    if (!next) return;
+    frame = next;
+    const selected = frame.table ?? TABLE;
+    if (table !== selected) {
+      table = selected;
+      tableGeometry = getTableGeometry(table);
+      canvas.style.aspectRatio = `${table.L + 2 * railDepth} / ${table.W + 2 * railDepth}`;
+    }
+    const { L, W, R } = table;
+    const { clothOutline, cushionSpans, pocketCircles } = tableGeometry;
+    const outerLength = L + 2 * railDepth;
+    const outerWidth = W + 2 * railDepth;
+    const { width, height } = canvas.getBoundingClientRect();
+    if (!width || !height) return;
+    const dpr = window.devicePixelRatio || 1;
+    const pixelWidth = Math.max(1, Math.round(width * dpr));
+    const pixelHeight = Math.max(1, Math.round(height * dpr));
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+    }
+    // Compensate for independent integer rounding in the backing bitmap.
+    ctx.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    const s = .95 * Math.min(width / outerLength, height / outerWidth);
+    const left = (width - L * s) / 2;
+    const bottom = (height + W * s) / 2;
+    geometry = { s, left, bottom };
+    ctx.save();
+    ctx.translate(left, bottom);
+    ctx.scale(s, -s);
+    ctx.fillStyle = '#624631';
+    ctx.beginPath();
+    ctx.roundRect(-railDepth, -railDepth, outerLength, outerWidth, .07);
+    ctx.fill();
+    const cloth = ctx.createLinearGradient(0, 0, L, W);
+    cloth.addColorStop(0, '#197a58');
+    cloth.addColorStop(1, '#248c65');
+    polygon(clothOutline, cloth);
+    for (const { axis, edge, outward, lo, hi } of cushionSpans) {
+      const start = edge + Math.min(0, outward * cushionDepth);
+      ctx.fillStyle = '#133e31';
+      if (axis === 'x') ctx.fillRect(start, lo, cushionDepth, hi - lo);
+      else ctx.fillRect(lo, start, hi - lo, cushionDepth);
+    }
+    if (frame.familyFan) {
+      const { from, intervals } = frame.familyFan;
+      const tip = angle => {
+        const direction = { x: Math.cos(angle), y: Math.sin(angle) };
+        const distance = Math.min(.85, firstBoundaryDistance(from, direction, table));
+        return { x: from.x + distance * direction.x, y: from.y + distance * direction.y };
+      };
+      for (const { start, end } of intervals) {
+        const left = tip(start);
+        const right = tip(end);
+        if (end > start) polygon([from, left, right], '#82eaff88');
+        line(from, left, '#82eaff', .003);
+        if (end > start) line(from, right, '#82eaff', .003);
+      }
+    }
+    if (frame.acceptance) drawAcceptance(frame.acceptance);
+    for (const pocket of pocketCircles) circle(pocket, pocket.radius, pocketColor);
+    if (frame.aim) {
+      const { from, to, ghost } = frame.aim;
+      ctx.setLineDash([.036, .025]);
+      line(from, to, '#f8ffd8', .009);
+      if (ghost) circle(to, R, null, '#f8ffd8', .007);
+      ctx.setLineDash([]);
+    }
+    for (const ball of frame.balls) {
+      if (ball.potted || ball.out) continue;
+      circle({ x: ball.x + .006, y: ball.y - .008 }, R * 1.1, '#06150e77');
+      circle(ball, R, ballColors[ball.id], '#10241f', .005);
+      circle({ x: ball.x - .008, y: ball.y + .011 }, R * .27, '#ffffff88');
+      if (Math.hypot(ball.vx ?? 0, ball.vy ?? 0) > .015) {
+        arrow(ball, ball.vx, ball.vy, ballColors[ball.id]);
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawAcceptance({ pocket, ball, minimum, range }) {
+    const { mouth } = pocket;
+    const green = '#b9ff85';
+    const red = '#ffaaa7';
+    line(mouth.a, mouth.b, green, .009);
+    if (!ball) {
+      if (minimum === null) return;
+      const axis = Math.atan2(-mouth.outward.y, -mouth.outward.x);
+      const spread = Math.PI / 2 - minimum;
+      const tip = angle => ({ x: mouth.midpoint.x + .26 * Math.cos(angle),
+        y: mouth.midpoint.y + .26 * Math.sin(angle) });
+      const start = tip(axis - spread);
+      const end = tip(axis + spread);
+      ctx.beginPath();
+      ctx.moveTo(mouth.midpoint.x, mouth.midpoint.y);
+      ctx.arc(mouth.midpoint.x, mouth.midpoint.y, .26, axis - spread, axis + spread);
+      ctx.closePath();
+      ctx.fillStyle = '#b9ff8555';
+      ctx.fill();
+      line(mouth.midpoint, start, green, .006);
+      line(mouth.midpoint, end, green, .006);
+      return;
+    }
+    ctx.save();
+    ctx.beginPath();
+    tableGeometry.clothOutline.forEach(({ x, y }, i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.closePath();
+    ctx.clip();
+    for (const [intervals, fill] of [[range.rejected, '#ff817973'], [range.intervals, '#b9ff8580']]) {
+      for (const { start, end } of intervals) {
+        polygon([ball, mouthCrossing(ball, mouth, start), mouthCrossing(ball, mouth, end)], fill);
+      }
+    }
+    for (const { start, end, direct } of range.ghostIntervals) {
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, 2 * table.R, start + Math.PI, end + Math.PI);
+      ctx.lineWidth = .012;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = direct ? green : red;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function polygon([first, ...rest], fill) {
+    ctx.beginPath();
+    ctx.moveTo(first.x, first.y);
+    for (const { x, y } of rest) ctx.lineTo(x, y);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+
+  function circle({ x, y }, radius, fill, stroke, width) {
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke) {
+      ctx.lineWidth = width;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+    }
+  }
+
+  function line(from, to, color, width) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+    ctx.stroke();
+  }
+
+  function arrow(ball, vx, vy, color) {
+    const angle = Math.atan2(vy, vx);
+    const tip = { x: ball.x + vx * .14, y: ball.y + vy * .14 };
+    const head = Math.min(.036, Math.hypot(vx, vy) * .08);
+    line(ball, tip, color, .009);
+    for (const offset of [-.55, .55]) {
+      const side = angle + offset;
+      line(tip, { x: tip.x - head * Math.cos(side), y: tip.y - head * Math.sin(side) }, color, .009);
+    }
+  }
+
+  function point(event) {
+    const rect = canvas.getBoundingClientRect();
+    const { s, left, bottom } = geometry;
+    return { x: (event.clientX - rect.left - left) / s, y: (bottom - event.clientY + rect.top) / s };
+  }
+
+  canvas.addEventListener('pointerdown', event => {
+    if (!geometry || !canDrag() || dragged || event.button !== 0) return;
+    const { x, y } = point(event);
+    let hit;
+    let nearest = Math.max(1.6 * table.R, 9 / geometry.s);
+    for (const ball of frame.balls) {
+      const distance = Math.hypot(ball.x - x, ball.y - y);
+      if (ball.potted || ball.out || distance >= nearest) continue;
+      hit = ball;
+      nearest = distance;
+    }
+    if (!hit) return;
+    dragged = { id: hit.id, pointer: event.pointerId, dx: hit.x - x, dy: hit.y - y };
+    canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (dragged?.pointer !== event.pointerId || !canDrag()) return;
+    const { x, y } = point(event);
+    onMove(dragged.id, x + dragged.dx, y + dragged.dy);
+  });
+  canvas.addEventListener('lostpointercapture', () => { dragged = null; });
+  function watchPixelRatio() {
+    const pixelRatioQuery = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+    pixelRatioQuery.addEventListener('change', () => {
+      watchPixelRatio();
+      draw();
+    }, { once: true });
+  }
+
+  watchPixelRatio();
+  new ResizeObserver(() => draw()).observe(canvas);
+  return { draw };
+}
+      }
+      if (Number.isFinite(removalSpeed)) details.push(number(removalSpeed, 3) + ' m/s');
+      for (const value of [number(event.t, 3) + ' s', t(event.type), details.join(' · ')]) {
+        const cell = document.createElement('td');
+        cell.textContent = value;
+        row.append(cell);
+      }
+      fragment.append(row);
+    }
+    body.replaceChildren(fragment);
+  }
+
+  tableSelect.addEventListener('change', () => {
+    table = tables[tableSelect.value];
+    presets = shotPresets(table);
+    rebuildPerspective();
+    updateDimensions();
+    load(home);
+  });
+  preset.addEventListener('change', () => {
+    if (preset.value !== 'custom') load(preset.value);
+  });
+  byId('random-layout').addEventListener('click', () => setCustomLayout(randomLayout(Math.random, table)));
+  angleRange.addEventListener('input', () => {
+    changeShot(Number(angleRange.value), speed);
+    angleNumber.value = angle;
+  });
+  angleNumber.addEventListener('input', () => {
+    const degrees = angleNumber.valueAsNumber;
+    if (Number.isFinite(degrees)) changeShot(normalizeDegrees(degrees), speed);
+  });
+  angleNumber.addEventListener('change', () => { angleNumber.value = angle; });
+  speedRange.addEventListener('input', () => changeShot(angle, Number(speedRange.value)));
+  rateRange.addEventListener('input', updateReadouts);
+  shootButton.addEventListener('click', runShot);
+  solveButton.addEventListener('click', runSolver);
+  byId('reset').addEventListener('click', () => load(home));
+  acceptanceToggle.addEventListener('click', () => {
+    overlayEnabled = !overlayEnabled;
+    acceptanceToggle.setAttribute('aria-pressed', String(overlayEnabled));
+    byId('acceptance-options').hidden = acceptanceResult.hidden = !overlayEnabled;
+    if (animation) updateAcceptance();
+    else preview();
+  });
+  for (const select of [acceptanceBall, acceptancePocket]) {
+    select.addEventListener('change', () => {
+      if (animation) updateAcceptance();
+      else preview();
+    });
+  }
+  function showLanguage(language) {
+    setLanguage(language);
+    updateDimensions();
+    updateReadouts();
+    showVerdict();
+    renderEvents();
+    renderFamilies();
+    if (overlayEnabled) updateAcceptance();
+  }
+  const viewButtons = [...document.querySelectorAll('[data-view]')];
+  for (const button of viewButtons) {
+    button.addEventListener('click', () => {
+      views.dataset.active = button.dataset.view;
+      for (const choice of viewButtons) choice.setAttribute('aria-pressed', String(choice === button));
+    });
+  }
+  bindLanguage(showLanguage);
+  load(home);
+import { TABLE } from '../web/js/tables.js';
+import { createPerspectiveView } from '../web/js/view3d.js';
+
+export function renderHero(visual, canvas, context, balls) {
+  const view = createPerspectiveView(visual.querySelector('.hero-render'), TABLE,
+    { canvas, context, interactive: false });
+  view.draw({ balls });
+  visual.dataset.live = '';
+  canvas.addEventListener('webglcontextlost', () => {
+    view.dispose();
+    delete visual.dataset.live;
+  }, { once: true });
+}
+const storageKey = 'lycee-billard-language';
+const isLanguage = value => value === 'fr' || value === 'en';
+const frenchText = new WeakMap();
+
+export function initialLanguage(fallback = 'fr') {
+  const requested = new URLSearchParams(location.search).get('lang');
+  if (isLanguage(requested)) return requested;
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (isLanguage(saved)) return saved;
+  } catch {
+    // Private browsing or browser settings can prevent storage access.
+  }
+  return fallback;
+}
+
+export function languageURL(path, language) {
+  const url = new URL(path, location.href);
+  url.searchParams.set('lang', language);
+  return url;
+}
+
+export function applyLanguage(language) {
+  try {
+    localStorage.setItem(storageKey, language);
+  } catch {
+    // Links and the current URL still carry the preference.
+  }
+  const url = languageURL(location.href, language);
+  if (url.href !== location.href) history.replaceState(history.state, '', url);
+  document.documentElement.lang = language;
+  for (const button of document.querySelectorAll('button[data-language]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.language === language));
+  }
+  for (const group of document.querySelectorAll('[data-language-group]')) {
+    group.setAttribute('aria-label', language === 'fr' ? 'Langue' : 'Language');
+  }
+  for (const element of document.querySelectorAll('[data-en]')) {
+    if (!frenchText.has(element)) frenchText.set(element, element.textContent);
+    element.textContent = language === 'en' ? element.dataset.en : frenchText.get(element);
+  }
+  for (const link of document.querySelectorAll('[data-local-link]')) {
+    link.href = languageURL(link.dataset.localLink.replace('{lang}', language), language);
+  }
+}
+
+export function bindLanguage(render, fallback) {
+  for (const button of document.querySelectorAll('button[data-language]')) {
+    button.addEventListener('click', () => render(button.dataset.language));
+  }
+  render(initialLanguage(fallback));
+}
+import { TABLE, clearsPockets } from './physics.js';
+
+export function randomLayout(rng, table = TABLE) {
+  const { L, W, R } = table;
+  const clearance = .001; // metres
+  const inset = R + clearance;
+  const balls = [];
+
+  for (const id of ['cue', 'b1', 'b2']) {
+    while (true) {
+      const x = inset + rng() * (L - 2 * inset);
+      const y = inset + rng() * (W - 2 * inset);
+      if (!clearsPockets({ x, y }, clearance, table)) continue;
+      if (balls.some(ball => Math.hypot(x - ball.x, y - ball.y) <= 2 * R + clearance)) continue;
+      balls.push({ id, x, y });
+      break;
+    }
+  }
+  return balls;
+}
+
+export function shotPresets(table = TABLE) {
+  const { L, W, R } = table;
+  const scale = L / TABLE.L;
+  const endOffset = .30 * scale;
+  const cueOffset = .37 * scale;
+  const contact = { x: L / 2, y: W - .25 * W / TABLE.W };
+  const corner = table.pockets[5].mouth.midpoint;
+  const secondDirection = Math.atan2(corner.y - contact.y, corner.x - (L - endOffset));
+  return {
+    solvable: {
+      angle: 45, speed: 1.15 * Math.sqrt(scale),
+      balls: [
+        { id: 'cue', x: contact.x - cueOffset, y: contact.y - cueOffset },
+        { id: 'b1', x: contact.x, y: contact.y + 2 * R },
+        { id: 'b2', x: L - endOffset + 2 * R * Math.cos(secondDirection), y: contact.y + 2 * R * Math.sin(secondDirection) }
+      ]
+    },
+    impossible: {
+      angle: 0, speed: .75 * Math.sqrt(scale), maxSpeed: .75 * Math.sqrt(scale),
+      balls: [
+        { id: 'cue', x: endOffset, y: W / 2 },
+        { id: 'b1', x: L / 2, y: W / 2 },
+        { id: 'b2', x: L - endOffset, y: W / 2 }
+      ]
+    }
+  };
+}
+70:          <option value="impossible" data-i18n="impossible">Coup impossible</option>
+
+exec
+/bin/bash -lc "rg -n 'overflow|ghost-pocket|pool-table|drawTableSvg' presentation/index.html; rg -n 'railDepth|camera' web/js/view3d.js" in /home/user/wt-r35a
+ succeeded in 0ms:
+52:.table-wrap{overflow-x:auto}
+72:    <g id="pool-table"></g>
+91:        <use href="#pool-table"/>
+140:      <use href="#pool-table"/>
+220:      <circle id="ghost-pocket" class="pocket"/>
+241:        <use href="#pool-table"/>
+382:  import { drawTableSvg } from '../web/js/table-svg.js';
+385:  drawTableSvg(document.querySelector('#pool-table'), TABLE);
+391:  const pocket = document.querySelector('#ghost-pocket');
+4:import { pocketColor, railDepth } from './table-geometry.js';
+19:  const camera = new THREE.PerspectiveCamera(38, 1, .015, 30);
+20:  const controls = new OrbitControls(camera, renderer.domElement);
+33:  for (const side of ['left', 'bottom']) lamp.shadow.camera[side] = -2;
+34:  for (const side of ['right', 'top']) lamp.shadow.camera[side] = 2;
+77:    renderer.render(scene, camera);
+108:      camera.position.set(x - .29 * dx, .17, z - .29 * dz);
+111:      const fit = Math.max(1, 1.45 / camera.aspect) * (L + 2 * railDepth) / (TABLE.L + 2 * railDepth);
+112:      if (name === 'top') camera.position.set(0, 3.1 * fit, .001);
+113:      else if (name === 'side') camera.position.set(0, .98 * fit, 3.2 * fit);
+114:      else camera.position.set(1.25 * fit, 3.05 * fit, 1.95 * fit);
+126:    camera.aspect = width / height;
+127:    camera.updateProjectionMatrix();
+
+codex
+The existing 3D wells already fit all three resting slots. I’ll use those circles in the 2D and SVG renderers and cut the raised solids around them. The larger circles also need more room in the Canvas and landing SVG frames.
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+p = Path('web/js/table-geometry.js')
+s = p.read_text()
+s = \"import { pocketRestingSlots } from './pocket-replay.js';\\n\\n\" + s
+s = s.replace('export const pocketSegments = 64;', 'export const pocketSegments = 64;\\nexport const pocketRimWidth = radius => .04 * radius;')
+s = s.replace('L, W, rails, pockets', 'L, W, R, rails, pockets')
+s = s.replace('  const pocketCircles = pockets.map(({ name, x, y, rc }) => ({ name, x, y, radius: rc }));\\n  return { clothOutline, cushionSpans, pocketCircles };', '''  const pocketCircles = pockets.map(({ name, mouth }) => {
+    const slots = pocketRestingSlots(mouth, R);
+    const front = slots.at(-1);
+    const back = slots[0];
+    // Keep the opening behind the mouth, with ball clearance at both ends.
+    return {
+      name, slots, x: (front.x + back.x) / 2, y: (front.y + back.y) / 2,
+      radius: Math.hypot(back.x - front.x, back.y - front.y) / 2 + 1.035 * R,
+    };
+  });
+  const padding = Math.max(railDepth, ...pocketCircles.map(({ x, y, radius }) =>
+    Math.max(-x, x - L, -y, y - W) + (radius + pocketRimWidth(R)) / Math.cos(Math.PI / pocketSegments)));
+  return { clothOutline, cushionSpans, pocketCircles, padding };''')
+p.write_text(s)
+p = Path('web/js/table-geometry3d.js')
+s = p.read_text()
+s = s.replace(\"pocketSegments, railDepth\", \"pocketRimWidth, pocketSegments, railDepth\")
+s = s.replace(\"import { pocketRestingSlots } from './pocket-replay.js';\\n\", '')
+s = s.replace('function circle(center, radius) {', '''function circle(center, radius) {
+  // Each edge is tangent to the shared circle, leaving its full disk open.
+  const vertexRadius = radius / Math.cos(Math.PI / pocketSegments);''').replace('radius * Math.cos(angle)', 'vertexRadius * Math.cos(angle)').replace('radius * Math.sin(angle)', 'vertexRadius * Math.sin(angle)')
+start = s.index('export function getTableGeometry3D')
+s = s[:start] + '''// Partition a convex footprint into pieces outside a convex counterclockwise cut.
+function subtractCut(outline, cut) {
+  const pieces = [];
+  let inside = outline;
+  for (const [i, a] of cut.entries()) {
+    const b = cut[(i + 1) % cut.length];
+    const side = p => (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+    const distances = inside.map(side);
+    if (distances.every(d => d <= 0)) return [...pieces, inside];
+    if (distances.every(d => d >= 0)) continue;
+
+    const outside = [];
+    const remainder = [];
+    for (const [j, p] of inside.entries()) {
+      const d = distances[j];
+      if (d <= 0) outside.push(p);
+      if (d >= 0) remainder.push(p);
+      const k = (j + 1) % inside.length;
+      if (d * distances[k] < 0) {
+        const q = inside[k];
+        const fraction = d / (d - distances[k]);
+        const crossing = { x: p.x + fraction * (q.x - p.x), y: p.y + fraction * (q.y - p.y) };
+        outside.push(crossing);
+        remainder.push(crossing);
+      }
+    }
+    pieces.push(outside);
+    inside = remainder;
+  }
+  return pieces;
+}
+
+''' + s[start:]
+s = s.replace('const { clothOutline, cushionSpans }', 'const { clothOutline, cushionSpans, pocketCircles }')
+start = s.index('  for (const { axis, edge')
+s = s[:start] + '''  const wells = new Map();
+  const cuts = [];
+  for (const pocket of pocketCircles) {
+    const { name, slots, radius } = pocket;
+    const outerRadius = radius + pocketRimWidth(R);
+    const outer = circle(pocket, outerRadius);
+    const inner = circle(pocket, radius);
+    cuts.push({ x: pocket.x, y: pocket.y, radius: outerRadius / Math.cos(Math.PI / pocketSegments), outline: outer });
+    solids.push(
+      { outline: outer, bottom: floor - .012, top: floor, material: 'pocket' },
+      { outline: outer, hole: inner, bottom: floor, top: 0, material: 'rim' },
+    );
+    wells.set(name, { slots, floor, inner });
+  }
+
+  for (const { axis, edge, outward, lo, hi } of cushionSpans) {
+    for (const [start, end, top, material] of [
+      [0, cushionDepth, noseHeight, 'rubber'],
+      [cushionDepth, railDepth, railTop, 'wood'],
+    ]) {
+      const footprint = railFootprint(axis, edge, outward, lo, hi, start, end);
+      let outlines = [footprint];
+      for (const cut of cuts) {
+        const along = axis === 'x' ? cut.y : cut.x;
+        const depth = outward * ((axis === 'x' ? cut.x : cut.y) - edge);
+        if (along + cut.radius <= lo || along - cut.radius >= hi ||
+            depth + cut.radius <= start || depth - cut.radius >= end) continue;
+        outlines = outlines.flatMap(outline => subtractCut(outline, cut.outline));
+      }
+      for (const outline of outlines) solids.push({ outline, bottom: -.045, top, material });
+    }
+  }
+  return { solids, wells };
+}
+'''
+p.write_text(s)
+PY
+" in /home/user/wt-r35a
+ succeeded in 0ms:
+exec
+/bin/bash -lc "sed -n '98,145p' web/js/view3d.js; sed -n '210,230p' presentation/index.html; head -5 web/js/i18n.js; git status --short
+node --test tests/pocket-replay.test.mjs" in /home/user/wt-r35a
+ succeeded in 893ms:
+
+  function preset(name) {
+    const cue = frame?.balls.find(ball => ball.id === 'cue' && !ball.potted && !ball.out);
+    if (name === 'cue' && cue) {
+      const angle = frame.angle;
+      const dx = Math.cos(angle);
+      const dz = -Math.sin(angle);
+      const x = worldX(cue.x);
+      const z = worldZ(cue.y);
+      controls.target.set(x + .42 * dx, R, z + .42 * dz);
+      camera.position.set(x - .29 * dx, .17, z - .29 * dz);
+    } else {
+      controls.target.set(0, 0, 0);
+      const fit = Math.max(1, 1.45 / camera.aspect) * (L + 2 * railDepth) / (TABLE.L + 2 * railDepth);
+      if (name === 'top') camera.position.set(0, 3.1 * fit, .001);
+      else if (name === 'side') camera.position.set(0, .98 * fit, 3.2 * fit);
+      else camera.position.set(1.25 * fit, 3.05 * fit, 1.95 * fit);
+    }
+    controls.update();
+    render();
+  }
+
+  function resize() {
+    const { width, height } = container.getBoundingClientRect();
+    if (!width || !height) return;
+    renderer.setSize(width, height, false);
+    renderer.domElement.style.width = width + 'px';
+    renderer.domElement.style.height = height + 'px';
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    render();
+  }
+
+  const observer = new ResizeObserver(resize);
+  observer.observe(container);
+  resize();
+  preset('perspective');
+  function dispose() {
+    observer.disconnect();
+    controls.dispose();
+    const resources = new Set(Object.values(materials));
+    scene.traverse(object => {
+      if (object.geometry) resources.add(object.geometry);
+      if (object.material) resources.add(object.material);
+    });
+    for (const resource of resources) resource.dispose();
+    lamp.shadow.dispose();
+    renderer.dispose();
+<section class="slide" id="fantome">
+  <h2 data-en-html="The ghost ball and the cut angle">La bille fantôme et l'angle de coupe</h2>
+  <div class="grid">
+    <div>
+      <p data-en-html="To send the object ball from &lt;i&gt;B&lt;/i&gt; to the midpoint &lt;i&gt;P&lt;/i&gt; of the opening, draw &lt;b&gt;n&lt;/b&gt; = (&lt;i&gt;P&lt;/i&gt; − &lt;i&gt;B&lt;/i&gt;)/‖&lt;i&gt;P&lt;/i&gt; − &lt;i&gt;B&lt;/i&gt;‖. The target for the cue ball centre is &lt;i&gt;G&lt;/i&gt; = &lt;i&gt;B&lt;/i&gt; − 2&lt;i&gt;R&lt;/i&gt;&lt;b&gt;n&lt;/b&gt;.">Pour envoyer l'objet de <i>B</i> vers le milieu <i>P</i> de l'ouverture, on trace <b>n</b> = (<i>P</i> − <i>B</i>)/‖<i>P</i> − <i>B</i>‖. La cible pour le centre de la blanche est <i>G</i> = <i>B</i> − 2<i>R</i><b>n</b>.</p>
+      <p class="formula" data-en-html="&lt;i&gt;v&lt;/i&gt;′&lt;sub&gt;object&lt;/sub&gt; = &lt;i&gt;v&lt;/i&gt;&lt;sub&gt;cue&lt;/sub&gt; cos α"><i>v</i>′<sub>objet</sub> = <i>v</i><sub>cue</sub> cos α</p>
+      <p class="note" data-en-html="α is the angle between the incoming velocity and &lt;b&gt;n&lt;/b&gt;. The formula assumes the object ball is stationary and cos α &amp;gt; 0.">α est l'angle entre la vitesse entrante et <b>n</b>. La formule suppose une bille objet immobile et cos α &gt; 0.</p>
+    </div>
+    <svg viewBox="0 0 385 190" preserveAspectRatio="xMidYMid meet" role="img" aria-label="La blanche vise G, centre de la bille fantôme tangente à B sur la ligne prolongée de la poche P" data-en-label="The cue ball aims at G, the ghost ball centre, tangent to B along the line to pocket P">
+      <path id="ghost-jaws" class="cushion"/>
+      <circle id="ghost-pocket" class="pocket"/>
+      <circle class="cue" cx="42" cy="147" r="20"/><circle class="ghost" cx="137" cy="90" r="20"/><circle class="b1" cx="177" cy="90" r="20"/>
+      <path class="track" d="M64 133.8L136 90"/><path class="track gold" d="M199 90H319"/>
+      <path d="M137 90H188M137 90L185 61" stroke="var(--muted)" fill="none" stroke-dasharray="3 3"/>
+      <path d="M162 75Q167 81 167 90" stroke="var(--muted)" fill="none"/>
+      <text x="127" y="62">G</text><text x="176" y="126">B</text><text x="314" y="80">P</text><text x="174" y="77">α</text>
+    </svg>
+  </div>
+</section>
+
+<section class="slide" id="papier-1">
+import { applyLanguage } from '../../assets/lang.js';
+
+const fr = {
+  language: 'Langue',
+  course: 'Mathématiques et physique · Terminale',
+ M web/js/table-geometry.js
+ M web/js/table-geometry3d.js
+TAP version 13
+# Subtest: tests/pocket-replay.test.mjs
+ok 1 - tests/pocket-replay.test.mjs
+  ---
+  duration_ms: 952.733329
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 959.998367
+
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+p = Path('web/js/view2d.js')
+s = p.read_text().replace('      canvas.style.aspectRatio = "'`${table.L + 2 * railDepth} / ${table.W + 2 * railDepth}`;'"', '      const { padding } = tableGeometry;\\n      canvas.style.aspectRatio = "'`${table.L + 2 * padding} / ${table.W + 2 * padding}`;'"')
+s = s.replace('const { clothOutline, cushionSpans, pocketCircles }', 'const { clothOutline, cushionSpans, pocketCircles, padding }')
+s = s.replace('width / outerLength, height / outerWidth', 'width / (L + 2 * padding), height / (W + 2 * padding)')
+p.write_text(s)
+p = Path('web/js/table-svg.js')
+s = p.read_text().replace('const { clothOutline, cushionSpans, pocketCircles }', 'const { clothOutline, cushionSpans, pocketCircles, padding }')
+s = s.replace('  const mm = svgUnitsPerMetre;', '''  const mm = svgUnitsPerMetre;
+  // When drawing directly into an SVG, include the wells in its current frame.
+  const viewBox = group.viewBox?.baseVal;
+  if (viewBox) {
+    const x = Math.min(viewBox.x, -padding * mm);
+    const y = Math.min(viewBox.y, -padding * mm);
+    const right = Math.max(viewBox.x + viewBox.width, (L + padding) * mm);
+    const bottom = Math.max(viewBox.y + viewBox.height, (W + padding) * mm);
+    group.setAttribute('viewBox', [x, y, right - x, bottom - y].join(' '));
+  }''')
+p.write_text(s)
+p = Path('web/js/i18n.js')
+s = p.read_text().replace('Coup impossible à 0,75 m/s max.', 'Coup impossible à {cap} m/s max.').replace('Impossible shot at 0.75 m/s max', 'Impossible shot at {cap} m/s max')
+s += '''
+export function impossiblePresetLabel(cap) {
+  return t('impossible').replace('{cap}', number(cap, 3));
+}
+'''
+p.write_text(s)
+p = Path('web/index.html')
+s = p.read_text().replace('value=\"impossible\" data-i18n=\"impossible\"', 'value=\"impossible\"')
+p.write_text(s)
+p = Path('web/js/ui.js')
+s = p.read_text().replace('import { t, number, setLanguage }', 'import { impossiblePresetLabel, t, number, setLanguage }')
+s = s.replace(\"  const preset = byId('preset');\", \"\"\"  const preset = byId('preset');
+  const impossibleOption = preset.querySelector('[value=\"impossible\"]');\"\"\")
+s = s.replace('  function updateDimensions() {', '''  function updatePresetLabel() {
+    impossibleOption.textContent = impossiblePresetLabel(presets.impossible.maxSpeed);
+  }
+
+  function updateDimensions() {''').replace('    presets = shotPresets(table);', '    presets = shotPresets(table);\\n    updatePresetLabel();').replace('    setLanguage(language);', '    setLanguage(language);\\n    updatePresetLabel();')
+p.write_text(s)
+p = Path('tests/view2d.test.mjs')
+s = p.read_text().replace('import { railDepth }', 'import { getTableGeometry }').replace('    const expectedRatio = (table.L + 2 * railDepth) / (table.W + 2 * railDepth);', '    const { padding, pocketCircles } = getTableGeometry(table);\\n    const expectedRatio = (table.L + 2 * padding) / (table.W + 2 * padding);').replace('table.pockets.map(({ x, y, rc }) => ({ x, y, radius: rc }))', 'pocketCircles.map(({ x, y, radius }) => ({ x, y, radius }))')
+p.write_text(s)
+p = Path('tests/table-svg.test.mjs')
+s = p.read_text().replace(\"import { tables }\", \"import { getTableGeometry } from '../web/js/table-geometry.js';\\nimport { tables }\").replace('    drawTableSvg({ append: (...elements) => children.push(...elements) }, table);', '''    let frame;
+    const mm = svgUnitsPerMetre;
+    drawTableSvg({
+      append: (...elements) => children.push(...elements),
+      viewBox: { baseVal: { x: -145, y: -145, width: table.L * mm + 290, height: table.W * mm + 290 } },
+      setAttribute(key, value) {
+        assert.equal(key, 'viewBox');
+        frame = value.split(' ').map(Number);
+      },
+    }, table);''').replace('table.pockets.map(({ x, y, rc })', 'getTableGeometry(table).pocketCircles.map(({ x, y, radius })').replace('radius: rc * svgUnitsPerMetre', 'radius: radius * svgUnitsPerMetre').replace('    })));','''    })));
+    for (const { attributes } of circles) {
+      const [x, y, width, height] = frame;
+      const [cx, cy, r] = ['cx', 'cy', 'r'].map(key => Number(attributes[key]));
+      assert.ok(cx - r >= x && cx + r <= x + width);
+      assert.ok(cy - r >= y && cy + r <= y + height);
+    }''')
+p.write_text(s)
+p = Path('tests/pocket-replay.test.mjs')
+s = p.read_text().replace(\"import { getTableGeometry3D }\", \"import { getTableGeometry } from '../web/js/table-geometry.js';\\nimport { getTableGeometry3D }\")
+start = s.index(\"test('the R28\")
+s = s[:start] + '''test('every pocket perimeter is vertically visible down to the well floor', () => {
+  const tolerance = 1e-10;
+  for (const table of Object.values(tables)) {
+    const { pocketCircles } = getTableGeometry(table);
+    const { solids, wells } = getTableGeometry3D(table);
+    for (const circle of pocketCircles) {
+      const { floor, inner } = wells.get(circle.name);
+      assert.ok(contains(circle, inner));
+      assert.ok(Math.abs(distanceToEdges(circle, inner) - circle.radius) < tolerance);
+      for (const { outline, hole, top, material } of solids) {
+        if (top <= floor) continue;
+        // A convex footprint cannot intersect the disk when its nearest
+        // edge is beyond the radius, or the entire disk fits inside its hole.
+        const clear = hole && contains(circle, hole) && distanceToEdges(circle, hole) >= circle.radius - tolerance
+          || "'!contains(circle, outline) && distanceToEdges(circle, outline) >= circle.radius - tolerance;
+        assert.ok(clear, `${table.label} ${circle.name} is obscured by ${material}`);
+      }
+    }
+  }
+});
+
+'"''' + s[start:]
+p.write_text(s)
+PY
+node --test" in /home/user/wt-r35a
+exec
+/bin/bash -lc "cat tests/layout.test.mjs; git diff --stat; git diff --check; rg -n 'table-2d' web/css/app.css" in /home/user/wt-r35a
+ succeeded in 0ms:
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { randomLayout } from '../web/js/layout.js';
+import { TABLE, distanceToMouth } from '../web/js/physics.js';
+
+function seededRng(seed) {
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 2 ** 32;
+  };
+}
+
+test('random layouts clear cushions, pockets and other balls over 1,000 seeds', () => {
+  const { L, W, R, pockets } = TABLE;
+  for (let seed = 0; seed < 1000; seed++) {
+    const balls = randomLayout(seededRng(seed));
+    assert.deepEqual(balls.map(ball => ball.id), ['cue', 'b1', 'b2']);
+    for (const [index, ball] of balls.entries()) {
+      const { x, y } = ball;
+      assert.ok(x > R && x < L - R && y > R && y < W - R, `Cushion clearance at seed ${seed}`);
+      for (const pocket of pockets) {
+        assert.ok(distanceToMouth({ x, y }, pocket.mouth) > R + 0.001, `Pocket clearance at seed ${seed}`);
+      }
+      for (const other of balls.slice(0, index)) {
+        assert.ok(Math.hypot(x - other.x, y - other.y) > 2 * R + .001, `Ball clearance at seed ${seed}`);
+      }
+    }
+  }
+});
+
+test('random placement is reproducible from a seed and varies between seeds', () => {
+  const layout = randomLayout(seededRng(19));
+  assert.deepEqual(layout, randomLayout(seededRng(19)));
+  assert.notDeepEqual(layout, randomLayout(seededRng(20)));
+});
+ tests/pocket-replay.test.mjs | 22 ++++++++++++
+ tests/table-svg.test.mjs     | 22 ++++++++++--
+ tests/view2d.test.mjs        |  7 ++--
+ web/index.html               |  2 +-
+ web/js/i18n.js               |  8 +++--
+ web/js/table-geometry.js     | 20 +++++++++--
+ web/js/table-geometry3d.js   | 85 ++++++++++++++++++++++++++++++++------------
+ web/js/table-svg.js          | 11 +++++-
+ web/js/ui.js                 |  9 ++++-
+ web/js/view2d.js             |  7 ++--
+ 10 files changed, 153 insertions(+), 40 deletions(-)
+36:#table-2d, #table-3d { width: 100%; display: block; background: #111e18; }
+37:#table-2d { height: auto; aspect-ratio: 2.75 / 1.48; touch-action: none; }
+
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+p = Path('tests/layout.test.mjs')
+s = p.read_text().replace(\"import { randomLayout }\", \"import { impossiblePresetLabel, setLanguage } from '../web/js/i18n.js';\\nimport { randomLayout, shotPresets }\")
+s = s.replace(\"import { TABLE, distanceToMouth } from '../web/js/physics.js';\", \"import { TABLE, distanceToMouth } from '../web/js/physics.js';\\nimport { tables } from '../web/js/tables.js';\")
+s += '''
+test('impossible preset labels use each table cap in both languages', t => {
+  const { document, location } = globalThis;
+  globalThis.document = { documentElement: {}, querySelectorAll: () => [] };
+  globalThis.location = { href: 'https://example.test/?lang=fr' };
+  t.after(() => { Object.assign(globalThis, { document, location }); });
+
+  const caps = { 'pool-7': '0.662', 'pool-8': '0.704', 'pool-9': '0.75', 'snooker-12': '0.889' };
+  for (const [id, table] of Object.entries(tables)) {
+    const { maxSpeed } = shotPresets(table).impossible;
+    globalThis.location.href = 'https://example.test/?lang=en';
+    setLanguage('en');
+    assert.equal(impossiblePresetLabel(maxSpeed), "'`Impossible shot at ${caps[id]} m/s max`);
+    globalThis.location.href = '"'https://example.test/?lang=fr';
+    setLanguage('fr');
+    assert.equal(impossiblePresetLabel(maxSpeed), "'`Coup impossible à ${caps[id].replace('"'.', ',')} m/s max."'`);
+  }
+});
+'"'''
+p.write_text(s)
+PY
+node --test tests/layout.test.mjs tests/table-svg.test.mjs tests/view2d.test.mjs tests/pocket-replay.test.mjs
+git diff --check" in /home/user/wt-r35a
+ succeeded in 923ms:
+TAP version 13
+# Subtest: tests/layout.test.mjs
+ok 1 - tests/layout.test.mjs
+  ---
+  duration_ms: 89.195459
+  type: 'test'
+  ...
+# Subtest: tests/pocket-replay.test.mjs
+ok 2 - tests/pocket-replay.test.mjs
+  ---
+  duration_ms: 944.505316
+  type: 'test'
+  ...
+# Subtest: tests/table-svg.test.mjs
+ok 3 - tests/table-svg.test.mjs
+  ---
+  duration_ms: 52.193028
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 4 - tests/view2d.test.mjs
+  ---
+  duration_ms: 51.150345
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 957.525868
+
+ succeeded in 22896ms:
+TAP version 13
+# Subtest: tests/acceptance.test.mjs
+ok 1 - tests/acceptance.test.mjs
+  ---
+  duration_ms: 86.134835
+  type: 'test'
+  ...
+# Subtest: tests/engine.test.mjs
+ok 2 - tests/engine.test.mjs
+  ---
+  duration_ms: 22931.053132
+  type: 'test'
+  ...
+# Subtest: tests/layout.test.mjs
+ok 3 - tests/layout.test.mjs
+  ---
+  duration_ms: 63.811289
+  type: 'test'
+  ...
+# Subtest: tests/pocket-replay.test.mjs
+ok 4 - tests/pocket-replay.test.mjs
+  ---
+  duration_ms: 1004.842279
+  type: 'test'
+  ...
+# Subtest: tests/solver-families.test.mjs
+ok 5 - tests/solver-families.test.mjs
+  ---
+  duration_ms: 10400.860761
+  type: 'test'
+  ...
+# Subtest: tests/table-svg.test.mjs
+ok 6 - tests/table-svg.test.mjs
+  ---
+  duration_ms: 47.234407
+  type: 'test'
+  ...
+# Subtest: tests/tables.test.mjs
+ok 7 - tests/tables.test.mjs
+  ---
+  duration_ms: 3617.068656
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 8 - tests/view2d.test.mjs
+  ---
+  duration_ms: 44.181046
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 22958.066084
+
+exec
+/bin/bash -lc 'node --test' in /home/user/wt-r35a
+codex
+The pocket tests pass for all six pockets on all four tables. They cover overhead visibility around the full perimeter, drop clearance, and support for all three resting slots. The French and English label tests also pass. I’m waiting for the full suite.
+exec
+/bin/bash -lc 'git diff --check; git status --short' in /home/user/wt-r35a
+ succeeded in 0ms:
+ M tests/layout.test.mjs
+ M tests/pocket-replay.test.mjs
+ M tests/table-svg.test.mjs
+ M tests/view2d.test.mjs
+ M web/index.html
+ M web/js/i18n.js
+ M web/js/table-geometry.js
+ M web/js/table-geometry3d.js
+ M web/js/table-svg.js
+ M web/js/ui.js
+ M web/js/view2d.js
+
+ succeeded in 23390ms:
+TAP version 13
+# Subtest: tests/acceptance.test.mjs
+ok 1 - tests/acceptance.test.mjs
+  ---
+  duration_ms: 73.808639
+  type: 'test'
+  ...
+# Subtest: tests/engine.test.mjs
+ok 2 - tests/engine.test.mjs
+  ---
+  duration_ms: 23458.999661
+  type: 'test'
+  ...
+# Subtest: tests/layout.test.mjs
+ok 3 - tests/layout.test.mjs
+  ---
+  duration_ms: 79.036446
+  type: 'test'
+  ...
+# Subtest: tests/pocket-replay.test.mjs
+ok 4 - tests/pocket-replay.test.mjs
+  ---
+  duration_ms: 1080.158602
+  type: 'test'
+  ...
+# Subtest: tests/solver-families.test.mjs
+ok 5 - tests/solver-families.test.mjs
+  ---
+  duration_ms: 11730.944623
+  type: 'test'
+  ...
+# Subtest: tests/table-svg.test.mjs
+ok 6 - tests/table-svg.test.mjs
+  ---
+  duration_ms: 50.838801
+  type: 'test'
+  ...
+# Subtest: tests/tables.test.mjs
+ok 7 - tests/tables.test.mjs
+  ---
+  duration_ms: 3884.61045
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 8 - tests/view2d.test.mjs
+  ---
+  duration_ms: 70.081439
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 23484.047974
+
+codex
+The 2D, SVG, and 3D renderers now share one pocket-circle definition. Both landing hero renderers inherit it. The 3D rails and cushions are cut around each opening, and tests verify full-perimeter visibility from above, drop clearance, and support for all three resting slots.
+
+The impossible preset label now displays the selected table’s speed cap in French and English.
+
+`node --test` passed all 8 test files. Changes are limited to `web/` and `tests/`, with no commit. The presentation’s fixed SVG viewBoxes can still crop the larger circles.
+tokens used
+82,345
+The 2D, SVG, and 3D renderers now share one pocket-circle definition. Both landing hero renderers inherit it. The 3D rails and cushions are cut around each opening, and tests verify full-perimeter visibility from above, drop clearance, and support for all three resting slots.
+
+The impossible preset label now displays the selected table’s speed cap in French and English.
+
+`node --test` passed all 8 test files. Changes are limited to `web/` and `tests/`, with no commit. The presentation’s fixed SVG viewBoxes can still crop the larger circles.

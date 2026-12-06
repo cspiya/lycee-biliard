@@ -1,0 +1,1965 @@
+Reading additional input from stdin...
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.174.0
+--------
+workdir: /home/user/wt-r35b
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a24c10-fe3b-7903-844c-2c072b75e6b3
+--------
+user
+ROLE: MAKER (round R35b). You own presentation/ and docs/ only (do not edit web/, tests/, process/).
+A) Fix items 3 and 4 of process/reviews/R34-review.md (qualify 16.6 deg as the pool value, snooker 19.47 deg; robustness.angleDegrees in degrees and robustness.speed in m/s, both guides).
+B) Owner request: add a "Comment l'application est construite / How it is built" section to the French presentation (about 5-7 slides, with clear inline SVG diagrams) and mirror it in docs/en/design.md and docs/fr/conception.md:
+ 1. Application architecture: physics engine (web/js/physics.js, table-geometry.js, tables.js), solver (solver.js, families), acceptance overlay (acceptance.js), layout/random placement (layout.js), renderers (view2d.js Canvas 2D, view3d.js + table-geometry3d.js Three.js), UI and i18n (ui.js, i18n.js, shared language module), tests (tests/, node --test); diagram of how modules depend on each other and the data flow (state -> simulate -> frames/events -> views; solve -> families -> UI).
+ 2. Tools and how they connect (diagram): GitHub (repository cspiya/lycee-biliard, main branch, GitHub Pages publishes main automatically at https://cspiya.github.io/lycee-biliard/); the Claude desktop app with a cloud environment (an Anthropic cloud container) used for development; OpenAI Codex CLI installed in that cloud environment and signed in with a ChatGPT subscription. Why Codex: the Claude subscription had few usable tokens left, so Claude only coordinated (a project coordinator Claude talking to the owner plus a thread Claude running the work: writing prompts, starting Codex runs, merging, pushing), while Codex did all the writing as MAKER and checking as REVIEWER.
+ 3. Workflow diagram: owner request -> Claude coordinator -> Codex Maker (one or several in parallel on git worktrees) -> merge -> Codex Reviewer -> verdict (approved or numbered fixes) -> next Maker round -> push to main -> GitHub Pages.
+ 4. Repository structure: a tree with one line per folder/file group: index.html + assets/ (landing page, shared language), web/ (simulation: index.html, css/, js/), tests/, docs/en and docs/fr (guides, rendered by docs/*/index.html), presentation/, process/ (prompts/, logs/, reviews/, notes/, runs.md, index.html), README.md, .nojekyll, package.json.
+ 5. Build process timeline and figures as of round R34 (label them so): started 2026-12-06 13:31 UTC; first working version 13:59 UTC; R34 finished 15:54:45 UTC (about 2 h 24 min wall clock); 38 Codex runs counted in process/runs.md (plus 1 aborted run, R2), 14 reviewer rounds; Codex tokens 2,752,264 in total and 7,263 s of Codex agent time (about 2 h 1 min; less wall clock because of parallel runs). Main milestones: R1 design, R3 four parallel makers, R4-R18 review/fix cycles until first approval, repository move for privacy, R19-R22 English landing and random placement, R23 WPA standard table, R25 acceptance angles, R26 table types and 3D pockets, R27 landing redesign and shared language, R29-R30 round pockets, R31 solution families, R32-R35 review fixes. Claude tokens: not measured precisely.
+Keep the deck navigation, counter and both languages working; uniform SVG scaling. Update the history sections. No em-dashes or en-dashes. Do not commit.
+warning: Codex could not find bubblewrap on PATH. Install bubblewrap with your OS package manager. See the sandbox prerequisites: https://developers.openai.com/codex/concepts/sandboxing#prerequisites. Codex will use the bundled bubblewrap in the meantime.
+codex
+I’ll read the R34 review and inspect the deck and guides, then make the changes within `presentation/` and `docs/`.
+exec
+/bin/bash -lc "rg -n 'history|histor|16[.,]6|robustness|<section|viewBox|slides|R16' presentation/index.html docs/{en/design,fr/conception}.md
+ls assets web/js
+cat package.json
+ls -la .agents
+tail -70 presentation/index.html" in /home/user/wt-r35b
+ succeeded in 0ms:
+docs/en/design.md:87:For a side pocket of width $w$, let $\alpha$ be the acute angle between the travel direction and the cushion line. If the crossing lies $s$ along the mouth from the jaw on the approach side, the closest pass to that jaw is $s\sin\alpha$. The other jaw is $w-s$ away at the crossing. The conditions $s\sin\alpha\ge R$ and $w-s\ge R$ give $\alpha_{\min}=\arcsin(R/(w-R))$. On a pool table, with $w\approx128.6$ mm and $R=28.575$ mm, this is about 16.6°. Choose **None** for the object ball to see this limit as a cone.
+docs/en/design.md:130:The `solve()` result includes `families` in ranked order, and `best` is the top family's `representative`. Each family reports its `signature`, `angleIntervals` in radians, `speedInterval` in m/s and `robustness` with `angleDegrees` and `speed` in m/s. An angle interval crossing 0° ends above one full turn.
+docs/en/design.md:144:3. **R3.** Four Makers worked in parallel on the engine, UI, documentation and slides, each in a separate Git worktree. Their changes were merged.
+docs/en/design.md:151:10. **R10.** The Reviewer requested three changes. The request to change the Pages base became obsolete after the repository was migrated to `lycee-biliard` for privacy, with all branches and commit history preserved.
+docs/en/design.md:152:11. **R11.** A Maker addressed the two remaining R10 items by detecting and reporting simultaneous impacts and updating the project history and records index.
+docs/en/design.md:154:13. **R13.** A Maker extended the guard to simultaneous contacts sharing a ball, added a regression for the reviewer's shot, and updated the simulator messages, guides, and slides.
+docs/en/design.md:157:16. **R16.** The Reviewer requested one correction to the justification for neglecting air drag.
+docs/en/design.md:178:**Totals as of round R16.** Later runs are listed in [process/runs.md](../../process/runs.md).
+docs/en/design.md:182:| Wall-clock time | About 70 minutes on 2026-12-06. Work began at 13:31 UTC with Codex CLI installation and login. The first full working version was merged at 13:59 UTC after R3. The R16 review ended at 14:40 UTC. |
+docs/en/design.md:183:| Codex runs and rounds | 19 completed runs and one aborted run (R2 waited on stdin). Nine maker rounds including R2 (R1, R2, R3 with four parallel makers, R5 with two, R7, R9, R11, R13, R15). Seven reviewer rounds (R4, R6, R8, R10, R12, R14, R16). |
+docs/en/design.md:184:| Reviewer requests | 18 total. R4 (6), R6 (2), R8 (2), R10 (3, one obsolete after the repository rename), R12 (1), R14 (3), R16 (1). |
+presentation/index.html:73:    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--mint)"/></marker>
+presentation/index.html:74:    <marker id="arrow-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--gold)"/></marker>
+presentation/index.html:75:    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--blue)"/></marker>
+presentation/index.html:79:<section class="slide" id="titre">
+presentation/index.html:85:<section class="slide" id="probleme">
+presentation/index.html:90:      <svg class="table-diagram" viewBox="-210 -105 2960 1480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Table à six poches avec une blanche, une bille jaune b1 et une bille bleue b2" data-en-label="Six-pocket table with a cue ball, a yellow ball b1 and a blue ball b2">
+presentation/index.html:100:<section class="slide" id="regles">
+presentation/index.html:110:<section class="slide" id="modele">
+presentation/index.html:121:<section class="slide" id="hypotheses">
+presentation/index.html:131:<section class="slide" id="vecteurs">
+presentation/index.html:139:    <svg class="table-diagram" viewBox="-210 -105 2960 1480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Repère avec x vers la droite, y vers le haut et vecteur vitesse oblique" data-en-label="Coordinate axes with x pointing right, y pointing up and a diagonal velocity vector">
+presentation/index.html:151:<section class="slide" id="frottement">
+presentation/index.html:158:<section class="slide" id="rebond">
+presentation/index.html:166:    <svg viewBox="0 0 350 190" role="img" aria-label="Trajectoire incidente et trajectoires réfléchies pour e égal à 1 et à 0,9" data-en-label="Incoming path and rebound paths for e equal to 1 and 0.9">
+presentation/index.html:175:<section class="slide" id="choc">
+presentation/index.html:182:    <svg viewBox="0 0 360 192" role="img" aria-label="Billes tangentes avec ligne des centres horizontale et projection de la vitesse incidente" data-en-label="Touching balls with a horizontal line of centres and the incoming velocity projection">
+presentation/index.html:192:<section class="slide" id="angle-droit">
+presentation/index.html:200:    <svg viewBox="0 0 350 190" role="img" aria-label="Après un choc oblique, les deux directions sont à angle droit" data-en-label="After an oblique collision, the two outgoing directions are at right angles">
+presentation/index.html:210:<section class="slide" id="fantome">
+presentation/index.html:218:    <svg viewBox="0 0 385 190" preserveAspectRatio="xMidYMid meet" role="img" aria-label="La blanche vise G, centre de la bille fantôme tangente à B sur la ligne prolongée de la poche P" data-en-label="The cue ball aims at G, the ghost ball centre, tangent to B along the line to pocket P">
+presentation/index.html:230:<section class="slide" id="papier-1">
+presentation/index.html:240:      <svg class="table-diagram" viewBox="-210 -105 2960 1480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Trajet de la blanche vers G1 puis horizontalement vers G2, avec b1 envoyée en bas et b2 en haut à droite" data-en-label="Cue ball path to G1, then horizontally to G2, sending b1 downwards and b2 to the top right">
+presentation/index.html:256:<section class="slide" id="papier-2">
+presentation/index.html:267:<section class="slide" id="papier-3">
+presentation/index.html:281:<section class="slide" id="impossibles">
+presentation/index.html:298:<section class="slide" id="simulation">
+presentation/index.html:309:<section class="slide" id="solveur">
+presentation/index.html:319:<section class="slide" id="une-seule-solution">
+presentation/index.html:330:<section class="slide" id="demo">
+presentation/index.html:337:<section class="slide" id="angles-de-visee">
+presentation/index.html:339:  <p class="lead" data-en-html="To enter a side pocket, the ball must approach at an angle of about 16.6° or more to the cushion.">Pour entrer dans une poche centrale, la bille doit arriver à environ 16,6° ou plus de la bande.</p>
+presentation/index.html:344:<section class="slide" id="projet">
+presentation/index.html:346:  <p class="note" data-en-html="Summary at the end of R16. Later rounds appear in the &lt;a href=&quot;../process/index.html&quot; data-local-link=&quot;../process/index.html&quot;&gt;project records&lt;/a&gt;.">Bilan à la fin du tour R16. Les tours suivants figurent dans les <a href="../process/index.html" data-local-link="../process/index.html">archives du projet</a>.</p>
+presentation/index.html:348:    <p class="card" data-en-html="&lt;strong&gt;About 70 min on 6 December 2026&lt;/strong&gt; Codex CLI setup and sign-in at 13:31 UTC. The first complete version was merged at 13:59 after R3. The R16 review finished at 14:40."><strong>Environ 70 min le 6 décembre 2026</strong> Installation de Codex CLI et connexion à 13 h 31 UTC. Première version complète fusionnée à 13 h 59 après R3. Fin de la relecture R16 à 14 h 40.</p>
+presentation/index.html:349:    <p class="card" data-en-html="&lt;strong&gt;Codex runs&lt;/strong&gt; 19 completed, 1 interrupted (R2 was waiting on &lt;code&gt;stdin&lt;/code&gt;). 9 Maker rounds (R1, R2, R3 with 4 Makers in parallel, R5 with 2, R7, R9, R11, R13, R15). 7 Reviewer rounds (R4, R6, R8, R10, R12, R14, R16)."><strong>Exécutions Codex</strong> 19 terminées, 1 interrompue (R2 attendait sur <code>stdin</code>). 9 tours Maker (R1, R2, R3 avec 4 Makers en parallèle, R5 avec 2, R7, R9, R11, R13, R15). 7 tours Reviewer (R4, R6, R8, R10, R12, R14, R16).</p>
+presentation/index.html:350:    <p class="card" data-en-html="&lt;strong&gt;18 changes requested&lt;/strong&gt; R4 (6), R6 (2), R8 (2), R10 (3, one superseded by the repository rename), R12 (1), R14 (3), R16 (1)."><strong>18 corrections demandées</strong> R4 (6), R6 (2), R8 (2), R10 (3, dont 1 devenue caduque après le renommage du dépôt), R12 (1), R14 (3), R16 (1).</p>
+presentation/index.html:360:<section class="slide" id="conclusion">
+presentation/index.html:416:  const slides = [...document.querySelectorAll('.slide')];
+presentation/index.html:421:  let current = Math.max(0, slides.findIndex(slide => '#' + slide.id === location.hash));
+presentation/index.html:424:    current = Math.max(0, Math.min(index, slides.length - 1));
+presentation/index.html:425:    slides.forEach((slide, position) => { slide.hidden = position !== current; });
+presentation/index.html:427:    next.disabled = current === slides.length - 1;
+presentation/index.html:428:    counter.textContent = (current + 1) + ' / ' + slides.length;
+presentation/index.html:429:    history.replaceState(null, '', '#' + slides[current].id);
+presentation/index.html:448:      End: slides.length - 1
+presentation/index.html:456:    const index = slides.findIndex(slide => '#' + slide.id === location.hash);
+docs/fr/conception.md:87:Pour une poche centrale de largeur $w$, notez $\alpha$ l'angle aigu entre la direction du mouvement et la bande. Si le point de traversée est à une distance $s$ de la mâchoire du côté de l'approche, la distance minimale à cette mâchoire est $s\sin\alpha$. L'autre mâchoire est à $w-s$ au point de traversée. Les conditions $s\sin\alpha\ge R$ et $w-s\ge R$ donnent $\alpha_{\min}=\arcsin(R/(w-R))$. Au pool, avec $w\approx128{,}6$ mm et $R=28{,}575$ mm, on obtient environ 16,6°. Choisissez **Aucune** comme bille objet pour visualiser cette limite sous forme de cône.
+docs/fr/conception.md:130:Le résultat de `solve()` fournit la liste classée `families`. Le champ `best` contient le tir `representative` de la première famille. Chaque famille fournit sa `signature`, ses `angleIntervals` en radians, son `speedInterval` en m/s et ses marges `robustness` dans `angleDegrees` et `speed` en m/s. Un intervalle qui traverse 0° se termine au-delà d’un tour complet.
+docs/fr/conception.md:151:10. **R10.** Le Reviewer a demandé trois corrections. La demande de changer le chemin de publication est devenue caduque après la migration du dépôt vers `lycee-biliard` pour préserver la confidentialité. Toutes les branches et l’historique des commits ont été conservés.
+docs/fr/conception.md:152:11. **R11.** Un Maker a traité les deux points restants du tour R10 en détectant et signalant les chocs simultanés et en actualisant l'historique du projet et l'index des archives.
+docs/fr/conception.md:157:16. **R16.** Le Reviewer a demandé une correction sur la justification de l'hypothèse qui néglige la résistance de l'air.
+docs/fr/conception.md:178:**Bilan à la fin du tour R16.** Les exécutions ultérieures figurent dans [process/runs.md](../../process/runs.md).
+docs/fr/conception.md:182:| Temps écoulé | Environ 70 minutes le 6 décembre 2026. Début à 13 h 31 UTC avec l'installation de Codex CLI et la connexion. Première version complète et fonctionnelle fusionnée à 13 h 59 UTC après R3. Fin de la relecture R16 à 14 h 40 UTC. |
+docs/fr/conception.md:183:| Exécutions et tours Codex | 19 exécutions terminées et une interrompue (R2 attendait une entrée sur stdin). Neuf tours Maker en comptant R2 (R1, R2, R3 avec quatre Makers en parallèle, R5 avec deux, R7, R9, R11, R13, R15). Sept tours Reviewer (R4, R6, R8, R10, R12, R14, R16). |
+docs/fr/conception.md:184:| Corrections demandées | 18 au total. R4 (6), R6 (2), R8 (2), R10 (3, dont une devenue caduque après le renommage du dépôt), R12 (1), R14 (3), R16 (1). |
+assets:
+landing.css
+landing.js
+lang.js
+prose.css
+table-hero.js
+
+web/js:
+acceptance.js
+angle.js
+i18n.js
+layout.js
+physics.js
+pocket-replay.js
+solver.js
+table-geometry.js
+table-geometry3d.js
+table-svg.js
+tables.js
+ui.js
+view2d.js
+view3d.js
+{"type":"module","scripts":{"test":"node --test"}}
+total 4
+dr-xr-xr-x  2 root root   40 Dec  6 15:55 .
+drwxr-xr-x 11 root root 4096 Dec  6 15:55 ..
+  pocket.setAttribute('r', side.radius * scale);
+  const halfMouth = TABLE.sideMouth * scale / 2;
+  document.querySelector('#ghost-jaws').setAttribute('d',
+    `M319 18H349V${middleY - halfMouth}H319Z M319 ${middleY + halfMouth}H349V172H319Z`);
+
+  const translations = [...document.querySelectorAll('[data-en-html], [data-en-label]')].map(element => {
+    const isLabel = element.hasAttribute('data-en-label');
+    return {
+      element,
+      isLabel,
+      fr: isLabel ? element.getAttribute('aria-label') : element.innerHTML,
+      en: isLabel ? element.dataset.enLabel : element.dataset.enHtml,
+    };
+  });
+  bindLanguage(language => {
+    for (const translation of translations) {
+      if (translation.isLabel) translation.element.setAttribute('aria-label', translation[language]);
+      else translation.element.innerHTML = translation[language];
+    }
+    applyLanguage(language);
+  });
+
+  const slides = [...document.querySelectorAll('.slide')];
+  const navigation = document.querySelector('nav');
+  const previous = document.querySelector('#previous');
+  const next = document.querySelector('#next');
+  const counter = document.querySelector('#counter');
+  let current = Math.max(0, slides.findIndex(slide => '#' + slide.id === location.hash));
+
+  function show(index) {
+    current = Math.max(0, Math.min(index, slides.length - 1));
+    slides.forEach((slide, position) => { slide.hidden = position !== current; });
+    previous.disabled = current === 0;
+    next.disabled = current === slides.length - 1;
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+    history.replaceState(null, '', '#' + slides[current].id);
+    window.scrollTo(0, 0);
+  }
+
+  previous.addEventListener('click', () => show(current - 1));
+  next.addEventListener('click', () => show(current + 1));
+  document.querySelector('main').addEventListener('click', event => {
+    if (event.target.closest('.slide') && !event.target.closest('a') && !window.getSelection()?.toString()) {
+      show(current + 1);
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const target = {
+      ArrowLeft: current - 1,
+      ArrowUp: current - 1,
+      ArrowRight: current + 1,
+      ArrowDown: current + 1,
+      Home: 0,
+      End: slides.length - 1
+    }[event.key];
+    if (typeof target === 'number') {
+      event.preventDefault();
+      show(target);
+    }
+  });
+  window.addEventListener('hashchange', () => {
+    const index = slides.findIndex(slide => '#' + slide.id === location.hash);
+    if (index >= 0) show(index);
+  });
+  show(current);
+  navigation.hidden = false;
+</script>
+</body>
+</html>
+
+exec
+/bin/bash -lc "sed -n '1,68p;337,370p' presentation/index.html
+sed -n '135,230p' docs/en/design.md
+sed -n '135,230p' docs/fr/conception.md
+cat docs/guide.js | head -100
+tail -22 process/runs.md
+rg '"'^import|''^export function'"' web/js/{physics,solver,layout,acceptance,ui,table-geometry,table-geometry3d,view2d,view3d,tables}.js" in /home/user/wt-r35b
+ succeeded in 0ms:
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-en="Two balls in one shot | Maths and physics">Deux billes en un coup | Maths et physique</title>
+<link rel="stylesheet" href="../assets/prose.css">
+<style>
+:root{color-scheme:dark;--ink:#effaf4;--muted:#b9d0c6;--bg:#0a1b19;--panel:#102b25;--line:#44695c;--mint:#8af0c2;--gold:#ffcf79;--blue:#a4c9ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.4 system-ui,sans-serif}
+main{min-height:100svh;display:grid;place-items:center;padding:1rem 1rem 4.6rem}
+.slide{--unit: min(1vw,1.65vh);width:min(96vw,152vh,1440px);aspect-ratio:16/9;display:flex;flex-direction:column;justify-content:center;gap:.65em;padding:5%;padding:3.25cqw;border:1px solid var(--line);border-radius:1rem;background:radial-gradient(ellipse at top right,#183e32,var(--panel) 63%);font-size:clamp(15px,calc(1.75 * var(--unit)),25px);container-type:inline-size}
+.slide[hidden],nav[hidden]{display:none}
+h1,h2,p,ul,ol,figure{margin:0}
+h1,h2{line-height:1.04;letter-spacing:-.035em;text-wrap:balance}
+h1{font-size:3.9em;max-width:10ch}
+h2{font-size:2.38em;margin-bottom:.11em}
+ul,ol{padding-left:1.3em}
+li+li{margin-top:.34em}
+.eyebrow{font-size:.7em;font-weight:750;letter-spacing:.14em;text-transform:uppercase;color:var(--mint)}
+.lead{font-size:1.27em;max-width:38ch}
+.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:1em;align-items:center}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:.7em}
+.card,.formula{border:1px solid var(--line);border-radius:.65em;padding:.55em .75em;background:#0d211d}
+#projet{font-size:clamp(12px,calc(1.35 * var(--unit)),19px)}
+.card strong{display:block;color:var(--mint)}
+.formula{font-variant-numeric:tabular-nums;color:var(--gold);font-size:1.12em}
+.note,figcaption{color:var(--muted);font-size:.78em}
+svg{display:block;width:100%;max-height:46vh}
+svg text{font:600 15px system-ui,sans-serif;fill:var(--ink)}
+.track{fill:none;stroke:var(--mint);stroke-width:2.5;marker-end:url(#arrow)}
+.gold{stroke:var(--gold);marker-end:url(#arrow-gold)}
+.blue{stroke:var(--blue);marker-end:url(#arrow-blue)}
+.table-cloth{fill:#194a39}
+.pocket{fill:#081411}
+.cushion{fill:#216047}
+.table-diagram text{font-size:119px}
+.table-diagram .track{stroke-width:20}
+.table-diagram .ghost{stroke-width:8;stroke-dasharray:14 10}
+.cue{fill:var(--ink)}.b1{fill:var(--gold)}.b2{fill:var(--blue)}
+.ghost{fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:4 3}
+nav{position:fixed;bottom:.8rem;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.6rem;padding:.35rem .5rem;border:1px solid var(--line);border-radius:.8rem;background:var(--bg);white-space:nowrap}
+button,.demo{background:var(--mint);color:#0a2119;font:inherit;font-weight:700;border:0;border-radius:.45rem;padding:.35em .65em;cursor:pointer}
+.language{display:flex;gap:.25rem;border-left:1px solid var(--line);padding-left:.5rem}
+.language button{font-size:.84rem;background:var(--panel);color:var(--ink)}
+.language button[aria-pressed="true"]{background:var(--mint);color:#0a2119}
+button:disabled{opacity:.42;cursor:default}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.demo{align-self:flex-start;display:inline-block}
+output{min-width:4.8ch;text-align:center;font-variant-numeric:tabular-nums}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{text-align:left;padding:.24em .5em;border-bottom:1px solid var(--line)}
+@media (max-width:740px){main{display:block;padding:.5rem .5rem 4.4rem}.slide{width:100%;min-height:calc(100svh - 5rem);aspect-ratio:auto;padding:1.2rem;gap:.85em}.grid,.cards{grid-template-columns:1fr}#projet{font-size:1rem}svg{max-height:32vh}h1{font-size:3em}}
+@page{size:320mm 180mm;margin:0}
+@media print{
+:root{color-scheme:light;--ink:#111;--muted:#34433b;--line:#777;--mint:#075639;--gold:#694000;--blue:#214c85}
+body,main{display:block;margin:0;padding:0;background:#fff}
+.slide,.slide[hidden]{display:flex;width:320mm;height:180mm;min-height:0;aspect-ratio:16/9;border:0;border-radius:0;padding:12mm 15mm;background:#fff;font-size:18pt;break-after:page;break-inside:avoid}
+#projet{font-size:14pt}
+.slide:last-child{break-after:auto}
+.grid{grid-template-columns:1.1fr 1fr}.cards{grid-template-columns:repeat(2,1fr)}
+svg{max-height:85mm}.table-cloth{fill:#edf7f1}.card,.formula{background:#fff}.cue{fill:#fff;stroke:#444}
+nav{display:none}.demo{background:#fff;color:#075639}
+}
+</style>
+</head>
+<section class="slide" id="angles-de-visee">
+  <h2 data-en-html="Which angles lead to the pocket?">Quels angles mènent à la poche ?</h2>
+  <p class="lead" data-en-html="To enter a side pocket, the ball must approach at an angle of about 16.6° or more to the cushion.">Pour entrer dans une poche centrale, la bille doit arriver à environ 16,6° ou plus de la bande.</p>
+  <p data-en-html="For an opening of width &lt;i&gt;w&lt;/i&gt; and a ball of radius &lt;i&gt;R&lt;/i&gt;, the jaw on the approach side needs a clearance of &lt;i&gt;R&lt;/i&gt; / sin &lt;i&gt;α&lt;/i&gt; along the opening. The other jaw needs &lt;i&gt;R&lt;/i&gt;. The minimum angle is arcsin(&lt;i&gt;R&lt;/i&gt; / (&lt;i&gt;w&lt;/i&gt; − &lt;i&gt;R&lt;/i&gt;)).">Pour une ouverture de largeur <i>w</i> et une bille de rayon <i>R</i>, la mâchoire du côté de l'approche exige une marge de <i>R</i> / sin <i>α</i> le long de l'ouverture. L'autre exige une marge de <i>R</i>. L'angle minimal est arcsin(<i>R</i> / (<i>w</i> − <i>R</i>)).</p>
+  <p data-en-html="Turn on &lt;strong&gt;Acceptance angles&lt;/strong&gt; and choose a ball and a pocket. Green marks the potting directions verified by the engine. The arc behind the object ball shows where to place the cue ball’s centre at impact and turns green where the cue ball can reach that point directly.">Activez <strong>Angles de visée</strong> et choisissez une bille puis une poche. Le vert indique les directions d'empochage vérifiées par le moteur. L'arc derrière la bille objet montre où placer le centre de la blanche à l'impact et passe au vert quand la blanche peut y arriver directement.</p>
+</section>
+
+<section class="slide" id="projet">
+  <h2 data-en-html="How the project was made">Comment le projet a été réalisé</h2>
+  <p class="note" data-en-html="Summary at the end of R16. Later rounds appear in the &lt;a href=&quot;../process/index.html&quot; data-local-link=&quot;../process/index.html&quot;&gt;project records&lt;/a&gt;.">Bilan à la fin du tour R16. Les tours suivants figurent dans les <a href="../process/index.html" data-local-link="../process/index.html">archives du projet</a>.</p>
+  <div class="cards">
+    <p class="card" data-en-html="&lt;strong&gt;About 70 min on 6 December 2026&lt;/strong&gt; Codex CLI setup and sign-in at 13:31 UTC. The first complete version was merged at 13:59 after R3. The R16 review finished at 14:40."><strong>Environ 70 min le 6 décembre 2026</strong> Installation de Codex CLI et connexion à 13 h 31 UTC. Première version complète fusionnée à 13 h 59 après R3. Fin de la relecture R16 à 14 h 40.</p>
+    <p class="card" data-en-html="&lt;strong&gt;Codex runs&lt;/strong&gt; 19 completed, 1 interrupted (R2 was waiting on &lt;code&gt;stdin&lt;/code&gt;). 9 Maker rounds (R1, R2, R3 with 4 Makers in parallel, R5 with 2, R7, R9, R11, R13, R15). 7 Reviewer rounds (R4, R6, R8, R10, R12, R14, R16)."><strong>Exécutions Codex</strong> 19 terminées, 1 interrompue (R2 attendait sur <code>stdin</code>). 9 tours Maker (R1, R2, R3 avec 4 Makers en parallèle, R5 avec 2, R7, R9, R11, R13, R15). 7 tours Reviewer (R4, R6, R8, R10, R12, R14, R16).</p>
+    <p class="card" data-en-html="&lt;strong&gt;18 changes requested&lt;/strong&gt; R4 (6), R6 (2), R8 (2), R10 (3, one superseded by the repository rename), R12 (1), R14 (3), R16 (1)."><strong>18 corrections demandées</strong> R4 (6), R6 (2), R8 (2), R10 (3, dont 1 devenue caduque après le renommage du dépôt), R12 (1), R14 (3), R16 (1).</p>
+    <p class="card" data-en-html="&lt;strong&gt;1,218,939 Codex tokens&lt;/strong&gt; Sum of the “tokens used” lines. Completed runs total 3,414 s (about 57 min). Parallel runs reduced elapsed time."><strong>1 218 939 jetons Codex</strong> Somme des lignes « tokens used ». Les exécutions terminées cumulent 3 414 s (environ 57 min). Le parallélisme réduit leur durée réelle.</p>
+    <p class="card" data-en-html="&lt;strong&gt;Claude and Codex&lt;/strong&gt; Claude’s token use was not measured precisely. Claude wrote the prompts, merged branches and ran Git commands. Codex wrote the code and text."><strong>Claude et Codex</strong> Jetons Claude non mesurés précisément. Claude a rédigé les prompts, fusionné les branches et exécuté les commandes Git. Codex a écrit tout le code et les textes.</p>
+    <p class="card" data-en-html="&lt;strong&gt;Instructions and review&lt;/strong&gt; Each Maker receives the shared contract, role, files and requested changes. The Reviewer issues an independent verdict and numbers the fixes in &lt;code&gt;process/reviews/&lt;/code&gt;. The next Maker receives a link to that review."><strong>Consignes et relecture</strong> Chaque Maker reçoit le contrat commun, son rôle, ses fichiers et ses modifications. Le Reviewer rend un verdict indépendant et numérote les corrections dans <code>process/reviews/</code>. Le Maker suivant reçoit le lien vers cette relecture.</p>
+  </div>
+  <p data-en-html="R23 updated the table to WPA dimensions and recalculated the examples. R24 independently reviewed these changes.">R23 a mis la géométrie de la table aux dimensions WPA et recalculé les exemples. R24 a relu ces modifications de manière indépendante.</p>
+  <p data-en-html="R25 added acceptance angles and the ghost-ball arc to the overhead view.">R25 a ajouté les angles de visée et l'arc de la bille fantôme à la vue de dessus.</p>
+  <p class="note" data-en-html="Prompt excerpts. “Implement the engine exactly per the interface.” (&lt;a href=&quot;../process/prompts/R3-engine-maker.md&quot;&gt;Maker R3&lt;/a&gt;) and “then a numbered list of required fixes, each with file, problem, and concrete fix” (&lt;a href=&quot;../process/prompts/R4-reviewer.md&quot;&gt;Reviewer R4&lt;/a&gt;).">Extraits des prompts. « Implement the engine exactly per the interface. » (<a href="../process/prompts/R3-engine-maker.md">Maker R3</a>) et « then a numbered list of required fixes, each with file, problem, and concrete fix » (<a href="../process/prompts/R4-reviewer.md">Reviewer R4</a>).</p>
+</section>
+
+<section class="slide" id="conclusion">
+  <h2 data-en-html="Predict the shot yourself">À vous de prévoir le coup</h2>
+  <p data-en-html="Geometry determines where the balls should meet. Projections and friction determine which speeds can connect those points.">La géométrie fixe les contacts à viser. Les projections et le frottement déterminent quelles vitesses peuvent les relier.</p>
+  <ol>
+    <li data-en-html="Calculate the stopping distance on the cloth for a ball launched at 0.600 m/s.">Calculer la distance d'arrêt sur le tapis pour une bille lancée à 0,600 m/s.</li>
+    <li data-en-html="Use a dot product to explain why the two outgoing directions are perpendicular after an oblique collision with a stationary ball.">Expliquer par un produit scalaire pourquoi les deux directions de sortie sont perpendiculaires après un choc oblique sur une bille immobile.</li>
+    <li data-en-html="Keep &lt;code&gt;b2&lt;/code&gt; and the pockets fixed. Move &lt;code&gt;b1&lt;/code&gt; up by 5 cm and predict the cue ball’s path after a first collision still aimed at &lt;i&gt;P&lt;/i&gt;₁. Check it in the simulation.">Garder <code>b2</code> et les poches fixes. Déplacer <code>b1</code> de 5 cm vers le haut et prédire où passe la blanche après un premier choc qui vise toujours <i>P</i>₁. Vérifier en simulation.</li>
+  </ol>
+</section>
+</main>
+<nav aria-label="Navigation du diaporama" data-en-label="Slide navigation" hidden>
+
+The site uses plain HTML, CSS and JavaScript ES modules, with a Canvas 2D top view and a Three.js 3D view with OrbitControls. An import map loads Three.js 0.170.0 and its add-ons from a CDN. The physics module uses no DOM and runs in the browser or in Node.js 18 and later. Use `node --test` from the repository root for the test suite. There is no build step. GitHub Pages serves the repository root with Jekyll disabled. The guide pages load their Markdown and render the equations in the browser. Internal links use relative paths.
+
+## How this project was made
+
+Claude (Anthropic) coordinated the project and defined the shared interface. Codex worked in two roles. Makers produced and revised the deliverables. An independent Reviewer checked the work and requested fixes or approved it.
+
+1. **R1.** A Maker designed the project.
+2. **R2.** The Maker run was aborted after Codex waited on standard input (`stdin`).
+3. **R3.** Four Makers worked in parallel on the engine, UI, documentation and slides, each in a separate Git worktree. Their changes were merged.
+4. **R4.** The Reviewer requested six changes.
+5. **R5a and R5b.** Two Makers addressed the R4 fixes in parallel.
+6. **R6.** The Reviewer requested two fixes, covering pocket-mouth capture and the wording of the collision derivation.
+7. **R7.** A Maker fixed both R6 items.
+8. **R8.** The Reviewer requested two fixes, covering shots still in motion at the time limit and energy carried off the table.
+9. **R9.** A Maker fixed both R8 items.
+10. **R10.** The Reviewer requested three changes. The request to change the Pages base became obsolete after the repository was migrated to `lycee-biliard` for privacy, with all branches and commit history preserved.
+11. **R11.** A Maker addressed the two remaining R10 items by detecting and reporting simultaneous impacts and updating the project history and records index.
+12. **R12.** The Reviewer showed that a ball collision and cushion impact on the cue were resolved as separate impacts at the same time.
+13. **R13.** A Maker extended the guard to simultaneous contacts sharing a ball, added a regression for the reviewer's shot, and updated the simulator messages, guides, and slides.
+14. **R14.** The Reviewer requested three fixes covering impulses into existing contacts, cut angles for collisions between moving balls, and editing the layout after playback.
+15. **R15.** A Maker added the impulse guard and regression tests, restricted cut angles to hits on stationary balls, and restored the editable starting layout after playback.
+16. **R16.** The Reviewer requested one correction to the justification for neglecting air drag.
+17. **R17.** A Maker clarified the air drag assumption in the guides and presentation.
+18. **R18.** The Reviewer approved the correction.
+19. **R19.** A Maker added a bilingual home page, a shared language preference and editable random layouts with seeded geometry tests.
+20. **R20.** The Reviewer found that the simulator clamped negative angles to zero.
+21. **R21.** A Maker accepted signed angles in the numeric field, normalized them modulo 360 degrees, and verified that -45° and 315° produce identical replays.
+22. **R22.** The Reviewer approved the signed-angle fix.
+23. **R23.** After owner feedback, the Maker aligned the physics, solver and views with the WPA mouths, reran the examples and verified the presets.
+24. **R24.** Independent review of the geometry is pending.
+25. **R25.** The Maker added the 2D pocket acceptance overlay, ghost-ball reachability and engine consistency tests.
+26. **R26.** R26a added four selectable table geometries, scaled presets, cross-table solver tests and animated 3D drop pockets. R26b corrected the presentation diagrams to match the 9 ft geometry and keep pockets round at any display size.
+27. **R27.** The Maker redesigned the bilingual landing page with a lightweight 3D preview and an SVG fallback, shared language selection across all pages, translated the presentation and project records index, and updated prose alignment and guide width.
+28. **R28.** The independent review reproduced two balls overlapping after entering the same pocket in the 3D replay.
+29. **R29.** The 3D replay gives each ball a separate resting slot. The 2D view preserves the table proportions including the rails, draws circular pockets and accounts for device pixel ratio. The landing page uses circular pocket geometry.
+30. **R30.** The landing hero uses the simulation's 3D renderer. The 2D view, 3D view and presentation share the circular pocket geometry. The landing wordmark is text only.
+31. **R31.** The solver groups successful shots by outcome and ranks them by tolerance. The simulator plays each family and highlights its angles, and the guides and presentation explain the result.
+32. **R32.** The Reviewer found that the 3D pocket geometry blocked the replay paths and that a sampled solver tolerance crossed a cue scratch. The review also corrected the descriptions of jaw rebounds and angle seeding.
+33. **R33.** The Maker added recessed collection wells with circular rims, verified the R28 replay against the rendered geometry, refined and split sampled solver slices at failures, and corrected the guides and deck.
+
+The project records include the exact prompts, reviews and the run log with elapsed time and Codex token counts. [Project records](../../process/index.html)
+
+**Totals as of round R16.** Later runs are listed in [process/runs.md](../../process/runs.md).
+
+| Project total | Value |
+| --- | --- |
+| Wall-clock time | About 70 minutes on 2026-12-06. Work began at 13:31 UTC with Codex CLI installation and login. The first full working version was merged at 13:59 UTC after R3. The R16 review ended at 14:40 UTC. |
+| Codex runs and rounds | 19 completed runs and one aborted run (R2 waited on stdin). Nine maker rounds including R2 (R1, R2, R3 with four parallel makers, R5 with two, R7, R9, R11, R13, R15). Seven reviewer rounds (R4, R6, R8, R10, R12, R14, R16). |
+| Reviewer requests | 18 total. R4 (6), R6 (2), R8 (2), R10 (3, one obsolete after the repository rename), R12 (1), R14 (3), R16 (1). |
+| Codex tokens and run time | 1,218,939 tokens (sum of the “tokens used” lines in the run log) and 3,414 s of agent time (about 57 min across completed runs). Parallel runs reduced the elapsed time needed for that work. |
+| Claude (coordinator) | Token use was not measured precisely. Claude only wrote prompts, merged branches and ran Git. Codex wrote all code and project text. |
+
+Every maker prompt includes the shared interface contract and specifies the role, the files it owns and the changes to make. Each reviewer prompt asks for an independent review with a verdict and numbered required fixes in `process/reviews/`. The next maker prompt points to that review file.
+
+- Maker excerpt: “You own: web/js/physics.js, web/js/solver.js, tests/*.test.mjs, package.json” [R3-engine-maker.md](../../process/prompts/R3-engine-maker.md)
+- Reviewer excerpt: “then a numbered list of required fixes, each with file, problem, and concrete fix” [R4-reviewer.md](../../process/prompts/R4-reviewer.md)
+
+## Student exercise sheet
+
+1. **Introductory.** Draw the table, place all six pockets, and indicate the cushion contact lines. Find the contact point between balls whose centres are $2R$ apart.
+2. **Introductory.** A ball starts at $0.600\ \mathrm{m/s}$. Calculate its stopping time and distance. Will it reach a pocket entry $1.50\ \mathrm m$ away?
+3. **Intermediate.** Prove the normal exchange using the sum and product of the two normal components. Draw the two outgoing vectors at the first collision in the worked example.
+4. **Intermediate.** Recalculate the minimum launch speed for the worked example without rounding intermediate results. Check why a launch at $1.15\ \mathrm{m/s}$ keeps the cue on the table.
+5. **Advanced.** For the blocked layout, slide $b2$ perpendicular to $CG_1$. Find the offset that makes the approach exactly grazing, then check the result in the simulator.
+6. **Challenge.** Design a shot involving a cushion. Predict the rebound with $e=0.9$, trace the expected potting order, and compare the events with `dt` set to $0.001\ \mathrm s$ and $0.00005\ \mathrm s$. Use the energy balance to interpret the results.
+
+Le site utilise HTML, CSS et JavaScript avec des modules ES, une vue de dessus en Canvas 2D et une vue 3D en Three.js avec OrbitControls. Une carte d'importation charge Three.js 0.170.0 et ses modules complémentaires depuis un CDN. Le module de physique n'utilise pas le DOM et fonctionne dans le navigateur et dans Node.js à partir de la version 18. Lancez `node --test` à la racine du dépôt pour exécuter les tests. Aucune étape de compilation n'est nécessaire. GitHub Pages sert le site depuis la racine du dépôt avec Jekyll désactivé. Les pages des guides chargent leur fichier Markdown et affichent les équations dans le navigateur. Les liens internes sont relatifs.
+
+## Comment ce projet a été réalisé
+
+Claude (Anthropic) a coordonné le projet et défini l’interface commune. Codex a joué deux rôles. Les agents Maker ont produit et corrigé les livrables. Un agent Reviewer indépendant a vérifié le travail et demandé des corrections ou donné son accord.
+
+1. **R1.** Un agent Maker a conçu le projet.
+2. **R2.** Le tour Maker a été interrompu après que Codex est resté en attente sur l’entrée standard (`stdin`).
+3. **R3.** Quatre agents Maker ont travaillé en parallèle sur le moteur, l’interface, la documentation et les diapositives, chacun dans un arbre de travail Git distinct. Leurs modifications ont été fusionnées.
+4. **R4.** L’agent Reviewer a demandé six corrections.
+5. **R5a et R5b.** Deux agents Maker ont traité les corrections du tour R4 en parallèle.
+6. **R6.** Le Reviewer a demandé deux corrections, sur la capture à l'entrée d'une poche et la formulation de la démonstration du choc.
+7. **R7.** Un Maker a apporté les deux corrections du tour R6.
+8. **R8.** Le Reviewer a demandé deux corrections, sur les tirs encore en cours à la limite de temps et l'énergie emportée par les billes sorties de table.
+9. **R9.** Un Maker a apporté les deux corrections du tour R8.
+10. **R10.** Le Reviewer a demandé trois corrections. La demande de changer le chemin de publication est devenue caduque après la migration du dépôt vers `lycee-biliard` pour préserver la confidentialité. Toutes les branches et l’historique des commits ont été conservés.
+11. **R11.** Un Maker a traité les deux points restants du tour R10 en détectant et signalant les chocs simultanés et en actualisant l'historique du projet et l'index des archives.
+12. **R12.** Le Reviewer a montré qu'un choc entre billes et un choc contre une bande impliquant la blanche étaient traités séparément au même instant.
+13. **R13.** Un Maker a étendu la détection aux contacts simultanés impliquant une même bille, ajouté un test de non-régression pour le tir du Reviewer et actualisé les messages du simulateur, les guides et les diapositives.
+14. **R14.** Le Reviewer a demandé trois corrections sur les impulsions vers des contacts existants, les angles de coupe lors de chocs entre billes en mouvement et la modification de la disposition après la lecture.
+15. **R15.** Un Maker a ajouté le contrôle des impulsions et les tests de non-régression, limité l'affichage de l'angle de coupe aux chocs sur une bille immobile et rétabli la disposition de départ modifiable après la lecture.
+16. **R16.** Le Reviewer a demandé une correction sur la justification de l'hypothèse qui néglige la résistance de l'air.
+17. **R17.** Un Maker a précisé l'hypothèse sur la résistance de l'air dans les guides et la présentation.
+18. **R18.** Le Reviewer a approuvé la correction.
+19. **R19.** Un Maker a ajouté un accueil bilingue, une préférence de langue commune et des placements aléatoires modifiables, dont la géométrie est vérifiée par des tests reproductibles.
+20. **R20.** La relecture a relevé que le simulateur ramenait les angles négatifs à zéro.
+21. **R21.** Un Maker a permis la saisie d'angles signés, les a normalisés modulo 360 degrés et a vérifié que les tirs à -45° et à 315° se déroulent à l'identique.
+22. **R22.** Le Reviewer a approuvé la correction des angles signés.
+23. **R23.** À la demande du commanditaire, le Maker a aligné la physique, le solveur et les vues sur les ouvertures WPA, puis vérifié les exemples et les dispositions prédéfinies.
+24. **R24.** La relecture indépendante de la géométrie est en attente.
+25. **R25.** Le Maker a ajouté les angles de visée en 2D, l'arc accessible de la bille fantôme et les tests de cohérence avec le moteur.
+26. **R26.** R26a a ajouté quatre types de table, des placements adaptés à leurs dimensions, des tests du solveur sur chaque table et des poches 3D avec animation de chute. R26b a corrigé les schémas du diaporama pour respecter la géométrie de la table de 9 pieds et garder les poches rondes à toutes les tailles d’affichage.
+27. **R27.** Le Maker a refait l’accueil bilingue avec un aperçu 3D léger et un dessin SVG de secours. Il a harmonisé le choix de langue sur toutes les pages, traduit le diaporama et l’index des archives, justifié les paragraphes et élargi les guides.
+28. **R28.** La relecture indépendante a reproduit le chevauchement de deux billes empochées dans la même poche en 3D.
+29. **R29.** Chaque bille empochée en 3D a sa propre place. La vue 2D conserve les proportions de la table, bandes comprises, dessine des poches circulaires et tient compte de la densité de pixels. La page d’accueil utilise une géométrie circulaire pour les poches.
+30. **R30.** L’accueil utilise le moteur de rendu 3D de la simulation. Les vues 2D et 3D ainsi que la présentation partagent la géométrie circulaire des poches. Le nom du projet apparaît seul dans l’en-tête de l’accueil.
+31. **R31.** Le solveur regroupe les tirs réussis par résultat et classe les familles par marge. Le simulateur rejoue chaque famille et affiche ses angles. Les guides et le diaporama expliquent le résultat.
+32. **R32.** La relecture a repéré des obstacles sur les trajectoires d’empochage en 3D et une marge du solveur qui incluait un empochage de la blanche. Elle a aussi relevé deux erreurs dans les descriptions du rebond sur une pointe et du choix initial des angles.
+33. **R33.** Le Maker a ajouté des puits en retrait à rebord circulaire, vérifié le tir R28 contre la géométrie du rendu, affiné les coupes échantillonnées en les scindant aux échecs et corrigé les guides et le diaporama.
+
+Les archives regroupent les prompts exacts, les relectures et le journal qui indique la durée et le nombre de jetons de chaque exécution de Codex. [Archives du projet](../../process/index.html)
+
+**Bilan à la fin du tour R16.** Les exécutions ultérieures figurent dans [process/runs.md](../../process/runs.md).
+
+| Total du projet | Valeur |
+| --- | --- |
+| Temps écoulé | Environ 70 minutes le 6 décembre 2026. Début à 13 h 31 UTC avec l'installation de Codex CLI et la connexion. Première version complète et fonctionnelle fusionnée à 13 h 59 UTC après R3. Fin de la relecture R16 à 14 h 40 UTC. |
+| Exécutions et tours Codex | 19 exécutions terminées et une interrompue (R2 attendait une entrée sur stdin). Neuf tours Maker en comptant R2 (R1, R2, R3 avec quatre Makers en parallèle, R5 avec deux, R7, R9, R11, R13, R15). Sept tours Reviewer (R4, R6, R8, R10, R12, R14, R16). |
+| Corrections demandées | 18 au total. R4 (6), R6 (2), R8 (2), R10 (3, dont une devenue caduque après le renommage du dépôt), R12 (1), R14 (3), R16 (1). |
+| Jetons et durée Codex | 1 218 939 jetons (somme des lignes « tokens used » du journal) et 3 414 s de temps agent (environ 57 min pour les exécutions terminées). Le travail en parallèle a réduit le temps écoulé nécessaire à ces exécutions. |
+| Claude (coordination) | Le nombre de jetons n'a pas été mesuré précisément. Claude a uniquement rédigé les prompts, fusionné les branches et exécuté les commandes Git. Codex a rédigé tout le code et les textes du projet. |
+
+Chaque prompt Maker contient le contrat d'interface commun et précise le rôle, les fichiers attribués et les changements à effectuer. Chaque prompt Reviewer demande une relecture indépendante avec un verdict et des corrections obligatoires numérotées dans `process/reviews/`. Le prompt Maker suivant renvoie vers cette relecture.
+
+- Extrait Maker « You own: web/js/physics.js, web/js/solver.js, tests/*.test.mjs, package.json » [R3-engine-maker.md](../../process/prompts/R3-engine-maker.md)
+- Extrait Reviewer « then a numbered list of required fixes, each with file, problem, and concrete fix » [R4-reviewer.md](../../process/prompts/R4-reviewer.md)
+
+## Fiche d'exercices
+
+1. **Découverte.** Dessinez la table, placez les six poches et indiquez les droites de contact avec les bandes. Trouvez le point de contact de deux billes dont les centres sont distants de $2R$.
+2. **Découverte.** Une bille part à $0{,}600\ \mathrm{m/s}$. Calculez sa durée et sa distance d'arrêt. Atteint-elle l'entrée d'une poche située à $1{,}50\ \mathrm m$ ?
+3. **Intermédiaire.** Démontrez l'échange des composantes normales à partir de leur somme et de leur produit. Tracez les deux vecteurs vitesses de sortie du premier choc de l'exemple résolu.
+4. **Intermédiaire.** Recalculez la vitesse minimale de lancer de l'exemple résolu sans arrondir les résultats intermédiaires. Vérifiez qu'un lancer à $1{,}15\ \mathrm{m/s}$ laisse la blanche sur la table.
+5. **Approfondissement.** Dans la disposition où le trajet est bloqué, déplacez $b2$ perpendiculairement à $CG_1$. Trouvez le décalage qui produit un contact exactement rasant, puis vérifiez le résultat dans le simulateur.
+6. **Défi.** Concevez un coup avec un rebond sur une bande. Prévoyez le rebond avec $e=0{,}9$, indiquez l'ordre attendu des empochages et comparez les événements avec `dt` réglé à $0{,}001\ \mathrm s$ puis à $0{,}00005\ \mathrm s$. Interprétez les résultats à l'aide du bilan d'énergie.
+import { applyLanguage, initialLanguage, languageURL } from '../assets/lang.js';
+
+const guide = document.querySelector('main');
+const status = document.querySelector('#status');
+
+function mathExtension(name, level, delimiter, pattern) {
+  return {
+    name,
+    level,
+    start(source) {
+      const index = source.indexOf(delimiter);
+      return index < 0 ? undefined : index;
+    },
+    tokenizer(source) {
+      const match = pattern.exec(source);
+      if (match) return { type: name, raw: match[0], math: match[1] };
+    },
+    renderer(token) {
+      const element = document.createElement(level === 'block' ? 'div' : 'span');
+      element.textContent = token.math;
+      return element.outerHTML;
+    },
+  };
+}
+
+async function loadGuide() {
+  const response = await fetch(guide.dataset.source);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+  // Keep TeX backslashes and underscores intact through Markdown parsing.
+  const parser = new marked.Marked({
+    extensions: [
+      mathExtension('displayMath', 'block', '$$', /^(\$\$[\s\S]+?\$\$)[ \t]*(?:\n|$)/),
+      mathExtension('inlineMath', 'inline', '$', /^(\$\$[^\n]+?\$\$|\$(?!\$)[^$\n]+\$)/),
+    ],
+  });
+  guide.innerHTML = parser.parse(await response.text());
+  renderMathInElement(guide, {
+    delimiters: [
+      { left: '$$', right: '$$', display: true },
+      { left: '$', right: '$', display: false },
+    ],
+    throwOnError: false,
+  });
+  status.hidden = true;
+}
+
+const pageLanguage = document.documentElement.lang;
+const language = initialLanguage(pageLanguage);
+const switchLink = document.querySelector('[data-doc-language]');
+
+if (language !== pageLanguage) {
+  const current = new URL(location.href);
+  const destination = new URL(switchLink.href);
+  current.pathname = destination.pathname;
+  location.replace(languageURL(current, language));
+} else {
+  applyLanguage(language);
+  function showGuide() {
+    loadGuide().catch(error => {
+      status.textContent = status.dataset.error;
+      console.error(error);
+    });
+  }
+  // The existing Markdown and math libraries are loaded by deferred scripts.
+  if (document.readyState === 'complete') showGuide();
+  else window.addEventListener('load', showGuide, { once: true });
+}
+| R14 | reviewer | 2026-12-06T14:32:24Z | 2026-12-06T14:35:04Z | 160 | 79756 | rc=0 |
+| R15 | maker | 2026-12-06T14:35:55Z | 2026-12-06T14:37:40Z | 105 | 39345 | rc=0 |
+| R16 | reviewer | 2026-12-06T14:38:04Z | 2026-12-06T14:40:34Z | 150 | 80975 | rc=0 |
+| R17 | maker | 2026-12-06T14:40:51Z | 2026-12-06T14:42:20Z | 89 | 28197 | rc=0 |
+| R18 | reviewer | 2026-12-06T14:42:28Z | 2026-12-06T14:44:23Z | 115 | 73783 | rc=0 |
+| R19 | maker | 2026-12-06T14:51:50Z | 2026-12-06T14:53:46Z | 116 | 49165 | rc=0 |
+| R20 | reviewer | 2026-12-06T14:53:53Z | 2026-12-06T14:56:37Z | 164 | 86789 | rc=0 |
+| R21 | maker | 2026-12-06T14:56:44Z | 2026-12-06T14:57:34Z | 50 | 45821 | rc=0 |
+| R22 | reviewer | 2026-12-06T14:57:37Z | 2026-12-06T15:00:32Z | 175 | 116276 | rc=0 |
+| R23 | maker | 2026-12-06T15:04:04Z | 2026-12-06T15:10:11Z | 367 | 115115 | rc=0 |
+| R24 | reviewer | 2026-12-06T15:10:35Z | 2026-12-06T15:13:28Z | 173 | 109258 | rc=0 |
+| R25 | maker | 2026-12-06T15:10:35Z | 2026-12-06T15:14:34Z | 239 | 54537 | rc=0 |
+| R26b | maker | 2026-12-06T15:15:10Z | 2026-12-06T15:17:24Z | 134 | 57889 | rc=0 |
+| R26a | maker | 2026-12-06T15:15:10Z | 2026-12-06T15:20:03Z | 293 | 88536 | rc=0 |
+| R27 | maker | 2026-12-06T15:20:51Z | 2026-12-06T15:27:47Z | 416 | 83197 | rc=0 |
+| R28 | reviewer | 2026-12-06T15:27:59Z | 2026-12-06T15:31:21Z | 202 | 129669 | rc=0 |
+| R29 | maker | 2026-12-06T15:31:29Z | 2026-12-06T15:34:05Z | 156 | 49560 | rc=0 |
+| R30 | maker | 2026-12-06T15:34:23Z | 2026-12-06T15:37:34Z | 191 | 88301 | rc=0 |
+| R31 | maker | 2026-12-06T15:37:48Z | 2026-12-06T15:43:59Z | 371 | 88185 | rc=0 |
+| R32 | reviewer | 2026-12-06T15:44:14Z | 2026-12-06T15:47:31Z | 197 | 109664 | rc=0 |
+| R33 | maker | 2026-12-06T15:47:38Z | 2026-12-06T15:51:34Z | 236 | 62369 | rc=0 |
+| R34 | reviewer | 2026-12-06T15:52:00Z | 2026-12-06T15:54:45Z | 165 | 97014 | rc=0 |
+web/js/solver.js:import { TABLE, distanceToMouth, isAtRest, shoot, simulate } from './physics.js';
+web/js/solver.js:export function ghostBall(objectBall, pocket, table = TABLE) {
+web/js/solver.js:export function cutAngle(cueBall, objectBall, pocket, table = TABLE) {
+web/js/solver.js:export function traceSampledSlice(center, step, axis, matches) {
+web/js/solver.js:export function solve(state, opts = {}) {
+web/js/table-geometry.js:export function getTableGeometry({ L, W, rails, pockets }) {
+web/js/table-geometry.js:export function pocketOutline({ x, y, mouth: { a, b, outward } }) {
+web/js/physics.js:import { TABLE } from './tables.js';
+web/js/physics.js:export function distanceToMouth(point, { a, b, width }) {
+web/js/physics.js:export function createState(balls, table = TABLE) {
+web/js/physics.js:export function isAtRest(state) {
+web/js/physics.js:export function shoot(state, angleRad, speed) {
+web/js/physics.js:export function clearsPockets(point, clearance = 0, { pockets, R } = TABLE) {
+web/js/physics.js:export function firstBoundaryDistance(ball, move, table = TABLE) {
+web/js/physics.js:export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = {}) {
+web/js/layout.js:import { TABLE, clearsPockets } from './physics.js';
+web/js/layout.js:export function randomLayout(rng, table = TABLE) {
+web/js/layout.js:export function shotPresets(table = TABLE) {
+web/js/ui.js:import { bindLanguage } from '../../assets/lang.js';
+web/js/ui.js:import { TABLE, tables } from './tables.js';
+web/js/ui.js:import { clearsPockets, firstBoundaryDistance, createState, isAtRest, shoot, simulate } from './physics.js';
+web/js/ui.js:import { t, number, setLanguage } from './i18n.js';
+web/js/ui.js:import { randomLayout, shotPresets } from './layout.js';
+web/js/ui.js:import { createTopView } from './view2d.js';
+web/js/ui.js:import { pocketDropDuration } from './pocket-replay.js';
+web/js/ui.js:import { normalizeDegrees } from './angle.js';
+web/js/ui.js:import { acceptanceRange, minimumApproachAngle } from './acceptance.js';
+web/js/view3d.js:import * as THREE from 'three';
+web/js/view3d.js:import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+web/js/view3d.js:import { TABLE } from './tables.js';
+web/js/view3d.js:import { pocketColor, railDepth } from './table-geometry.js';
+web/js/view3d.js:import { getTableGeometry3D } from './table-geometry3d.js';
+web/js/view3d.js:import { ballColors } from './view2d.js';
+web/js/view3d.js:import { pocketDropPosition } from './pocket-replay.js';
+web/js/view3d.js:export function createPerspectiveView(container, table = TABLE, { canvas, context, interactive = true } = {}) {
+web/js/table-geometry3d.js:import { cushionDepth, getTableGeometry, pocketSegments, railDepth } from './table-geometry.js';
+web/js/table-geometry3d.js:import { pocketRestingSlots } from './pocket-replay.js';
+web/js/table-geometry3d.js:export function getTableGeometry3D(table) {
+web/js/view2d.js:import { TABLE, firstBoundaryDistance } from './physics.js';
+web/js/view2d.js:import { cushionDepth, getTableGeometry, pocketColor, railDepth } from './table-geometry.js';
+web/js/view2d.js:import { mouthCrossing } from './acceptance.js';
+web/js/view2d.js:export function createTopView(canvas, { onMove, canDrag }) {
+web/js/acceptance.js:import { TABLE, createState, firstBoundaryDistance, simulate } from './physics.js';
+web/js/acceptance.js:export function minimumApproachAngle(pocketName, { pockets, R } = TABLE) {
+web/js/acceptance.js:export function mouthCrossing(origin, mouth, angle) {
+web/js/acceptance.js:export function acceptanceRange(state, ballId, pocketName) {
+
+exec
+/bin/bash -lc "cat process/reviews/R24-review.md | head -20
+rg -n 'solve\\(|frames|events|import\\(' web/js/ui.js
+head -18 process/runs.md
+rg -n '[–—]' presentation/index.html docs/en/design.md docs/fr/conception.md
+command -v chromium; ls /tmp" in /home/user/wt-r35b
+ succeeded in 0ms:
+# Verdict: APPROVED
+
+## Required fixes
+
+None.
+
+## Verification
+
+- **R22 follow-up.** R22 listed no required fixes. A DOM harness confirmed that entering −45° sets the angle slider to 315°. Replaying the updated guide layout at 1.15 m/s with either entry pots both objects and leaves the cue at rest. The harness also verified that random placement switches to a custom layout and restores the 6 m/s cap.
+- **Geometry and physics.** `node --test` passed. Running the two files directly reported 27 passing tests. The 2.54 × 1.27 m nose rectangle, 57.15 mm balls, 0.1159 m corner mouths, 0.1286 m side mouths and 63.5% nose height match the chosen WPA dimensions at the stated precision. Both views use the engine's rail gaps and mouth endpoints, with wells drawn behind the mouths. The engine tests the swept centre path against the mouth, the radius-offset rail faces and the radius-`R` jaw tips. A jaw impact before the mouth crossing reflects the normal component with restitution 0.9. I checked the equal-mass normal exchange and conservation of momentum and kinetic energy, tangential velocity retention at cushions, analytic friction stopping distance and finite-radius contact detection for two moving balls at large `dt`. [WPA Equipment Specifications](https://www.wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf)
+- **Solver and replay.** The default layout's best candidate, 44.98° at 0.975 m/s, replayed through the UI angle conversion and potted both objects at 0.880 s and 4.427 s, with the cue at rest on the table. Eight seeded random layouts also produced successful replays. The 0.750 m/s preset returns the certified `speed_limit` diagnosis.
+- **Guides and slides.** The EN and FR guides cover equivalent material, and the French is clear. I found no wrong worked numbers at the displayed precision. From the exact geometry and friction equations, the guide launch threshold is 1.105469 m/s and the pots at 1.15 m/s occur at 0.961247 s and 3.392617 s. The two reduced-cap bounds are 0.652867 and 0.800436 m/s. The slide shot is 1.011281 m/s at −24.443955°. It pots at 1.893378 s and 3.687472 s. The cue rebounds off the bottom and right cushions and stops at (2.465340, 0.262499) m at 4.614439 s. The R16 totals are explicitly dated.
+- **Pages and presentation.** Local imports match exports, referenced DOM IDs exist, the locale dictionaries share all 72 keys and all 105 checked local references resolve under `/lycee-biliard/`. The pinned Three.js build and OrbitControls module paths match r170. All 20 slides passed DOM navigation checks for buttons, keyboard, click and hash links. [Three.js build on jsDelivr](https://cdn.jsdelivr.net/npm/three@0.170.0/build/) · [OrbitControls r170 source](https://github.com/mrdoob/three.js/blob/r170/examples/jsm/controls/OrbitControls.js)
+- **Browser verification limit.** The sandbox denied the local HTTP socket and Chromium startup. Automatic approval review rejected both retries. The deployed Pages URL was inaccessible to the web lookup. Live rendering, browser console output, WebGL and OrbitControls interaction remain unverified.
+
+## Optional suggestions
+
+- Add the French slide example as a preset so students can replay the two cushion rebounds from the exact coordinates.
+- Name the point-tip jaw and immediate mouth capture as simplifications of physical pocket facings and shelves.
+14:      const { solve } = await import('./solver.js');
+16:      self.postMessage({ result: solve(state, { maxSpeed }) });
+85:  import('./view3d.js').then(module => {
+208:    const { angle, speed, events } = family.representative;
+210:    solverEvents = events;
+335:    const { events, final } = simulation;
+336:    const first = events.find(event => event.type === 'ball');
+339:    if (events.at(-1)?.type === 'simultaneous') verdict = { key: 'unsupportedSimultaneous' };
+352:    const frames = simulation.frames;
+353:    const physicsEnd = frames.at(-1).t;
+359:    while (animation.index + 1 < frames.length && frames[animation.index + 1].t <= time) animation.index++;
+360:    const a = frames[animation.index];
+361:    const b = frames[animation.index + 1];
+394:      let end = simulation.frames.at(-1).t;
+395:      for (const event of simulation.events.filter(item => item.type === 'pocket')) {
+466:    const body = byId('events');
+467:    const events = simulation?.events ?? solverEvents;
+468:    table.hidden = !events.length;
+470:    for (const event of events) {
+# Codex runs (machine log)
+
+| Round | Role | Start (UTC) | End (UTC) | Seconds | Codex tokens | Exit |
+|---|---|---|---|---|---|---|
+| R1 | maker | 2026-12-06T13:36:40Z | 2026-12-06T13:40:41Z | 241 | 47671 | rc=0 |
+| R2 | maker | 2026-12-06T13:41:30Z | 2026-12-06T13:51:36Z | 606 | - | aborted: codex waited on stdin, rerun as R3 |
+| R3-engine | maker | 2026-12-06T13:52:38Z | 2026-12-06T13:55:58Z | 200 | 30421 | rc=0 |
+| R3-slides | maker | 2026-12-06T13:52:38Z | 2026-12-06T13:57:02Z | 264 | 32715 | rc=0 |
+| R3-docs | maker | 2026-12-06T13:52:38Z | 2026-12-06T13:58:23Z | 345 | 69141 | rc=0 |
+| R3-ui | maker | 2026-12-06T13:52:38Z | 2026-12-06T13:59:08Z | 390 | 99537 | rc=0 |
+| R4 | reviewer | 2026-12-06T13:59:55Z | 2026-12-06T14:02:56Z | 181 | 82952 | rc=0 |
+| R5a | maker | 2026-12-06T14:03:15Z | 2026-12-06T14:05:23Z | 128 | 71772 | rc=0 |
+| R5b | maker | 2026-12-06T14:03:15Z | 2026-12-06T14:05:28Z | 133 | 72798 | rc=0 |
+| R6 | reviewer | 2026-12-06T14:05:46Z | 2026-12-06T14:08:33Z | 167 | 82635 | rc=0 |
+| R7 | maker | 2026-12-06T14:08:39Z | 2026-12-06T14:10:16Z | 97 | 47410 | rc=0 |
+| R8 | reviewer | 2026-12-06T14:10:25Z | 2026-12-06T14:12:57Z | 152 | 83234 | rc=0 |
+| R9 | maker | 2026-12-06T14:13:02Z | 2026-12-06T14:15:09Z | 127 | 52143 | rc=0 |
+| R10 | reviewer | 2026-12-06T14:22:24Z | 2026-12-06T14:24:54Z | 150 | 71987 | rc=0 |
+biliard-r31-browser.cjs
+biliard-r31-engine.log
+biliard-r31-final-tests.log
+biliard-r31-physics
+biliard-r31-solver
+biliard-r31-test2.log
+biliard-r31-test3.log
+biliard-r31-trace
+biliard-r31-verified.log
+cc-socks
+claude-0
+claude-preload.out
+code-sign
+codesign-mcp-config.json
+codex-bwrap-synthetic-mount-targets-0
+codex-daemon-0
+codex1.log
+codexlogin.log
+env-manager.log
+environment-manager-cse_01GDNQYtkgiHH9RuNh844KBV.lock
+environment-manager.out
+lycee-r27-browser.cjs
+lycee-r27-dom.mjs
+lycee-r27-slides.py
+lycee-r27-tests.log
+lycee-r30-tests.log
+node-compile-cache
+p
+prompt1.txt
+r2.md
+r22-dom.mjs
+r23-calc.mjs
+r23-numbers
+r23detail
+r23docs.py
+r23other.py
+r23physics.py
+r23slides.py
+r23tests
+r23tests.py
+r26-browser.cjs
+r26-node.log
+r26-views.py
+r26.py
+r26b-chrome
+r26b-chrome-errors
+r26b-deck-check.html
+r3c-numbers.py
+wt-slides-check.cjs
+wt-ui-check.cjs
+wt-ui-verify.jjmgH0
+
+exec
+/bin/bash -lc "awk -F'|' '/"'^'"\\| R/ {if ("'$8 ~ /rc=0/) {n++; s+=$6; t+=$7; if ($3 ~ /reviewer/) r++} else a++} END {print n,a,r,s,t}'"' process/runs.md
+ls -l /tmp/*browser* /tmp/wt-slides-check.cjs
+sed -n '1,115p' /tmp/wt-slides-check.cjs
+sed -n '1,60p' /tmp/r26-browser.cjs" in /home/user/wt-r35b
+ succeeded in 0ms:
+38 2 14 7263 2752264
+-rw-r--r-- 1 root root 3072 Dec  6 15:42 /tmp/biliard-r31-browser.cjs
+-rw-r--r-- 1 root root 5087 Dec  6 15:26 /tmp/lycee-r27-browser.cjs
+-rw-r--r-- 1 root root 3302 Dec  6 15:19 /tmp/r26-browser.cjs
+-rw-r--r-- 1 root root 1797 Dec  6 13:56 /tmp/wt-slides-check.cjs
+const {chromium}=require('/opt/node-tools/node_modules/playwright');
+const assert=require('node:assert/strict');
+(async()=>{
+  const browser=await chromium.launch();
+  try {
+    const page=await browser.newPage({viewport:{width:1280,height:720}});
+    page.on('pageerror',e=>{throw e});
+    const url='file:///home/user/wt-slides/presentation/index.html';
+    await page.goto(url);
+    assert.equal(await page.locator('output').innerText(),'1 / 19');
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await page.locator('.slide:visible').getAttribute('id'),'probleme');
+    await page.locator('#probleme h2').click();
+    assert.equal(await page.locator('output').innerText(),'3 / 19');
+    await page.locator('#previous').click();
+    assert.equal(await page.locator('output').innerText(),'2 / 19');
+    await page.keyboard.press('End');
+    assert(await page.locator('#next').isDisabled());
+    for(const [width,height] of [[1280,720],[820,600],[390,844]]){
+      await page.setViewportSize({width,height});
+      await page.keyboard.press('Home');
+      for(let i=0;i<19;i++){
+        const sizes=await page.locator('.slide:visible').evaluate(el=>({id:el.id,w:el.scrollWidth,c:el.clientWidth,h:el.scrollHeight,ch:el.clientHeight}));
+        assert(sizes.w<=sizes.c+1 && sizes.h<=sizes.ch+1, JSON.stringify({width,...sizes}));
+        await page.keyboard.press('ArrowRight');
+      }
+    }
+    await page.goto(url+'#demo');
+    assert.equal(await page.locator('.slide:visible a').getAttribute('href'),'../web/index.html');
+    await page.pdf({path:'/tmp/wt-slides-verification.pdf',preferCSSPageSize:true});
+    console.log('Navigation, lien et dimensions contrôlés sur 19 diapositives.');
+  } finally {await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1});
+const { chromium } = require('/opt/node-tools/node_modules/playwright');
+const http = require('node:http');
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const root = '/home/user/wt-tables';
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  let file = root + url.pathname;
+  if (url.pathname.endsWith('/')) file += 'index.html';
+  try {
+    const format = { html: 'text/html', js: 'text/javascript', css: 'text/css' }[file.split('.').at(-1)] || 'text/plain';
+    res.writeHead(200, { 'Content-Type': format + '; charset=utf-8' }).end(fs.readFileSync(file));
+  } catch {
+    res.writeHead(404).end();
+  }
+});
+(async () => {
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  let browser;
+  try {
+    browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome',
+      args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader'] });
+    const page = await browser.newPage({ viewport: { width: 1400, height: 950 }, ignoreHTTPSErrors: true });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto('http://127.0.0.1:' + server.address().port + '/web/?lang=en');
+    await page.locator('[data-language=en]').click();
+    assert.equal(await page.locator('label[for=table-type]').textContent(), 'Table type');
+    assert.equal(await page.locator('#table-type').inputValue(), 'pool-9');
+    await page.locator('[data-view=3d]').click();
+    await page.locator('#table-3d canvas').waitFor();
+    for (const [id, dimensions] of [
+      ['pool-7', '1.9812 × 0.9906 m'], ['pool-8', '2.2352 × 1.1176 m'],
+      ['pool-9', '2.54 × 1.27 m'], ['snooker-12', '3.569 × 1.778 m'],
+    ]) {
+      await page.selectOption('#table-type', id);
+      assert.equal(await page.locator('#table-dimensions').textContent(), dimensions);
+      assert.equal(await page.locator('#table-3d canvas').count(), 1);
+    }
+    await page.evaluate(() => {
+      const rate = document.getElementById('rate');
+      rate.value = 2;
+      rate.dispatchEvent(new Event('input'));
+    });
+    await page.locator('[data-camera=top]').click();
+    await page.locator('#shoot').click();
+    await page.waitForFunction(() => document.getElementById('verdict').dataset.success === 'true');
+    await page.locator('#table-3d canvas').screenshot({ path: '/tmp/r26-pockets.png' });
+    await page.locator('[data-view="2d"]').click();
+    await page.locator('#acceptance-toggle').click();
+    await page.selectOption('#acceptance-ball', 'b1');
+    assert.match(await page.locator('#acceptance-result').textContent(), /Direct shot/);
+    await page.locator('#solve').click();
+    await page.waitForFunction(() => document.getElementById('verdict').dataset.success === 'true');
+    await page.locator('#random-layout').click();
+    assert.equal(await page.locator('#preset').inputValue(), 'custom');
+    await page.locator('[data-language=fr]').click();
+    assert.equal(await page.locator('label[for=table-type]').textContent(), 'Type de table');
+    assert.deepEqual(errors, []);
+    console.log('Browser smoke passed');
+
+exec
+/bin/bash -lc "cat > /tmp/r35b-deck.py <<'PY'
+from html import escape
+from pathlib import Path
+
+path = Path('presentation/index.html')
+deck = path.read_text()
+
+def localized(tag, fr, en, attrs=''):
+    return f'<{tag}{attrs} data-en-html=\"{escape(en, quote=True)}\">{fr}</{tag}>'
+
+def svg(label, width, height, content):
+    fr, en = label
+    return f'<svg class=\"build-diagram\" viewBox=\"0 0 {width} {height}\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-label=\"{escape(fr, quote=True)}\" data-en-label=\"{escape(en, quote=True)}\">\\n' + '\\n'.join('    ' + line for line in content) + '\\n  </svg>'
+
+def box(x, y, width, height, *labels):
+    gap = 21
+    top = y + height / 2 - (len(labels) - 1) * gap / 2 + 5
+    return [f'<rect x=\"{x}\" y=\"{y}\" width=\"{width}\" height=\"{height}\" rx=\"10\"/>', *[
+        localized('text', fr, en, f' x=\"{x + width / 2:g}\" y=\"{top + i * gap:g}\" text-anchor=\"middle\"')
+        for i, (fr, en) in enumerate(labels)
+    ]]
+
+def shared(s):
+    return (s, s)
+
+def arrow(d):
+    return f'<path class=\"track\" d=\"{d}\"/>'
+
+def slide(id, title, *content, intro=False):
+    return f'<section class=\"slide build-slide\" id=\"{id}\">\\n  ' + '\\n  '.join([
+        *([] if intro else [localized('p', \"Comment l’application est construite\", 'How it is built', ' class=\"eyebrow\"')]),
+        localized('h2', *title), *content
+    ]) + '\\n</section>\\n'
+
+architecture = svg(
+    ('Flux des données entre le placement, le moteur, les vues, le solveur et l’interface', 'Data flow between layout, engine, views, solver and UI'),
+    780, 263, [
+    *box(8, 8, 220, 62, ('Placement → état', 'Layout → state'), shared('layout.js')),
+    *box(280, 8, 220, 62, ('Moteur → simulate()', 'Engine → simulate()'), shared('physics.js')),
+    *box(552, 8, 220, 62, ('Images et événements', 'Frames and events')),
+    *box(552, 101, 220, 62, ('Vues 2D / 3D', '2D / 3D views')),
+    *box(280, 101, 220, 62, ('Angles de visée', 'Acceptance overlay'), shared('acceptance.js')),
+    *box(8, 193, 220, 62, ('Solveur → solve()', 'Solver → solve()'), shared('solver.js')),
+    *box(280, 193, 220, 62, ('Familles de tirs', 'Shot families')),
+    *box(552, 193, 220, 62, ('Interface', 'UI'), shared('ui.js')),
+    arrow('M228 39H280'), arrow('M500 39H552'), arrow('M662 70V101'),
+    arrow('M118 70V193'), arrow('M228 224H280'), arrow('M500 224H552'),
+    arrow('M390 70V101'), arrow('M500 132H552'), arrow('M228 193L280 70'),
+])
+
+tools = svg(('Claude pilote Codex dans le conteneur Anthropic. Le code est poussé sur GitHub et publié par Pages.', 'Claude runs Codex in the Anthropic container. Code is pushed to GitHub and published by Pages.'), 780, 175, [
+    *box(8, 8, 240, 62, ('Application Claude', 'Claude desktop app'), ('Coordination du projet', 'Project coordination')),
+    *box(280, 8, 492, 62, ('Conteneur cloud Anthropic', 'Anthropic cloud container'), ('Codex CLI · abonnement ChatGPT', 'Codex CLI · ChatGPT subscription')),
+    *box(280, 105, 240, 62, shared('cspiya/lycee-biliard'), shared('GitHub · main')),
+    *box(552, 105, 220, 62, shared('GitHub Pages'), ('Publication automatique', 'Automatic publishing')),
+    arrow('M248 39H280'), arrow('M400 70V105'), arrow('M520 136H552'),
+])
+
+workflow = svg(('Demande, réalisation, fusion, relecture et publication. Les corrections numérotées repartent au tour Maker suivant.', 'Request, implementation, merge, review and publication. Numbered fixes go into the next Maker round.'), 780, 230, [
+    *box(8, 8, 164, 57, ('Demande du propriétaire', 'Owner request')),
+    *box(208, 8, 164, 57, ('Claude coordinateur', 'Claude coordinator')),
+    *box(408, 8, 164, 57, shared('Codex Maker'), ('1 ou plusieurs worktrees', 'One or more worktrees')),
+    *box(608, 8, 164, 57, ('Fusion', 'Merge')),
+    *box(608, 88, 164, 57, shared('Codex Reviewer')),
+    *box(408, 88, 164, 57, ('Verdict', 'Verdict')),
+    *box(8, 88, 364, 57, ('Corrections numérotées → tour Maker suivant', 'Numbered fixes → next Maker round')),
+    *box(408, 168, 164, 57, ('Approuvé → push sur main', 'Approved → push to main')),
+    *box(608, 168, 164, 57, shared('GitHub Pages')),
+    arrow('M172 37H208'), arrow('M372 37H408'), arrow('M572 37H608'),
+    arrow('M690 65V88'), arrow('M608 117H572'), arrow('M408 117H372'),
+    arrow('M290 88V77H490V65'), arrow('M490 145V168'), arrow('M572 197H608'),
+])
+
+tree = [
+    ('index.html + assets/', 'Accueil et langue commune', 'Landing page and shared language'),
+    ('web/', 'Simulateur · index.html, css/, js/', 'Simulator · index.html, css/, js/'),
+    ('tests/', 'Suite Node.js', 'Node.js test suite'),
+    ('docs/en/ + docs/fr/', 'Guides affichés par docs/*/index.html', 'Guides rendered by docs/*/index.html'),
+    ('presentation/', 'Diaporama bilingue', 'Bilingual slide deck'),
+    ('process/', 'prompts/, logs/, reviews/, notes/, runs.md, index.html', 'prompts/, logs/, reviews/, notes/, runs.md, index.html'),
+    ('README.md', 'Présentation du projet', 'Project overview'),
+    ('.nojekyll', 'Désactive Jekyll sur Pages', 'Disables Jekyll on Pages'),
+    ('package.json', 'Modules ES et commande de test', 'ES modules and test command'),
+]
+tree_svg = svg(('Arborescence du dépôt', 'Repository tree'), 780, 280, [
+    '<path class=\"tree-line\" d=\"M10 12V264 M10 24H29 M10 54H29 M10 84H29 M10 114H29 M10 144H29 M10 174H29 M10 204H29 M10 234H29 M10 264H29\"/>',
+    *[f'<text class=\"tree-path\" x=\"37\" y=\"{29 + i * 30}\">{name}</text>\\n    ' +
+      localized('text', fr, en, f' x=\"253\" y=\"{29 + i * 30}\"') for i, (name, fr, en) in enumerate(tree)],
+])
+
+timeline = svg(('Le 6 décembre 2026, du démarrage à 13 h 31 à la fin de R34 à 15 h 54 min 45 s UTC', 'On 6 December 2026, from the 13:31 start to the end of R34 at 15:54:45 UTC'), 780, 78, [
+    *box(8, 8, 220, 62, shared('13:31 UTC'), ('Démarrage', 'Project start')),
+    *box(280, 8, 220, 62, shared('13:59 UTC'), ('Première version fonctionnelle', 'First working version')),
+    *box(552, 8, 220, 62, shared('15:54:45 UTC'), ('Fin de R34', 'End of R34')),
+    arrow('M228 39H280'), arrow('M500 39H552'),
+])
+
+def para(fr, en, css=''):
+    return localized('p', fr, en, f' class=\"{css}\"' if css else '')
+
+def cards(items):
+    return '<div class=\"cards\">\\n    ' + '\\n    '.join(para(fr, en, 'card') for fr, en in items) + '\\n  </div>'
+
+section = '\\n'.join([
+    slide('architecture', ('Comment l’application est construite', 'How it is built'), architecture,
+        para('<code>tables.js</code> définit les tables. <code>table-geometry.js</code> fournit la géométrie de rendu commune. Les images de simulation alimentent <code>view2d.js</code> (Canvas 2D) et <code>view3d.js</code> (Three.js avec <code>table-geometry3d.js</code>).',
+             '<code>tables.js</code> defines the tables. <code>table-geometry.js</code> supplies shared rendering geometry. Simulation frames feed <code>view2d.js</code> (Canvas 2D) and <code>view3d.js</code> (Three.js with <code>table-geometry3d.js</code>).', 'note'),
+        para('<code>ui.js</code> affiche aussi les événements et pilote le Worker du solveur. <code>i18n.js</code> traduit le simulateur et <code>assets/lang.js</code> partage la langue du site. <code>node --test</code> exécute la suite dans <code>tests/</code>.',
+             '<code>ui.js</code> also displays events and drives the solver worker. <code>i18n.js</code> translates the simulator and <code>assets/lang.js</code> shares the site language. <code>node --test</code> runs the suite in <code>tests/</code>.', 'note'), intro=True),
+    slide('outils', ('Les outils de développement', 'Development tools'), tools,
+        para('L’abonnement Claude avait peu de jetons utilisables. Un Claude coordinateur échangeait avec le propriétaire. Un autre fil Claude rédigeait les prompts, lançait Codex dans le conteneur, fusionnait et poussait les changements.',
+             'The Claude subscription had few usable tokens left. A coordinator Claude worked with the owner. A separate Claude thread wrote prompts, launched Codex in the container, merged and pushed changes.'),
+        para('Codex a assuré toute la rédaction des livrables en tant que Maker et leur vérification en tant que Reviewer.',
+             'Codex wrote all deliverables as Maker and checked them as Reviewer.'),
+        '<p class=\"note\"><a href=\"https://cspiya.github.io/lycee-biliard/\">https://cspiya.github.io/lycee-biliard/</a></p>'),
+    slide('flux-de-travail', ('De la demande à la publication', 'From request to publication'), workflow,
+        para('Chaque Maker reçoit un périmètre de fichiers. Après fusion, le Reviewer vérifie le résultat et consigne son verdict dans <code>process/reviews/</code>. Le prompt du tour suivant renvoie aux corrections.',
+             'Each Maker receives a set of files to own. After the merge, the Reviewer checks the result and records a verdict in <code>process/reviews/</code>. The next round’s prompt links to the fixes.')),
+    slide('depot', ('Arborescence du dépôt', 'Repository structure'), tree_svg),
+    slide('projet', ('Chronologie et chiffres à la fin de R34', 'Timeline and figures through R34'),
+        para('Le 6 décembre 2026, environ 2 h 24 min de temps écoulé.', '6 December 2026, about 2 h 24 min of elapsed time.'), timeline,
+        cards([
+            ('<strong>38 exécutions Codex terminées</strong> 14 tours Reviewer. R2 a été interrompu en plus.', '<strong>38 completed Codex runs</strong> 14 Reviewer rounds. R2 was additionally aborted.'),
+            ('<strong>2 752 264 jetons Codex</strong> Jetons Claude sans mesure précise.', '<strong>2,752,264 Codex tokens</strong> Claude token use had no precise measurement.'),
+            ('<strong>7 263 s de temps agent Codex</strong> Environ 2 h 1 min en cumul. Les exécutions parallèles se chevauchent.', '<strong>7,263 s of Codex agent time</strong> About 2 h 1 min summed across runs. Parallel runs overlap.'),
+            ('<strong>Journal des exécutions</strong> <a href=\"../process/runs.md\">process/runs.md</a>', '<strong>Run log</strong> <a href=\"../process/runs.md\">process/runs.md</a>'),
+        ])),
+    slide('jalons', ('Les principaux jalons', 'Main milestones'), cards([
+        ('<strong>R1 à R18</strong> Conception en R1, quatre Makers en parallèle en R3, cycles de correction de R4 à R18 jusqu’au premier accord. Migration du dépôt pour préserver la confidentialité.',
+         '<strong>R1 to R18</strong> Design in R1, four parallel Makers in R3, review and fixes from R4 to R18 through first approval. Repository moved for privacy.'),
+        ('<strong>R19 à R25</strong> Accueil en anglais et placement aléatoire de R19 à R22. Table WPA en R23, angles de visée en R25.',
+         '<strong>R19 to R25</strong> English landing page and random placement in R19 to R22. WPA table in R23, acceptance angles in R25.'),
+        ('<strong>R26 à R31</strong> Types de table et poches 3D en R26, nouvel accueil et langue commune en R27, poches rondes en R29 et R30, familles de solutions en R31.',
+         '<strong>R26 to R31</strong> Table types and 3D pockets in R26, landing redesign and shared language in R27, round pockets in R29 and R30, solution families in R31.'),
+        ('<strong>R32 à R35</strong> Relectures et corrections du rendu, des marges du solveur et des explications. <a href=\"../process/index.html\">Archives du projet</a>',
+         '<strong>R32 to R35</strong> Reviews and fixes for rendering, solver tolerances and explanations. <a href=\"../process/index.html\">Project records</a>'),
+    ])),
+])
+
+old = localized('p', 'Pour entrer dans une poche centrale, la bille doit arriver à environ 16,6° ou plus de la bande.', 'To enter a side pocket, the ball must approach at an angle of about 16.6° or more to the cushion.', ' class=\"lead\"')
+new = para('Pour une poche centrale, l’angle minimal par rapport à la bande est d’environ 16,6° sur les tables de pool et de 19,47° sur la table de snooker de 12 pieds.', 'For a side pocket, the minimum angle to the cushion is about 16.6° on the pool tables and 19.47° on the 12 ft snooker table.', 'lead')
+assert old in deck
+deck = deck.replace(old, new)
+start = deck.index('<section class=\"slide\" id=\"projet\">')
+end = deck.index('<section class=\"slide\" id=\"conclusion\">')
+deck = deck[:start] + section + '\\n' + deck[end:]
+deck = deck.replace('#projet{font-size:clamp(12px,calc(1.35 * var(--unit)),19px)}', '''.build-slide{font-size:clamp(14px,calc(1.55 * var(--unit)),22px)}
+.build-diagram rect{fill:none;stroke:var(--line);stroke-width:1.5}
+.build-diagram text{font-size:14px}
+.tree-line{fill:none;stroke:var(--line);stroke-width:1.5}
+.build-diagram .tree-path{font-family:monospace;fill:var(--mint)}''')
+deck = deck.replace('#projet{font-size:1rem}', '.build-slide{font-size:1rem}').replace('#projet{font-size:14pt}', '.build-slide{font-size:16pt}').replace('svg{max-height:85mm}', '.build-diagram{max-height:76mm}svg{max-height:85mm}')
+path.write_text(deck)
+PY
+python /tmp/r35b-deck.py" in /home/user/wt-r35b
+ succeeded in 0ms:
+codex
+The deck now has six bilingual slides in the new section. I verified the R34 totals against the run log and will use the same figures in both guides.
+exec
+/bin/bash -lc "cat > /tmp/r35b-guides.py <<'PY'
+from pathlib import Path
+
+en = \"\"\"## How it is built
+
+### Application architecture
+
+The browser runs HTML, CSS and JavaScript ES modules directly. All simulator modules below live in "'`web/js/`, except for the shared language module in `assets/`.
+
+| Module | Responsibility |
+| --- | --- |
+| `tables.js`, `physics.js`, `table-geometry.js` | Table models, physics simulation and shared rendering geometry. The engine reads the table model and runs without the DOM. |
+| `layout.js` | Presets and random placement, using the engine’s pocket clearance checks. |
+| `solver.js` | Simulates candidates and groups successful shots into ranked families. The UI runs it in a worker. |
+| `acceptance.js` | Uses the engine to check potting directions and supplies the acceptance overlay in the top view. |
+| `view2d.js`, `view3d.js`, `table-geometry3d.js` | Render replay frames with Canvas 2D and Three.js respectively. The 3D renderer uses the 3D geometry module for the table and pockets. |
+| `ui.js`, `i18n.js`, `assets/lang.js` | Drive the simulator, translate its labels and share the language preference across the site. |
+| `tests/` | Run the suite with `node --test` from the repository root. |
+
+```text
+layout.js → initial state → simulate() → frames and events → UI replay
+                                                          ├─ Canvas 2D and Three.js views
+                                                          └─ event table and verdict
+initial state → solve() in the worker → ranked families → family controls in the UI
+physics.js → acceptance.js → potting directions → overlay in the 2D view
+```
+
+An import map loads Three.js 0.170.0 and OrbitControls from a CDN. The physics engine also runs under Node.js 18 and later. There is no build step. GitHub Pages serves the repository root with Jekyll disabled. The guides load their Markdown and render equations in the browser. Internal links use relative paths.
+
+### Development tools
+
+```text
+Claude desktop app → Anthropic cloud container → OpenAI Codex CLI
+                                                 ↓ Git changes
+GitHub Pages ← automatic publishing from main ← GitHub (cspiya/lycee-biliard)
+```
+
+The Claude desktop app provided the Anthropic cloud development container. OpenAI Codex CLI was installed there and signed in with a ChatGPT subscription. The Claude subscription had few usable tokens left, so one Claude acted as project coordinator and spoke with the owner. A separate Claude thread wrote prompts, started Codex runs, merged changes and pushed them. Codex wrote all deliverables as Maker and checked them as Reviewer.
+
+GitHub Pages automatically publishes `main` from `cspiya/lycee-biliard`. [Live site](https://cspiya.github.io/lycee-biliard/)
+
+### Review and publication workflow
+
+```text
+Owner request → Claude coordinator → Codex Maker(s) on Git worktrees
+                                               ↓
+                         merge → Codex Reviewer → verdict
+                                                   ├─ approved → push to main → GitHub Pages
+                                                   └─ numbered fixes → next Maker round → merge again
+```
+
+Maker prompts give the shared interface contract, file ownership and requested changes. Makers can work in parallel on separate Git worktrees. The Reviewer records an independent verdict in `process/reviews/`. The next Maker prompt links to the numbered fixes.
+
+### Repository structure
+
+```text
+lycee-biliard/
+├── index.html + assets/     Landing page and shared language module
+├── web/                     Simulator (index.html, css/, js/)
+├── tests/                   Node.js test suite
+├── docs/en/ + docs/fr/       Guides rendered by docs/*/index.html
+├── presentation/            Bilingual slide deck
+├── process/                 prompts/, logs/, reviews/, notes/, runs.md, index.html
+├── README.md                Project overview
+├── .nojekyll                Disables Jekyll on Pages
+└── package.json             ES modules and test command
+```
+
+### Timeline and figures through R34
+
+| Measure | Through R34 |
+| --- | --- |
+| Elapsed time on 6 December 2026 | Work started at 13:31 UTC. The first working version was ready at 13:59 UTC. R34 finished at 15:54:45 UTC, about 2 h 24 min after the start. |
+| Codex runs | 38 completed runs, including 14 Reviewer rounds, plus one aborted run (R2). |
+| Codex tokens and agent time | 2,752,264 tokens and 7,263 s of agent time (about 2 h 1 min). Parallel runs overlap, reducing the elapsed time they take compared with running them one after another. |
+| Claude tokens | No precise measurement. |
+
+[Run log through R34](../../process/runs.md)
+
+### Project history
+
+"""
+
+fr = """## Comment l’application est construite
+
+### Architecture de l’application
+
+Le navigateur exécute directement le HTML, le CSS et les modules JavaScript ES. Tous les modules du simulateur ci-dessous se trouvent dans `web/js/`, sauf le module de langue commun dans `assets/`.
+
+| Module | Rôle |
+| --- | --- |
+| `tables.js`, `physics.js`, `table-geometry.js` | Modèles de tables, simulation physique et géométrie commune aux rendus. Le moteur lit le modèle de table et fonctionne sans le DOM. |
+| `layout.js` | Dispositions prédéfinies et placements aléatoires, avec vérification des distances aux poches par le moteur. |
+| `solver.js` | Simule les tirs candidats et classe les réussites par familles. L’interface l’exécute dans un Worker. |
+| `acceptance.js` | Vérifie les directions d’empochage avec le moteur et fournit la surcouche des angles de visée en vue de dessus. |
+| `view2d.js`, `view3d.js`, `table-geometry3d.js` | Affichent les images du tir en Canvas 2D et Three.js. Le rendu 3D utilise le module de géométrie 3D pour la table et les poches. |
+| `ui.js`, `i18n.js`, `assets/lang.js` | Pilotent le simulateur, traduisent ses libellés et partagent la langue choisie sur le site. |
+| `tests/` | Lancez la suite de tests avec `node --test` à la racine du dépôt. |
+
+```text
+layout.js → état initial → simulate() → images et événements → lecture dans l’interface
+                                                             ├─ vues Canvas 2D et Three.js
+                                                             └─ tableau des événements et verdict
+état initial → solve() dans le Worker → familles classées → choix du tir dans l’interface
+physics.js → acceptance.js → directions d’empochage → surcouche dans la vue 2D
+```
+
+Une carte d’importation charge Three.js 0.170.0 et OrbitControls depuis un CDN. Le moteur physique fonctionne aussi sous Node.js à partir de la version 18. Aucune étape de compilation n’est nécessaire. GitHub Pages sert le site depuis la racine du dépôt avec Jekyll désactivé. Les guides chargent leur fichier Markdown et affichent les équations dans le navigateur. Les liens internes sont relatifs.
+
+### Outils de développement
+
+```text
+Application Claude → conteneur cloud Anthropic → OpenAI Codex CLI
+                                                 ↓ Modifications Git
+GitHub Pages ← publication automatique de main ← GitHub (cspiya/lycee-biliard)
+```
+
+L’application de bureau Claude donnait accès au conteneur de développement Anthropic dans le cloud. OpenAI Codex CLI y était installé et connecté avec un abonnement ChatGPT. L’abonnement Claude avait peu de jetons utilisables. Un Claude coordinateur échangeait avec le propriétaire du projet. Un autre fil Claude rédigeait les prompts, lançait les exécutions Codex, fusionnait les changements et les poussait sur GitHub. Codex a rédigé tous les livrables en tant que Maker et les a vérifiés en tant que Reviewer.
+
+GitHub Pages publie automatiquement la branche `main` de `cspiya/lycee-biliard`. [Site publié](https://cspiya.github.io/lycee-biliard/)
+
+### Relecture et publication
+
+```text
+Demande du propriétaire → Claude coordinateur → Codex Maker(s) sur des worktrees Git
+                                                    ↓
+                           fusion → Codex Reviewer → verdict
+                                                      ├─ accord → push sur main → GitHub Pages
+                                                      └─ corrections numérotées → tour Maker suivant → nouvelle fusion
+```
+
+Les prompts Maker précisent le contrat d’interface commun, les fichiers attribués et les changements demandés. Plusieurs Makers peuvent travailler en parallèle sur des arbres de travail Git distincts. Le Reviewer consigne un verdict indépendant dans `process/reviews/`. Le prompt du tour Maker suivant renvoie aux corrections numérotées.
+
+### Arborescence du dépôt
+
+```text
+lycee-biliard/
+├── index.html + assets/     Accueil et module de langue commun
+├── web/                     Simulateur (index.html, css/, js/)
+├── tests/                   Suite de tests Node.js
+├── docs/en/ + docs/fr/       Guides affichés par docs/*/index.html
+├── presentation/            Diaporama bilingue
+├── process/                 prompts/, logs/, reviews/, notes/, runs.md, index.html
+├── README.md                Présentation du projet
+├── .nojekyll                Désactive Jekyll sur Pages
+└── package.json             Modules ES et commande de test
+```
+
+### Chronologie et chiffres à la fin de R34
+
+| Mesure | À la fin de R34 |
+| --- | --- |
+| Temps écoulé le 6 décembre 2026 | Début à 13 h 31 UTC, première version fonctionnelle à 13 h 59 UTC, fin de R34 à 15 h 54 min 45 s UTC, environ 2 h 24 min après le début. |
+| Exécutions Codex | 38 exécutions terminées, dont 14 tours Reviewer, plus une exécution interrompue (R2). |
+| Jetons et temps agent Codex | 2 752 264 jetons et 7 263 s de temps agent (environ 2 h 1 min). Les exécutions parallèles se chevauchent, ce qui réduit leur durée écoulée par rapport à des exécutions successives. |
+| Jetons Claude | Aucune mesure précise. |
+
+[Journal des exécutions jusqu’à R34](../../process/runs.md)
+
+### Historique du projet
+
+"""
+
+for lang, name, section, config in [
+    ('"'en','design',en,[
+        'with "'`angleDegrees` and `speed` in m/s'"',
+        'with "'`robustness.angleDegrees` in degrees and `robustness.speed` in m/s'"',
+        'this is about 16.6°.',
+        'this is about 16.6°. On the 12 ft snooker table the minimum is 19.47°.',
+        'The site uses plain HTML',
+        'Independent review of the geometry is pending.',
+        'The independent Reviewer approved the WPA geometry changes.',
+        'The project records include',
+        '**Totals as of round R16.**',
+        '34. **R34.** The Reviewer requested fixes for 3D pocket visibility, the preset speed cap label and two documentation details.\\n35. **R35b.** The Maker clarified the side-pocket angle and robustness units, and documented how the application was built.\\n\\n',
+        '## Student exercise sheet',
+    ]),
+    ('fr','conception',fr,[
+        'dans "'`angleDegrees` et `speed` en m/s'"',
+        'avec "'`robustness.angleDegrees` en degrés et `robustness.speed` en m/s'"',
+        'on obtient environ 16,6°.',
+        'on obtient environ 16,6°. Sur la table de snooker de 12 pieds, le minimum est de 19,47°.',
+        'Le site utilise HTML',
+        'La relecture indépendante de la géométrie est en attente.',
+        'La relecture indépendante a approuvé les modifications de la géométrie WPA.',
+        'Les archives regroupent',
+        '**Bilan à la fin du tour R16.**',
+        '34. **R34.** La relecture a demandé des corrections sur la visibilité des poches en 3D, le libellé de la vitesse limite et deux détails de documentation.\\n35. **R35b.** Le Maker a précisé l’angle minimal des poches centrales et les unités des marges, puis décrit la construction de l’application.\\n\\n',
+        \"## Fiche d'exercices\",
+    ]),
+]:
+    old_units, units, old_angle, angle, start, old_r24, r24, records, totals, rounds, exercises = config
+    path = Path(f'docs/{lang}/{name}.md')
+    guide = path.read_text().replace(old_units,units).replace(old_angle,angle).replace(old_r24,r24)
+    guide = guide[:guide.index(start)] + section + guide[guide.index('1. **R1.**'):]
+    guide = guide.replace('\\n\\n' + records, '\\n' + rounds + records)
+    guide = guide[:guide.index(totals)] + guide[guide.index('- Maker excerpt' if lang == 'en' else '- Extrait Maker'):]
+    path.write_text(guide)
+PY
+python /tmp/r35b-guides.py
+sed -n '128,143p' docs/en/design.md
+git diff --check
+ls /usr/bin/google-chrome /opt/node-tools/node_modules/playwright" in /home/user/wt-r35b
+ succeeded in 0ms:
+“Best” means the largest sampled symmetric angular tolerance around a representative shot, with speed tolerance breaking ties. Each tolerance holds the other setting fixed and ends within the contiguous run of successful samples around the representative. A failed sample splits the slice. Finer gaps can still fall between samples. The displayed angle intervals and speed bounds project the sampled feasible region onto separate axes. Some combinations inside those bounds can fail. A family discovered only during boundary refinement may have an isolated sampled angle and a zero measured margin. In the simulator, **Solve** lists the families found, **Play** replays one, and the cyan fan shows its sampled launch angles.
+
+The `solve()` result includes `families` in ranked order, and `best` is the top family's `representative`. Each family reports its `signature`, `angleIntervals` in radians, `speedInterval` in m/s and `robustness` with `robustness.angleDegrees` in degrees and `robustness.speed` in m/s. An angle interval crossing 0° ends above one full turn.
+
+## Browser and tests
+
+In the simulator, **Random placement** creates a custom starting layout with clearance between the balls, cushions and pocket mouths. It clears the previous shot and results. Drag any ball to adjust the layout or choose a preset from **Layout**.
+
+## How it is built
+
+### Application architecture
+
+The browser runs HTML, CSS and JavaScript ES modules directly. All simulator modules below live in `web/js/`, except for the shared language module in `assets/`.
+
+| Module | Responsibility |
+| --- | --- |
+/usr/bin/google-chrome
+
+/opt/node-tools/node_modules/playwright:
+LICENSE
+NOTICE
+README.md
+ThirdPartyNotices.txt
+cli.js
+index.d.ts
+index.js
+index.mjs
+jsx-runtime.js
+jsx-runtime.mjs
+lib
+package.json
+test.d.ts
+test.js
+test.mjs
+types
+
+exec
+/bin/bash -lc "cat > /tmp/r35b-browser.cjs <<'JS'
+const { chromium } = require('/opt/node-tools/node_modules/playwright');
+const assert = require('node:assert/strict');
+(async () => {
+  const browser = await chromium.launch({executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--allow-file-access-from-files']});
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto('file:///home/user/wt-r35b/presentation/index.html?lang=fr#architecture');
+    const current = page.locator('.slide:visible');
+    const count = await page.locator('.slide').count();
+    assert.equal(count, 27);
+    assert.equal(await current.locator('h2').innerText(), 'Comment l’application est construite');
+    assert.match(await page.locator('#counter').innerText(), /21 \\/ 27/);
+    for (const lang of ['en', 'fr']) {
+      await page.locator('button[data-language=\"' + lang + '\"]').click();
+      assert.equal(await current.locator('h2').innerText(), lang === 'en' ? 'How it is built' : 'Comment l’application est construite');
+      assert.equal(await current.locator('svg text').first().textContent(), lang === 'en' ? 'Layout → state' : 'Placement → état');
+      for (const width of [1280, 820, 390]) {
+        await page.setViewportSize({width, height: 720});
+        const fits = await page.locator('.build-slide').evaluateAll(elements => {
+          return elements.map(el => {
+            const wasHidden = el.hidden;
+            el.hidden = false;
+            const result = {id: el.id, fits: el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1};
+            el.hidden = wasHidden;
+            return result;
+          });
+        });
+        assert(fits.every(item => item.fits), JSON.stringify({lang,width,fits}));
+      }
+    }
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await current.getAttribute('id'), 'outils');
+    await current.locator('svg').click();
+    assert.equal(await current.getAttribute('id'), 'flux-de-travail');
+    await page.locator('#previous').click();
+    assert.equal(await current.getAttribute('id'), 'outils');
+    await page.evaluate(() => { location.hash = '#projet'; });
+    await current.locator('h2').filter({hasText: 'Chronologie'}).waitFor();
+    await page.keyboard.press('End');
+    assert.equal(await page.locator('#counter').innerText(), '27 / 27');
+    assert.equal(await page.locator('#next').isDisabled(), true);
+    assert.deepEqual(errors, []);
+    console.log('27 slides, both languages, SVG labels, sizes, navigation and hash passed');
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });
+JS
+node /tmp/r35b-browser.cjs" in /home/user/wt-r35b
+ exited 1 in 78ms:
+browserType.launch: Target page, context or browser has been closed
+Browser logs:
+
+<launching> /usr/bin/google-chrome --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,Translate,AutoDeElevate,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --no-sandbox --allow-file-access-from-files --user-data-dir=/tmp/playwright_chromiumdev_profile-YpCDZf --remote-debugging-pipe --no-startup-window
+<launched> pid=14
+[pid=14][err] [14:14:1206/155812.226519:ERROR:third_party/crashpad/crashpad/util/linux/socket.cc:45] setsockopt: Operation not permitted (1)
+Call log:
+[2m  - <launching> /usr/bin/google-chrome --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,Translate,AutoDeElevate,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --no-sandbox --allow-file-access-from-files --user-data-dir=/tmp/playwright_chromiumdev_profile-YpCDZf --remote-debugging-pipe --no-startup-window[22m
+[2m  - <launched> pid=14[22m
+[2m  - [pid=14][err] [14:14:1206/155812.226519:ERROR:third_party/crashpad/crashpad/util/linux/socket.cc:45] setsockopt: Operation not permitted (1)[22m
+[2m  - [pid=14] <gracefully close start>[22m
+[2m  - [pid=14] <kill>[22m
+[2m  - [pid=14] <will force kill>[22m
+[2m  - [pid=14] <process did exit: exitCode=null, signal=SIGTRAP>[22m
+[2m  - [pid=14] starting temporary directories cleanup[22m
+[2m  - [pid=14] finished temporary directories cleanup[22m
+[2m  - [pid=14] <gracefully close end>[22m
+
+    at /tmp/r35b-browser.cjs:4:34
+    at Object.<anonymous> (/tmp/r35b-browser.cjs:47:3) {
+  log: [
+    '  - <launching> /usr/bin/google-chrome --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,Translate,AutoDeElevate,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --no-sandbox --allow-file-access-from-files --user-data-dir=/tmp/playwright_chromiumdev_profile-YpCDZf --remote-debugging-pipe --no-startup-window',
+    '  - <launched> pid=14',
+    '  - [pid=14][err] [14:14:1206/155812.226519:ERROR:third_party/crashpad/crashpad/util/linux/socket.cc:45] setsockopt: Operation not permitted (1)',
+    '  - [pid=14] <gracefully close start>',
+    '  - [pid=14] <kill>',
+    '  - [pid=14] <will force kill>',
+    '  - [pid=14] <process did exit: exitCode=null, signal=SIGTRAP>',
+    '  - [pid=14] starting temporary directories cleanup',
+    '  - [pid=14] finished temporary directories cleanup',
+    '  - [pid=14] <gracefully close end>'
+  ]
+}
+
+exec
+/bin/bash -lc 'node /tmp/r35b-browser.cjs' in /home/user/wt-r35b
+2026-12-06T15:58:14.593782Z ERROR codex_app_server::bespoke_event_handling: client approval request failed
+ exited 1:
+2026-12-06T15:58:14.595315Z ERROR codex_core::tools::router: error=exec_command failed: CreateProcess { message: "Rejected(\"approval request failed\")" }
+exec
+/bin/bash -lc "cat /tmp/lycee-r27-dom.mjs | head -100; ls /opt/node-tools/node_modules; rg -n '"'^## |''^3[3-5]'"\\.' docs/en/design.md; git diff --stat" in /home/user/wt-r35b
+ succeeded in 0ms:
+import assert from 'node:assert/strict';
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
+
+const imports = (file) => import(pathToFileURL(resolve(file)).href);
+const { bindLanguage, applyLanguage, initialLanguage } = await imports('assets/lang.js');
+const listeners = () => ({
+  attrs: {},
+  events: {},
+  setAttribute(name, value) { this.attrs[name] = value; },
+  addEventListener(name, callback) { this.events[name] = callback; },
+  click() { this.events.click(); },
+  focus() { this.focused = true; },
+});
+const languageButton = language => Object.assign(listeners(), { dataset: { language } });
+const fr = languageButton('fr'), en = languageButton('en');
+const group = listeners();
+const headline = { textContent: 'Deux billes. Un coup.', dataset: { en: 'Two balls. One shot.' } };
+const docs = { dataset: { localLink: 'docs/{lang}/index.html' } };
+const contact = Object.assign(listeners(), { hidden: true });
+const email = Object.assign(listeners(), { hidden: true });
+const selectors = {
+  'button[data-language]': [fr, en],
+  '[data-language-group]': [group],
+  '[data-en]': [headline],
+  '[data-local-link]': [docs],
+  '#contact': [contact],
+  '#email': [email],
+  '.hero-visual': [{}],
+};
+const setURL = (suffix) => { globalThis.location = new URL('https://example.test/lycee-biliard/' + suffix); };
+setURL('?lang=en#test');
+let preference = 'fr';
+globalThis.localStorage = {
+  getItem(key) { assert.equal(key, 'lycee-billard-language'); return preference; },
+  setItem(key, value) { assert.equal(key, 'lycee-billard-language'); preference = value; },
+};
+globalThis.history = { replaceState(state, unused, url) { globalThis.location = new URL(url); } };
+globalThis.document = {
+  documentElement: {},
+  querySelectorAll(selector) { return selectors[selector] ?? []; },
+  querySelector(selector) { return selectors[selector]?.[0]; },
+  createElement() { return { getContext() { return null; } }; },
+};
+await imports('assets/landing.js');
+assert.equal(preference, 'en');
+assert.equal(headline.textContent, 'Two balls. One shot.');
+assert.equal(en.attrs['aria-pressed'], 'true');
+assert.equal(group.attrs['aria-label'], 'Language');
+assert.match(String(docs.href), /lycee-biliard\/docs\/en\/index.html\?lang=en$/);
+assert.equal(email.hidden, true);
+contact.click();
+assert.equal(email.href, 'mailto:alinapijaszepesi@gmail.com');
+assert.equal(email.focused, true);
+fr.click();
+assert.equal(headline.textContent, 'Deux billes. Un coup.');
+assert.equal(preference, 'fr');
+assert.equal(location.search, '?lang=fr');
+assert.equal(location.hash, '#test');
+
+setURL('presentation/index.html?other=kept#papier-2');
+assert.equal(initialLanguage(), 'fr');
+bindLanguage(applyLanguage);
+en.click();
+assert.equal(preference, 'en');
+assert.equal(location.searchParams.get('other'), 'kept');
+assert.equal(location.hash, '#papier-2');
+
+setURL('docs/fr/?lang=invalid');
+document.documentElement.lang = 'fr';
+const switchLink = { href: 'https://example.test/lycee-biliard/docs/en/index.html?lang=en' };
+document.querySelector = selector => selector === '[data-doc-language]' ? switchLink : {};
+let redirected;
+location.replace = value => { redirected = value; };
+await imports('docs/guide.js');
+assert.equal(String(redirected), 'https://example.test/lycee-biliard/docs/en/index.html?lang=en');
+
+setURL('?lang=fr');
+globalThis.localStorage = { getItem() { throw Error(); }, setItem() { throw Error(); } };
+applyLanguage(initialLanguage());
+assert.equal(document.documentElement.lang, 'fr');
+assert.equal(initialLanguage(), 'fr');
+console.log('Language preference, docs redirect and contact DOM checks passed');
+@cspotcode
+@eslint
+@eslint-community
+@humanfs
+@humanwhocodes
+@jridgewell
+@testim
+@tootallnate
+@tsconfig
+@types
+@zeit
+acorn
+acorn-jsx
+acorn-walk
+agent-base
+ajv
+ansi-align
+ansi-regex
+ansi-styles
+anymatch
+arch
+arg
+ast-types
+async
+async-function
+async-generator-function
+asynckit
+axios
+balanced-match
+basic-auth
+basic-ftp
+binary-extensions
+boxen
+brace-expansion
+braces
+buffer-crc32
+bytes
+call-bind-apply-helpers
+call-bound
+camelcase
+chalk
+chalk-template
+chokidar
+chromedriver
+cli-boxes
+clipboardy
+color-convert
+color-name
+combined-stream
+compare-versions
+compressible
+compression
+content-disposition
+core-util-is
+corser
+create-require
+cross-spawn
+data-uri-to-buffer
+debug
+deep-extend
+deep-is
+degenerator
+delayed-stream
+diff
+docx
+dunder-proto
+eastasianwidth
+emoji-regex
+end-of-stream
+es-define-property
+es-errors
+es-object-atoms
+es-set-tostringtag
+escape-string-regexp
+escodegen
+eslint
+eslint-scope
+eslint-visitor-keys
+espree
+esprima
+esquery
+esrecurse
+estraverse
+esutils
+eventemitter3
+execa
+extract-zip
+fast-deep-equal
+fast-json-stable-stringify
+fast-levenshtein
+fast-uri
+fd-slicer
+file-entry-cache
+fill-range
+find-up
+flat-cache
+flatted
+follow-redirects
+form-data
+function-bind
+generator-function
+get-intrinsic
+get-proto
+get-stream
+get-uri
+glob-parent
+gopd
+has-flag
+has-symbols
+has-tostringtag
+hash.js
+hasown
+he
+html-encoding-sniffer
+http-proxy
+http-proxy-agent
+http-server
+https-proxy-agent
+human-signals
+iconv-lite
+ignore
+ignore-by-default
+immediate
+imurmurhash
+inherits
+ini
+ip-address
+ip-regex
+is-binary-path
+is-docker
+is-extglob
+is-fullwidth-code-point
+is-glob
+is-number
+is-port-reachable
+is-stream
+is-url
+is-wsl
+is2
+isarray
+isexe
+json-buffer
+json-schema-traverse
+json-stable-stringify-without-jsonify
+jszip
+keyv
+levn
+lie
+locate-path
+lru-cache
+make-error
+math-intrinsics
+merge-stream
+mime
+mime-db
+mime-types
+mimic-fn
+minimalistic-assert
+minimatch
+minimist
+ms
+nanoid
+natural-compare
+negotiator
+netmask
+nodemon
+normalize-path
+npm-run-path
+object-inspect
+on-headers
+once
+onetime
+opener
+optionator
+p-limit
+p-locate
+pac-proxy-agent
+pac-resolver
+pako
+path-exists
+path-is-inside
+path-key
+path-to-regexp
+pend
+picomatch
+playwright
+playwright-core
+pnpm
+portfinder
+prelude-ls
+prettier
+process-nextick-args
+proxy-agent
+proxy-from-env
+pstree.remy
+pump
+punycode
+qs
+range-parser
+rc
+readable-stream
+readdirp
+registry-auth-token
+registry-url
+require-from-string
+requires-port
+safe-buffer
+safer-buffer
+sax
+secure-compare
+semver
+serve
+serve-handler
+setimmediate
+shebang-command
+shebang-regex
+side-channel
+side-channel-list
+side-channel-map
+side-channel-weakmap
+signal-exit
+simple-update-notifier
+smart-buffer
+socks
+socks-proxy-agent
+source-map
+string-width
+string_decoder
+strip-ansi
+strip-final-newline
+strip-json-comments
+supports-color
+tcp-port-used
+to-regex-range
+touch
+ts-node
+tslib
+type-check
+type-fest
+typescript
+undefsafe
+undici-types
+union
+update-check
+uri-js
+url-join
+util-deprecate
+v8-compile-cache-lib
+vary
+whatwg-encoding
+which
+widest-line
+word-wrap
+wrap-ansi
+wrappy
+xml
+xml-js
+yarn
+yauzl
+yn
+yocto-queue
+3:## Game and simplified rules
+7:## Model assumptions and boundary conditions
+44:## Oblique collisions and the ghost ball
+52:## Paper method - work backward from the pockets
+83:## Pocket acceptance angles
+91:## Impossible configurations and solver reasons
+106:## Numerical method and energy checks
+122:## Only one solution?
+132:## Browser and tests
+136:## How it is built
+246:33. **R33.** The Maker added recessed collection wells with circular rims, verified the R28 replay against the rendered geometry, refined and split sampled solver slices at failures, and corrected the guides and deck.
+247:34. **R34.** The Reviewer requested fixes for 3D pocket visibility, the preset speed cap label and two documentation details.
+248:35. **R35b.** The Maker clarified the side-pocket angle and robustness units, and documented how the application was built.
+255:## Student exercise sheet
+ docs/en/design.md       |  98 +++++++++++++++++++++-----
+ docs/fr/conception.md   |  98 +++++++++++++++++++++-----
+ presentation/index.html | 183 +++++++++++++++++++++++++++++++++++++++++++-----
+ 3 files changed, 326 insertions(+), 53 deletions(-)
+
+exec
+/bin/bash -lc 'node --test' in /home/user/wt-r35b
+exec
+/bin/bash -lc "sed -n '/<script type=\"module\">/,+43p' presentation/index.html; cat assets/lang.js; awk -F'|' '/"'^'"\\| R/ && "'$8 !~ /rc=0/'"' process/runs.md" in /home/user/wt-r35b
+ succeeded in 0ms:
+<script type="module">
+  import { applyLanguage, bindLanguage } from '../assets/lang.js';
+  import { getTableGeometry } from '../web/js/table-geometry.js';
+  import { drawTableSvg } from '../web/js/table-svg.js';
+  import { TABLE } from '../web/js/tables.js';
+
+  drawTableSvg(document.querySelector('#pool-table'), TABLE);
+  // Rotate the bottom side pocket to face left. A ball radius is 20 SVG units.
+  const mouthX = 319;
+  const middleY = 90;
+  const scale = 20 / TABLE.R;
+  const side = getTableGeometry(TABLE).pocketCircles.find(({ name }) => name === 'bottom-middle');
+  const pocket = document.querySelector('#ghost-pocket');
+  pocket.setAttribute('cx', mouthX - side.y * scale);
+  pocket.setAttribute('cy', middleY + (side.x - TABLE.L / 2) * scale);
+  pocket.setAttribute('r', side.radius * scale);
+  const halfMouth = TABLE.sideMouth * scale / 2;
+  document.querySelector('#ghost-jaws').setAttribute('d',
+    `M319 18H349V${middleY - halfMouth}H319Z M319 ${middleY + halfMouth}H349V172H319Z`);
+
+  const translations = [...document.querySelectorAll('[data-en-html], [data-en-label]')].map(element => {
+    const isLabel = element.hasAttribute('data-en-label');
+    return {
+      element,
+      isLabel,
+      fr: isLabel ? element.getAttribute('aria-label') : element.innerHTML,
+      en: isLabel ? element.dataset.enLabel : element.dataset.enHtml,
+    };
+  });
+  bindLanguage(language => {
+    for (const translation of translations) {
+      if (translation.isLabel) translation.element.setAttribute('aria-label', translation[language]);
+      else translation.element.innerHTML = translation[language];
+    }
+    applyLanguage(language);
+  });
+
+  const slides = [...document.querySelectorAll('.slide')];
+  const navigation = document.querySelector('nav');
+  const previous = document.querySelector('#previous');
+  const next = document.querySelector('#next');
+  const counter = document.querySelector('#counter');
+  let current = Math.max(0, slides.findIndex(slide => '#' + slide.id === location.hash));
+
+const storageKey = 'lycee-billard-language';
+const isLanguage = value => value === 'fr' || value === 'en';
+const frenchText = new WeakMap();
+
+export function initialLanguage(fallback = 'fr') {
+  const requested = new URLSearchParams(location.search).get('lang');
+  if (isLanguage(requested)) return requested;
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (isLanguage(saved)) return saved;
+  } catch {
+    // Private browsing or browser settings can prevent storage access.
+  }
+  return fallback;
+}
+
+export function languageURL(path, language) {
+  const url = new URL(path, location.href);
+  url.searchParams.set('lang', language);
+  return url;
+}
+
+export function applyLanguage(language) {
+  try {
+    localStorage.setItem(storageKey, language);
+  } catch {
+    // Links and the current URL still carry the preference.
+  }
+  const url = languageURL(location.href, language);
+  if (url.href !== location.href) history.replaceState(history.state, '', url);
+  document.documentElement.lang = language;
+  for (const button of document.querySelectorAll('button[data-language]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.language === language));
+  }
+  for (const group of document.querySelectorAll('[data-language-group]')) {
+    group.setAttribute('aria-label', language === 'fr' ? 'Langue' : 'Language');
+  }
+  for (const element of document.querySelectorAll('[data-en]')) {
+    if (!frenchText.has(element)) frenchText.set(element, element.textContent);
+    element.textContent = language === 'en' ? element.dataset.en : frenchText.get(element);
+  }
+  for (const link of document.querySelectorAll('[data-local-link]')) {
+    link.href = languageURL(link.dataset.localLink.replace('{lang}', language), language);
+  }
+}
+
+export function bindLanguage(render, fallback) {
+  for (const button of document.querySelectorAll('button[data-language]')) {
+    button.addEventListener('click', () => render(button.dataset.language));
+  }
+  render(initialLanguage(fallback));
+}
+| Round | Role | Start (UTC) | End (UTC) | Seconds | Codex tokens | Exit |
+| R2 | maker | 2026-12-06T13:41:30Z | 2026-12-06T13:51:36Z | 606 | - | aborted: codex waited on stdin, rerun as R3 |
+
+ succeeded in 22174ms:
+TAP version 13
+# Subtest: tests/acceptance.test.mjs
+ok 1 - tests/acceptance.test.mjs
+  ---
+  duration_ms: 102.169949
+  type: 'test'
+  ...
+# Subtest: tests/engine.test.mjs
+ok 2 - tests/engine.test.mjs
+  ---
+  duration_ms: 22235.344988
+  type: 'test'
+  ...
+# Subtest: tests/layout.test.mjs
+ok 3 - tests/layout.test.mjs
+  ---
+  duration_ms: 82.810067
+  type: 'test'
+  ...
+# Subtest: tests/pocket-replay.test.mjs
+ok 4 - tests/pocket-replay.test.mjs
+  ---
+  duration_ms: 520.323113
+  type: 'test'
+  ...
+# Subtest: tests/solver-families.test.mjs
+ok 5 - tests/solver-families.test.mjs
+  ---
+  duration_ms: 10577.63244
+  type: 'test'
+  ...
+# Subtest: tests/table-svg.test.mjs
+ok 6 - tests/table-svg.test.mjs
+  ---
+  duration_ms: 61.374559
+  type: 'test'
+  ...
+# Subtest: tests/tables.test.mjs
+ok 7 - tests/tables.test.mjs
+  ---
+  duration_ms: 3696.060018
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 8 - tests/view2d.test.mjs
+  ---
+  duration_ms: 40.93905
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 22266.344926
+
+exec
+/bin/bash -lc "python - <<'PY'
+from pathlib import Path
+import re
+p = Path('presentation/index.html')
+s = p.read_text().replace('.build-diagram rect', '.build-figure{min-width:0}\\n.build-diagram rect',1)
+s = s.replace('.build-slide{font-size:1rem}svg', '.build-slide{font-size:1rem}.build-figure{overflow-x:auto}.build-figure .build-diagram{min-width:650px;max-height:none}svg')
+s = re.sub(r'  (<svg class=\"build-diagram\".*?</svg>)', r'  <figure class=\"build-figure\" tabindex=\"0\">\\n    \\1\\n  </figure>', s, flags=re.S)
+s = s.replace('    </svg>\\n  </figure>', '    </svg>\\n  </figure>')
+lines=s.splitlines()
+inside=False
+for i,line in enumerate(lines):
+    if line.startswith('    <svg class=\"build-diagram\"'):
+        inside=True
+        continue
+    if inside:
+        lines[i]='  '+line
+        if line=='  </svg>':
+            inside=False
+p.write_text('\\n'.join(lines)+'\\n')
+for path in [Path('docs/en/design.md'), Path('docs/fr/conception.md')]:
+    original = path.read_text()
+    path.write_text(original.replace('and "'`robustness` with `robustness.angleDegrees`'"', 'and two margins, "'`robustness.angleDegrees`'"').replace('et ses marges "'`robustness` avec `robustness.angleDegrees`'"','et deux marges, "'`robustness.angleDegrees`'"'))
+PY
+cat > /tmp/r35b-dom.mjs <<'JS'
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
+import he from '/opt/node-tools/node_modules/he/he.js';
+
+const file = resolve('presentation/index.html');
+const html = await readFile(file, 'utf8');
+const decode = value => he.decode(value);
+const element = (attrs = {}, innerHTML = '') => ({
+  attrs, innerHTML, dataset: {}, hidden: false, listeners: {},
+  getAttribute(name) { return this.attrs[name] },
+  setAttribute(name, value) { this.attrs[name] = value },
+  hasAttribute(name) { return name in this.attrs },
+  addEventListener(name, handler) { this.listeners[name] = handler },
+});
+const slides = [...html.matchAll(/<section class=\"slide["'^"]*" id="([''^"]+)"/g)].map(([,id]) => Object.assign(element(), {id}));
+const translations = [...html.matchAll(/<(['"\\w-]+)(["'^>]*?'"\\bdata-en-(?:label|html)=\"["'^"]*"[''^>]*)>([''^<]*)/g)].map(([,tag,attributes,content]) => {
+  const attrs = Object.fromEntries([...attributes.matchAll(/(['"\\w-]+)=\"(["'^"]*)"/g)].map(([,name,value]) => [name,decode(value)]));
+  return Object.assign(element(attrs,content), {tag,dataset:{enHtml:attrs['"'data-en-html'],enLabel:attrs['data-en-label']}});
+});
+const button = language => Object.assign(element(), {dataset:{language}});
+const fr = button('fr'), en = button('en');
+const [nav, previous, next, counter, main, pocket, jaws] = Array.from({length:7}, () => element());
+const nodes = {nav, '#previous':previous, '#next':next, '#counter':counter, main, '#ghost-pocket':pocket, '#ghost-jaws':jaws};
+globalThis.location = new URL('https://example.test/lycee-biliard/presentation/index.html?lang=fr#architecture');
+globalThis.history = {replaceState(_, __, url) { globalThis.location = new URL(url, location); }};
+globalThis.document = Object.assign(element(), {
+  documentElement: {},
+  querySelector(selector) { return nodes[selector]; },
+  querySelectorAll(selector) {
+    return {'.slide':slides, '[data-en-html], [data-en-label]':translations, 'button[data-language]':[fr,en]}[selector] ?? [];
+  },
+});
+globalThis.window = Object.assign(element(), {scrollTo(){}, getSelection(){ return null; }});
+let script = html.match(/<script type=\"module\">([\\s\\S]+?)<\\/script>/)[1];
+script = script.replace('drawTableSvg(document.querySelector(\\'#pool-table\\'), TABLE);', '');
+script = script.replace(/from '(\\.\\.["'^'"']+)'/g, (_,link) => \"from '\" + new URL(link,pathToFileURL(file)).href + \"'\");
+await import('data:text/javascript;base64,' + Buffer.from(script).toString('base64'));
+const active = () => slides.filter(slide => "'!slide.hidden).map(slide => slide.id);
+const heading = translations.find(el => el.tag === '"'h2' && el.innerHTML === 'Comment l’application est construite');
+const svgText = translations.find(el => el.tag === 'text' && el.innerHTML === 'Placement → état');
+const diagram = translations.find(el => el.tag === 'svg' && el.attrs['aria-label'].startsWith('Flux des données'));
+assert.deepEqual(active(),['architecture']);
+assert.equal(counter.textContent,'21 / 27');
+en.listeners.click();
+assert.equal(heading.innerHTML,'How it is built');
+assert.equal(svgText.innerHTML,'Layout → state');
+assert.match(diagram.attrs['aria-label'],/"'^Data flow/);
+assert.equal(location.search,'"'?lang=en');
+fr.listeners.click();
+assert.equal(svgText.innerHTML,'Placement → état');
+assert.equal(document.documentElement.lang,'fr');
+next.listeners.click();
+assert.deepEqual(active(),['outils']);
+main.listeners.click({target:{closest: selector => selector === '.slide'}});
+assert.deepEqual(active(),['flux-de-travail']);
+previous.listeners.click();
+assert.deepEqual(active(),['outils']);
+location.hash = '#projet';
+window.listeners.hashchange();
+assert.deepEqual(active(),['projet']);
+document.listeners.keydown({key:'End',preventDefault(){}});
+assert.equal(counter.textContent,'27 / 27');
+assert.equal(next.disabled,true);
+console.log('Deck DOM checks passed for bilingual headings, SVG, 27-slide counter, keyboard, clicks and hash.');
+JS
+node /tmp/r35b-dom.mjs
+git diff --check
+git status --short" in /home/user/wt-r35b
+ succeeded in 14ms:
+Deck DOM checks passed for bilingual headings, SVG, 27-slide counter, keyboard, clicks and hash.
+ M docs/en/design.md
+ M docs/fr/conception.md
+ M presentation/index.html
+
+exec
+/bin/bash -lc "python - <<'PY'
+from pathlib import Path
+p=Path('presentation/index.html')
+s=p.read_text()
+s=s.replace('>Demande du propriétaire</text>', '>Demande initiale</text>')
+s=s.replace('data-en-html=\"Approved → push to main\">Approuvé → push sur main', 'data-en-html=\"Approved\">Approuvé</text>\\n      <text x=\"490\" y=\"208\" text-anchor=\"middle\" data-en-html=\"Push to main\">Push sur main').replace('x=\"490\" y=\"201.5\" text-anchor=\"middle\" data-en-html=\"Approved\"', 'x=\"490\" y=\"187\" text-anchor=\"middle\" data-en-html=\"Approved\"')
+s=s.replace(\"    const target = {\\n      ArrowLeft\", \"    if (event.target?.matches?.('.build-figure') && ['ArrowLeft', 'ArrowRight'].includes(event.key)) return;\\n    const target = {\\n      ArrowLeft\")
+p.write_text(s)
+PY
+rg -n 'Approved|Push to main|Demande initiale|build-figure' presentation/index.html
+node /tmp/r35b-dom.mjs
+git diff --check
+rg -n '[–—]' presentation docs" in /home/user/wt-r35b
+ exited 1 in 0ms:
+27:.build-figure{min-width:0}
+60:@media (max-width:740px){main{display:block;padding:.5rem .5rem 4.4rem}.slide{width:100%;min-height:calc(100svh - 5rem);aspect-ratio:auto;padding:1.2rem;gap:.85em}.grid,.cards{grid-template-columns:1fr}.build-slide{font-size:1rem}.build-figure{overflow-x:auto}.build-figure .build-diagram{min-width:650px;max-height:none}svg{max-height:32vh}h1{font-size:3em}}
+351:  <figure class="build-figure" tabindex="0">
+392:  <figure class="build-figure" tabindex="0">
+419:  <figure class="build-figure" tabindex="0">
+422:      <text x="90" y="41.5" text-anchor="middle" data-en-html="Owner request">Demande initiale</text>
+437:      <text x="490" y="187" text-anchor="middle" data-en-html="Approved">Approuvé</text>
+438:      <text x="490" y="208" text-anchor="middle" data-en-html="Push to main">Push sur main</text>
+458:  <figure class="build-figure" tabindex="0">
+487:  <figure class="build-figure" tabindex="0">
+603:    if (event.target?.matches?.('.build-figure') && ['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+Deck DOM checks passed for bilingual headings, SVG, 27-slide counter, keyboard, clicks and hash.
+
+codex
+Fixed R34 items 3 and 4. The deck gives the side-pocket minimum as 16.6° for pool and 19.47° for 12 ft snooker. Both guides specify `robustness.angleDegrees` in degrees and `robustness.speed` in m/s.
+
+Added six bilingual slides with inline SVG diagrams, covering the application architecture, development tools, review workflow, repository structure, and R34 timeline and figures. Both guides mirror the section and include the updated project history.
+
+All eight `node --test` files passed. A DOM check verified language switching, SVG label translation, navigation, and the 27-slide counter. The sandbox blocked Chrome startup and the escalation request was rejected, so visual rendering remains unverified.
+
+Changes are limited to `presentation/` and `docs/`. No commit was made.
+tokens used
+54,082
+Fixed R34 items 3 and 4. The deck gives the side-pocket minimum as 16.6° for pool and 19.47° for 12 ft snooker. Both guides specify `robustness.angleDegrees` in degrees and `robustness.speed` in m/s.
+
+Added six bilingual slides with inline SVG diagrams, covering the application architecture, development tools, review workflow, repository structure, and R34 timeline and figures. Both guides mirror the section and include the updated project history.
+
+All eight `node --test` files passed. A DOM check verified language switching, SVG label translation, navigation, and the 27-slide counter. The sandbox blocked Chrome startup and the escalation request was rejected, so visual rendering remains unverified.
+
+Changes are limited to `presentation/` and `docs/`. No commit was made.
