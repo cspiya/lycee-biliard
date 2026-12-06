@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { TABLE, createState, shoot, simulate } from '../web/js/physics.js';
+import { cutAngle, ghostBall, solve } from '../web/js/solver.js';
+
+const acceleration = TABLE.mu * TABLE.g;
+
+function near(actual, expected, tolerance = 1e-8) {
+  assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} differs from ${expected}`);
+}
+
+function obliqueImpact() {
+  const state = createState([
+    { id: 'cue', x: 0.4, y: 0.6 },
+    { id: 'b1', x: 0.8, y: 0.63 },
+    { id: 'b2', x: 2, y: 0.8 },
+  ]);
+  const shot = shoot(state, 0, 2);
+  const event = simulate(shot).events.find(event => event.type === 'ball');
+  assert.deepEqual(event.ids, ['cue', 'b1']);
+  assert.equal(state.balls[0].vx, 0);
+  assert.equal(shot.balls[0].vx, 2);
+  return event.data;
+}
+
+test('an oblique collision conserves vector momentum and kinetic energy', () => {
+  const { before, after } = obliqueImpact();
+  const momentum = (pair, axis) => TABLE.m * (pair[0][axis] + pair[1][axis]);
+  const energy = pair => 0.5 * TABLE.m * (pair[0].speed ** 2 + pair[1].speed ** 2);
+  near(momentum(before, 'vx'), momentum(after, 'vx'));
+  near(momentum(before, 'vy'), momentum(after, 'vy'));
+  near(energy(before), energy(after));
+});
+
+test('outgoing velocities are perpendicular after an oblique hit on a stationary ball', () => {
+  const { after: [cue, object], cutAngle: angle } = obliqueImpact();
+  assert.ok(cue.speed > 0 && object.speed > 0);
+  near(cue.vx * object.vx + cue.vy * object.vy, 0);
+  near(angle, Math.asin(0.03 / (2 * TABLE.R)));
+});
+
+test('a cushion reverses and scales only the normal component', () => {
+  const state = createState([{ id: 'cue', x: 0.2, y: 0.6 }]);
+  const event = simulate(shoot(state, Math.PI - 0.25, 1)).events.find(event => event.type === 'cushion');
+  assert.deepEqual(event.ids, ['cue']);
+  assert.equal(event.data.rail, 'left');
+  near(event.data.after.vx, -TABLE.e * event.data.before.vx);
+  near(event.data.after.vy, event.data.before.vy);
+});
+
+test('friction stops a ball at the analytic distance and time', () => {
+  const state = createState([{ id: 'cue', x: 0.3, y: 0.6 }]);
+  const speed = 0.4;
+  const result = simulate(shoot(state, 0, speed), { recordEvery: 0.03 });
+  near(result.final.balls[0].x, 0.3 + speed ** 2 / (2 * acceleration));
+  near(result.final.t, speed / acceleration);
+  assert.equal(result.final.balls[0].vx, 0);
+  assert.deepEqual(result.events.map(event => event.type), ['stop']);
+  near(result.frames[1].t, 0.03);
+  near(result.frames.at(-1).t, result.final.t);
+});
+
+test('a side pocket can capture a ball after it crosses the cushion line through the mouth', () => {
+  const state = createState([{ id: 'cue', x: TABLE.L / 2 + 0.055, y: 0.25 }]);
+  const result = simulate(shoot(state, -Math.PI / 2, 1), { dt: 0.5 });
+  assert.deepEqual(result.events.map(event => event.type), ['pocket']);
+  assert.equal(result.events[0].pocket, 'bottom-middle');
+  const ball = result.final.balls[0];
+  assert.equal(ball.potted, true);
+  assert.ok(ball.y < TABLE.R);
+  near(Math.hypot(ball.x - TABLE.L / 2, ball.y), 0.06);
+});
+
+test('two moving balls collide at finite-radius contact even with a large dt', () => {
+  const state = createState([{ id: 'cue', x: 0.4, y: 0.6 }, { id: 'b1', x: 1, y: 0.62 }]);
+  state.balls[0].vx = 6;
+  state.balls[1].vx = -4;
+  const event = simulate(state, { dt: 0.5, tMax: 0.1 }).events[0];
+  assert.equal(event.type, 'ball');
+  const [a, b] = event.data.positions;
+  near(Math.hypot(a.x - b.x, a.y - b.y), 2 * TABLE.R);
+  const closingDistance = 0.6 - Math.sqrt((2 * TABLE.R) ** 2 - 0.02 ** 2);
+  near(10 * event.t - acceleration * event.t ** 2, closingDistance);
+});
+
+function doublePotLayout() {
+  const b2 = { id: 'b2', x: 2, y: 0.32 };
+  const secondGhost = ghostBall(b2, TABLE.pockets[2]);
+  return createState([
+    { id: 'cue', x: 0.95, y: secondGhost.y - 0.32 },
+    { id: 'b1', x: 1.27, y: secondGhost.y + 2 * TABLE.R },
+    b2,
+  ]);
+}
+
+test('the solver finds a verified two-pocket shot', () => {
+  const state = doublePotLayout();
+  const [cue, b1] = state.balls;
+  near(cutAngle(cue, b1, TABLE.pockets[4]), Math.PI / 4);
+  const solution = solve(state);
+  assert.equal(solution.success, true);
+  assert.equal(solution.reason, null);
+  assert.ok(solution.best.speed <= 6);
+  const replay = simulate(shoot(state, solution.best.angle, solution.best.speed));
+  assert.equal(replay.events[0].type, 'ball');
+  assert.ok(replay.events[0].ids.includes('cue'));
+  assert.deepEqual(replay.final.balls.map(ball => ball.potted), [false, true, true]);
+});
+
+test('the solver diagnoses an impossible shot under a speed cap', () => {
+  const solution = solve(doublePotLayout(), { maxSpeed: 0.5 });
+  assert.equal(solution.success, false);
+  assert.equal(solution.best, null);
+  assert.equal(solution.reason, 'speed_limit');
+});
