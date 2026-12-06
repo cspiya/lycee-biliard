@@ -2,7 +2,7 @@
 
 ## Game and simplified rules
 
-This six-pocket American pool simulation is designed for French Terminale mathematics and physics-chemistry students. There are exactly three balls, the white cue ball (`cue`) and two object balls (`b1` and `b2`). Choose a direction and a launch speed of at most $6\ \mathrm{m/s}$. The cue ball must hit an object ball first among the balls it contacts, both object balls must be potted in the same shot, and the cue ball must stay on the table. Cushion rebounds are allowed.
+This six-pocket American pool simulation is designed for French Terminale mathematics and physics-chemistry students. There are exactly three balls, the white cue ball (`cue`) and two object balls (`b1` and `b2`). Choose a direction and a launch speed of at most $6\ \mathrm{m/s}$. The cue ball must hit an object ball first among the balls it contacts, both object balls must be potted in the same shot, and the cue ball must stay on the table. The cue ball may rebound off cushions before its first ball contact.
 
 ## Model assumptions and boundary conditions
 
@@ -73,12 +73,12 @@ A paper check can prove that a specified route is impossible. To exclude all rou
 2. **Incompatible exit directions.** Put $b1$ at $(1.27,0.500-2R)$ and $b2$ at $(1.27,0.800+2R)$. Assign $b1$ to the bottom side pocket and $b2$ to the top side pocket. For the cue to pot $b1$ first and then hit $b2$ directly, its path would have to go from $G_1=(1.27,0.500)$ to $G_2=(1.27,0.800)$, a vertical leg of $0.300\ \mathrm m$. The first hit sends $b1$ vertically downward, so the cue either stops or goes horizontally. The required rays form $180^\circ$, whereas the two nonzero outgoing rays must form $90^\circ$. This route fails the `ninety_degree_rule`.
 3. **Speed limit.** Keep $b1$ from the worked example and put the cue at $(0.870,0.504)$. On the direct route to the bottom side pocket via $G_1$, $G_1-C=(0.400,-0.00400)\ \mathrm m$. Here $\theta=89.4^\circ$ and $\cos\theta=0.0100$. To give $b1$ the required $0.336\ \mathrm{m/s}$, the cue needs $33.6\ \mathrm{m/s}$ at impact and thus more than $6\ \mathrm{m/s}$ at launch. This route fails the `speed_limit`.
 
-A required ghost centre beyond a solid cushion contact line can rule out a direct approach to a rail-frozen object (`cushion_frozen`). The pocket mouths are exceptions to the solid boundary. The solver can return an identified constraint or `not_found` when its search finds no successful shot. That search result alone cannot certify global impossibility in a continuous space of shots.
+A required ghost centre beyond a solid cushion contact line can rule out a direct approach to a rail-frozen object (`cushion_frozen`). The pocket mouths are exceptions to the solid boundary. These geometric diagnoses describe specific routes and require a verified constraint. The solver can certify `speed_limit` for the whole layout with the energy bound below. If it finds no successful shot and has no certified cause, it reports “no shot found by the search” (`not_found`).
 
-A lower launch cap also gives examples where every shot is impossible. Before the first impact, the cue must travel at least the distance to the nearest object centre minus $2R$. Each object must travel at least its distance to the nearest capture circle. Let $D$ be the sum of these three minimum distances. Friction dissipates at least $mu mgD$, so any launch speed below $sqrt{2mu gD}$ is insufficient, regardless of pocket choice or rebounds.
+A lower launch cap also gives examples where every shot is impossible. Before the first impact, the cue must travel at least the distance to the nearest object centre minus $2R$. Each object must travel at least its distance to the nearest capture circle. Let $D$ be the sum of these three minimum distances. Friction dissipates at least $\mu mgD$, so any launch speed below $\sqrt{2\mu gD}$ is insufficient, regardless of pocket choice or rebounds.
 
-- For the worked layout with a cap of $0.600 mathrm{m/s}$, the three minimum distances are $0.385$, $0.383$ and $0.624 mathrm m$. Their sum is $D=1.39 mathrm m$ and the speed bound is $0.640 mathrm{m/s}$. Every shot under this cap fails.
-- Put the cue at $(0.300,0.635)$ and the objects at $(1.27,0.635)$ and $(2.24,0.635)$. The three minimum distances are $0.913$, $0.575$ and $0.647 mathrm m$. Their sum is $D=2.14 mathrm m$ and the speed bound is $0.793 mathrm{m/s}$. A cap of $0.750 mathrm{m/s}$ makes every shot impossible.
+- For the worked layout with a cap of $0.600\ \mathrm{m/s}$, the three minimum distances are $0.385$, $0.383$ and $0.624\ \mathrm{m}$. Their sum is $D=1.39\ \mathrm{m}$ and the speed bound is $0.640\ \mathrm{m/s}$. Every shot under this cap fails.
+- Put the cue at $(0.300,0.635)$ and the objects at $(1.27,0.635)$ and $(2.24,0.635)$. The three minimum distances are $0.913$, $0.575$ and $0.647\ \mathrm{m}$. Their sum is $D=2.14\ \mathrm{m}$ and the speed bound is $0.793\ \mathrm{m/s}$. A cap of $0.750\ \mathrm{m/s}$ makes every shot impossible.
 
 ## Numerical method and energy checks
 
@@ -90,20 +90,23 @@ The quadratic is exact for constant relative velocity. With friction and a stati
 
 Check total momentum and $E_k=\tfrac12m\sum_i\|\mathbf v_i\|^2$ immediately before and after each ball-ball impact. Friction removes $\mu mg\ell$ on a leg of length $\ell$ and a cushion removes $\tfrac12m(1-e^2)(v_n^-)^2$. Account for the energy of a potted ball when it leaves the set of active balls. Use these terms to check the energy balance across a run.
 
-The solver searches cue angles and speeds up to $6\ \mathrm{m/s}$ and tests candidate shots with the simulator. A successful candidate pots both objects, makes an object the first ball hit and avoids a cue scratch. The solver reports its best successful candidate if any, an event trace for that shot and how many candidates it evaluated.
+The solver searches direct routes and routes with one cushion rebound before the first ball contact. It explores cue angles and speeds up to $6\ \mathrm{m/s}$ and tests candidate shots with the simulator. A successful candidate pots both objects, makes an object the first ball hit and keeps the cue ball on the table. The solver reports its best successful candidate if any, an event trace for that shot and how many candidates it evaluated.
 
 ## Browser and tests
 
-The site uses plain HTML, CSS and JavaScript ES modules, with a Canvas 2D top view and a Three.js 3D view with OrbitControls. An import map loads Three.js 0.170.0 and its add-ons from a CDN. The physics module uses no DOM and runs in the browser or in Node.js 18 and later. Use `node --test` from the repository root for the test suite. There is no build step. GitHub Pages serves the site from the repository root, so internal links use relative paths.
+The site uses plain HTML, CSS and JavaScript ES modules, with a Canvas 2D top view and a Three.js 3D view with OrbitControls. An import map loads Three.js 0.170.0 and its add-ons from a CDN. The physics module uses no DOM and runs in the browser or in Node.js 18 and later. Use `node --test` from the repository root for the test suite. There is no build step. GitHub Pages serves the repository root with Jekyll disabled. The guide pages load their Markdown and render the equations in the browser. Internal links use relative paths.
 
 ## How this project was made
 
-1. A project coordinator Claude (Anthropic) discussed the goals with the owner. A separate thread Claude orchestrated the work and provided a shared interface contract.
-2. Four OpenAI Codex CLI MAKER agents worked in parallel on the engine, UI, documentation and presentation, each in its own Git worktree and branch.
-3. Codex CLI agents did all the writing in two roles. The MAKER wrote and fixed the deliverables. An independent REVIEWER checked them, listed required fixes, and approved them or requested another round. This cycle repeated until approval.
-4. The parallel work was then merged. Claude Code ran in an Anthropic cloud container. Git and GitHub managed the work, and GitHub Pages hosts the site.
+Claude (Anthropic) coordinated the project and defined the shared interface. Codex worked in two roles. Makers produced and revised the deliverables. An independent Reviewer checked the work and requested fixes or approved it.
 
-The run log tracks elapsed time and tokens per Codex run. The prompt directory contains the exact prompts. [Run log](../../process/runs.md) · [Prompts](../../process/prompts/)
+1. **R1.** A Maker designed the project.
+2. **R2.** The Maker run was aborted after Codex waited on standard input (`stdin`).
+3. **R3.** Four Makers worked in parallel on the engine, UI, documentation and slides, each in a separate Git worktree. Their changes were merged.
+4. **R4.** The Reviewer requested six changes.
+5. **R5.** Two Makers are applying the fixes in parallel. Further Reviewer rounds will follow.
+
+The project records include the exact prompts, reviews and the run log with elapsed time and Codex token counts. [Project records](../../process/index.html)
 
 | Project total | Value |
 | --- | --- |

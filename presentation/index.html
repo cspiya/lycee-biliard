@@ -91,9 +91,9 @@ nav{display:none}.demo{background:#fff;color:#075639}
   <h2>Les règles du défi</h2>
   <ul>
     <li>La queue frappe une seule bille, la blanche <code>cue</code>.</li>
-    <li>Le premier contact de la blanche doit être avec <code>b1</code> ou <code>b2</code>.</li>
+    <li>La première bille touchée par la blanche doit être <code>b1</code> ou <code>b2</code>.</li>
     <li>Les deux billes objets doivent tomber dans une poche. La blanche doit rester sur la table.</li>
-    <li>La vitesse de départ est limitée à 6 m/s. Après le premier contact, les bandes peuvent modifier les trajectoires.</li>
+    <li>La vitesse de départ est limitée à 6 m/s. Les rebonds sur les bandes sont permis, même avant le premier choc entre billes.</li>
   </ul>
 </section>
 
@@ -265,35 +265,35 @@ nav{display:none}.demo{background:#fff;color:#075639}
   <h2>Pourquoi un plan de tir peut échouer</h2>
   <div class="table-wrap">
     <table>
-      <thead><tr><th scope="col">Diagnostic</th><th scope="col">Exemple de contrainte</th></tr></thead>
+      <thead><tr><th scope="col">Cause ou résultat</th><th scope="col">Exemple de contrainte</th></tr></thead>
       <tbody>
         <tr><td><code>blocked</code></td><td>Une bille intercepte le trajet vers le contact visé.</td></tr>
         <tr><td><code>ninety_degree_rule</code></td><td>La suite voulue pour la blanche est incompatible avec la tangente après le choc.</td></tr>
-        <tr><td><code>speed_limit</code></td><td>Le trajet envisagé demande plus de 6 m/s au départ.</td></tr>
-        <tr><td><code>cushion_frozen</code></td><td>Pour une bille collée à la bande, le centre fantôme nécessaire peut se trouver hors de la zone accessible.</td></tr>
-        <tr><td><code>not_found</code></td><td>La recherche n'a trouvé aucun tir valide dans les essais effectués.</td></tr>
+        <tr><td><code>speed_limit</code></td><td>La borne énergétique dépasse la vitesse de lancer autorisée.</td></tr>
+        <tr><td><code>cushion_frozen</code></td><td>Le centre fantôme visé se trouve au-delà d’une bande pleine.</td></tr>
+        <tr><td><code>not_found</code></td><td>Aucun tir trouvé par la recherche.</td></tr>
       </tbody>
     </table>
   </div>
-  <p class="note">Pour prouver qu'un placement est insoluble, il faut exclure toutes les trajectoires autorisées.</p>
+  <p class="note">Le solveur annonce une cause seulement si elle est certifiée. Une contrainte géométrique concerne le trajet vérifié.</p>
 </section>
 
 <section class="slide" id="simulation">
   <h2>La simulation numérique</h2>
   <ul>
-    <li>Un pas de 0,001 s fait avancer les centres et réduit la vitesse. Entre des images espacées de 0,01 s, plusieurs pas peuvent s'écouler.</li>
-    <li>Pour localiser un contact à l'intérieur d'un pas, on peut approximer les vitesses comme constantes. Avec la séparation initiale <b>r</b> et la vitesse relative <b>u</b>, on cherche le premier instant d'approche dans le pas.</li>
+    <li>Le moteur avance d’un événement au suivant. Par défaut, <code>dt</code> vaut 0,001 s et règle la tolérance de recherche des racines. Les images sont espacées de 0,01 s.</li>
+    <li>Avec le frottement, le moteur résout le contact avec une bille immobile en fonction de la distance parcourue. Pour deux billes mobiles, il isole les racines d’une équation du quatrième degré.</li>
   </ul>
-  <p class="formula">‖<b>r</b> + τ<b>u</b>‖² = (2<i>R</i>)²<br>‖<b>u</b>‖²τ² + 2(<b>r</b> · <b>u</b>)τ + ‖<b>r</b>‖² − 4<i>R</i>² = 0</p>
+  <p class="formula">Avec la séparation initiale <b>r</b> et la vitesse relative constante <b>u</b>, le contact vérifie<br>‖<b>r</b> + τ<b>u</b>‖² = (2<i>R</i>)²<br>‖<b>u</b>‖²τ² + 2(<b>r</b> · <b>u</b>)τ + ‖<b>r</b>‖² − 4<i>R</i>² = 0</p>
   <p>On compare Σ ½<i>mv</i>² juste avant et juste après le choc élastique, à la précision numérique près. Entre les chocs, le frottement réduit l'énergie.</p>
 </section>
 
 <section class="slide" id="solveur">
   <h2>Le solveur essaie des tirs</h2>
   <ol>
-    <li>Explorer des couples (angle, vitesse) avec une vitesse initiale au plus égale à 6 m/s.</li>
+    <li>Explorer des couples (angle, vitesse) jusqu’à 6 m/s, sur des trajets directs ou avec un rebond avant le premier choc entre billes.</li>
     <li>Simuler chaque candidat et lire le journal des premiers contacts, rebonds et empochages.</li>
-    <li>Retenir les tirs respectant les règles du défi. Afficher un meilleur tir avec ses événements, ou un diagnostic d'échec.</li>
+    <li>Retenir les tirs respectant les règles du défi. Afficher un meilleur tir avec ses événements, une cause d’échec certifiée ou « Aucun tir trouvé par la recherche ».</li>
   </ol>
   <p class="note">Le compteur des tirs évalués donne la taille de la recherche.</p>
 </section>
@@ -310,8 +310,10 @@ nav{display:none}.demo{background:#fff;color:#075639}
   <div class="cards">
     <p class="card"><strong>Coordination</strong> Claude a coordonné le projet et défini le cadre commun.</p>
     <p class="card"><strong>Production et relecture</strong> Des agents Codex ont travaillé avec les rôles Maker et Reviewer.</p>
-    <p class="card"><strong>Intégration</strong> Travail en parallèle sur quatre branches et publication avec GitHub Pages.</p>
-    <p class="card"><strong>Totaux</strong> Temps de travail et nombre de tests : à compléter.</p>
+    <p class="card"><strong>R1 et R2</strong> Conception par un Maker, puis tour Maker interrompu après une attente de Codex sur <code>stdin</code>.</p>
+    <p class="card"><strong>R3</strong> Quatre Makers en parallèle sur des arbres de travail Git distincts. Moteur, interface, documentation et diapositives.</p>
+    <p class="card"><strong>R4 et R5</strong> Six corrections demandées par le Reviewer, puis deux Makers en parallèle. D’autres tours de relecture suivront.</p>
+    <p class="card"><strong>Totaux à compléter</strong> Durée, jetons Codex et nombre de tours de relecture et de correction.</p>
   </div>
 </section>
 
