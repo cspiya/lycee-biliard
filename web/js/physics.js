@@ -1,48 +1,8 @@
-const L = 2.54;
-const W = 1.27;
-const R = 0.028575;
-
-const CORNER_MOUTH = 0.1159;
-const SIDE_MOUTH = 0.1286;
-const cornerInset = CORNER_MOUTH / Math.SQRT2;
-
-// The mouth joins the two cushion noses. The well extends only behind it.
-const pockets = [0, W].flatMap(y => {
-  const inwardY = y === 0 ? 1 : -1;
-  const name = y === 0 ? 'bottom' : 'top';
-  return [0, L / 2, L].map(x => {
-    const side = x === L / 2;
-    const inwardX = x === 0 ? 1 : -1;
-    const a = side ? { x: x - SIDE_MOUTH / 2, y } : { x: x + inwardX * cornerInset, y };
-    const b = side ? { x: x + SIDE_MOUTH / 2, y } : { x, y: y + inwardY * cornerInset };
-    const midpoint = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-    return {
-      x, y: side ? y - inwardY * R / 2 : y,
-      rc: (side ? SIDE_MOUTH : CORNER_MOUTH) / 2, // nominal mouth half-width
-      name: name + (side ? '-middle' : x === 0 ? '-left' : '-right'),
-      mouth: { a, b, midpoint, width: side ? SIDE_MOUTH : CORNER_MOUTH,
-        outward: side ? { x: 0, y: -inwardY } : { x: -inwardX / Math.SQRT2, y: -inwardY / Math.SQRT2 } },
-    };
-  });
-});
-
-const rails = [
-  { axis: 'x', edge: 0, outward: -1, name: 'left', spans: [[cornerInset, W - cornerInset]] },
-  { axis: 'x', edge: L, outward: 1, name: 'right', spans: [[cornerInset, W - cornerInset]] },
-  ...[0, W].map(edge => ({
-    axis: 'y', edge, outward: edge === 0 ? -1 : 1, name: edge === 0 ? 'bottom' : 'top',
-    spans: [[cornerInset, L / 2 - SIDE_MOUTH / 2], [L / 2 + SIDE_MOUTH / 2, L - cornerInset]],
-  })),
-].map(rail => ({ ...rail, line: rail.edge - rail.outward * R, along: rail.axis === 'x' ? 'y' : 'x' }));
-
-export const TABLE = {
-  L, W, R, m: 0.17, mu: 0.015, g: 9.81, e: 0.9,
-  noseHeight: 0.635 * 2 * R, pockets, rails,
-};
+import { TABLE } from './tables.js';
+export { TABLE };
 
 const EPS = 1e-9;
 const SIMULTANEOUS_TOLERANCE = 1e-9; // seconds
-const DIAMETER = 2 * R;
 
 export function distanceToMouth(point, { a, b, width }) {
   const fraction = ((point.x - a.x) * (b.x - a.x) + (point.y - a.y) * (b.y - a.y)) / width ** 2;
@@ -50,15 +10,15 @@ export function distanceToMouth(point, { a, b, width }) {
   return Math.hypot(point.x - a.x - t * (b.x - a.x), point.y - a.y - t * (b.y - a.y));
 }
 
-export function createState(balls) {
+export function createState(balls, table = TABLE) {
   return {
-    t: 0,
+    t: 0, table,
     balls: balls.map(({ id, x, y }) => ({ id, x, y, vx: 0, vy: 0, potted: false, out: false, pocket: null })),
   };
 }
 
 function cloneState(state) {
-  return { t: state.t, balls: state.balls.map(ball => ({ ...ball })) };
+  return { ...state, balls: state.balls.map(ball => ({ ...ball })) };
 }
 
 export function isAtRest(state) {
@@ -135,10 +95,10 @@ function roots(coefficients, end, tolerance) {
   return result;
 }
 
-function contactTime(a, b, ma, mb, horizon, deceleration, tolerance) {
+function contactTime(a, b, ma, mb, horizon, deceleration, tolerance, diameter) {
   const x = b.x - a.x;
   const y = b.y - a.y;
-  const gap = x * x + y * y - DIAMETER * DIAMETER;
+  const gap = x * x + y * y - diameter * diameter;
   const vx = b.vx - a.vx;
   const vy = b.vy - a.vy;
   const approach = x * vx + y * vy;
@@ -148,10 +108,10 @@ function contactTime(a, b, ma, mb, horizon, deceleration, tolerance) {
     if (gap <= 0) return Infinity;
     const mx = ma.speed ? -ma.x : mb.x;
     const my = ma.speed ? -ma.y : mb.y;
-    return travelTime(circleEntry(x, y, mx, my, DIAMETER), ma.speed || mb.speed, deceleration);
+    return travelTime(circleEntry(x, y, mx, my, diameter), ma.speed || mb.speed, deceleration);
   }
 
-  const reach = DIAMETER + distance(ma, horizon, deceleration) + distance(mb, horizon, deceleration);
+  const reach = diameter + distance(ma, horizon, deceleration) + distance(mb, horizon, deceleration);
   if (x * x + y * y > reach * reach) return Infinity;
   const ax = 0.5 * deceleration * (ma.x - mb.x);
   const ay = 0.5 * deceleration * (ma.y - mb.y);
@@ -176,12 +136,12 @@ function mouthSide(point, { midpoint, outward }) {
   return (point.x - midpoint.x) * outward.x + (point.y - midpoint.y) * outward.y;
 }
 
-export function clearsPockets(point, clearance = 0) {
+export function clearsPockets(point, clearance = 0, { pockets, R } = TABLE) {
   return pockets.every(({ mouth }) => mouthSide(point, mouth) < 0 &&
     distanceToMouth(point, mouth) > R + clearance);
 }
 
-function* boundaries(ball, move) {
+function* boundaries(ball, move, { pockets, rails, R }) {
   for (const pocket of pockets) {
     const { mouth } = pocket;
     const outgoing = move.x * mouth.outward.x + move.y * mouth.outward.y;
@@ -231,22 +191,23 @@ function* boundaries(ball, move) {
   }
 }
 
-export function firstBoundaryDistance(ball, move) {
-  return Math.min(Infinity, ...Array.from(boundaries(ball, move), event => Math.max(0, event.length)));
+export function firstBoundaryDistance(ball, move, table = TABLE) {
+  return Math.min(Infinity, ...Array.from(boundaries(ball, move, table), event => Math.max(0, event.length)));
 }
 
-function impulseConflicts(balls, changes) {
+function impulseConflicts(balls, changes, table) {
+  const diameter = 2 * table.R;
   const ids = new Set();
   for (const [original, ball] of changes) {
     const move = motion(ball, 1);
-    if (move.speed && Array.from(boundaries(ball, move)).some(event =>
+    if (move.speed && Array.from(boundaries(ball, move, table)).some(event =>
       event.type === 'cushion' && event.length <= EPS)) ids.add(ball.id);
     for (const other of balls) {
       if (other === original || other.potted || other.out) continue;
       const target = changes.get(other) ?? other;
       const x = target.x - ball.x;
       const y = target.y - ball.y;
-      if (Math.hypot(x, y) <= DIAMETER + EPS
+      if (Math.hypot(x, y) <= diameter + EPS
           && x * (ball.vx - target.vx) + y * (ball.vy - target.vy) > EPS) {
         ids.add(ball.id);
         ids.add(other.id);
@@ -256,7 +217,7 @@ function impulseConflicts(balls, changes) {
   return ids;
 }
 
-function resolve(event, t) {
+function resolve(event, t, table) {
   const { type, ball, other, pocket, rail } = event;
   const result = { t, type, ids: other ? [ball.id, other.id] : [ball.id] };
   if (type === 'ball') {
@@ -287,12 +248,12 @@ function resolve(event, t) {
     const before = velocity(ball);
     if (event.normal) {
       const { x, y } = event.normal;
-      const impulse = (1 + TABLE.e) * (ball.vx * x + ball.vy * y);
+      const impulse = (1 + table.e) * (ball.vx * x + ball.vy * y);
       ball.vx -= impulse * x;
       ball.vy -= impulse * y;
     } else {
       ball[rail.axis] = rail.line;
-      ball['v' + rail.axis] *= -TABLE.e;
+      ball['v' + rail.axis] *= -table.e;
     }
     result.data = { rail: rail.name, before, after: velocity(ball) };
   } else {
@@ -300,7 +261,7 @@ function resolve(event, t) {
       const move = velocity(ball);
       const { a, b } = pocket.mouth;
       const clearance = Math.min(Math.hypot(ball.x - a.x, ball.y - a.y),
-        Math.hypot(ball.x - b.x, ball.y - b.y)) - R;
+        Math.hypot(ball.x - b.x, ball.y - b.y)) - table.R;
       result.pocket = ball.pocket = pocket.name;
       result.data = { margin: Math.max(0, clearance), speed: move.speed };
       ball.potted = true;
@@ -316,7 +277,8 @@ function resolve(event, t) {
 
 export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = {}) {
   const final = cloneState(state);
-  const { balls } = final;
+  const { balls, table = TABLE } = final;
+  const { L, W, R, mu, g } = table;
   // Keep frame and state arrays in input order. Scan events in a fixed order.
   const eventOrder = balls.map((_, i) => i).sort((i, j) => {
     const a = balls[i].id;
@@ -329,7 +291,7 @@ export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = 
   const frames = [];
   const events = [];
   const end = final.t + tMax;
-  const deceleration = TABLE.mu * TABLE.g;
+  const deceleration = mu * g;
   const tolerance = dt > 0 ? Math.max(1e-13, Math.min(1e-10, dt * 1e-6)) : 1e-10;
   const frame = () => ({
     t: final.t, balls: balls.map(({ id, x, y, potted, out }) => ({ id, x, y, potted, out })),
@@ -362,7 +324,7 @@ export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = 
       if (ball.potted || ball.out) continue;
       if (!move.speed) continue;
       select(move.stop, 3, { type: 'stop', ball });
-      for (const boundary of boundaries(ball, move)) {
+      for (const boundary of boundaries(ball, move, table)) {
         const priority = boundary.type === 'pocket' ? 0 : boundary.type === 'out' ? 1 : 2;
         select(travelTime(boundary.length, move.speed, deceleration), priority, { ...boundary, ball });
       }
@@ -377,7 +339,7 @@ export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = 
       for (let second = first + 1; second < eventOrder.length; second++) {
         const j = eventOrder[second];
         if (balls[j].potted || balls[j].out) continue;
-        const time = contactTime(balls[i], balls[j], moves[i], moves[j], pairHorizon, deceleration, tolerance);
+        const time = contactTime(balls[i], balls[j], moves[i], moves[j], pairHorizon, deceleration, tolerance, 2 * R);
         if (time <= pairHorizon) {
           const dx = balls[j].x + moves[j].x * distance(moves[j], time, deceleration)
             - balls[i].x - moves[i].x * distance(moves[i], time, deceleration);
@@ -438,9 +400,9 @@ export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = 
       const { ball, other } = next;
       const changes = new Map([[ball, { ...ball }]]);
       if (other) changes.set(other, { ...other });
-      const event = resolve({ ...next, ball: changes.get(ball), other: changes.get(other) }, final.t);
+      const event = resolve({ ...next, ball: changes.get(ball), other: changes.get(other) }, final.t, table);
       if (event) {
-        const conflicts = impulseConflicts(balls, changes);
+        const conflicts = impulseConflicts(balls, changes, table);
         if (conflicts.size) {
           const ids = [...new Set([...event.ids, ...conflicts])].sort();
           events.push({ t: final.t, type: 'simultaneous', ids });
@@ -450,7 +412,7 @@ export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = 
         events.push(event);
       }
     } else if (next) {
-      const event = resolve(next, final.t);
+      const event = resolve(next, final.t, table);
       if (event) events.push(event);
     }
     for (const i of eventOrder) {

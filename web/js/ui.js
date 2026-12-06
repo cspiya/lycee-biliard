@@ -1,4 +1,5 @@
-import { TABLE, clearsPockets, firstBoundaryDistance, createState, isAtRest, shoot, simulate } from './physics.js';
+import { TABLE, tables } from './tables.js';
+import { clearsPockets, firstBoundaryDistance, createState, isAtRest, shoot, simulate } from './physics.js';
 import { t, number, initialLanguage, setLanguage } from './i18n.js';
 import { randomLayout, shotPresets } from './layout.js';
 import { createTopView } from './view2d.js';
@@ -21,11 +22,14 @@ if (typeof document === 'undefined') {
 
 function start() {
   const byId = id => document.getElementById(id);
-  const { L, W, R } = TABLE;
+  let table = TABLE;
+  const tableSelect = byId('table-type');
+  for (const [id, definition] of Object.entries(tables)) tableSelect.add(new Option(definition.label, id));
+  tableSelect.value = 'pool-9';
   const toRadians = degrees => degrees * Math.PI / 180;
   const toDegrees = radians => radians * 180 / Math.PI;
   const defaultSpeedCap = Number(byId('speed').max);
-  const presets = shotPresets();
+  let presets = shotPresets(table);
   const preset = byId('preset');
   const angleRange = byId('angle');
   const angleNumber = byId('angle-number');
@@ -51,6 +55,7 @@ function start() {
   let angle = 0;
   let speed = 0;
   let perspective;
+  let perspectiveModule;
   let current;
   let worker;
   let animation;
@@ -66,11 +71,18 @@ function start() {
     button.disabled = true;
     button.addEventListener('click', () => perspective?.preset(button.dataset.camera));
   }
-  import('./view3d.js').then(({ createPerspectiveView }) => {
-    perspective = createPerspectiveView(byId('table-3d'));
+  function rebuildPerspective() {
+    if (!perspectiveModule) return;
+    perspective?.dispose();
+    perspective = perspectiveModule.createPerspectiveView(byId('table-3d'), table);
+  }
+  import('./view3d.js').then(module => {
+    perspectiveModule = module;
+    rebuildPerspective();
     perspective.draw(current);
     for (const button of cameraButtons) button.disabled = false;
   }).catch(() => {
+    perspectiveModule = null;
     const container = byId('table-3d');
     const message = document.createElement('p');
     message.dataset.i18n = 'no3d';
@@ -78,24 +90,29 @@ function start() {
     container.replaceChildren(message);
   });
 
+  function updateDimensions() {
+    byId('table-dimensions').textContent = number(table.L, 4) + ' × ' + number(table.W, 4) + ' m';
+  }
+
   function updateReadouts() {
     byId('speed-value').textContent = number(speed, 3) + ' m/s';
     byId('rate-value').textContent = number(Number(rateRange.value)) + '×';
     byId('time').textContent = number(time, 3) + ' s';
   }
 
-  function draw(frameBalls, aim = null) {
-    current = { balls: frameBalls, aim, angle: toRadians(angle), acceptance: aim && acceptance };
+  function draw(frameBalls, aim, playback = {}) {
+    current = { table, balls: frameBalls, aim, angle: toRadians(angle), acceptance: aim && acceptance, ...playback };
     top.draw(current);
     perspective?.draw(current);
   }
 
   function aimLine() {
+    const { R } = table;
     const cue = balls.find(ball => ball.id === 'cue');
     const dx = Math.cos(toRadians(angle));
     const dy = Math.sin(toRadians(angle));
-    const stoppingDistance = speed ** 2 / (2 * TABLE.mu * TABLE.g);
-    let distance = Math.min(firstBoundaryDistance(cue, { x: dx, y: dy }), stoppingDistance);
+    const stoppingDistance = speed ** 2 / (2 * table.mu * table.g);
+    let distance = Math.min(firstBoundaryDistance(cue, { x: dx, y: dy }, table), stoppingDistance);
     let ghost = false;
     for (const object of balls.filter(ball => ball.id !== 'cue')) {
       const x = object.x - cue.x;
@@ -112,9 +129,13 @@ function start() {
     return { from: cue, to: { x: cue.x + distance * dx, y: cue.y + distance * dy }, ghost };
   }
 
-  function preview() {
+  function preview(keepPerspective = false) {
     updateAcceptance();
-    draw(balls, aimLine());
+    if (keepPerspective) {
+      top.draw({ table, balls, aim: aimLine(), acceptance });
+    } else {
+      draw(balls, aimLine());
+    }
     updateReadouts();
   }
 
@@ -123,11 +144,11 @@ function start() {
       acceptance = null;
       return;
     }
-    const pocket = TABLE.pockets.find(item => item.name === acceptancePocket.value);
+    const pocket = table.pockets.find(item => item.name === acceptancePocket.value);
     const ball = balls.find(item => item.id === acceptanceBall.value);
     if (acceptance?.layout !== balls || acceptance?.pocket !== pocket || acceptance?.ball !== ball) {
-      acceptance = { layout: balls, pocket, ball, minimum: minimumApproachAngle(pocket.name),
-        range: ball && acceptanceRange(createState(balls), ball.id, pocket.name) };
+      acceptance = { layout: balls, pocket, ball, minimum: minimumApproachAngle(pocket.name, table),
+        range: ball && acceptanceRange(createState(balls, table), ball.id, pocket.name) };
     }
     const { minimum, range } = acceptance;
     const degrees = value => number(toDegrees(value), 1) + '°';
@@ -201,9 +222,10 @@ function start() {
   }
 
   function moveBall(id, x, y) {
+    const { L, W, R } = table;
     x = Math.min(L - R, Math.max(R, x));
     y = Math.min(W - R, Math.max(R, y));
-    if (!clearsPockets({ x, y })) return;
+    if (!clearsPockets({ x, y }, 0, table)) return;
     if (balls.some(ball => ball.id !== id && Math.hypot(x - ball.x, y - ball.y) < 2 * R)) return;
     setCustomLayout(balls.map(ball => ball.id === id ? { id, x, y } : ball));
   }
@@ -237,6 +259,7 @@ function start() {
   }
 
   function finishShot() {
+    const { L, W } = table;
     const { events, final } = simulation;
     const first = events.find(event => event.type === 'ball');
     const cue = final.balls.find(ball => ball.id === 'cue');
@@ -255,39 +278,53 @@ function start() {
 
   function play(now) {
     const frames = simulation.frames;
-    const end = frames.at(-1).t;
-    time = Math.min(end, time + (now - animation.last) / 1000 * Number(rateRange.value));
+    const physicsEnd = frames.at(-1).t;
+    const { end, drops } = animation;
+    const playbackTime = Math.min(end, animation.time + (now - animation.last) / 1000 * Number(rateRange.value));
+    animation.time = playbackTime;
+    time = Math.min(physicsEnd, playbackTime);
     animation.last = now;
     while (animation.index + 1 < frames.length && frames[animation.index + 1].t <= time) animation.index++;
     const a = frames[animation.index];
     const b = frames[animation.index + 1];
     const fraction = b ? (time - a.t) / (b.t - a.t) : 0;
+    const activeDrops = new Map([...drops].filter(([, drop]) => drop.t <= time));
     draw(a.balls.map(ball => {
+      const drop = activeDrops.get(ball.id);
+      if (drop) return { ...ball, potted: true, x: drop.x, y: drop.y };
       const next = b?.balls.find(item => item.id === ball.id);
       if (!next || ball.potted || ball.out || next.potted || next.out) return ball;
       const vx = (next.x - ball.x) / (b.t - a.t);
       const vy = (next.y - ball.y) / (b.t - a.t);
       return { ...ball, x: ball.x + (next.x - ball.x) * fraction, y: ball.y + (next.y - ball.y) * fraction, vx, vy };
-    }));
+    }), null, { drops: activeDrops, playbackTime });
     updateReadouts();
-    if (time < end) animation.id = requestAnimationFrame(play);
+    if (playbackTime < end) animation.id = requestAnimationFrame(play);
     else {
       animation = null;
       finishShot();
       time = 0;
-      preview();
+      preview(drops.size > 0);
     }
   }
 
   function runShot() {
     clearRun();
-    const initial = shoot(createState(balls), toRadians(angle), speed);
+    const initial = shoot(createState(balls, table), toRadians(angle), speed);
     try {
       simulation = simulate(initial, { recordEvery: .01 });
       verdict = { key: 'running' };
       showVerdict();
       renderEvents();
-      animation = { last: performance.now(), index: 0, id: requestAnimationFrame(play) };
+      const drops = new Map();
+      let end = simulation.frames.at(-1).t;
+      for (const event of simulation.events.filter(item => item.type === 'pocket')) {
+        const [id] = event.ids;
+        const { x, y } = simulation.final.balls.find(ball => ball.id === id);
+        drops.set(id, { t: event.t, pocket: event.pocket, x, y });
+        if (perspectiveModule) end = Math.max(end, event.t + perspectiveModule.pocketDropDuration);
+      }
+      animation = { last: performance.now(), index: 0, time: 0, drops, end, id: requestAnimationFrame(play) };
     } catch {
       verdict = { key: 'error' };
       showVerdict();
@@ -337,7 +374,7 @@ function start() {
       request.onerror = () => {
         if (worker === request) settle(null);
       };
-      request.postMessage({ state: createState(balls), maxSpeed: Number(speedRange.max) });
+      request.postMessage({ state: createState(balls, table), maxSpeed: Number(speedRange.max) });
     } catch {
       settle(null);
     }
@@ -374,10 +411,17 @@ function start() {
     body.replaceChildren(fragment);
   }
 
+  tableSelect.addEventListener('change', () => {
+    table = tables[tableSelect.value];
+    presets = shotPresets(table);
+    rebuildPerspective();
+    updateDimensions();
+    load(home);
+  });
   preset.addEventListener('change', () => {
     if (preset.value !== 'custom') load(preset.value);
   });
-  byId('random-layout').addEventListener('click', () => setCustomLayout(randomLayout(Math.random)));
+  byId('random-layout').addEventListener('click', () => setCustomLayout(randomLayout(Math.random, table)));
   angleRange.addEventListener('input', () => {
     changeShot(Number(angleRange.value), speed);
     angleNumber.value = angle;
@@ -407,6 +451,7 @@ function start() {
   }
   function showLanguage(language) {
     setLanguage(language);
+    updateDimensions();
     byId('home-link').href = '../?lang=' + language;
     updateReadouts();
     showVerdict();

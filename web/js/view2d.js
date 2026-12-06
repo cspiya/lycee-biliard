@@ -1,12 +1,13 @@
 import { TABLE } from './physics.js';
-import { clothOutline, cushionSpans, pocketOutline, railDepth } from './table-geometry.js';
+import { getTableGeometry, pocketOutline, railDepth } from './table-geometry.js';
 import { mouthCrossing } from './acceptance.js';
 
 export const ballColors = { cue: '#f7f4e9', b1: '#f8ca43', b2: '#eb514b' };
 
 export function createTopView(canvas, { onMove, canDrag }) {
   const ctx = canvas.getContext('2d');
-  const { L, W, R, pockets } = TABLE;
+  let table = TABLE;
+  let tableGeometry = getTableGeometry(table);
   let frame;
   let dragged;
   let geometry;
@@ -14,6 +15,13 @@ export function createTopView(canvas, { onMove, canDrag }) {
   function draw(next = frame) {
     if (!next) return;
     frame = next;
+    const selected = frame.table ?? TABLE;
+    if (table !== selected) {
+      table = selected;
+      tableGeometry = getTableGeometry(table);
+    }
+    const { L, W, R, pockets } = table;
+    const { clothOutline, cushionSpans } = tableGeometry;
     const { clientWidth: width, clientHeight: height } = canvas;
     if (!width || !height) return;
     const dpr = window.devicePixelRatio || 1;
@@ -94,7 +102,7 @@ export function createTopView(canvas, { onMove, canDrag }) {
     }
     ctx.save();
     ctx.beginPath();
-    clothOutline.forEach(({ x, y }, i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    tableGeometry.clothOutline.forEach(({ x, y }, i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
     ctx.closePath();
     ctx.clip();
     for (const [intervals, fill] of [[range.rejected, '#ff817973'], [range.intervals, '#b9ff8580']]) {
@@ -104,7 +112,7 @@ export function createTopView(canvas, { onMove, canDrag }) {
     }
     for (const { start, end, direct } of range.ghostIntervals) {
       ctx.beginPath();
-      ctx.arc(ball.x, ball.y, 2 * R, start + Math.PI, end + Math.PI);
+      ctx.arc(ball.x, ball.y, 2 * table.R, start + Math.PI, end + Math.PI);
       ctx.lineWidth = .012;
       ctx.lineCap = 'round';
       ctx.strokeStyle = direct ? green : red;
@@ -166,7 +174,7 @@ export function createTopView(canvas, { onMove, canDrag }) {
     if (!geometry || !canDrag() || dragged || event.button !== 0) return;
     const { x, y } = point(event);
     let hit;
-    let nearest = Math.max(1.6 * R, 9 / geometry.s);
+    let nearest = Math.max(1.6 * table.R, 9 / geometry.s);
     for (const ball of frame.balls) {
       const distance = Math.hypot(ball.x - x, ball.y - y);
       if (ball.potted || ball.out || distance >= nearest) continue;
