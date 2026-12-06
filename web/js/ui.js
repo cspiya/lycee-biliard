@@ -1,5 +1,6 @@
 import { TABLE, createState, isAtRest, shoot, simulate } from './physics.js';
-import { t, number, setLanguage } from './i18n.js';
+import { t, number, initialLanguage, setLanguage } from './i18n.js';
+import { randomLayout } from './layout.js';
 import { createTopView } from './view2d.js';
 
 if (typeof document === 'undefined') {
@@ -193,8 +194,12 @@ function start() {
     y = Math.min(W - R, Math.max(R, y));
     if (pockets.some(pocket => Math.hypot(x - pocket.x, y - pocket.y) <= pocket.rc)) return;
     if (balls.some(ball => ball.id !== id && Math.hypot(x - ball.x, y - ball.y) < 2 * R)) return;
+    setCustomLayout(balls.map(ball => ball.id === id ? { id, x, y } : ball));
+  }
+
+  function setCustomLayout(layout) {
     clearRun();
-    balls = balls.map(ball => ball.id === id ? { id, x, y } : ball);
+    balls = layout;
     preset.querySelector('[value="custom"]').hidden = false;
     preset.value = 'custom';
     speedRange.max = defaultSpeedCap;
@@ -314,10 +319,15 @@ function start() {
       preview();
     }
     try {
-      worker = new Worker(import.meta.url, { type: 'module' });
-      worker.onmessage = ({ data }) => settle(data.result);
-      worker.onerror = () => settle(null);
-      worker.postMessage({ state: createState(balls), maxSpeed: Number(speedRange.max) });
+      const request = new Worker(import.meta.url, { type: 'module' });
+      worker = request;
+      request.onmessage = ({ data }) => {
+        if (worker === request) settle(data.result);
+      };
+      request.onerror = () => {
+        if (worker === request) settle(null);
+      };
+      request.postMessage({ state: createState(balls), maxSpeed: Number(speedRange.max) });
     } catch {
       settle(null);
     }
@@ -357,6 +367,7 @@ function start() {
   preset.addEventListener('change', () => {
     if (preset.value !== 'custom') load(preset.value);
   });
+  byId('random-layout').addEventListener('click', () => setCustomLayout(randomLayout(Math.random)));
   angleRange.addEventListener('input', () => {
     changeShot(Number(angleRange.value), speed);
     angleNumber.value = angle;
@@ -370,13 +381,15 @@ function start() {
   shootButton.addEventListener('click', runShot);
   solveButton.addEventListener('click', runSolver);
   byId('reset').addEventListener('click', () => load(home));
+  function showLanguage(language) {
+    setLanguage(language);
+    byId('home-link').href = '../?lang=' + language;
+    updateReadouts();
+    showVerdict();
+    renderEvents();
+  }
   for (const button of document.querySelectorAll('[data-language]')) {
-    button.addEventListener('click', () => {
-      setLanguage(button.dataset.language);
-      updateReadouts();
-      showVerdict();
-      renderEvents();
-    });
+    button.addEventListener('click', () => showLanguage(button.dataset.language));
   }
   const views = document.querySelector('.views');
   const viewButtons = [...document.querySelectorAll('[data-view]')];
@@ -386,6 +399,6 @@ function start() {
       for (const choice of viewButtons) choice.setAttribute('aria-pressed', String(choice === button));
     });
   }
-  setLanguage('fr');
+  showLanguage(initialLanguage());
   load(home);
 }

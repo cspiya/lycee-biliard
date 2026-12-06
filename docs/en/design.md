@@ -98,6 +98,8 @@ The model detects and rejects simultaneous contacts that share a ball. This incl
 
 ## Browser and tests
 
+In the simulator, **Random placement** creates a custom starting layout with clearance between the balls, cushions and pocket capture areas. It clears the previous shot and results. Drag any ball to adjust the layout or choose a preset from **Layout**.
+
 The site uses plain HTML, CSS and JavaScript ES modules, with a Canvas 2D top view and a Three.js 3D view with OrbitControls. An import map loads Three.js 0.170.0 and its add-ons from a CDN. The physics module uses no DOM and runs in the browser or in Node.js 18 and later. Use `node --test` from the repository root for the test suite. There is no build step. GitHub Pages serves the repository root with Jekyll disabled. The guide pages load their Markdown and render the equations in the browser. Internal links use relative paths.
 
 ## How this project was made
@@ -120,6 +122,10 @@ Claude (Anthropic) coordinated the project and defined the shared interface. Cod
 14. **R14.** The Reviewer requested three fixes covering impulses into existing contacts, cut angles for collisions between moving balls, and editing the layout after playback.
 15. **R15.** A Maker added the impulse guard and regression tests, restricted cut angles to hits on stationary balls, and restored the editable starting layout after playback.
 16. **R16.** The Reviewer requested one correction to the justification for neglecting air drag.
+17. **R17.** A Maker clarified the air drag assumption in the guides and presentation.
+18. **R18.** The Reviewer approved the correction.
+19. **R19.** A Maker added a bilingual home page, a shared language preference and editable random layouts with seeded geometry tests.
+20. **R20.** Review pending.
 
 The project records include the exact prompts, reviews and the run log with elapsed time and Codex token counts. [Project records](../../process/index.html)
 

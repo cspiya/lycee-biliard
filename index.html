@@ -6,22 +6,28 @@
   <meta name="theme-color" content="#111b17">
   <title>Lycee Billard</title>
   <link rel="stylesheet" href="web/css/app.css">
+  <script type="module" src="web/js/landing.js"></script>
 </head>
 <body>
-  <header class="site-header wrap"><span class="wordmark"><span class="mark" aria-hidden="true"></span>Lycee Billard</span></header>
+  <header class="site-header wrap">
+    <span class="wordmark"><span class="mark" aria-hidden="true"></span>Lycee Billard</span>
+    <div class="languages" role="group" data-i18n-aria="language" aria-label="Langue">
+      <button type="button" data-language="fr" aria-pressed="true">FR</button>
+      <button type="button" data-language="en" aria-pressed="false">EN</button>
+    </div>
+  </header>
   <main class="wrap">
     <div class="intro">
-      <p class="eyebrow">Mathématiques et physique · Terminale</p>
-      <h1>Deux billes, un coup.</h1>
-      <p>Explorez le billard américain et les lois du mouvement avec une simulation à trois billes.</p>
+      <p class="eyebrow" data-i18n="course">Mathématiques et physique · Terminale</p>
+      <h1 data-i18n="title">Deux billes, un coup.</h1>
+      <p data-i18n="landingIntro">Explorez le billard américain et les lois du mouvement avec une simulation à trois billes.</p>
     </div>
-    <nav aria-label="Ressources">
+    <nav data-i18n-aria="resources" aria-label="Ressources">
       <ul class="landing-links">
-        <li><a href="web/index.html">Ouvrir la simulation</a></li>
-        <li><a href="presentation/index.html">Voir la présentation</a></li>
-        <li><a href="docs/fr/index.html">Lire la documentation</a></li>
-        <li><a href="docs/en/index.html" lang="en">Read the documentation in English</a></li>
-        <li><a href="process/index.html">Consulter le suivi du projet</a></li>
+        <li><a href="web/index.html" data-lang-link="web/index.html" data-i18n="openSimulation">Ouvrir la simulation</a></li>
+        <li><a href="presentation/index.html" data-lang-link="presentation/index.html" data-i18n="openPresentation">Voir la présentation</a></li>
+        <li><a href="docs/fr/index.html" id="docs-link" data-i18n="openDocs">Lire la documentation</a></li>
+        <li><a href="process/index.html" data-lang-link="process/index.html" data-i18n="openRecords">Consulter le suivi du projet</a></li>
       </ul>
     </nav>
   </main>

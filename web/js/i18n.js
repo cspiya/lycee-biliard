@@ -1,4 +1,8 @@
 const fr = {
+  language: 'Langue', resources: 'Ressources',
+  landingIntro: 'Explorez le billard américain et les lois du mouvement avec une simulation à trois billes.',
+  openSimulation: 'Ouvrir la simulation', openPresentation: 'Voir la présentation',
+  openDocs: 'Lire la documentation', openRecords: 'Consulter le suivi du projet',
   course: 'Mathématiques et physique · Terminale',
   title: 'Deux billes, un coup.',
   goal: "La blanche doit toucher une bille objet au premier choc entre billes. Les rebonds sur les bandes sont permis. Empochez la jaune et la rouge en gardant la blanche sur la table.",
@@ -8,6 +12,7 @@ const fr = {
   camera: 'Caméra', cameraTop: 'Dessus', cameraSide: 'Côté', cameraCue: 'Bille blanche',
   settings: 'Réglages du tir', layout: 'Placement', solvable: 'Coup réalisable',
   impossible: 'Coup impossible à 0,75 m/s max.', custom: 'Personnalisé',
+  random: 'Placement aléatoire',
   angle: 'Angle de tir', speed: 'Vitesse initiale', rate: 'Lecture',
   shoot: 'Tirer', solve: 'Résoudre', reset: 'Réinitialiser',
   results: 'Résultats', time: 'Temps', event: 'Événement', details: 'Détails',
@@ -36,6 +41,10 @@ const fr = {
 };
 
 const en = {
+  language: 'Language', resources: 'Resources',
+  landingIntro: 'Explore American pool and the laws of motion with a three-ball simulation.',
+  openSimulation: 'Open the simulation', openPresentation: 'View the presentation',
+  openDocs: 'Read the documentation', openRecords: 'Browse the project records',
   course: 'Mathematics and physics · Terminale',
   title: 'Two balls, one shot.',
   goal: 'The first ball collision must be between the cue ball and an object ball. Cushion rebounds are allowed. Pot the yellow and red balls and keep the cue ball on the table.',
@@ -45,6 +54,7 @@ const en = {
   camera: 'Camera', cameraTop: 'Top', cameraSide: 'Side', cameraCue: 'Cue ball',
   settings: 'Shot settings', layout: 'Layout', solvable: 'Solvable shot',
   impossible: 'Impossible shot at 0.75 m/s max', custom: 'Custom',
+  random: 'Random placement',
   angle: 'Shot angle', speed: 'Initial speed', rate: 'Playback',
   shoot: 'Shoot', solve: 'Solve', reset: 'Reset',
   results: 'Results', time: 'Time', event: 'Event', details: 'Details',
@@ -73,11 +83,32 @@ const en = {
 };
 
 const dictionaries = { fr, en };
+const storageKey = 'lycee-billard-language';
 let language = 'fr';
 const formatters = {};
 
+export function initialLanguage() {
+  const requested = new URLSearchParams(location.search).get('lang');
+  if (requested === 'en' || requested === 'fr') return requested;
+  try {
+    return localStorage.getItem(storageKey) === 'en' ? 'en' : 'fr';
+  } catch {
+    return 'fr';
+  }
+}
+
 export function setLanguage(next) {
   language = next;
+  try {
+    localStorage.setItem(storageKey, next);
+  } catch {
+    // The switch still works when storage is unavailable.
+  }
+  const url = new URL(location.href);
+  if (url.searchParams.has('lang') && url.searchParams.get('lang') !== next) {
+    url.searchParams.set('lang', next);
+    history.replaceState(history.state, '', url);
+  }
   document.documentElement.lang = next;
   for (const element of document.querySelectorAll('[data-i18n]')) {
     element.textContent = t(element.dataset.i18n);

@@ -1,0 +1,2059 @@
+Reading additional input from stdin...
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.174.0
+--------
+workdir: /home/user/lycee-biliard
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a24bd7-00a1-7dd0-ae60-8d58a473261b
+--------
+user
+ROLE: MAKER (round R19). Two new requests from the project owner:
+1) The root landing page index.html is French only. Add an English version with a FR/EN language switch (default FR, remember the choice in localStorage and share the same storage key as the simulation page web/index.html if it has one, so the language stays consistent across pages; support ?lang=en). All texts and links (simulation, docs/fr or docs/en, presentation, process records) must switch.
+2) In the simulation (web/index.html, web/js/ui.js, web/js/i18n.js and CSS), add a "Placement aleatoire / Random placement" button that places the three balls at random valid positions: inside the table, not overlapping (centre distance > 2R plus a small margin), not inside or touching a pocket capture area, not touching a cushion. After a random placement the user can still drag any ball anywhere (same rules as now); the placement becomes the editable custom starting layout, previous results/animation are cleared. Keep the existing presets. Put the random-position generation in a small pure function (e.g. randomLayout(rng) exported from a new web/js/layout.js) and add node tests for validity over many seeds.
+Update docs/en/design.md and docs/fr/conception.md briefly (UI description) and the project history (R19, R20). Run node --test until green. No em-dashes or en-dashes. Do not commit. Do not edit process/ except process/index.html.
+warning: Codex could not find bubblewrap on PATH. Install bubblewrap with your OS package manager. See the sandbox prerequisites: https://developers.openai.com/codex/concepts/sandboxing#prerequisites. Codex will use the bundled bubblewrap in the meantime.
+codex
+I’ll check how the landing page, simulator, and project history are wired, then implement both changes and run `node --test`.
+exec
+/bin/bash -lc "git status --short && rg --files -g '"'!process/**'"' && ls -a" in /home/user/lycee-biliard
+ succeeded in 0ms:
+?? process/logs/R19-maker.log
+?? process/prompts/R19-maker.md
+docs/guide.js
+docs/guide.css
+docs/fr/conception.md
+docs/fr/index.html
+docs/en/index.html
+docs/en/design.md
+package.json
+tests/engine.test.mjs
+LICENSE
+index.html
+README.md
+web/js/solver.js
+web/js/physics.js
+web/js/view2d.js
+web/js/view3d.js
+web/js/ui.js
+web/js/i18n.js
+web/css/app.css
+web/index.html
+presentation/index.html
+.
+..
+.agents
+.aws
+.codex
+.git
+.nojekyll
+LICENSE
+README.md
+docs
+index.html
+package.json
+presentation
+process
+tests
+web
+
+exec
+/bin/bash -lc 'find .. -name AGENTS.md; cat index.html; cat web/js/i18n.js; cat web/js/ui.js' in /home/user/lycee-biliard
+ succeeded in 0ms:
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111b17">
+  <title>Lycee Billard</title>
+  <link rel="stylesheet" href="web/css/app.css">
+</head>
+<body>
+  <header class="site-header wrap"><span class="wordmark"><span class="mark" aria-hidden="true"></span>Lycee Billard</span></header>
+  <main class="wrap">
+    <div class="intro">
+      <p class="eyebrow">Mathématiques et physique · Terminale</p>
+      <h1>Deux billes, un coup.</h1>
+      <p>Explorez le billard américain et les lois du mouvement avec une simulation à trois billes.</p>
+    </div>
+    <nav aria-label="Ressources">
+      <ul class="landing-links">
+        <li><a href="web/index.html">Ouvrir la simulation</a></li>
+        <li><a href="presentation/index.html">Voir la présentation</a></li>
+        <li><a href="docs/fr/index.html">Lire la documentation</a></li>
+        <li><a href="docs/en/index.html" lang="en">Read the documentation in English</a></li>
+        <li><a href="process/index.html">Consulter le suivi du projet</a></li>
+      </ul>
+    </nav>
+  </main>
+</body>
+</html>
+const fr = {
+  course: 'Mathématiques et physique · Terminale',
+  title: 'Deux billes, un coup.',
+  goal: "La blanche doit toucher une bille objet au premier choc entre billes. Les rebonds sur les bandes sont permis. Empochez la jaune et la rouge en gardant la blanche sur la table.",
+  top: 'Vue de dessus', three: 'Vue en perspective', dimensions: '2,54 × 1,27 m',
+  drag: 'Faites glisser les billes avant le tir ou après la lecture pour modifier leurs positions de départ.',
+  canvas2d: 'Table de billard vue de dessus', canvas3d: 'Table de billard en trois dimensions',
+  camera: 'Caméra', cameraTop: 'Dessus', cameraSide: 'Côté', cameraCue: 'Bille blanche',
+  settings: 'Réglages du tir', layout: 'Placement', solvable: 'Coup réalisable',
+  impossible: 'Coup impossible à 0,75 m/s max.', custom: 'Personnalisé',
+  angle: 'Angle de tir', speed: 'Vitesse initiale', rate: 'Lecture',
+  shoot: 'Tirer', solve: 'Résoudre', reset: 'Réinitialiser',
+  results: 'Résultats', time: 'Temps', event: 'Événement', details: 'Détails',
+  cue: 'Blanche', b1: 'Jaune', b2: 'Rouge',
+  ball: 'Choc entre billes', cushion: 'Rebond sur une bande', pocket: 'Empochage', out: 'Sortie de table', stop: 'Arrêt',
+  cut: 'Angle de coupe', before: 'Avant', after: 'Après',
+  ready: 'Tirez pour observer les chocs, ou lancez le solveur.',
+  running: 'Tir en cours…', searching: 'Recherche en cours…',
+  won: 'Coup réussi. Les deux billes objet sont empochées et la blanche reste en jeu.',
+  scratched: 'Faute. La bille blanche est empochée.',
+  cueOffTable: 'Faute. La bille blanche a quitté la table.',
+  inconclusive: 'Résultat indéterminé. La simulation a atteint sa limite de temps alors que des billes bougeaient encore.',
+  simultaneous: 'Chocs simultanés',
+  unsupportedSimultaneous: 'Simulation interrompue. Le modèle ne traite pas les contacts simultanés impliquant une même bille (choc, rebond, empochage ou sortie).',
+  skippedSimultaneous: 'Tirs écartés pour chocs simultanés',
+  firstContact: "Faute. Le premier choc entre billes doit opposer la blanche à une bille objet.",
+  missed: 'Coup manqué. Les deux billes objet doivent être empochées.',
+  found: 'Solution trouvée. Les réglages ont été appliqués.',
+  views: 'Vues de la table',
+  speed_limit: 'La vitesse maximale est inférieure au minimum imposé par les pertes dues au frottement.',
+  not_found: "Aucun coup trouvé par la recherche.",
+  evaluated: 'Tirs évalués', error: 'Le calcul a échoué.',
+  no3d: 'La vue 3D est indisponible. La vue de dessus reste utilisable.',
+  'bottom-left': 'Bas gauche', 'bottom-middle': 'Bas milieu', 'bottom-right': 'Bas droite',
+  'top-left': 'Haut gauche', 'top-middle': 'Haut milieu', 'top-right': 'Haut droite'
+};
+
+const en = {
+  course: 'Mathematics and physics · Terminale',
+  title: 'Two balls, one shot.',
+  goal: 'The first ball collision must be between the cue ball and an object ball. Cushion rebounds are allowed. Pot the yellow and red balls and keep the cue ball on the table.',
+  top: 'Top view', three: 'Perspective view', dimensions: '2.54 × 1.27 m',
+  drag: 'Drag the balls before the shot or after playback to change their starting positions.',
+  canvas2d: 'Top view of the billiard table', canvas3d: 'Three-dimensional billiard table',
+  camera: 'Camera', cameraTop: 'Top', cameraSide: 'Side', cameraCue: 'Cue ball',
+  settings: 'Shot settings', layout: 'Layout', solvable: 'Solvable shot',
+  impossible: 'Impossible shot at 0.75 m/s max', custom: 'Custom',
+  angle: 'Shot angle', speed: 'Initial speed', rate: 'Playback',
+  shoot: 'Shoot', solve: 'Solve', reset: 'Reset',
+  results: 'Results', time: 'Time', event: 'Event', details: 'Details',
+  cue: 'Cue ball', b1: 'Yellow', b2: 'Red',
+  ball: 'Ball collision', cushion: 'Cushion rebound', pocket: 'Pot', out: 'Off the table', stop: 'Stop',
+  cut: 'Cut angle', before: 'Before', after: 'After',
+  ready: 'Shoot to observe the collisions, or run the solver.',
+  running: 'Shot in progress…', searching: 'Searching…',
+  won: 'Successful shot. Both object balls were potted and the cue ball stayed in play.',
+  scratched: 'Foul. The cue ball was potted.',
+  cueOffTable: 'Foul. The cue ball left the table.',
+  inconclusive: 'Inconclusive shot. The simulation reached its time limit while balls were still moving.',
+  simultaneous: 'Simultaneous impacts',
+  unsupportedSimultaneous: 'Playback stopped. The model does not support simultaneous contacts involving the same ball (collision, rebound, pocket entry, or table exit).',
+  skippedSimultaneous: 'Shots skipped due to simultaneous impacts',
+  firstContact: 'Foul. The first ball collision must be between the cue ball and an object ball.',
+  missed: 'Missed shot. Both object balls must be potted.',
+  found: 'Solution found. The shot settings have been applied.',
+  views: 'Table views',
+  speed_limit: 'The speed cap is below the minimum required to overcome friction.',
+  not_found: 'The search found no valid shot.',
+  evaluated: 'Shots evaluated', error: 'The calculation failed.',
+  no3d: 'The 3D view is unavailable. You can still use the top view.',
+  'bottom-left': 'Bottom left', 'bottom-middle': 'Bottom middle', 'bottom-right': 'Bottom right',
+  'top-left': 'Top left', 'top-middle': 'Top middle', 'top-right': 'Top right'
+};
+
+const dictionaries = { fr, en };
+let language = 'fr';
+const formatters = {};
+
+export function setLanguage(next) {
+  language = next;
+  document.documentElement.lang = next;
+  for (const element of document.querySelectorAll('[data-i18n]')) {
+    element.textContent = t(element.dataset.i18n);
+  }
+  for (const element of document.querySelectorAll('[data-i18n-aria]')) {
+    element.setAttribute('aria-label', t(element.dataset.i18nAria));
+  }
+  for (const button of document.querySelectorAll('[data-language]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.language === next));
+  }
+}
+
+export function t(key) {
+  return dictionaries[language][key] ?? key;
+}
+
+export function number(value, digits = 2) {
+  const key = language + digits;
+  formatters[key] ??= new Intl.NumberFormat(language, { maximumFractionDigits: digits });
+  return formatters[key].format(value);
+}
+import { TABLE, createState, isAtRest, shoot, simulate } from './physics.js';
+import { t, number, setLanguage } from './i18n.js';
+import { createTopView } from './view2d.js';
+
+if (typeof document === 'undefined') {
+  self.addEventListener('message', async ({ data }) => {
+    try {
+      const { solve } = await import('./solver.js');
+      const { state, maxSpeed } = data;
+      self.postMessage({ result: solve(state, { maxSpeed }) });
+    } catch (error) {
+      self.postMessage({ error: error.message });
+    }
+  });
+} else {
+  start();
+}
+
+function start() {
+  const byId = id => document.getElementById(id);
+  const { L, W, R, pockets } = TABLE;
+  const toRadians = degrees => degrees * Math.PI / 180;
+  const toDegrees = radians => radians * 180 / Math.PI;
+  const contact = { x: L / 2, y: W - .25 };
+  const secondDirection = Math.atan2(W - contact.y, .30);
+  const defaultSpeedCap = Number(byId('speed').max);
+  const presets = {
+    solvable: {
+      angle: 45, speed: 1.15,
+      balls: [
+        { id: 'cue', x: contact.x - .37, y: contact.y - .37 },
+        { id: 'b1', x: contact.x, y: contact.y + 2 * R },
+        { id: 'b2', x: L - .30 + 2 * R * Math.cos(secondDirection), y: contact.y + 2 * R * Math.sin(secondDirection) }
+      ]
+    },
+    impossible: {
+      angle: 0, speed: .75, maxSpeed: .75,
+      balls: [
+        { id: 'cue', x: .30, y: W / 2 },
+        { id: 'b1', x: L / 2, y: W / 2 },
+        { id: 'b2', x: L - .30, y: W / 2 }
+      ]
+    }
+  };
+  const preset = byId('preset');
+  const angleRange = byId('angle');
+  const angleNumber = byId('angle-number');
+  const speedRange = byId('speed');
+  const rateRange = byId('rate');
+  const shootButton = byId('shoot');
+  const solveButton = byId('solve');
+  const cameraButtons = [...document.querySelectorAll('[data-camera]')];
+  let home = 'solvable';
+  let balls = [];
+  let angle = 0;
+  let speed = 0;
+  let perspective;
+  let current;
+  let worker;
+  let animation;
+  let simulation;
+  let verdict = { key: 'ready' };
+  let solverVerdict;
+  let solverEvents = [];
+  let time = 0;
+
+  const top = createTopView(byId('table-2d'), { onMove: moveBall, canDrag: () => !animation && !worker });
+
+  for (const button of cameraButtons) {
+    button.disabled = true;
+    button.addEventListener('click', () => perspective?.preset(button.dataset.camera));
+  }
+  import('./view3d.js').then(({ createPerspectiveView }) => {
+    perspective = createPerspectiveView(byId('table-3d'));
+    perspective.draw(current);
+    for (const button of cameraButtons) button.disabled = false;
+  }).catch(() => {
+    const container = byId('table-3d');
+    const message = document.createElement('p');
+    message.dataset.i18n = 'no3d';
+    message.textContent = t('no3d');
+    container.replaceChildren(message);
+  });
+
+  function updateReadouts() {
+    byId('speed-value').textContent = number(speed, 3) + ' m/s';
+    byId('rate-value').textContent = number(Number(rateRange.value)) + '×';
+    byId('time').textContent = number(time, 3) + ' s';
+  }
+
+  function draw(frameBalls, aim = null) {
+    current = { balls: frameBalls, aim, angle: toRadians(angle) };
+    top.draw(current);
+    perspective?.draw(current);
+  }
+
+  function aimLine() {
+    const cue = balls.find(ball => ball.id === 'cue');
+    const dx = Math.cos(toRadians(angle));
+    const dy = Math.sin(toRadians(angle));
+    const boundaryDistance = (origin, direction, span) => {
+      if (Math.abs(direction) < 1e-12) return Infinity;
+      const edge = direction > 0 ? span : 0;
+      const line = direction > 0 ? edge - R : R;
+      const contact = (line - origin) / direction;
+      const x = cue.x + contact * dx;
+      const y = cue.y + contact * dy;
+      const inMouth = pockets.some(pocket => Math.hypot(x - pocket.x, y - pocket.y) < pocket.rc + R);
+      return inMouth ? (edge - origin) / direction : contact;
+    };
+    let distance = Math.min(boundaryDistance(cue.x, dx, L), boundaryDistance(cue.y, dy, W));
+    const stoppingDistance = speed ** 2 / (2 * TABLE.mu * TABLE.g);
+    distance = Math.min(distance, stoppingDistance);
+    for (const pocket of pockets) {
+      const x = pocket.x - cue.x;
+      const y = pocket.y - cue.y;
+      const axial = x * dx + y * dy;
+      const discriminant = pocket.rc ** 2 - (x * dy - y * dx) ** 2;
+      if (axial > 0 && discriminant >= 0) distance = Math.min(distance, axial - Math.sqrt(discriminant));
+    }
+    let ghost = false;
+    for (const object of balls.filter(ball => ball.id !== 'cue')) {
+      const x = object.x - cue.x;
+      const y = object.y - cue.y;
+      const axial = x * dx + y * dy;
+      const discriminant = (2 * R) ** 2 - (x * dy - y * dx) ** 2;
+      if (axial <= 0 || discriminant < 0) continue;
+      const hit = Math.max(0, axial - Math.sqrt(discriminant));
+      if (hit <= distance) {
+        distance = hit;
+        ghost = true;
+      }
+    }
+    return { from: cue, to: { x: cue.x + distance * dx, y: cue.y + distance * dy }, ghost };
+  }
+
+  function preview() {
+    draw(balls, aimLine());
+    updateReadouts();
+  }
+
+  function showVerdict() {
+    const element = byId('verdict');
+    const messages = [solverVerdict, verdict].filter(Boolean);
+    element.dataset.success = String(messages.some(message => message.success));
+    element.replaceChildren(...messages.map(({ key, evaluated, simultaneous }) => {
+      const text = [t(key)];
+      if (Number.isFinite(evaluated)) text.push(t('evaluated') + ' · ' + number(evaluated, 0));
+      if (simultaneous > 0) text.push(t('skippedSimultaneous') + ' · ' + number(simultaneous, 0));
+      const line = document.createElement('span');
+      line.textContent = text.join(' ');
+      return line;
+    }));
+  }
+
+  function clearRun() {
+    if (animation) cancelAnimationFrame(animation.id);
+    animation = null;
+    worker?.terminate();
+    worker = null;
+    simulation = null;
+    time = 0;
+    shootButton.disabled = false;
+    solveButton.disabled = false;
+  }
+
+  function applySettings(nextAngle, nextSpeed) {
+    angle = nextAngle;
+    speed = nextSpeed;
+    angleRange.value = angleNumber.value = angle;
+    speedRange.value = speed;
+  }
+
+  function load(name) {
+    clearRun();
+    home = name;
+    const layout = presets[name];
+    preset.value = name;
+    preset.querySelector('[value="custom"]').hidden = true;
+    balls = layout.balls.map(ball => ({ ...ball }));
+    speedRange.max = layout.maxSpeed ?? defaultSpeedCap;
+    applySettings(layout.angle, layout.speed);
+    solverVerdict = null;
+    solverEvents = [];
+    renderEvents();
+    verdict = { key: 'ready' };
+    showVerdict();
+    preview();
+  }
+
+  function moveBall(id, x, y) {
+    x = Math.min(L - R, Math.max(R, x));
+    y = Math.min(W - R, Math.max(R, y));
+    if (pockets.some(pocket => Math.hypot(x - pocket.x, y - pocket.y) <= pocket.rc)) return;
+    if (balls.some(ball => ball.id !== id && Math.hypot(x - ball.x, y - ball.y) < 2 * R)) return;
+    clearRun();
+    balls = balls.map(ball => ball.id === id ? { id, x, y } : ball);
+    preset.querySelector('[value="custom"]').hidden = false;
+    preset.value = 'custom';
+    speedRange.max = defaultSpeedCap;
+    solverVerdict = null;
+    solverEvents = [];
+    renderEvents();
+    verdict = { key: 'ready' };
+    showVerdict();
+    preview();
+  }
+
+  function changeShot(rawAngle, rawSpeed) {
+    clearRun();
+    const next = Math.max(0, Math.min(360, rawAngle));
+    angle = next;
+    speed = rawSpeed;
+    angleRange.value = angle;
+    speedRange.value = speed;
+    solverVerdict = null;
+    solverEvents = [];
+    renderEvents();
+    verdict = { key: 'ready' };
+    showVerdict();
+    preview();
+  }
+
+  function finishShot() {
+    const { events, final } = simulation;
+    const first = events.find(event => event.type === 'ball');
+    const cue = final.balls.find(ball => ball.id === 'cue');
+    const potted = id => final.balls.some(ball => ball.id === id && ball.potted);
+    if (events.at(-1)?.type === 'simultaneous') verdict = { key: 'unsupportedSimultaneous' };
+    else if (cue.potted) verdict = { key: 'scratched' };
+    else if (cue.out || !(cue.x >= 0 && cue.x <= L && cue.y >= 0 && cue.y <= W)) verdict = { key: 'cueOffTable' };
+    else if (!isAtRest(final)) verdict = { key: 'inconclusive' };
+    else if (!first?.ids.includes('cue') || !first.ids.some(id => id === 'b1' || id === 'b2')) {
+      verdict = { key: 'firstContact' };
+    }
+    else if (potted('b1') && potted('b2')) verdict = { key: 'won', success: true };
+    else verdict = { key: 'missed' };
+    showVerdict();
+  }
+
+  function play(now) {
+    const frames = simulation.frames;
+    const end = frames.at(-1).t;
+    time = Math.min(end, time + (now - animation.last) / 1000 * Number(rateRange.value));
+    animation.last = now;
+    while (animation.index + 1 < frames.length && frames[animation.index + 1].t <= time) animation.index++;
+    const a = frames[animation.index];
+    const b = frames[animation.index + 1];
+    const fraction = b ? (time - a.t) / (b.t - a.t) : 0;
+    draw(a.balls.map(ball => {
+      const next = b?.balls.find(item => item.id === ball.id);
+      if (!next || ball.potted || ball.out || next.potted || next.out) return ball;
+      const vx = (next.x - ball.x) / (b.t - a.t);
+      const vy = (next.y - ball.y) / (b.t - a.t);
+      return { ...ball, x: ball.x + (next.x - ball.x) * fraction, y: ball.y + (next.y - ball.y) * fraction, vx, vy };
+    }));
+    updateReadouts();
+    if (time < end) animation.id = requestAnimationFrame(play);
+    else {
+      animation = null;
+      finishShot();
+      time = 0;
+      preview();
+    }
+  }
+
+  function runShot() {
+    clearRun();
+    const initial = shoot(createState(balls), toRadians(angle), speed);
+    try {
+      simulation = simulate(initial, { recordEvery: .01 });
+      verdict = { key: 'running' };
+      showVerdict();
+      renderEvents();
+      animation = { last: performance.now(), index: 0, id: requestAnimationFrame(play) };
+    } catch {
+      verdict = { key: 'error' };
+      showVerdict();
+    }
+  }
+
+  function runSolver() {
+    clearRun();
+    preview();
+    verdict = { key: 'searching' };
+    solverVerdict = null;
+    solverEvents = [];
+    renderEvents();
+    showVerdict();
+    shootButton.disabled = true;
+    solveButton.disabled = true;
+    function settle(result) {
+      worker?.terminate();
+      worker = null;
+      verdict = null;
+      if (result?.success && result.best) {
+        const degrees = ((toDegrees(result.best.angle) % 360) + 360) % 360;
+        applySettings(degrees, result.best.speed);
+        solverEvents = result.best.events;
+        solverVerdict = { key: 'found', evaluated: result.stats?.evaluated, success: true };
+      } else if (result) {
+        solverVerdict = {
+          key: result.reason || 'not_found',
+          evaluated: result.stats?.evaluated
+        };
+      } else {
+        solverVerdict = { key: 'error' };
+      }
+      solverVerdict.simultaneous = result?.stats?.simultaneous;
+      shootButton.disabled = false;
+      solveButton.disabled = false;
+      showVerdict();
+      renderEvents();
+      preview();
+    }
+    try {
+      worker = new Worker(import.meta.url, { type: 'module' });
+      worker.onmessage = ({ data }) => settle(data.result);
+      worker.onerror = () => settle(null);
+      worker.postMessage({ state: createState(balls), maxSpeed: Number(speedRange.max) });
+    } catch {
+      settle(null);
+    }
+  }
+
+  function renderEvents() {
+    const table = byId('event-table');
+    const body = byId('events');
+    const events = simulation?.events ?? solverEvents;
+    table.hidden = !events.length;
+    const fragment = document.createDocumentFragment();
+    for (const event of events) {
+      const row = document.createElement('tr');
+      const details = event.ids.map(t);
+      if (event.pocket) details.push(t(event.pocket));
+      const { cutAngle, before, after, speed: removalSpeed } = event.data ?? {};
+      if (Number.isFinite(cutAngle)) details.push(t('cut') + ' ' + number(toDegrees(cutAngle), 1) + '°');
+      for (const [label, velocities] of [['before', before], ['after', after]]) {
+        if (!velocities) continue;
+        const values = (Array.isArray(velocities) ? velocities : [velocities])
+          .map(velocity => velocity?.speed ?? Math.hypot(velocity?.vx, velocity?.vy));
+        if (values.every(Number.isFinite)) {
+          details.push(t(label) + ' ' + values.map(value => number(value, 3) + ' m/s').join(' / '));
+        }
+      }
+      if (Number.isFinite(removalSpeed)) details.push(number(removalSpeed, 3) + ' m/s');
+      for (const value of [number(event.t, 3) + ' s', t(event.type), details.join(' · ')]) {
+        const cell = document.createElement('td');
+        cell.textContent = value;
+        row.append(cell);
+      }
+      fragment.append(row);
+    }
+    body.replaceChildren(fragment);
+  }
+
+  preset.addEventListener('change', () => {
+    if (preset.value !== 'custom') load(preset.value);
+  });
+  angleRange.addEventListener('input', () => {
+    changeShot(Number(angleRange.value), speed);
+    angleNumber.value = angle;
+  });
+  angleNumber.addEventListener('input', () => {
+    if (Number.isFinite(angleNumber.valueAsNumber)) changeShot(angleNumber.valueAsNumber, speed);
+  });
+  angleNumber.addEventListener('change', () => { angleNumber.value = angle; });
+  speedRange.addEventListener('input', () => changeShot(angle, Number(speedRange.value)));
+  rateRange.addEventListener('input', updateReadouts);
+  shootButton.addEventListener('click', runShot);
+  solveButton.addEventListener('click', runSolver);
+  byId('reset').addEventListener('click', () => load(home));
+  for (const button of document.querySelectorAll('[data-language]')) {
+    button.addEventListener('click', () => {
+      setLanguage(button.dataset.language);
+      updateReadouts();
+      showVerdict();
+      renderEvents();
+    });
+  }
+  const views = document.querySelector('.views');
+  const viewButtons = [...document.querySelectorAll('[data-view]')];
+  for (const button of viewButtons) {
+    button.addEventListener('click', () => {
+      views.dataset.active = button.dataset.view;
+      for (const choice of viewButtons) choice.setAttribute('aria-pressed', String(choice === button));
+    });
+  }
+  setLanguage('fr');
+  load(home);
+}
+
+exec
+/bin/bash -lc "cat process/index.html; cat presentation/index.html | head -85; cat web/index.html; rg -n 'language|landing|settings|preset|button|history|R18|Placement|Layout' web/css/app.css README.md docs/{en/design,fr/conception}.md; head -65 web/js/physics.js; rg -n 'localStorage|URLSearchParams|data-language' docs presentation process/index.html; ls process" in /home/user/lycee-biliard
+ succeeded in 0ms:
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lycee Billiard | Project records</title>
+  <link rel="stylesheet" href="../docs/guide.css">
+</head>
+<body>
+  <nav><a href="../index.html">Home</a></nav>
+  <main>
+    <h1>Project records</h1>
+    <h2>Prompts</h2>
+    <ul>
+      <li><a href="prompts/R1-maker.md">R1-maker.md</a></li>
+      <li><a href="prompts/R2-maker.md">R2-maker.md</a></li>
+      <li><a href="prompts/R3-docs-maker.md">R3-docs-maker.md</a></li>
+      <li><a href="prompts/R3-engine-maker.md">R3-engine-maker.md</a></li>
+      <li><a href="prompts/R3-slides-maker.md">R3-slides-maker.md</a></li>
+      <li><a href="prompts/R3-ui-maker.md">R3-ui-maker.md</a></li>
+      <li><a href="prompts/R4-reviewer.md">R4-reviewer.md</a></li>
+      <li><a href="prompts/R5a-maker.md">R5a-maker.md</a></li>
+      <li><a href="prompts/R5b-maker.md">R5b-maker.md</a></li>
+      <li><a href="prompts/R6-reviewer.md">R6-reviewer.md</a></li>
+      <li><a href="prompts/R7-maker.md">R7-maker.md</a></li>
+      <li><a href="prompts/R8-reviewer.md">R8-reviewer.md</a></li>
+      <li><a href="prompts/R9-maker.md">R9-maker.md</a></li>
+      <li><a href="prompts/R10-reviewer.md">R10-reviewer.md</a></li>
+      <li><a href="prompts/R11-maker.md">R11-maker.md</a></li>
+      <li><a href="prompts/R12-reviewer.md">R12-reviewer.md</a></li>
+      <li><a href="prompts/R13-maker.md">R13-maker.md</a></li>
+      <li><a href="prompts/R14-reviewer.md">R14-reviewer.md</a></li>
+      <li><a href="prompts/R15-maker.md">R15-maker.md</a></li>
+      <li><a href="prompts/R16-reviewer.md">R16-reviewer.md</a></li>
+    </ul>
+    <h2>Reviews</h2>
+    <ul>
+      <li><a href="reviews/R4-review.md">R4-review.md</a></li>
+      <li><a href="reviews/R6-review.md">R6-review.md</a></li>
+      <li><a href="reviews/R8-review.md">R8-review.md</a></li>
+      <li><a href="reviews/R10-review.md">R10-review.md</a></li>
+      <li><a href="reviews/R12-review.md">R12-review.md</a></li>
+      <li><a href="reviews/R14-review.md">R14-review.md</a></li>
+      <li><a href="reviews/R16-review.md">R16-review.md</a></li>
+    </ul>
+    <h2>Runs</h2>
+    <ul>
+      <li><a href="runs.md">runs.md</a></li>
+      <li><a href="logs/R1-maker.log">R1-maker.log</a></li>
+      <li><a href="logs/R2-maker.log">R2-maker.log</a></li>
+      <li><a href="logs/R3-docs-maker.log">R3-docs-maker.log</a></li>
+      <li><a href="logs/R3-engine-maker.log">R3-engine-maker.log</a></li>
+      <li><a href="logs/R3-slides-maker.log">R3-slides-maker.log</a></li>
+      <li><a href="logs/R3-ui-maker.log">R3-ui-maker.log</a></li>
+      <li><a href="logs/R4-reviewer.log">R4-reviewer.log</a></li>
+      <li><a href="logs/R5a-maker.log">R5a-maker.log</a></li>
+      <li><a href="logs/R5b-maker.log">R5b-maker.log</a></li>
+      <li><a href="logs/R6-reviewer.log">R6-reviewer.log</a></li>
+      <li><a href="logs/R7-maker.log">R7-maker.log</a></li>
+      <li><a href="logs/R8-reviewer.log">R8-reviewer.log</a></li>
+      <li><a href="logs/R9-maker.log">R9-maker.log</a></li>
+      <li><a href="logs/R10-reviewer.log">R10-reviewer.log</a></li>
+      <li><a href="logs/R11-maker.log">R11-maker.log</a></li>
+      <li><a href="logs/R12-reviewer.log">R12-reviewer.log</a></li>
+      <li><a href="logs/R13-maker.log">R13-maker.log</a></li>
+      <li><a href="logs/R14-reviewer.log">R14-reviewer.log</a></li>
+      <li><a href="logs/R15-maker.log">R15-maker.log</a></li>
+      <li><a href="logs/R16-reviewer.log">R16-reviewer.log</a></li>
+    </ul>
+  </main>
+</body>
+</html>
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deux billes en un coup | Maths et physique</title>
+<style>
+:root{color-scheme:dark;--ink:#effaf4;--muted:#b9d0c6;--bg:#0a1b19;--panel:#102b25;--line:#44695c;--mint:#8af0c2;--gold:#ffcf79;--blue:#a4c9ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.4 system-ui,sans-serif}
+main{min-height:100svh;display:grid;place-items:center;padding:1rem 1rem 4.6rem}
+.slide{--unit: min(1vw,1.65vh);width:min(96vw,152vh,1440px);aspect-ratio:16/9;display:flex;flex-direction:column;justify-content:center;gap:.65em;padding:5%;padding:3.25cqw;border:1px solid var(--line);border-radius:1rem;background:radial-gradient(ellipse at top right,#183e32,var(--panel) 63%);font-size:clamp(15px,calc(1.75 * var(--unit)),25px);container-type:inline-size}
+.slide[hidden],nav[hidden]{display:none}
+h1,h2,p,ul,ol,figure{margin:0}
+h1,h2{line-height:1.04;letter-spacing:-.035em;text-wrap:balance}
+h1{font-size:3.9em;max-width:10ch}
+h2{font-size:2.38em;margin-bottom:.11em}
+ul,ol{padding-left:1.3em}
+li+li{margin-top:.34em}
+.eyebrow{font-size:.7em;font-weight:750;letter-spacing:.14em;text-transform:uppercase;color:var(--mint)}
+.lead{font-size:1.27em;max-width:38ch}
+.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:1em;align-items:center}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:.7em}
+.card,.formula{border:1px solid var(--line);border-radius:.65em;padding:.55em .75em;background:#0d211d}
+#projet{font-size:clamp(12px,calc(1.35 * var(--unit)),19px)}
+.card strong{display:block;color:var(--mint)}
+.formula{font-variant-numeric:tabular-nums;color:var(--gold);font-size:1.12em}
+.note,figcaption{color:var(--muted);font-size:.78em}
+svg{display:block;width:100%;max-height:46vh}
+svg text{font:600 15px system-ui,sans-serif;fill:var(--ink)}
+.track{fill:none;stroke:var(--mint);stroke-width:2.5;marker-end:url(#arrow)}
+.gold{stroke:var(--gold);marker-end:url(#arrow-gold)}
+.blue{stroke:var(--blue);marker-end:url(#arrow-blue)}
+.felt{fill:#194a39;stroke:#78a18d;stroke-width:2}
+.pocket{fill:#081411;stroke:#9ab3a7;stroke-width:1.5}
+.cue{fill:var(--ink)}.b1{fill:var(--gold)}.b2{fill:var(--blue)}
+.ghost{fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:4 3}
+nav{position:fixed;bottom:.8rem;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.6rem;padding:.35rem .5rem;border:1px solid var(--line);border-radius:.8rem;background:var(--bg);white-space:nowrap}
+button,.demo{background:var(--mint);color:#0a2119;font:inherit;font-weight:700;border:0;border-radius:.45rem;padding:.35em .65em;cursor:pointer}
+button:disabled{opacity:.42;cursor:default}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.demo{align-self:flex-start;display:inline-block}
+output{min-width:4.8ch;text-align:center;font-variant-numeric:tabular-nums}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{text-align:left;padding:.24em .5em;border-bottom:1px solid var(--line)}
+@media (max-width:740px){main{display:block;padding:.5rem .5rem 4.4rem}.slide{width:100%;min-height:calc(100svh - 5rem);aspect-ratio:auto;padding:1.2rem;gap:.85em}.grid,.cards{grid-template-columns:1fr}#projet{font-size:1rem}svg{max-height:32vh}h1{font-size:3em}}
+@page{size:320mm 180mm;margin:0}
+@media print{
+:root{color-scheme:light;--ink:#111;--muted:#34433b;--line:#777;--mint:#075639;--gold:#694000;--blue:#214c85}
+body,main{display:block;margin:0;padding:0;background:#fff}
+.slide,.slide[hidden]{display:flex;width:320mm;height:180mm;min-height:0;aspect-ratio:16/9;border:0;border-radius:0;padding:12mm 15mm;background:#fff;font-size:18pt;break-after:page;break-inside:avoid}
+#projet{font-size:14pt}
+.slide:last-child{break-after:auto}
+.grid{grid-template-columns:1.1fr 1fr}.cards{grid-template-columns:repeat(2,1fr)}
+svg{max-height:85mm}.felt{fill:#edf7f1;stroke:#496e5b}.card,.formula{background:#fff}.cue{fill:#fff;stroke:#444}
+nav{display:none}.demo{background:#fff;color:#075639}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--mint)"/></marker>
+    <marker id="arrow-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--gold)"/></marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--blue)"/></marker>
+  </defs>
+</svg>
+<main>
+<section class="slide" id="titre">
+  <p class="eyebrow">Terminale · Spécialités maths et physique</p>
+  <h1>Deux billes en un coup</h1>
+  <p class="lead">Peut-on construire, calculer puis vérifier un tir de billard américain&nbsp;?</p>
+</section>
+
+<section class="slide" id="probleme">
+  <h2>Le problème</h2>
+  <div class="grid">
+    <p>Sur une table à six poches, on place trois billes. On choisit <strong>une direction et une vitesse</strong> pour la blanche afin d'empocher les deux autres en un seul coup.</p>
+    <figure>
+      <svg viewBox="0 0 360 196" role="img" aria-label="Table à six poches avec une blanche, une bille jaune b1 et une bille bleue b2">
+        <rect class="felt" x="20" y="18" width="320" height="160" rx="5"/>
+        <g class="pocket"><circle cx="20" cy="18" r="8"/><circle cx="180" cy="18" r="9"/><circle cx="340" cy="18" r="8"/><circle cx="20" cy="178" r="8"/><circle cx="180" cy="178" r="9"/><circle cx="340" cy="178" r="8"/></g>
+        <circle class="cue" cx="97" cy="110" r="7"/><text x="73" y="96">cue</text>
+        <circle class="b1" cx="180" cy="112" r="7"/><text x="169" y="94">b1</text>
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111b17">
+  <title>Lycee Billard</title>
+  <link rel="stylesheet" href="css/app.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+  </script>
+  <script type="module" src="js/ui.js"></script>
+</head>
+<body>
+  <header class="site-header wrap">
+    <a class="wordmark" href="../"><span class="mark" aria-hidden="true"></span>Lycee Billard</a>
+    <div class="languages" role="group" aria-label="Langue / Language">
+      <button type="button" data-language="fr" aria-pressed="true">FR</button>
+      <button type="button" data-language="en" aria-pressed="false">EN</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <p class="eyebrow" data-i18n="course">Mathématiques et physique · Terminale</p>
+      <h1 data-i18n="title">Deux billes, un coup.</h1>
+      <p data-i18n="goal">Touchez d'abord une bille objet, puis empochez la jaune et la rouge sans empocher la blanche.</p>
+    </div>
+    <div class="workspace">
+      <div class="views" data-active="2d">
+        <div class="view-tabs" role="group" data-i18n-aria="views" aria-label="Vues de la table">
+          <button type="button" data-view="2d" aria-pressed="true">2D</button>
+          <button type="button" data-view="3d" aria-pressed="false">3D</button>
+        </div>
+        <section class="card view view-2d">
+          <div class="view-header"><h2 data-i18n="top">Vue de dessus</h2><span data-i18n="dimensions">2,54 × 1,27 m</span></div>
+          <canvas id="table-2d" data-i18n-aria="canvas2d" aria-label="Table de billard vue de dessus"></canvas>
+          <div class="view-footer" data-i18n="drag">Faites glisser les billes avant le tir ou après la lecture pour modifier leurs positions de départ.</div>
+        </section>
+        <section class="card view view-3d">
+          <div class="view-header"><h2 data-i18n="three">Vue en perspective</h2><span>3D</span></div>
+          <div id="table-3d" data-i18n-aria="canvas3d" aria-label="Table de billard en trois dimensions"></div>
+          <div class="view-footer camera" role="group" data-i18n-aria="camera" aria-label="Caméra">
+            <button type="button" data-camera="top" data-i18n="cameraTop">Dessus</button>
+            <button type="button" data-camera="side" data-i18n="cameraSide">Côté</button>
+            <button type="button" data-camera="cue" data-i18n="cameraCue">Bille blanche</button>
+          </div>
+        </section>
+      </div>
+      <aside class="card controls">
+        <h2 data-i18n="settings">Réglages du tir</h2>
+        <label for="preset" data-i18n="layout">Placement</label>
+        <select id="preset">
+          <option value="solvable" data-i18n="solvable">Coup réalisable</option>
+          <option value="impossible" data-i18n="impossible">Coup impossible</option>
+          <option hidden value="custom" data-i18n="custom">Personnalisé</option>
+        </select>
+        <div class="angle-heading">
+          <label for="angle" data-i18n="angle">Angle de tir</label>
+          <div class="angle-value"><input id="angle-number" type="number" value="45" min="0" max="360" step="any" data-i18n-aria="angle" aria-label="Angle de tir"><span>°</span></div>
+        </div>
+        <input id="angle" type="range" min="0" max="360" value="45" step="any">
+        <div class="field-heading"><label for="speed" data-i18n="speed">Vitesse initiale</label><output id="speed-value" for="speed">1,15 m/s</output></div>
+        <input id="speed" type="range" min="0" max="6" value="1.15" step="any">
+        <div class="field-heading"><label for="rate" data-i18n="rate">Lecture</label><output id="rate-value" for="rate">1×</output></div>
+        <input id="rate" type="range" min="0.25" max="2" value="1" step="0.25">
+        <div class="actions">
+          <button type="button" id="shoot" class="primary" data-i18n="shoot">Tirer</button>
+          <button type="button" id="solve" data-i18n="solve">Résoudre</button>
+          <button type="button" id="reset" data-i18n="reset">Réinitialiser</button>
+        </div>
+      </aside>
+    </div>
+    <section class="card results" aria-labelledby="results-title">
+      <div class="results-header"><h2 id="results-title" data-i18n="results">Résultats</h2><output id="time">0,00 s</output></div>
+      <p id="verdict" role="status"></p>
+      <div class="event-scroll">
+        <table id="event-table" hidden>
+          <thead><tr><th scope="col" data-i18n="time">Temps</th><th scope="col" data-i18n="event">Événement</th><th scope="col" data-i18n="details">Détails</th></tr></thead>
+          <tbody id="events"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
+docs/en/design.md:116:10. **R10.** The Reviewer requested three changes. The request to change the Pages base became obsolete after the repository was migrated to `lycee-biliard` for privacy, with all branches and commit history preserved.
+docs/en/design.md:117:11. **R11.** A Maker addressed the two remaining R10 items by detecting and reporting simultaneous impacts and updating the project history and records index.
+web/css/app.css:17:.languages { display: flex; gap: 4px; }
+web/css/app.css:18:button, select, input { font: inherit; }
+web/css/app.css:19:button, select, input[type=number] { color: inherit; background: #22342b; border: 1px solid var(--line); border-radius: 8px; }
+web/css/app.css:20:button { cursor: pointer; padding: 8px 13px; font-weight: 650; }
+web/css/app.css:21:button:hover:not(:disabled) { border-color: var(--accent); }
+web/css/app.css:22:button:disabled { opacity: .5; cursor: wait; }
+web/css/app.css:23:button[aria-pressed=true], button.primary { color: #172117; background: var(--accent); border-color: var(--accent); }
+web/css/app.css:43:.camera button { padding: 5px 7px; }
+web/css/app.css:53:.actions button { flex: 1; font-size: .82rem; }
+web/css/app.css:76:.landing-links { list-style: none; display: grid; gap: 10px; max-width: 460px; padding: 0; }
+web/css/app.css:77:.landing-links a { display: block; padding: 14px 16px; color: var(--accent); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; text-decoration: none; }
+web/css/app.css:78:.landing-links a:hover { border-color: var(--accent); }
+const L = 2.54;
+const W = 1.27;
+const R = 0.028575;
+
+export const TABLE = {
+  L, W, R, m: 0.17, mu: 0.015, g: 9.81, e: 0.9,
+  pockets: [
+    { x: 0, y: 0, rc: 0.055, name: 'bottom-left' },
+    { x: L / 2, y: 0, rc: 0.06, name: 'bottom-middle' },
+    { x: L, y: 0, rc: 0.055, name: 'bottom-right' },
+    { x: 0, y: W, rc: 0.055, name: 'top-left' },
+    { x: L / 2, y: W, rc: 0.06, name: 'top-middle' },
+    { x: L, y: W, rc: 0.055, name: 'top-right' },
+  ],
+};
+
+const EPS = 1e-9;
+const SIMULTANEOUS_TOLERANCE = 1e-9; // seconds
+const DIAMETER = 2 * R;
+const rails = [
+  { axis: 'x', line: R, outward: -1, edge: 0, name: 'left' },
+  { axis: 'x', line: L - R, outward: 1, edge: L, name: 'right' },
+  { axis: 'y', line: R, outward: -1, edge: 0, name: 'bottom' },
+  { axis: 'y', line: W - R, outward: 1, edge: W, name: 'top' },
+];
+
+export function createState(balls) {
+  return {
+    t: 0,
+    balls: balls.map(({ id, x, y }) => ({ id, x, y, vx: 0, vy: 0, potted: false, out: false, pocket: null })),
+  };
+}
+
+function cloneState(state) {
+  return { t: state.t, balls: state.balls.map(ball => ({ ...ball })) };
+}
+
+export function isAtRest(state) {
+  return state.balls.every(ball => ball.vx === 0 && ball.vy === 0);
+}
+
+export function shoot(state, angleRad, speed) {
+  const shot = cloneState(state);
+  const cue = shot.balls.find(ball => ball.id === 'cue');
+  if (cue.out) return shot;
+  cue.vx = speed * Math.cos(angleRad);
+  cue.vy = speed * Math.sin(angleRad);
+  return shot;
+}
+
+function motion(ball, deceleration) {
+  const speed = Math.hypot(ball.vx, ball.vy);
+  return speed > 0
+    ? { speed, x: ball.vx / speed, y: ball.vy / speed, stop: speed / deceleration }
+    : { speed: 0, x: 0, y: 0, stop: Infinity };
+}
+
+function distance(move, t, deceleration) {
+  const elapsed = Math.min(t, move.stop);
+  return elapsed * (move.speed - 0.5 * deceleration * elapsed);
+}
+
+function travelTime(length, speed, deceleration) {
+  if (length <= 0) return 0;
+  const remaining = speed * speed - 2 * deceleration * length;
+index.html
+logs
+prompts
+reviews
+runs.md
+
+exec
+/bin/bash -lc "tail -36 docs/en/design.md; tail -36 docs/fr/conception.md; rg -n 'R1[678]|drag|glisser|preset|prérégl' README.md docs/{en/design,fr/conception}.md; cat web/css/app.css; ls process/{logs,prompts,reviews} | rg 'R1[789]|R20'; cat package.json" in /home/user/lycee-biliard
+ succeeded in 0ms:
+7. **R7.** A Maker fixed both R6 items.
+8. **R8.** The Reviewer requested two fixes, covering shots still in motion at the time limit and energy carried off the table.
+9. **R9.** A Maker fixed both R8 items.
+10. **R10.** The Reviewer requested three changes. The request to change the Pages base became obsolete after the repository was migrated to `lycee-biliard` for privacy, with all branches and commit history preserved.
+11. **R11.** A Maker addressed the two remaining R10 items by detecting and reporting simultaneous impacts and updating the project history and records index.
+12. **R12.** The Reviewer showed that a ball collision and cushion impact on the cue were resolved as separate impacts at the same time.
+13. **R13.** A Maker extended the guard to simultaneous contacts sharing a ball, added a regression for the reviewer's shot, and updated the simulator messages, guides, and slides.
+14. **R14.** The Reviewer requested three fixes covering impulses into existing contacts, cut angles for collisions between moving balls, and editing the layout after playback.
+15. **R15.** A Maker added the impulse guard and regression tests, restricted cut angles to hits on stationary balls, and restored the editable starting layout after playback.
+16. **R16.** The Reviewer requested one correction to the justification for neglecting air drag.
+
+The project records include the exact prompts, reviews and the run log with elapsed time and Codex token counts. [Project records](../../process/index.html)
+
+**Totals as of round R16.** Later runs are listed in [process/runs.md](../../process/runs.md).
+
+| Project total | Value |
+| --- | --- |
+| Wall-clock time | About 70 minutes on 2026-12-06. Work began at 13:31 UTC with Codex CLI installation and login. The first full working version was merged at 13:59 UTC after R3. The R16 review ended at 14:40 UTC. |
+| Codex runs and rounds | 19 completed runs and one aborted run (R2 waited on stdin). Nine maker rounds including R2 (R1, R2, R3 with four parallel makers, R5 with two, R7, R9, R11, R13, R15). Seven reviewer rounds (R4, R6, R8, R10, R12, R14, R16). |
+| Reviewer requests | 18 total. R4 (6), R6 (2), R8 (2), R10 (3, one obsolete after the repository rename), R12 (1), R14 (3), R16 (1). |
+| Codex tokens and run time | 1,218,939 tokens (sum of the “tokens used” lines in the run log) and 3,414 s of agent time (about 57 min across completed runs). Parallel runs reduced the elapsed time needed for that work. |
+| Claude (coordinator) | Token use was not measured precisely. Claude only wrote prompts, merged branches and ran Git. Codex wrote all code and project text. |
+
+Every maker prompt includes the shared interface contract and specifies the role, the files it owns and the changes to make. Each reviewer prompt asks for an independent review with a verdict and numbered required fixes in `process/reviews/`. The next maker prompt points to that review file.
+
+- Maker excerpt: “You own: web/js/physics.js, web/js/solver.js, tests/*.test.mjs, package.json” [R3-engine-maker.md](../../process/prompts/R3-engine-maker.md)
+- Reviewer excerpt: “then a numbered list of required fixes, each with file, problem, and concrete fix” [R4-reviewer.md](../../process/prompts/R4-reviewer.md)
+
+## Student exercise sheet
+
+1. **Introductory.** Draw the table, place all six pockets, and indicate the cushion contact lines. Find the contact point between balls whose centres are $2R$ apart.
+2. **Introductory.** A ball starts at $0.600\ \mathrm{m/s}$. Calculate its stopping time and distance. Will it reach a pocket entry $1.50\ \mathrm m$ away?
+3. **Intermediate.** Prove the normal exchange using the sum and product of the two normal components. Draw the two outgoing vectors at the first collision in the worked example.
+4. **Intermediate.** Recalculate the minimum launch speed for the worked example without rounding intermediate results. Check why a launch at $1.15\ \mathrm{m/s}$ keeps the cue on the table.
+5. **Advanced.** For the blocked layout, slide $b2$ perpendicular to $CG_1$. Find the offset that makes the approach exactly grazing, then check the result in the simulator.
+6. **Challenge.** Design a shot involving a cushion. Predict the rebound with $e=0.9$, trace the expected potting order, and compare the events with `dt` set to $0.001\ \mathrm s$ and $0.00005\ \mathrm s$. Use the energy balance to interpret the results.
+7. **R7.** Un Maker a apporté les deux corrections du tour R6.
+8. **R8.** Le Reviewer a demandé deux corrections, sur les tirs encore en cours à la limite de temps et l'énergie emportée par les billes sorties de table.
+9. **R9.** Un Maker a apporté les deux corrections du tour R8.
+10. **R10.** Le Reviewer a demandé trois corrections. La demande de changer le chemin de publication est devenue caduque après la migration du dépôt vers `lycee-biliard` pour préserver la confidentialité. Toutes les branches et l’historique des commits ont été conservés.
+11. **R11.** Un Maker a traité les deux points restants du tour R10 en détectant et signalant les chocs simultanés et en actualisant l'historique du projet et l'index des archives.
+12. **R12.** Le Reviewer a montré qu'un choc entre billes et un choc contre une bande impliquant la blanche étaient traités séparément au même instant.
+13. **R13.** Un Maker a étendu la détection aux contacts simultanés impliquant une même bille, ajouté un test de non-régression pour le tir du Reviewer et actualisé les messages du simulateur, les guides et les diapositives.
+14. **R14.** Le Reviewer a demandé trois corrections sur les impulsions vers des contacts existants, les angles de coupe lors de chocs entre billes en mouvement et la modification de la disposition après la lecture.
+15. **R15.** Un Maker a ajouté le contrôle des impulsions et les tests de non-régression, limité l'affichage de l'angle de coupe aux chocs sur une bille immobile et rétabli la disposition de départ modifiable après la lecture.
+16. **R16.** Le Reviewer a demandé une correction sur la justification de l'hypothèse qui néglige la résistance de l'air.
+
+Les archives regroupent les prompts exacts, les relectures et le journal qui indique la durée et le nombre de jetons de chaque exécution de Codex. [Archives du projet](../../process/index.html)
+
+**Bilan à la fin du tour R16.** Les exécutions ultérieures figurent dans [process/runs.md](../../process/runs.md).
+
+| Total du projet | Valeur |
+| --- | --- |
+| Temps écoulé | Environ 70 minutes le 6 décembre 2026. Début à 13 h 31 UTC avec l'installation de Codex CLI et la connexion. Première version complète et fonctionnelle fusionnée à 13 h 59 UTC après R3. Fin de la relecture R16 à 14 h 40 UTC. |
+| Exécutions et tours Codex | 19 exécutions terminées et une interrompue (R2 attendait une entrée sur stdin). Neuf tours Maker en comptant R2 (R1, R2, R3 avec quatre Makers en parallèle, R5 avec deux, R7, R9, R11, R13, R15). Sept tours Reviewer (R4, R6, R8, R10, R12, R14, R16). |
+| Corrections demandées | 18 au total. R4 (6), R6 (2), R8 (2), R10 (3, dont une devenue caduque après le renommage du dépôt), R12 (1), R14 (3), R16 (1). |
+| Jetons et durée Codex | 1 218 939 jetons (somme des lignes « tokens used » du journal) et 3 414 s de temps agent (environ 57 min pour les exécutions terminées). Le travail en parallèle a réduit le temps écoulé nécessaire à ces exécutions. |
+| Claude (coordination) | Le nombre de jetons n'a pas été mesuré précisément. Claude a uniquement rédigé les prompts, fusionné les branches et exécuté les commandes Git. Codex a rédigé tout le code et les textes du projet. |
+
+Chaque prompt Maker contient le contrat d'interface commun et précise le rôle, les fichiers attribués et les changements à effectuer. Chaque prompt Reviewer demande une relecture indépendante avec un verdict et des corrections obligatoires numérotées dans `process/reviews/`. Le prompt Maker suivant renvoie vers cette relecture.
+
+- Extrait Maker « You own: web/js/physics.js, web/js/solver.js, tests/*.test.mjs, package.json » [R3-engine-maker.md](../../process/prompts/R3-engine-maker.md)
+- Extrait Reviewer « then a numbered list of required fixes, each with file, problem, and concrete fix » [R4-reviewer.md](../../process/prompts/R4-reviewer.md)
+
+## Fiche d'exercices
+
+1. **Découverte.** Dessinez la table, placez les six poches et indiquez les droites de contact avec les bandes. Trouvez le point de contact de deux billes dont les centres sont distants de $2R$.
+2. **Découverte.** Une bille part à $0{,}600\ \mathrm{m/s}$. Calculez sa durée et sa distance d'arrêt. Atteint-elle l'entrée d'une poche située à $1{,}50\ \mathrm m$ ?
+3. **Intermédiaire.** Démontrez l'échange des composantes normales à partir de leur somme et de leur produit. Tracez les deux vecteurs vitesses de sortie du premier choc de l'exemple résolu.
+4. **Intermédiaire.** Recalculez la vitesse minimale de lancer de l'exemple résolu sans arrondir les résultats intermédiaires. Vérifiez qu'un lancer à $1{,}15\ \mathrm{m/s}$ laisse la blanche sur la table.
+5. **Approfondissement.** Dans la disposition où le trajet est bloqué, déplacez $b2$ perpendiculairement à $CG_1$. Trouvez le décalage qui produit un contact exactement rasant, puis vérifiez le résultat dans le simulateur.
+6. **Défi.** Concevez un coup avec un rebond sur une bande. Prévoyez le rebond avec $e=0{,}9$, indiquez l'ordre attendu des empochages et comparez les événements avec `dt` réglé à $0{,}001\ \mathrm s$ puis à $0{,}00005\ \mathrm s$. Interprétez les résultats à l'aide du bilan d'énergie.
+docs/en/design.md:21:- Neglecting air drag is a modelling assumption. Near the 6 m/s launch limit, estimated drag is comparable to table friction (about 0.022 N versus 0.025 N). Drag is small relative to table friction for the worked shots at about 1 m/s.
+docs/en/design.md:122:16. **R16.** The Reviewer requested one correction to the justification for neglecting air drag.
+docs/en/design.md:126:**Totals as of round R16.** Later runs are listed in [process/runs.md](../../process/runs.md).
+docs/en/design.md:130:| Wall-clock time | About 70 minutes on 2026-12-06. Work began at 13:31 UTC with Codex CLI installation and login. The first full working version was merged at 13:59 UTC after R3. The R16 review ended at 14:40 UTC. |
+docs/en/design.md:131:| Codex runs and rounds | 19 completed runs and one aborted run (R2 waited on stdin). Nine maker rounds including R2 (R1, R2, R3 with four parallel makers, R5 with two, R7, R9, R11, R13, R15). Seven reviewer rounds (R4, R6, R8, R10, R12, R14, R16). |
+docs/en/design.md:132:| Reviewer requests | 18 total. R4 (6), R6 (2), R8 (2), R10 (3, one obsolete after the repository rename), R12 (1), R14 (3), R16 (1). |
+docs/fr/conception.md:122:16. **R16.** Le Reviewer a demandé une correction sur la justification de l'hypothèse qui néglige la résistance de l'air.
+docs/fr/conception.md:126:**Bilan à la fin du tour R16.** Les exécutions ultérieures figurent dans [process/runs.md](../../process/runs.md).
+docs/fr/conception.md:130:| Temps écoulé | Environ 70 minutes le 6 décembre 2026. Début à 13 h 31 UTC avec l'installation de Codex CLI et la connexion. Première version complète et fonctionnelle fusionnée à 13 h 59 UTC après R3. Fin de la relecture R16 à 14 h 40 UTC. |
+docs/fr/conception.md:131:| Exécutions et tours Codex | 19 exécutions terminées et une interrompue (R2 attendait une entrée sur stdin). Neuf tours Maker en comptant R2 (R1, R2, R3 avec quatre Makers en parallèle, R5 avec deux, R7, R9, R11, R13, R15). Sept tours Reviewer (R4, R6, R8, R10, R12, R14, R16). |
+docs/fr/conception.md:132:| Corrections demandées | 18 au total. R4 (6), R6 (2), R8 (2), R10 (3, dont une devenue caduque après le renommage du dépôt), R12 (1), R14 (3), R16 (1). |
+README.md:9:Project totals as of round R16 are in the [English guide](docs/en/design.md#how-this-project-was-made). Later runs are listed in [process/runs.md](process/runs.md).
+README.md:17:Le bilan à la fin du tour R16 figure dans le [guide français](docs/fr/conception.md). Les exécutions ultérieures figurent dans [process/runs.md](process/runs.md).
+:root {
+  color-scheme: dark;
+  font-family: Inter, system-ui, sans-serif;
+  color: #f5f6ef;
+  background: #111b17;
+  --panel: #1a2923;
+  --line: #3a4a42;
+  --muted: #b9c8bf;
+  --accent: #dbf285;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.wrap { width: min(1520px, calc(100% - 64px)); margin-inline: auto; }
+.site-header { min-height: 74px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); }
+.wordmark { display: inline-flex; align-items: center; gap: 11px; color: inherit; text-decoration: none; font-weight: 750; }
+.mark { width: 21px; height: 21px; border-radius: 50%; display: inline-block; background: radial-gradient(circle at 34% 28%, #f9ffdb, #d7ee75 52%, #899d43); box-shadow: 0 2px 6px #0008; }
+.languages { display: flex; gap: 4px; }
+button, select, input { font: inherit; }
+button, select, input[type=number] { color: inherit; background: #22342b; border: 1px solid var(--line); border-radius: 8px; }
+button { cursor: pointer; padding: 8px 13px; font-weight: 650; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: wait; }
+button[aria-pressed=true], button.primary { color: #172117; background: var(--accent); border-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.intro { margin: 34px 0 27px; }
+.eyebrow { color: var(--accent); text-transform: uppercase; font-size: .73rem; font-weight: 750; letter-spacing: .13em; }
+h1 { font-size: clamp(2.35rem, 5vw, 4.25rem); letter-spacing: -.065em; line-height: 1; margin: 12px 0; }
+.intro p:last-child { color: var(--muted); margin-bottom: 0; line-height: 1.5; }
+h2 { margin: 0; font-size: 1rem; letter-spacing: -.015em; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr) 255px; gap: 16px; align-items: start; }
+.views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.view-header, .results-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 15px 16px; }
+.view-header span, .view-footer, output { color: var(--muted); font-size: .78rem; }
+.view-header span { white-space: nowrap; }
+#table-2d, #table-3d { width: 100%; aspect-ratio: 1.63; display: block; background: #111e18; }
+#table-2d { touch-action: none; }
+#table-3d { position: relative; }
+#table-3d canvas { display: block; touch-action: none; }
+#table-3d p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 16px; text-align: center; }
+.view-footer { min-height: 53px; display: flex; align-items: center; padding: 8px 12px; }
+.camera { gap: 5px; flex-wrap: wrap; }
+.camera button { padding: 5px 7px; }
+.controls { padding: 16px; }
+.controls h2 { margin-bottom: 15px; }
+.controls label { font-size: .82rem; font-weight: 650; }
+.controls select { display: block; width: 100%; padding: 8px; margin: 6px 0 13px; }
+.angle-heading, .field-heading { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
+.angle-value { display: flex; align-items: center; gap: 4px; font-size: .82rem; }
+.angle-value input { width: 71px; padding: 4px; }
+input[type=range] { display: block; width: 100%; margin: 6px 0 13px; accent-color: var(--accent); cursor: pointer; }
+.actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.actions button { flex: 1; font-size: .82rem; }
+.results { margin: 16px 0 32px; }
+.results-header { border-bottom: 1px solid var(--line); }
+#verdict { margin: 14px 16px; color: var(--muted); line-height: 1.45; }
+#verdict[data-success=true] { color: var(--accent); }
+.event-scroll { overflow: auto; max-height: 23rem; }
+table { width: 100%; border-collapse: collapse; text-align: left; font-size: .86rem; }
+th, td { padding: 9px 16px; border-top: 1px solid var(--line); }
+th { color: var(--muted); }
+td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 1120px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .controls { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(120px, 2fr); align-items: center; gap: 9px 14px; }
+  .controls h2, .actions { grid-column: 1 / -1; margin: 0; }
+  .controls select, .controls input[type=range] { margin: 0; }
+}
+@media (max-width: 650px) {
+  .wrap { width: calc(100% - 28px); }
+  .site-header { min-height: 58px; }
+  .intro { margin: 24px 0 20px; }
+  .views { grid-template-columns: minmax(0, 1fr); }
+  th, td { padding-inline: 10px; }
+}
+.landing-links { list-style: none; display: grid; gap: 10px; max-width: 460px; padding: 0; }
+.landing-links a { display: block; padding: 14px 16px; color: var(--accent); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; text-decoration: none; }
+.landing-links a:hover { border-color: var(--accent); }
+#verdict span { display: block; }
+.view-tabs { display: none; }
+@media (max-width: 650px) {
+  .view-tabs { display: flex; gap: 5px; }
+  .views[data-active="2d"] .view-3d, .views[data-active="3d"] .view-2d { display: none; }
+}
+R17-maker.log
+R18-reviewer.log
+R19-maker.log
+R17-maker.md
+R18-reviewer.md
+R19-maker.md
+R18-review.md
+{"type":"module","scripts":{"test":"node --test"}}
+
+apply patch
+patch: completed
+/home/user/lycee-biliard/index.html
+/home/user/lycee-biliard/web/js/i18n.js
+/home/user/lycee-biliard/web/js/landing.js
+diff --git a/index.html b/index.html
+index 98d2807a855361191630289dacee3b1101e8f63d..be4c13b69f9847b96b22a35a1120ee697dac738c
+--- a/index.html
++++ b/index.html
+@@ -6,22 +6,28 @@
+   <meta name="theme-color" content="#111b17">
+   <title>Lycee Billard</title>
+   <link rel="stylesheet" href="web/css/app.css">
++  <script type="module" src="web/js/landing.js"></script>
+ </head>
+ <body>
+-  <header class="site-header wrap"><span class="wordmark"><span class="mark" aria-hidden="true"></span>Lycee Billard</span></header>
++  <header class="site-header wrap">
++    <span class="wordmark"><span class="mark" aria-hidden="true"></span>Lycee Billard</span>
++    <div class="languages" role="group" data-i18n-aria="language" aria-label="Langue">
++      <button type="button" data-language="fr" aria-pressed="true">FR</button>
++      <button type="button" data-language="en" aria-pressed="false">EN</button>
++    </div>
++  </header>
+   <main class="wrap">
+     <div class="intro">
+-      <p class="eyebrow">Mathématiques et physique · Terminale</p>
+-      <h1>Deux billes, un coup.</h1>
+-      <p>Explorez le billard américain et les lois du mouvement avec une simulation à trois billes.</p>
++      <p class="eyebrow" data-i18n="course">Mathématiques et physique · Terminale</p>
++      <h1 data-i18n="title">Deux billes, un coup.</h1>
++      <p data-i18n="landingIntro">Explorez le billard américain et les lois du mouvement avec une simulation à trois billes.</p>
+     </div>
+-    <nav aria-label="Ressources">
++    <nav data-i18n-aria="resources" aria-label="Ressources">
+       <ul class="landing-links">
+-        <li><a href="web/index.html">Ouvrir la simulation</a></li>
+-        <li><a href="presentation/index.html">Voir la présentation</a></li>
+-        <li><a href="docs/fr/index.html">Lire la documentation</a></li>
+-        <li><a href="docs/en/index.html" lang="en">Read the documentation in English</a></li>
+-        <li><a href="process/index.html">Consulter le suivi du projet</a></li>
++        <li><a href="web/index.html" data-lang-link="web/index.html" data-i18n="openSimulation">Ouvrir la simulation</a></li>
++        <li><a href="presentation/index.html" data-lang-link="presentation/index.html" data-i18n="openPresentation">Voir la présentation</a></li>
++        <li><a href="docs/fr/index.html" id="docs-link" data-i18n="openDocs">Lire la documentation</a></li>
++        <li><a href="process/index.html" data-lang-link="process/index.html" data-i18n="openRecords">Consulter le suivi du projet</a></li>
+       </ul>
+     </nav>
+   </main>
+diff --git a/web/js/i18n.js b/web/js/i18n.js
+index d2956036767b76809077c7081f9e68c210211b60..d27c7a7932a9236197f1af071e859798b53a10b4
+--- a/web/js/i18n.js
++++ b/web/js/i18n.js
+@@ -1,4 +1,8 @@
+ const fr = {
++  language: 'Langue', resources: 'Ressources',
++  landingIntro: 'Explorez le billard américain et les lois du mouvement avec une simulation à trois billes.',
++  openSimulation: 'Ouvrir la simulation', openPresentation: 'Voir la présentation',
++  openDocs: 'Lire la documentation', openRecords: 'Consulter le suivi du projet',
+   course: 'Mathématiques et physique · Terminale',
+   title: 'Deux billes, un coup.',
+   goal: "La blanche doit toucher une bille objet au premier choc entre billes. Les rebonds sur les bandes sont permis. Empochez la jaune et la rouge en gardant la blanche sur la table.",
+@@ -8,6 +12,7 @@
+   camera: 'Caméra', cameraTop: 'Dessus', cameraSide: 'Côté', cameraCue: 'Bille blanche',
+   settings: 'Réglages du tir', layout: 'Placement', solvable: 'Coup réalisable',
+   impossible: 'Coup impossible à 0,75 m/s max.', custom: 'Personnalisé',
++  random: 'Placement aléatoire',
+   angle: 'Angle de tir', speed: 'Vitesse initiale', rate: 'Lecture',
+   shoot: 'Tirer', solve: 'Résoudre', reset: 'Réinitialiser',
+   results: 'Résultats', time: 'Temps', event: 'Événement', details: 'Détails',
+@@ -36,6 +41,10 @@
+ };
+ 
+ const en = {
++  language: 'Language', resources: 'Resources',
++  landingIntro: 'Explore American pool and the laws of motion with a three-ball simulation.',
++  openSimulation: 'Open the simulation', openPresentation: 'View the presentation',
++  openDocs: 'Read the documentation', openRecords: 'Browse the project records',
+   course: 'Mathematics and physics · Terminale',
+   title: 'Two balls, one shot.',
+   goal: 'The first ball collision must be between the cue ball and an object ball. Cushion rebounds are allowed. Pot the yellow and red balls and keep the cue ball on the table.',
+@@ -45,6 +54,7 @@
+   camera: 'Camera', cameraTop: 'Top', cameraSide: 'Side', cameraCue: 'Cue ball',
+   settings: 'Shot settings', layout: 'Layout', solvable: 'Solvable shot',
+   impossible: 'Impossible shot at 0.75 m/s max', custom: 'Custom',
++  random: 'Random placement',
+   angle: 'Shot angle', speed: 'Initial speed', rate: 'Playback',
+   shoot: 'Shoot', solve: 'Solve', reset: 'Reset',
+   results: 'Results', time: 'Time', event: 'Event', details: 'Details',
+@@ -73,11 +83,32 @@
+ };
+ 
+ const dictionaries = { fr, en };
++const storageKey = 'lycee-billard-language';
+ let language = 'fr';
+ const formatters = {};
+ 
++export function initialLanguage() {
++  const requested = new URLSearchParams(location.search).get('lang');
++  if (requested === 'en' || requested === 'fr') return requested;
++  try {
++    return localStorage.getItem(storageKey) === 'en' ? 'en' : 'fr';
++  } catch {
++    return 'fr';
++  }
++}
++
+ export function setLanguage(next) {
+   language = next;
++  try {
++    localStorage.setItem(storageKey, next);
++  } catch {
++    // The switch still works when storage is unavailable.
++  }
++  const url = new URL(location.href);
++  if (url.searchParams.has('lang') && url.searchParams.get('lang') !== next) {
++    url.searchParams.set('lang', next);
++    history.replaceState(history.state, '', url);
++  }
+   document.documentElement.lang = next;
+   for (const element of document.querySelectorAll('[data-i18n]')) {
+     element.textContent = t(element.dataset.i18n);
+diff --git a/web/js/landing.js b/web/js/landing.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..92b7f8c82de6c336ed87879dec07018f1fd7536f
+--- /dev/null
++++ b/web/js/landing.js
+@@ -0,0 +1,14 @@
++import { initialLanguage, setLanguage } from './i18n.js';
++
++function showLanguage(language) {
++  setLanguage(language);
++  for (const link of document.querySelectorAll('[data-lang-link]')) {
++    link.href = link.dataset.langLink + '?lang=' + language;
++  }
++  document.getElementById('docs-link').href = 'docs/' + language + '/index.html';
++}
++
++for (const button of document.querySelectorAll('[data-language]')) {
++  button.addEventListener('click', () => showLanguage(button.dataset.language));
++}
++showLanguage(initialLanguage());
+
+apply patch
+patch: completed
+/home/user/lycee-biliard/web/css/app.css
+/home/user/lycee-biliard/web/index.html
+/home/user/lycee-biliard/web/js/layout.js
+/home/user/lycee-biliard/web/js/ui.js
+diff --git a/index.html b/index.html
+index 98d2807a855361191630289dacee3b1101e8f63d..be4c13b69f9847b96b22a35a1120ee697dac738c
+--- a/index.html
++++ b/index.html
+@@ -6,22 +6,28 @@
+   <meta name="theme-color" content="#111b17">
+   <title>Lycee Billard</title>
+   <link rel="stylesheet" href="web/css/app.css">
++  <script type="module" src="web/js/landing.js"></script>
+ </head>
+ <body>
+-  <header class="site-header wrap"><span class="wordmark"><span class="mark" aria-hidden="true"></span>Lycee Billard</span></header>
++  <header class="site-header wrap">
++    <span class="wordmark"><span class="mark" aria-hidden="true"></span>Lycee Billard</span>
++    <div class="languages" role="group" data-i18n-aria="language" aria-label="Langue">
++      <button type="button" data-language="fr" aria-pressed="true">FR</button>
++      <button type="button" data-language="en" aria-pressed="false">EN</button>
++    </div>
++  </header>
+   <main class="wrap">
+     <div class="intro">
+-      <p class="eyebrow">Mathématiques et physique · Terminale</p>
+-      <h1>Deux billes, un coup.</h1>
+-      <p>Explorez le billard américain et les lois du mouvement avec une simulation à trois billes.</p>
++      <p class="eyebrow" data-i18n="course">Mathématiques et physique · Terminale</p>
++      <h1 data-i18n="title">Deux billes, un coup.</h1>
++      <p data-i18n="landingIntro">Explorez le billard américain et les lois du mouvement avec une simulation à trois billes.</p>
+     </div>
+-    <nav aria-label="Ressources">
++    <nav data-i18n-aria="resources" aria-label="Ressources">
+       <ul class="landing-links">
+-        <li><a href="web/index.html">Ouvrir la simulation</a></li>
+-        <li><a href="presentation/index.html">Voir la présentation</a></li>
+-        <li><a href="docs/fr/index.html">Lire la documentation</a></li>
+-        <li><a href="docs/en/index.html" lang="en">Read the documentation in English</a></li>
+-        <li><a href="process/index.html">Consulter le suivi du projet</a></li>
++        <li><a href="web/index.html" data-lang-link="web/index.html" data-i18n="openSimulation">Ouvrir la simulation</a></li>
++        <li><a href="presentation/index.html" data-lang-link="presentation/index.html" data-i18n="openPresentation">Voir la présentation</a></li>
++        <li><a href="docs/fr/index.html" id="docs-link" data-i18n="openDocs">Lire la documentation</a></li>
++        <li><a href="process/index.html" data-lang-link="process/index.html" data-i18n="openRecords">Consulter le suivi du projet</a></li>
+       </ul>
+     </nav>
+   </main>
+diff --git a/web/css/app.css b/web/css/app.css
+index 86188d5bb8646eb50356c2fe21c75809c010a61d..3f499d8dce5b70d51f2fdd4f093c00943ee72c31
+--- a/web/css/app.css
++++ b/web/css/app.css
+@@ -45,6 +45,7 @@
+ .controls h2 { margin-bottom: 15px; }
+ .controls label { font-size: .82rem; font-weight: 650; }
+ .controls select { display: block; width: 100%; padding: 8px; margin: 6px 0 13px; }
++#random-layout { width: 100%; margin-bottom: 13px; font-size: .82rem; }
+ .angle-heading, .field-heading { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
+ .angle-value { display: flex; align-items: center; gap: 4px; font-size: .82rem; }
+ .angle-value input { width: 71px; padding: 4px; }
+@@ -63,7 +64,7 @@
+ @media (max-width: 1120px) {
+   .workspace { grid-template-columns: minmax(0, 1fr); }
+   .controls { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(120px, 2fr); align-items: center; gap: 9px 14px; }
+-  .controls h2, .actions { grid-column: 1 / -1; margin: 0; }
++  .controls h2, .actions, #random-layout { grid-column: 1 / -1; margin: 0; }
+   .controls select, .controls input[type=range] { margin: 0; }
+ }
+ @media (max-width: 650px) {
+diff --git a/web/index.html b/web/index.html
+index 7b9156919a0ab27bb45fcfa0ed2030dc2e038522..5527dbccf9f82fdb675e6444759a8c8a8ef799da
+--- a/web/index.html
++++ b/web/index.html
+@@ -13,8 +13,8 @@
+ </head>
+ <body>
+   <header class="site-header wrap">
+-    <a class="wordmark" href="../"><span class="mark" aria-hidden="true"></span>Lycee Billard</a>
+-    <div class="languages" role="group" aria-label="Langue / Language">
++    <a class="wordmark" id="home-link" href="../"><span class="mark" aria-hidden="true"></span>Lycee Billard</a>
++    <div class="languages" role="group" data-i18n-aria="language" aria-label="Langue">
+       <button type="button" data-language="fr" aria-pressed="true">FR</button>
+       <button type="button" data-language="en" aria-pressed="false">EN</button>
+     </div>
+@@ -54,6 +54,7 @@
+           <option value="impossible" data-i18n="impossible">Coup impossible</option>
+           <option hidden value="custom" data-i18n="custom">Personnalisé</option>
+         </select>
++        <button type="button" id="random-layout" data-i18n="random">Placement aléatoire</button>
+         <div class="angle-heading">
+           <label for="angle" data-i18n="angle">Angle de tir</label>
+           <div class="angle-value"><input id="angle-number" type="number" value="45" min="0" max="360" step="any" data-i18n-aria="angle" aria-label="Angle de tir"><span>°</span></div>
+diff --git a/web/js/i18n.js b/web/js/i18n.js
+index d2956036767b76809077c7081f9e68c210211b60..d27c7a7932a9236197f1af071e859798b53a10b4
+--- a/web/js/i18n.js
++++ b/web/js/i18n.js
+@@ -1,4 +1,8 @@
+ const fr = {
++  language: 'Langue', resources: 'Ressources',
++  landingIntro: 'Explorez le billard américain et les lois du mouvement avec une simulation à trois billes.',
++  openSimulation: 'Ouvrir la simulation', openPresentation: 'Voir la présentation',
++  openDocs: 'Lire la documentation', openRecords: 'Consulter le suivi du projet',
+   course: 'Mathématiques et physique · Terminale',
+   title: 'Deux billes, un coup.',
+   goal: "La blanche doit toucher une bille objet au premier choc entre billes. Les rebonds sur les bandes sont permis. Empochez la jaune et la rouge en gardant la blanche sur la table.",
+@@ -8,6 +12,7 @@
+   camera: 'Caméra', cameraTop: 'Dessus', cameraSide: 'Côté', cameraCue: 'Bille blanche',
+   settings: 'Réglages du tir', layout: 'Placement', solvable: 'Coup réalisable',
+   impossible: 'Coup impossible à 0,75 m/s max.', custom: 'Personnalisé',
++  random: 'Placement aléatoire',
+   angle: 'Angle de tir', speed: 'Vitesse initiale', rate: 'Lecture',
+   shoot: 'Tirer', solve: 'Résoudre', reset: 'Réinitialiser',
+   results: 'Résultats', time: 'Temps', event: 'Événement', details: 'Détails',
+@@ -36,6 +41,10 @@
+ };
+ 
+ const en = {
++  language: 'Language', resources: 'Resources',
++  landingIntro: 'Explore American pool and the laws of motion with a three-ball simulation.',
++  openSimulation: 'Open the simulation', openPresentation: 'View the presentation',
++  openDocs: 'Read the documentation', openRecords: 'Browse the project records',
+   course: 'Mathematics and physics · Terminale',
+   title: 'Two balls, one shot.',
+   goal: 'The first ball collision must be between the cue ball and an object ball. Cushion rebounds are allowed. Pot the yellow and red balls and keep the cue ball on the table.',
+@@ -45,6 +54,7 @@
+   camera: 'Camera', cameraTop: 'Top', cameraSide: 'Side', cameraCue: 'Cue ball',
+   settings: 'Shot settings', layout: 'Layout', solvable: 'Solvable shot',
+   impossible: 'Impossible shot at 0.75 m/s max', custom: 'Custom',
++  random: 'Random placement',
+   angle: 'Shot angle', speed: 'Initial speed', rate: 'Playback',
+   shoot: 'Shoot', solve: 'Solve', reset: 'Reset',
+   results: 'Results', time: 'Time', event: 'Event', details: 'Details',
+@@ -73,11 +83,32 @@
+ };
+ 
+ const dictionaries = { fr, en };
++const storageKey = 'lycee-billard-language';
+ let language = 'fr';
+ const formatters = {};
+ 
++export function initialLanguage() {
++  const requested = new URLSearchParams(location.search).get('lang');
++  if (requested === 'en' || requested === 'fr') return requested;
++  try {
++    return localStorage.getItem(storageKey) === 'en' ? 'en' : 'fr';
++  } catch {
++    return 'fr';
++  }
++}
++
+ export function setLanguage(next) {
+   language = next;
++  try {
++    localStorage.setItem(storageKey, next);
++  } catch {
++    // The switch still works when storage is unavailable.
++  }
++  const url = new URL(location.href);
++  if (url.searchParams.has('lang') && url.searchParams.get('lang') !== next) {
++    url.searchParams.set('lang', next);
++    history.replaceState(history.state, '', url);
++  }
+   document.documentElement.lang = next;
+   for (const element of document.querySelectorAll('[data-i18n]')) {
+     element.textContent = t(element.dataset.i18n);
+diff --git a/web/js/landing.js b/web/js/landing.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..92b7f8c82de6c336ed87879dec07018f1fd7536f
+--- /dev/null
++++ b/web/js/landing.js
+@@ -0,0 +1,14 @@
++import { initialLanguage, setLanguage } from './i18n.js';
++
++function showLanguage(language) {
++  setLanguage(language);
++  for (const link of document.querySelectorAll('[data-lang-link]')) {
++    link.href = link.dataset.langLink + '?lang=' + language;
++  }
++  document.getElementById('docs-link').href = 'docs/' + language + '/index.html';
++}
++
++for (const button of document.querySelectorAll('[data-language]')) {
++  button.addEventListener('click', () => showLanguage(button.dataset.language));
++}
++showLanguage(initialLanguage());
+diff --git a/web/js/layout.js b/web/js/layout.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..d11fff812a681887e009a4f99910ea07dbefa406
+--- /dev/null
++++ b/web/js/layout.js
+@@ -0,0 +1,20 @@
++import { TABLE } from './physics.js';
++
++export function randomLayout(rng) {
++  const { L, W, R, pockets } = TABLE;
++  const clearance = .001; // metres
++  const inset = R + clearance;
++  const balls = [];
++
++  for (const id of ['cue', 'b1', 'b2']) {
++    while (true) {
++      const x = inset + rng() * (L - 2 * inset);
++      const y = inset + rng() * (W - 2 * inset);
++      if (pockets.some(pocket => Math.hypot(x - pocket.x, y - pocket.y) <= pocket.rc + R + clearance)) continue;
++      if (balls.some(ball => Math.hypot(x - ball.x, y - ball.y) <= 2 * R + clearance)) continue;
++      balls.push({ id, x, y });
++      break;
++    }
++  }
++  return balls;
++}
+diff --git a/web/js/ui.js b/web/js/ui.js
+index 3ce934f0a6060cf7c62cfa8273e1f97c8bb3c6e4..3f92419b915d12e1d94ff15a950c0ab227f43e16
+--- a/web/js/ui.js
++++ b/web/js/ui.js
+@@ -1,5 +1,6 @@
+ import { TABLE, createState, isAtRest, shoot, simulate } from './physics.js';
+-import { t, number, setLanguage } from './i18n.js';
++import { t, number, initialLanguage, setLanguage } from './i18n.js';
++import { randomLayout } from './layout.js';
+ import { createTopView } from './view2d.js';
+ 
+ if (typeof document === 'undefined') {
+@@ -193,8 +194,12 @@
+     y = Math.min(W - R, Math.max(R, y));
+     if (pockets.some(pocket => Math.hypot(x - pocket.x, y - pocket.y) <= pocket.rc)) return;
+     if (balls.some(ball => ball.id !== id && Math.hypot(x - ball.x, y - ball.y) < 2 * R)) return;
++    setCustomLayout(balls.map(ball => ball.id === id ? { id, x, y } : ball));
++  }
++
++  function setCustomLayout(layout) {
+     clearRun();
+-    balls = balls.map(ball => ball.id === id ? { id, x, y } : ball);
++    balls = layout;
+     preset.querySelector('[value="custom"]').hidden = false;
+     preset.value = 'custom';
+     speedRange.max = defaultSpeedCap;
+@@ -314,10 +319,15 @@
+       preview();
+     }
+     try {
+-      worker = new Worker(import.meta.url, { type: 'module' });
+-      worker.onmessage = ({ data }) => settle(data.result);
+-      worker.onerror = () => settle(null);
+-      worker.postMessage({ state: createState(balls), maxSpeed: Number(speedRange.max) });
++      const request = new Worker(import.meta.url, { type: 'module' });
++      worker = request;
++      request.onmessage = ({ data }) => {
++        if (worker === request) settle(data.result);
++      };
++      request.onerror = () => {
++        if (worker === request) settle(null);
++      };
++      request.postMessage({ state: createState(balls), maxSpeed: Number(speedRange.max) });
+     } catch {
+       settle(null);
+     }
+@@ -357,6 +367,7 @@
+   preset.addEventListener('change', () => {
+     if (preset.value !== 'custom') load(preset.value);
+   });
++  byId('random-layout').addEventListener('click', () => setCustomLayout(randomLayout(Math.random)));
+   angleRange.addEventListener('input', () => {
+     changeShot(Number(angleRange.value), speed);
+     angleNumber.value = angle;
+@@ -370,13 +381,15 @@
+   shootButton.addEventListener('click', runShot);
+   solveButton.addEventListener('click', runSolver);
+   byId('reset').addEventListener('click', () => load(home));
++  function showLanguage(language) {
++    setLanguage(language);
++    byId('home-link').href = '../?lang=' + language;
++    updateReadouts();
++    showVerdict();
++    renderEvents();
++  }
+   for (const button of document.querySelectorAll('[data-language]')) {
+-    button.addEventListener('click', () => {
+-      setLanguage(button.dataset.language);
+-      updateReadouts();
+-      showVerdict();
+-      renderEvents();
+-    });
++    button.addEventListener('click', () => showLanguage(button.dataset.language));
+   }
+   const views = document.querySelector('.views');
+   const viewButtons = [...document.querySelectorAll('[data-view]')];
+@@ -386,6 +399,6 @@
+       for (const choice of viewButtons) choice.setAttribute('aria-pressed', String(choice === button));
+     });
+   }
+-  setLanguage('fr');
++  showLanguage(initialLanguage());
+   load(home);
+ }
+
+codex
+The landing page and simulator now share one language preference. Random placement uses the same custom-layout path as dragging, which clears playback and solver results. I’ll add seeded tests for the geometry and update the guides.
+apply patch
+patch: completed
+/home/user/lycee-biliard/docs/en/design.md
+/home/user/lycee-biliard/docs/fr/conception.md
+/home/user/lycee-biliard/process/index.html
+/home/user/lycee-biliard/tests/layout.test.mjs
+diff --git a/docs/en/design.md b/docs/en/design.md
+index 6bf24c27157d6b44f52eed715d596d4b1989f818..69bc03bb27e2f6625202555d2924ebe38d50b3af
+--- a/docs/en/design.md
++++ b/docs/en/design.md
+@@ -98,6 +98,8 @@
+ 
+ ## Browser and tests
+ 
++In the simulator, **Random placement** creates a custom starting layout with clearance between the balls, cushions and pocket capture areas. It clears the previous shot and results. Drag any ball to adjust the layout or choose a preset from **Layout**.
++
+ The site uses plain HTML, CSS and JavaScript ES modules, with a Canvas 2D top view and a Three.js 3D view with OrbitControls. An import map loads Three.js 0.170.0 and its add-ons from a CDN. The physics module uses no DOM and runs in the browser or in Node.js 18 and later. Use `node --test` from the repository root for the test suite. There is no build step. GitHub Pages serves the repository root with Jekyll disabled. The guide pages load their Markdown and render the equations in the browser. Internal links use relative paths.
+ 
+ ## How this project was made
+@@ -120,6 +122,10 @@
+ 14. **R14.** The Reviewer requested three fixes covering impulses into existing contacts, cut angles for collisions between moving balls, and editing the layout after playback.
+ 15. **R15.** A Maker added the impulse guard and regression tests, restricted cut angles to hits on stationary balls, and restored the editable starting layout after playback.
+ 16. **R16.** The Reviewer requested one correction to the justification for neglecting air drag.
++17. **R17.** A Maker clarified the air drag assumption in the guides and presentation.
++18. **R18.** The Reviewer approved the correction.
++19. **R19.** A Maker added a bilingual home page, a shared language preference and editable random layouts with seeded geometry tests.
++20. **R20.** Review pending.
+ 
+ The project records include the exact prompts, reviews and the run log with elapsed time and Codex token counts. [Project records](../../process/index.html)
+ 
+diff --git a/docs/fr/conception.md b/docs/fr/conception.md
+index af1b4c04cc09f68cb4a826c9c9943a3304a356d2..5f6a22646d48a9123d947723c238c23c0d5be71c
+--- a/docs/fr/conception.md
++++ b/docs/fr/conception.md
+@@ -98,6 +98,8 @@
+ 
+ ## Navigateur et tests
+ 
++Dans le simulateur, **Placement aléatoire** crée un placement de départ personnalisé en laissant un espace entre les billes, les bandes et les zones de capture des poches. Le bouton efface le tir précédent et ses résultats. Faites glisser une bille pour ajuster le placement ou sélectionnez une configuration prédéfinie dans **Placement**.
++
+ Le site utilise HTML, CSS et JavaScript avec des modules ES, une vue de dessus en Canvas 2D et une vue 3D en Three.js avec OrbitControls. Une carte d'importation charge Three.js 0.170.0 et ses modules complémentaires depuis un CDN. Le module de physique n'utilise pas le DOM et fonctionne dans le navigateur et dans Node.js à partir de la version 18. Lancez `node --test` à la racine du dépôt pour exécuter les tests. Aucune étape de compilation n'est nécessaire. GitHub Pages sert le site depuis la racine du dépôt avec Jekyll désactivé. Les pages des guides chargent leur fichier Markdown et affichent les équations dans le navigateur. Les liens internes sont relatifs.
+ 
+ ## Comment ce projet a été réalisé
+@@ -120,6 +122,10 @@
+ 14. **R14.** Le Reviewer a demandé trois corrections sur les impulsions vers des contacts existants, les angles de coupe lors de chocs entre billes en mouvement et la modification de la disposition après la lecture.
+ 15. **R15.** Un Maker a ajouté le contrôle des impulsions et les tests de non-régression, limité l'affichage de l'angle de coupe aux chocs sur une bille immobile et rétabli la disposition de départ modifiable après la lecture.
+ 16. **R16.** Le Reviewer a demandé une correction sur la justification de l'hypothèse qui néglige la résistance de l'air.
++17. **R17.** Un Maker a précisé l'hypothèse sur la résistance de l'air dans les guides et la présentation.
++18. **R18.** Le Reviewer a approuvé la correction.
++19. **R19.** Un Maker a ajouté un accueil bilingue, une préférence de langue commune et des placements aléatoires modifiables, dont la géométrie est vérifiée par des tests reproductibles.
++20. **R20.** Relecture en attente.
+ 
+ Les archives regroupent les prompts exacts, les relectures et le journal qui indique la durée et le nombre de jetons de chaque exécution de Codex. [Archives du projet](../../process/index.html)
+ 
+diff --git a/index.html b/index.html
+index 98d2807a855361191630289dacee3b1101e8f63d..be4c13b69f9847b96b22a35a1120ee697dac738c
+--- a/index.html
++++ b/index.html
+@@ -6,22 +6,28 @@
+   <meta name="theme-color" content="#111b17">
+   <title>Lycee Billard</title>
+   <link rel="stylesheet" href="web/css/app.css">
++  <script type="module" src="web/js/landing.js"></script>
+ </head>
+ <body>
+-  <header class="site-header wrap"><span class="wordmark"><span class="mark" aria-hidden="true"></span>Lycee Billard</span></header>
++  <header class="site-header wrap">
++    <span class="wordmark"><span class="mark" aria-hidden="true"></span>Lycee Billard</span>
++    <div class="languages" role="group" data-i18n-aria="language" aria-label="Langue">
++      <button type="button" data-language="fr" aria-pressed="true">FR</button>
++      <button type="button" data-language="en" aria-pressed="false">EN</button>
++    </div>
++  </header>
+   <main class="wrap">
+     <div class="intro">
+-      <p class="eyebrow">Mathématiques et physique · Terminale</p>
+-      <h1>Deux billes, un coup.</h1>
+-      <p>Explorez le billard américain et les lois du mouvement avec une simulation à trois billes.</p>
++      <p class="eyebrow" data-i18n="course">Mathématiques et physique · Terminale</p>
++      <h1 data-i18n="title">Deux billes, un coup.</h1>
++      <p data-i18n="landingIntro">Explorez le billard américain et les lois du mouvement avec une simulation à trois billes.</p>
+     </div>
+-    <nav aria-label="Ressources">
++    <nav data-i18n-aria="resources" aria-label="Ressources">
+       <ul class="landing-links">
+-        <li><a href="web/index.html">Ouvrir la simulation</a></li>
+-        <li><a href="presentation/index.html">Voir la présentation</a></li>
+-        <li><a href="docs/fr/index.html">Lire la documentation</a></li>
+-        <li><a href="docs/en/index.html" lang="en">Read the documentation in English</a></li>
+-        <li><a href="process/index.html">Consulter le suivi du projet</a></li>
++        <li><a href="web/index.html" data-lang-link="web/index.html" data-i18n="openSimulation">Ouvrir la simulation</a></li>
++        <li><a href="presentation/index.html" data-lang-link="presentation/index.html" data-i18n="openPresentation">Voir la présentation</a></li>
++        <li><a href="docs/fr/index.html" id="docs-link" data-i18n="openDocs">Lire la documentation</a></li>
++        <li><a href="process/index.html" data-lang-link="process/index.html" data-i18n="openRecords">Consulter le suivi du projet</a></li>
+       </ul>
+     </nav>
+   </main>
+diff --git a/process/index.html b/process/index.html
+index 23ec9a68b2e88e67fc052e8a4a1b463cf15b6eab..a1bd4d720429f57709f1380d5c03e117ddf0081e
+--- a/process/index.html
++++ b/process/index.html
+@@ -32,6 +32,9 @@
+       <li><a href="prompts/R14-reviewer.md">R14-reviewer.md</a></li>
+       <li><a href="prompts/R15-maker.md">R15-maker.md</a></li>
+       <li><a href="prompts/R16-reviewer.md">R16-reviewer.md</a></li>
++      <li><a href="prompts/R17-maker.md">R17-maker.md</a></li>
++      <li><a href="prompts/R18-reviewer.md">R18-reviewer.md</a></li>
++      <li><a href="prompts/R19-maker.md">R19-maker.md</a></li>
+     </ul>
+     <h2>Reviews</h2>
+     <ul>
+@@ -42,6 +45,7 @@
+       <li><a href="reviews/R12-review.md">R12-review.md</a></li>
+       <li><a href="reviews/R14-review.md">R14-review.md</a></li>
+       <li><a href="reviews/R16-review.md">R16-review.md</a></li>
++      <li><a href="reviews/R18-review.md">R18-review.md</a></li>
+     </ul>
+     <h2>Runs</h2>
+     <ul>
+@@ -66,6 +70,9 @@
+       <li><a href="logs/R14-reviewer.log">R14-reviewer.log</a></li>
+       <li><a href="logs/R15-maker.log">R15-maker.log</a></li>
+       <li><a href="logs/R16-reviewer.log">R16-reviewer.log</a></li>
++      <li><a href="logs/R17-maker.log">R17-maker.log</a></li>
++      <li><a href="logs/R18-reviewer.log">R18-reviewer.log</a></li>
++      <li><a href="logs/R19-maker.log">R19-maker.log</a></li>
+     </ul>
+   </main>
+ </body>
+diff --git a/tests/layout.test.mjs b/tests/layout.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..be38651e367dc7231c93e00931e2750a2a60695c
+--- /dev/null
++++ b/tests/layout.test.mjs
+@@ -0,0 +1,35 @@
++import assert from 'node:assert/strict';
++import test from 'node:test';
++import { randomLayout } from '../web/js/layout.js';
++import { TABLE } from '../web/js/physics.js';
++
++function seededRng(seed) {
++  return () => {
++    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
++    return seed / 2 ** 32;
++  };
++}
++
++test('random layouts clear cushions, pockets and other balls over 1,000 seeds', () => {
++  const { L, W, R, pockets } = TABLE;
++  for (let seed = 0; seed < 1000; seed++) {
++    const balls = randomLayout(seededRng(seed));
++    assert.deepEqual(balls.map(ball => ball.id), ['cue', 'b1', 'b2']);
++    for (const [index, ball] of balls.entries()) {
++      const { x, y } = ball;
++      assert.ok(x > R && x < L - R && y > R && y < W - R, `Cushion clearance at seed ${seed}`);
++      for (const pocket of pockets) {
++        assert.ok(Math.hypot(x - pocket.x, y - pocket.y) > pocket.rc + R, `Pocket clearance at seed ${seed}`);
++      }
++      for (const other of balls.slice(0, index)) {
++        assert.ok(Math.hypot(x - other.x, y - other.y) > 2 * R + .001, `Ball clearance at seed ${seed}`);
++      }
++    }
++  }
++});
++
++test('random placement is reproducible from a seed and varies between seeds', () => {
++  const layout = randomLayout(seededRng(19));
++  assert.deepEqual(layout, randomLayout(seededRng(19)));
++  assert.notDeepEqual(layout, randomLayout(seededRng(20)));
++});
+diff --git a/web/css/app.css b/web/css/app.css
+index 86188d5bb8646eb50356c2fe21c75809c010a61d..3f499d8dce5b70d51f2fdd4f093c00943ee72c31
+--- a/web/css/app.css
++++ b/web/css/app.css
+@@ -45,6 +45,7 @@
+ .controls h2 { margin-bottom: 15px; }
+ .controls label { font-size: .82rem; font-weight: 650; }
+ .controls select { display: block; width: 100%; padding: 8px; margin: 6px 0 13px; }
++#random-layout { width: 100%; margin-bottom: 13px; font-size: .82rem; }
+ .angle-heading, .field-heading { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
+ .angle-value { display: flex; align-items: center; gap: 4px; font-size: .82rem; }
+ .angle-value input { width: 71px; padding: 4px; }
+@@ -63,7 +64,7 @@
+ @media (max-width: 1120px) {
+   .workspace { grid-template-columns: minmax(0, 1fr); }
+   .controls { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(120px, 2fr); align-items: center; gap: 9px 14px; }
+-  .controls h2, .actions { grid-column: 1 / -1; margin: 0; }
++  .controls h2, .actions, #random-layout { grid-column: 1 / -1; margin: 0; }
+   .controls select, .controls input[type=range] { margin: 0; }
+ }
+ @media (max-width: 650px) {
+diff --git a/web/index.html b/web/index.html
+index 7b9156919a0ab27bb45fcfa0ed2030dc2e038522..5527dbccf9f82fdb675e6444759a8c8a8ef799da
+--- a/web/index.html
++++ b/web/index.html
+@@ -13,8 +13,8 @@
+ </head>
+ <body>
+   <header class="site-header wrap">
+-    <a class="wordmark" href="../"><span class="mark" aria-hidden="true"></span>Lycee Billard</a>
+-    <div class="languages" role="group" aria-label="Langue / Language">
++    <a class="wordmark" id="home-link" href="../"><span class="mark" aria-hidden="true"></span>Lycee Billard</a>
++    <div class="languages" role="group" data-i18n-aria="language" aria-label="Langue">
+       <button type="button" data-language="fr" aria-pressed="true">FR</button>
+       <button type="button" data-language="en" aria-pressed="false">EN</button>
+     </div>
+@@ -54,6 +54,7 @@
+           <option value="impossible" data-i18n="impossible">Coup impossible</option>
+           <option hidden value="custom" data-i18n="custom">Personnalisé</option>
+         </select>
++        <button type="button" id="random-layout" data-i18n="random">Placement aléatoire</button>
+         <div class="angle-heading">
+           <label for="angle" data-i18n="angle">Angle de tir</label>
+           <div class="angle-value"><input id="angle-number" type="number" value="45" min="0" max="360" step="any" data-i18n-aria="angle" aria-label="Angle de tir"><span>°</span></div>
+diff --git a/web/js/i18n.js b/web/js/i18n.js
+index d2956036767b76809077c7081f9e68c210211b60..d27c7a7932a9236197f1af071e859798b53a10b4
+--- a/web/js/i18n.js
++++ b/web/js/i18n.js
+@@ -1,4 +1,8 @@
+ const fr = {
++  language: 'Langue', resources: 'Ressources',
++  landingIntro: 'Explorez le billard américain et les lois du mouvement avec une simulation à trois billes.',
++  openSimulation: 'Ouvrir la simulation', openPresentation: 'Voir la présentation',
++  openDocs: 'Lire la documentation', openRecords: 'Consulter le suivi du projet',
+   course: 'Mathématiques et physique · Terminale',
+   title: 'Deux billes, un coup.',
+   goal: "La blanche doit toucher une bille objet au premier choc entre billes. Les rebonds sur les bandes sont permis. Empochez la jaune et la rouge en gardant la blanche sur la table.",
+@@ -8,6 +12,7 @@
+   camera: 'Caméra', cameraTop: 'Dessus', cameraSide: 'Côté', cameraCue: 'Bille blanche',
+   settings: 'Réglages du tir', layout: 'Placement', solvable: 'Coup réalisable',
+   impossible: 'Coup impossible à 0,75 m/s max.', custom: 'Personnalisé',
++  random: 'Placement aléatoire',
+   angle: 'Angle de tir', speed: 'Vitesse initiale', rate: 'Lecture',
+   shoot: 'Tirer', solve: 'Résoudre', reset: 'Réinitialiser',
+   results: 'Résultats', time: 'Temps', event: 'Événement', details: 'Détails',
+@@ -36,6 +41,10 @@
+ };
+ 
+ const en = {
++  language: 'Language', resources: 'Resources',
++  landingIntro: 'Explore American pool and the laws of motion with a three-ball simulation.',
++  openSimulation: 'Open the simulation', openPresentation: 'View the presentation',
++  openDocs: 'Read the documentation', openRecords: 'Browse the project records',
+   course: 'Mathematics and physics · Terminale',
+   title: 'Two balls, one shot.',
+   goal: 'The first ball collision must be between the cue ball and an object ball. Cushion rebounds are allowed. Pot the yellow and red balls and keep the cue ball on the table.',
+@@ -45,6 +54,7 @@
+   camera: 'Camera', cameraTop: 'Top', cameraSide: 'Side', cameraCue: 'Cue ball',
+   settings: 'Shot settings', layout: 'Layout', solvable: 'Solvable shot',
+   impossible: 'Impossible shot at 0.75 m/s max', custom: 'Custom',
++  random: 'Random placement',
+   angle: 'Shot angle', speed: 'Initial speed', rate: 'Playback',
+   shoot: 'Shoot', solve: 'Solve', reset: 'Reset',
+   results: 'Results', time: 'Time', event: 'Event', details: 'Details',
+@@ -73,11 +83,32 @@
+ };
+ 
+ const dictionaries = { fr, en };
++const storageKey = 'lycee-billard-language';
+ let language = 'fr';
+ const formatters = {};
+ 
++export function initialLanguage() {
++  const requested = new URLSearchParams(location.search).get('lang');
++  if (requested === 'en' || requested === 'fr') return requested;
++  try {
++    return localStorage.getItem(storageKey) === 'en' ? 'en' : 'fr';
++  } catch {
++    return 'fr';
++  }
++}
++
+ export function setLanguage(next) {
+   language = next;
++  try {
++    localStorage.setItem(storageKey, next);
++  } catch {
++    // The switch still works when storage is unavailable.
++  }
++  const url = new URL(location.href);
++  if (url.searchParams.has('lang') && url.searchParams.get('lang') !== next) {
++    url.searchParams.set('lang', next);
++    history.replaceState(history.state, '', url);
++  }
+   document.documentElement.lang = next;
+   for (const element of document.querySelectorAll('[data-i18n]')) {
+     element.textContent = t(element.dataset.i18n);
+diff --git a/web/js/landing.js b/web/js/landing.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..92b7f8c82de6c336ed87879dec07018f1fd7536f
+--- /dev/null
++++ b/web/js/landing.js
+@@ -0,0 +1,14 @@
++import { initialLanguage, setLanguage } from './i18n.js';
++
++function showLanguage(language) {
++  setLanguage(language);
++  for (const link of document.querySelectorAll('[data-lang-link]')) {
++    link.href = link.dataset.langLink + '?lang=' + language;
++  }
++  document.getElementById('docs-link').href = 'docs/' + language + '/index.html';
++}
++
++for (const button of document.querySelectorAll('[data-language]')) {
++  button.addEventListener('click', () => showLanguage(button.dataset.language));
++}
++showLanguage(initialLanguage());
+diff --git a/web/js/layout.js b/web/js/layout.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..d11fff812a681887e009a4f99910ea07dbefa406
+--- /dev/null
++++ b/web/js/layout.js
+@@ -0,0 +1,20 @@
++import { TABLE } from './physics.js';
++
++export function randomLayout(rng) {
++  const { L, W, R, pockets } = TABLE;
++  const clearance = .001; // metres
++  const inset = R + clearance;
++  const balls = [];
++
++  for (const id of ['cue', 'b1', 'b2']) {
++    while (true) {
++      const x = inset + rng() * (L - 2 * inset);
++      const y = inset + rng() * (W - 2 * inset);
++      if (pockets.some(pocket => Math.hypot(x - pocket.x, y - pocket.y) <= pocket.rc + R + clearance)) continue;
++      if (balls.some(ball => Math.hypot(x - ball.x, y - ball.y) <= 2 * R + clearance)) continue;
++      balls.push({ id, x, y });
++      break;
++    }
++  }
++  return balls;
++}
+diff --git a/web/js/ui.js b/web/js/ui.js
+index 3ce934f0a6060cf7c62cfa8273e1f97c8bb3c6e4..3f92419b915d12e1d94ff15a950c0ab227f43e16
+--- a/web/js/ui.js
++++ b/web/js/ui.js
+@@ -1,5 +1,6 @@
+ import { TABLE, createState, isAtRest, shoot, simulate } from './physics.js';
+-import { t, number, setLanguage } from './i18n.js';
++import { t, number, initialLanguage, setLanguage } from './i18n.js';
++import { randomLayout } from './layout.js';
+ import { createTopView } from './view2d.js';
+ 
+ if (typeof document === 'undefined') {
+@@ -193,8 +194,12 @@
+     y = Math.min(W - R, Math.max(R, y));
+     if (pockets.some(pocket => Math.hypot(x - pocket.x, y - pocket.y) <= pocket.rc)) return;
+     if (balls.some(ball => ball.id !== id && Math.hypot(x - ball.x, y - ball.y) < 2 * R)) return;
++    setCustomLayout(balls.map(ball => ball.id === id ? { id, x, y } : ball));
++  }
++
++  function setCustomLayout(layout) {
+     clearRun();
+-    balls = balls.map(ball => ball.id === id ? { id, x, y } : ball);
++    balls = layout;
+     preset.querySelector('[value="custom"]').hidden = false;
+     preset.value = 'custom';
+     speedRange.max = defaultSpeedCap;
+@@ -314,10 +319,15 @@
+       preview();
+     }
+     try {
+-      worker = new Worker(import.meta.url, { type: 'module' });
+-      worker.onmessage = ({ data }) => settle(data.result);
+-      worker.onerror = () => settle(null);
+-      worker.postMessage({ state: createState(balls), maxSpeed: Number(speedRange.max) });
++      const request = new Worker(import.meta.url, { type: 'module' });
++      worker = request;
++      request.onmessage = ({ data }) => {
++        if (worker === request) settle(data.result);
++      };
++      request.onerror = () => {
++        if (worker === request) settle(null);
++      };
++      request.postMessage({ state: createState(balls), maxSpeed: Number(speedRange.max) });
+     } catch {
+       settle(null);
+     }
+@@ -357,6 +367,7 @@
+   preset.addEventListener('change', () => {
+     if (preset.value !== 'custom') load(preset.value);
+   });
++  byId('random-layout').addEventListener('click', () => setCustomLayout(randomLayout(Math.random)));
+   angleRange.addEventListener('input', () => {
+     changeShot(Number(angleRange.value), speed);
+     angleNumber.value = angle;
+@@ -370,13 +381,15 @@
+   shootButton.addEventListener('click', runShot);
+   solveButton.addEventListener('click', runSolver);
+   byId('reset').addEventListener('click', () => load(home));
++  function showLanguage(language) {
++    setLanguage(language);
++    byId('home-link').href = '../?lang=' + language;
++    updateReadouts();
++    showVerdict();
++    renderEvents();
++  }
+   for (const button of document.querySelectorAll('[data-language]')) {
+-    button.addEventListener('click', () => {
+-      setLanguage(button.dataset.language);
+-      updateReadouts();
+-      showVerdict();
+-      renderEvents();
+-    });
++    button.addEventListener('click', () => showLanguage(button.dataset.language));
+   }
+   const views = document.querySelector('.views');
+   const viewButtons = [...document.querySelectorAll('[data-view]')];
+@@ -386,6 +399,6 @@
+       for (const choice of viewButtons) choice.setAttribute('aria-pressed', String(choice === button));
+     });
+   }
+-  setLanguage('fr');
++  showLanguage(initialLanguage());
+   load(home);
+ }
+
+exec
+/bin/bash -lc 'node --test && git diff --check && git status --short' in /home/user/lycee-biliard
+ succeeded in 1066ms:
+TAP version 13
+# Subtest: tests/engine.test.mjs
+ok 1 - tests/engine.test.mjs
+  ---
+  duration_ms: 1086.102726
+  type: 'test'
+  ...
+# Subtest: tests/layout.test.mjs
+ok 2 - tests/layout.test.mjs
+  ---
+  duration_ms: 72.545777
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1127.784007
+ M docs/en/design.md
+ M docs/fr/conception.md
+ M index.html
+ M process/index.html
+ M web/css/app.css
+ M web/index.html
+ M web/js/i18n.js
+ M web/js/ui.js
+?? process/logs/R19-maker.log
+?? process/prompts/R19-maker.md
+?? tests/layout.test.mjs
+?? web/js/landing.js
+?? web/js/layout.js
+
+exec
+/bin/bash -lc "node --input-type=module <<'JS'
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+const buttons = ['fr', 'en'].map(language => ({
+  dataset: { language },
+  setAttribute(name, value) { this[name] = value; },
+  addEventListener(name, callback) { this[name] = callback; }
+}));
+const links = ['web/index.html', 'presentation/index.html', 'process/index.html']
+  .map(langLink => ({ dataset: { langLink } }));
+const docs = {};
+const title = { dataset: { i18n: 'title' } };
+const storage = new Map();
+globalThis.localStorage = { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value) };
+globalThis.location = new URL('https://example.test/lycee-biliard/');
+globalThis.history = { replaceState: (state, title, url) => { globalThis.location = url; } };
+globalThis.document = {
+  documentElement: {},
+  querySelectorAll: selector => ({
+    '[data-language]': buttons, '[data-lang-link]': links, '[data-i18n]': [title]
+  })[selector] ?? [],
+  getElementById: () => docs
+};
+const { initialLanguage } = await import('./web/js/i18n.js');
+assert.equal(initialLanguage(), 'fr');
+globalThis.location = new URL('?lang=en', location);
+await import('./web/js/landing.js');
+assert.equal(title.textContent, 'Two balls, one shot.');
+assert.equal(docs.href, 'docs/en/index.html');
+assert.ok(links.every(link => link.href.endsWith('?lang=en') && existsSync(link.href.split('?')[0])));
+assert.equal(buttons[1]['aria-pressed'], 'true');
+buttons[0].click();
+assert.equal(title.textContent, 'Deux billes, un coup.');
+assert.equal(docs.href, 'docs/fr/index.html');
+assert.ok(links.every(link => link.href.endsWith('?lang=fr')));
+assert.equal(location.search, '?lang=fr');
+buttons[1].click();
+globalThis.location = new URL('web/index.html', location);
+assert.equal(initialLanguage(), 'en');
+console.log('Landing language, destination links, query override and shared preference passed');
+JS
+rg -n '[–—]' index.html web/index.html web/js/{i18n,landing,layout,ui}.js web/css/app.css tests/layout.test.mjs docs/{en/design,fr/conception}.md process/index.html" in /home/user/lycee-biliard
+ exited 1 in 0ms:
+Landing language, destination links, query override and shared preference passed
+
+codex
+The landing page now defaults to French, supports `?lang=en`, and shares its saved FR/EN preference with the simulator. The switch updates the landing text and all four resource links. The presentation and project records still use their existing single-language pages.
+
+**Random placement** gives all three balls clearance from one another, the cushions, and pocket capture areas. It clears playback and results, then makes the layout editable by dragging. Both presets are still available.
+
+Updated both design guides and the project history through R19, with R20 marked pending review. `node --test` passed, including layout checks across 1,000 seeds. A mocked navigation check passed for the language switch and shared preference. No commit was made.
+tokens used
+49,165
+The landing page now defaults to French, supports `?lang=en`, and shares its saved FR/EN preference with the simulator. The switch updates the landing text and all four resource links. The presentation and project records still use their existing single-language pages.
+
+**Random placement** gives all three balls clearance from one another, the cushions, and pocket capture areas. It clears playback and results, then makes the layout editable by dragging. Both presets are still available.
+
+Updated both design guides and the project history through R19, with R20 marked pending review. `node --test` passed, including layout checks across 1,000 seeds. A mocked navigation check passed for the language switch and shared preference. No commit was made.

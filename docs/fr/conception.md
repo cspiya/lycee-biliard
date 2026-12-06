@@ -98,6 +98,8 @@ Le modèle détecte et rejette les contacts simultanés qui impliquent une même
 
 ## Navigateur et tests
 
+Dans le simulateur, **Placement aléatoire** crée un placement de départ personnalisé en laissant un espace entre les billes, les bandes et les zones de capture des poches. Le bouton efface le tir précédent et ses résultats. Faites glisser une bille pour ajuster le placement ou sélectionnez une configuration prédéfinie dans **Placement**.
+
 Le site utilise HTML, CSS et JavaScript avec des modules ES, une vue de dessus en Canvas 2D et une vue 3D en Three.js avec OrbitControls. Une carte d'importation charge Three.js 0.170.0 et ses modules complémentaires depuis un CDN. Le module de physique n'utilise pas le DOM et fonctionne dans le navigateur et dans Node.js à partir de la version 18. Lancez `node --test` à la racine du dépôt pour exécuter les tests. Aucune étape de compilation n'est nécessaire. GitHub Pages sert le site depuis la racine du dépôt avec Jekyll désactivé. Les pages des guides chargent leur fichier Markdown et affichent les équations dans le navigateur. Les liens internes sont relatifs.
 
 ## Comment ce projet a été réalisé
@@ -120,6 +122,10 @@ Claude (Anthropic) a coordonné le projet et défini l’interface commune. Code
 14. **R14.** Le Reviewer a demandé trois corrections sur les impulsions vers des contacts existants, les angles de coupe lors de chocs entre billes en mouvement et la modification de la disposition après la lecture.
 15. **R15.** Un Maker a ajouté le contrôle des impulsions et les tests de non-régression, limité l'affichage de l'angle de coupe aux chocs sur une bille immobile et rétabli la disposition de départ modifiable après la lecture.
 16. **R16.** Le Reviewer a demandé une correction sur la justification de l'hypothèse qui néglige la résistance de l'air.
+17. **R17.** Un Maker a précisé l'hypothèse sur la résistance de l'air dans les guides et la présentation.
+18. **R18.** Le Reviewer a approuvé la correction.
+19. **R19.** Un Maker a ajouté un accueil bilingue, une préférence de langue commune et des placements aléatoires modifiables, dont la géométrie est vérifiée par des tests reproductibles.
+20. **R20.** Relecture en attente.
 
 Les archives regroupent les prompts exacts, les relectures et le journal qui indique la durée et le nombre de jetons de chaque exécution de Codex. [Archives du projet](../../process/index.html)
 

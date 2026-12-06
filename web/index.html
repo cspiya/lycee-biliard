@@ -13,8 +13,8 @@
 </head>
 <body>
   <header class="site-header wrap">
-    <a class="wordmark" href="../"><span class="mark" aria-hidden="true"></span>Lycee Billard</a>
-    <div class="languages" role="group" aria-label="Langue / Language">
+    <a class="wordmark" id="home-link" href="../"><span class="mark" aria-hidden="true"></span>Lycee Billard</a>
+    <div class="languages" role="group" data-i18n-aria="language" aria-label="Langue">
       <button type="button" data-language="fr" aria-pressed="true">FR</button>
       <button type="button" data-language="en" aria-pressed="false">EN</button>
     </div>
@@ -54,6 +54,7 @@
           <option value="impossible" data-i18n="impossible">Coup impossible</option>
           <option hidden value="custom" data-i18n="custom">Personnalisé</option>
         </select>
+        <button type="button" id="random-layout" data-i18n="random">Placement aléatoire</button>
         <div class="angle-heading">
           <label for="angle" data-i18n="angle">Angle de tir</label>
           <div class="angle-value"><input id="angle-number" type="number" value="45" min="0" max="360" step="any" data-i18n-aria="angle" aria-label="Angle de tir"><span>°</span></div>
