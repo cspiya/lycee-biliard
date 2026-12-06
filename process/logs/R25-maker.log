@@ -1,0 +1,2964 @@
+Reading additional input from stdin...
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.174.0
+--------
+workdir: /home/user/wt-acc
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a24be8-29a5-7a32-b6c6-34bc55bb13a6
+--------
+user
+ROLE: MAKER (round R25, new feature). Owner request: with a standard table, a ball can enter a pocket (especially a side pocket) only from a limited range of directions relative to the cushion line. Add a toggleable "pocket acceptance" overlay to the simulation.
+Feature (web/js/acceptance.js pure module + UI in web/js/ui.js, view2d.js, i18n.js, CSS; 3D view optional: show the same shaded sector on the cloth if simple):
+- Toggle button "Angles de visée / Acceptance angles" (off by default).
+- When on, the user selects an object ball (click it, or a select b1/b2) and a target pocket (click a pocket, or a select). The 2D view shades the range of travel directions from which that object ball, at its current position, can be potted into that pocket (green sector/lines towards the mouth), and marks impossible directions (e.g. red/grey). Compute this by geometry consistent with the engine (the ball centre path must pass the mouth between the jaws, taking the ball radius into account) and VERIFY it with the engine: export a function acceptanceRange(state, ballId, pocketName) that samples directions from the ball, simulates the object ball alone (other balls considered as obstacles) with sufficient speed, and returns the potting direction intervals plus the reason for failure (jaw, blocked by ball, angle too flat to the rail for side pockets). Also show the corresponding ghost-ball positions (where the cue ball centre must be at impact) as a highlighted arc, and indicate whether the cue ball can reach each ghost position directly (cut angle < 90 degrees and path not blocked); show the feasible part in green.
+- Also a general mode: for a selected pocket with no ball selected, show the minimum approach angle to the rail for that pocket (for side pockets) as a static cone from the mouth.
+- Results panel: textual summary (FR/EN) e.g. "b1 -> poche centrale haute: directions possibles entre 62.3 et 117.8 degres; coup direct possible depuis la position actuelle de la blanche: oui/non".
+Tests: node tests for acceptanceRange (straight-in shot accepted; very flat shot into a side pocket rejected; corner pocket wide range; consistency with simulate()).
+Docs: short section in docs/en/design.md and docs/fr/conception.md (how the acceptance range is computed by hand: mouth width, ball radius, angle formula) and one slide in presentation/index.html. Update project history (R25).
+Run node --test until green. No em-dashes or en-dashes. Do not commit. Do not edit process/ except process/index.html.
+warning: Codex could not find bubblewrap on PATH. Install bubblewrap with your OS package manager. See the sandbox prerequisites: https://developers.openai.com/codex/concepts/sandboxing#prerequisites. Codex will use the bundled bubblewrap in the meantime.
+codex
+I’ll inspect the pocket geometry and simulator first, then build the overlay, add the tests and documentation, and run the full Node suite.
+exec
+/bin/bash -lc "ls -a; rg --files -g 'AGENTS.md' -g '"'!process/**'"' -g '"'!node_modules/**'"'; ls web/js; ls docs; ls" in /home/user/wt-acc
+ succeeded in 0ms:
+.
+..
+.agents
+.aws
+.codex
+.git
+.nojekyll
+LICENSE
+README.md
+docs
+index.html
+package.json
+presentation
+process
+tests
+web
+angle.js
+i18n.js
+landing.js
+layout.js
+physics.js
+solver.js
+table-geometry.js
+ui.js
+view2d.js
+view3d.js
+en
+fr
+guide.css
+guide.js
+LICENSE
+README.md
+docs
+index.html
+package.json
+presentation
+process
+tests
+web
+
+exec
+/bin/bash -lc "cat web/js/table-geometry.js; rg -n 'export |pocket|function ' web/js/physics.js; rg -n 'function |view2|select|result|toggle' web/js/ui.js; rg -n 'function |export' web/js/view2d.js; ls web; ls tests; rg -n 'R24' README.md process/index.html presentation/index.html" in /home/user/wt-acc
+ succeeded in 0ms:
+import { TABLE } from './physics.js';
+
+const { L, W, rails, pockets } = TABLE;
+const corner = pockets[0].mouth.a.x;
+export const railDepth = 0.105;
+
+// The only cloth cutouts inside the nose rectangle are the corner
+// triangles behind the diagonal mouths.
+export const clothOutline = [
+  { x: corner, y: 0 }, { x: L - corner, y: 0 },
+  { x: L, y: corner }, { x: L, y: W - corner },
+  { x: L - corner, y: W }, { x: corner, y: W },
+  { x: 0, y: W - corner }, { x: 0, y: corner },
+];
+
+export const cushionSpans = rails.flatMap(({ axis, edge, outward, spans }) =>
+  spans.map(([lo, hi]) => ({ axis, edge, outward, lo, hi })));
+
+export function pocketOutline({ x, y, mouth: { a, b, outward } }) {
+  const tangent = { x: (b.x - a.x) / 2, y: (b.y - a.y) / 2 };
+  const back = { x: x + 0.065 * outward.x, y: y + 0.065 * outward.y };
+  return [
+    a, b,
+    { x: back.x + tangent.x, y: back.y + tangent.y },
+    { x: back.x + 0.025 * outward.x, y: back.y + 0.025 * outward.y },
+    { x: back.x - tangent.x, y: back.y - tangent.y },
+  ];
+}
+10:const pockets = [0, W].flatMap(y => {
+38:export const TABLE = {
+40:  noseHeight: 0.635 * 2 * R, pockets, rails,
+47:export function distanceToMouth(point, { a, b, width }) {
+53:export function createState(balls) {
+56:    balls: balls.map(({ id, x, y }) => ({ id, x, y, vx: 0, vy: 0, potted: false, out: false, pocket: null })),
+60:function cloneState(state) {
+64:export function isAtRest(state) {
+68:export function shoot(state, angleRad, speed) {
+77:function motion(ball, deceleration) {
+84:function distance(move, t, deceleration) {
+89:function travelTime(length, speed, deceleration) {
+96:function circleEntry(x, y, ux, uy, radius) {
+105:function polynomial(coefficients, t) {
+110:function roots(coefficients, end, tolerance) {
+138:function contactTime(a, b, ma, mb, horizon, deceleration, tolerance) {
+171:function velocity(ball) {
+175:function mouthSide(point, { midpoint, outward }) {
+179:export function clearsPockets(point, clearance = 0) {
+180:  return pockets.every(({ mouth }) => mouthSide(point, mouth) < 0 &&
+185:  for (const pocket of pockets) {
+186:    const { mouth } = pocket;
+193:      yield { length, type: 'pocket', pocket };
+209:      if (!pockets.some(({ mouth }) => mouth.outward[axis] === outward && distanceToMouth(point, mouth) <= EPS)) {
+234:export function firstBoundaryDistance(ball, move) {
+238:function impulseConflicts(balls, changes) {
+259:function resolve(event, t) {
+260:  const { type, ball, other, pocket, rail } = event;
+299:    if (type === 'pocket') {
+301:      const { a, b } = pocket.mouth;
+304:      result.pocket = ball.pocket = pocket.name;
+317:export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = {}) {
+366:        const priority = boundary.type === 'pocket' ? 0 : boundary.type === 'out' ? 1 : 2;
+4:import { createTopView } from './view2d.js';
+12:      self.postMessage({ result: solve(state, { maxSpeed }) });
+21:function start() {
+68:  function updateReadouts() {
+74:  function draw(frameBalls, aim = null) {
+80:  function aimLine() {
+102:  function preview() {
+107:  function showVerdict() {
+121:  function clearRun() {
+132:  function applySettings(nextAngle, nextSpeed) {
+139:  function load(name) {
+156:  function moveBall(id, x, y) {
+164:  function setCustomLayout(layout) {
+178:  function changeShot(nextAngle, nextSpeed) {
+192:  function finishShot() {
+209:  function play(now) {
+235:  function runShot() {
+250:  function runSolver() {
+260:    function settle(result) {
+264:      if (result?.success && result.best) {
+265:        const degrees = normalizeDegrees(toDegrees(result.best.angle));
+266:        applySettings(degrees, result.best.speed);
+267:        solverEvents = result.best.events;
+268:        solverVerdict = { key: 'found', evaluated: result.stats?.evaluated, success: true };
+269:      } else if (result) {
+271:          key: result.reason || 'not_found',
+272:          evaluated: result.stats?.evaluated
+277:      solverVerdict.simultaneous = result?.stats?.simultaneous;
+288:        if (worker === request) settle(data.result);
+299:  function renderEvents() {
+348:  function showLanguage(language) {
+4:export const ballColors = { cue: '#f7f4e9', b1: '#f8ca43', b2: '#eb514b' };
+6:export function createTopView(canvas, { onMove, canDrag }) {
+13:  function draw(next = frame) {
+70:  function polygon([first, ...rest], fill) {
+79:  function circle({ x, y }, radius, fill, stroke, width) {
+93:  function line(from, to, color, width) {
+102:  function arrow(ball, vx, vy, color) {
+113:  function point(event) {
+css
+index.html
+js
+engine.test.mjs
+layout.test.mjs
+presentation/index.html:327:  <p>R23 a mis la géométrie de la table aux dimensions WPA et recalculé les exemples. La relecture indépendante de R24 reste à faire.</p>
+process/index.html:13:    <p>R23 updated the geometry to WPA dimensions, replayed the examples and verified the presets. R24 independent review is pending.</p>
+
+exec
+/bin/bash -lc "sed -n '1,105p;175,238p;259,320p' web/js/physics.js; cat web/js/view2d.js; cat web/js/ui.js; cat web/index.html" in /home/user/wt-acc
+ succeeded in 0ms:
+const L = 2.54;
+const W = 1.27;
+const R = 0.028575;
+
+const CORNER_MOUTH = 0.1159;
+const SIDE_MOUTH = 0.1286;
+const cornerInset = CORNER_MOUTH / Math.SQRT2;
+
+// The mouth joins the two cushion noses. The well extends only behind it.
+const pockets = [0, W].flatMap(y => {
+  const inwardY = y === 0 ? 1 : -1;
+  const name = y === 0 ? 'bottom' : 'top';
+  return [0, L / 2, L].map(x => {
+    const side = x === L / 2;
+    const inwardX = x === 0 ? 1 : -1;
+    const a = side ? { x: x - SIDE_MOUTH / 2, y } : { x: x + inwardX * cornerInset, y };
+    const b = side ? { x: x + SIDE_MOUTH / 2, y } : { x, y: y + inwardY * cornerInset };
+    const midpoint = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    return {
+      x, y: side ? y - inwardY * R / 2 : y,
+      rc: (side ? SIDE_MOUTH : CORNER_MOUTH) / 2, // nominal mouth half-width
+      name: name + (side ? '-middle' : x === 0 ? '-left' : '-right'),
+      mouth: { a, b, midpoint, width: side ? SIDE_MOUTH : CORNER_MOUTH,
+        outward: side ? { x: 0, y: -inwardY } : { x: -inwardX / Math.SQRT2, y: -inwardY / Math.SQRT2 } },
+    };
+  });
+});
+
+const rails = [
+  { axis: 'x', edge: 0, outward: -1, name: 'left', spans: [[cornerInset, W - cornerInset]] },
+  { axis: 'x', edge: L, outward: 1, name: 'right', spans: [[cornerInset, W - cornerInset]] },
+  ...[0, W].map(edge => ({
+    axis: 'y', edge, outward: edge === 0 ? -1 : 1, name: edge === 0 ? 'bottom' : 'top',
+    spans: [[cornerInset, L / 2 - SIDE_MOUTH / 2], [L / 2 + SIDE_MOUTH / 2, L - cornerInset]],
+  })),
+].map(rail => ({ ...rail, line: rail.edge - rail.outward * R, along: rail.axis === 'x' ? 'y' : 'x' }));
+
+export const TABLE = {
+  L, W, R, m: 0.17, mu: 0.015, g: 9.81, e: 0.9,
+  noseHeight: 0.635 * 2 * R, pockets, rails,
+};
+
+const EPS = 1e-9;
+const SIMULTANEOUS_TOLERANCE = 1e-9; // seconds
+const DIAMETER = 2 * R;
+
+export function distanceToMouth(point, { a, b, width }) {
+  const fraction = ((point.x - a.x) * (b.x - a.x) + (point.y - a.y) * (b.y - a.y)) / width ** 2;
+  const t = Math.max(0, Math.min(1, fraction));
+  return Math.hypot(point.x - a.x - t * (b.x - a.x), point.y - a.y - t * (b.y - a.y));
+}
+
+export function createState(balls) {
+  return {
+    t: 0,
+    balls: balls.map(({ id, x, y }) => ({ id, x, y, vx: 0, vy: 0, potted: false, out: false, pocket: null })),
+  };
+}
+
+function cloneState(state) {
+  return { t: state.t, balls: state.balls.map(ball => ({ ...ball })) };
+}
+
+export function isAtRest(state) {
+  return state.balls.every(ball => ball.vx === 0 && ball.vy === 0);
+}
+
+export function shoot(state, angleRad, speed) {
+  const shot = cloneState(state);
+  const cue = shot.balls.find(ball => ball.id === 'cue');
+  if (cue.out) return shot;
+  cue.vx = speed * Math.cos(angleRad);
+  cue.vy = speed * Math.sin(angleRad);
+  return shot;
+}
+
+function motion(ball, deceleration) {
+  const speed = Math.hypot(ball.vx, ball.vy);
+  return speed > 0
+    ? { speed, x: ball.vx / speed, y: ball.vy / speed, stop: speed / deceleration }
+    : { speed: 0, x: 0, y: 0, stop: Infinity };
+}
+
+function distance(move, t, deceleration) {
+  const elapsed = Math.min(t, move.stop);
+  return elapsed * (move.speed - 0.5 * deceleration * elapsed);
+}
+
+function travelTime(length, speed, deceleration) {
+  if (length <= 0) return 0;
+  const remaining = speed * speed - 2 * deceleration * length;
+  if (speed === 0 || remaining < -EPS) return Infinity;
+  return 2 * length / (speed + Math.sqrt(Math.max(0, remaining)));
+}
+
+function circleEntry(x, y, ux, uy, radius) {
+  const gap = x * x + y * y - radius * radius;
+  if (gap <= 0) return 0;
+  const toward = -(x * ux + y * uy);
+  const discriminant = toward * toward - gap;
+  if (toward <= 0 || discriminant < 0) return Infinity;
+  return gap / (toward + Math.sqrt(discriminant));
+}
+
+function polynomial(coefficients, t) {
+function mouthSide(point, { midpoint, outward }) {
+  return (point.x - midpoint.x) * outward.x + (point.y - midpoint.y) * outward.y;
+}
+
+export function clearsPockets(point, clearance = 0) {
+  return pockets.every(({ mouth }) => mouthSide(point, mouth) < 0 &&
+    distanceToMouth(point, mouth) > R + clearance);
+}
+
+function* boundaries(ball, move) {
+  for (const pocket of pockets) {
+    const { mouth } = pocket;
+    const outgoing = move.x * mouth.outward.x + move.y * mouth.outward.y;
+    if (outgoing <= EPS) continue;
+    const length = -mouthSide(ball, mouth) / outgoing;
+    if (length < -EPS) continue;
+    const point = { x: ball.x + length * move.x, y: ball.y + length * move.y };
+    if (distanceToMouth(point, mouth) <= EPS) {
+      yield { length, type: 'pocket', pocket };
+    }
+  }
+
+  for (const rail of rails) {
+    const { axis, along, edge, line, outward, spans } = rail;
+    const component = move[axis];
+    if (component * outward > EPS) {
+      const length = (line - ball[axis]) / component;
+      const projection = ball[along] + length * move[along];
+      if (length >= -EPS && spans.some(([lo, hi]) => projection >= lo && projection <= hi)) {
+        yield { length, type: 'cushion', rail };
+      }
+      const exit = (edge - ball[axis]) / component;
+      const point = { x: ball.x + exit * move.x, y: ball.y + exit * move.y };
+      // Side mouths coincide with the edge. Let the mouth event own that crossing.
+      if (!pockets.some(({ mouth }) => mouth.outward[axis] === outward && distanceToMouth(point, mouth) <= EPS)) {
+        yield { length: exit, type: 'out', rail };
+      }
+    }
+
+    // At each lip the ball contacts a point. Reflect along the line from
+    // the lip to the centre, the same normal rule as on a straight cushion.
+    for (const endpoint of spans.flat()) {
+      const x = axis === 'x' ? edge : endpoint;
+      const y = axis === 'y' ? edge : endpoint;
+      const dx = ball.x - x;
+      const dy = ball.y - y;
+      const length = circleEntry(dx, dy, move.x, move.y, R);
+      if (!Number.isFinite(length)) continue;
+      const nx = dx + length * move.x;
+      const ny = dy + length * move.y;
+      if (move.x * nx + move.y * ny >= -EPS) continue;
+      // The flat face owns the shared endpoint seam.
+      if (Math.abs(along === 'y' ? ny : nx) <= EPS && component * outward > EPS) continue;
+      const norm = Math.hypot(nx, ny);
+      yield { length, type: 'cushion', rail, normal: { x: nx / norm, y: ny / norm } };
+    }
+  }
+}
+
+export function firstBoundaryDistance(ball, move) {
+  return Math.min(Infinity, ...Array.from(boundaries(ball, move), event => Math.max(0, event.length)));
+}
+
+function impulseConflicts(balls, changes) {
+function resolve(event, t) {
+  const { type, ball, other, pocket, rail } = event;
+  const result = { t, type, ids: other ? [ball.id, other.id] : [ball.id] };
+  if (type === 'ball') {
+    const separation = Math.hypot(other.x - ball.x, other.y - ball.y);
+    const x = (other.x - ball.x) / separation;
+    const y = (other.y - ball.y) / separation;
+    const impulse = (ball.vx - other.vx) * x + (ball.vy - other.vy) * y;
+    if (!(impulse > EPS)) return null;
+    const before = [velocity(ball), velocity(other)];
+    ball.vx -= impulse * x;
+    ball.vy -= impulse * y;
+    other.vx += impulse * x;
+    other.vy += impulse * y;
+    for (const member of [ball, other]) {
+      if (Math.hypot(member.vx, member.vy) < EPS) member.vx = member.vy = 0;
+    }
+    result.data = {
+      normal: { x, y }, before, after: [velocity(ball), velocity(other)],
+      positions: [{ x: ball.x, y: ball.y }, { x: other.x, y: other.y }],
+    };
+    if (before.some(member => member.speed === 0)) {
+      const striker = before[0].speed ? 0 : 1;
+      const incoming = before[striker];
+      const projection = (incoming.vx * x + incoming.vy * y) * (striker === 0 ? 1 : -1);
+      result.data.cutAngle = Math.acos(Math.max(-1, Math.min(1, projection / incoming.speed)));
+    }
+  } else if (type === 'cushion') {
+    const before = velocity(ball);
+    if (event.normal) {
+      const { x, y } = event.normal;
+      const impulse = (1 + TABLE.e) * (ball.vx * x + ball.vy * y);
+      ball.vx -= impulse * x;
+      ball.vy -= impulse * y;
+    } else {
+      ball[rail.axis] = rail.line;
+      ball['v' + rail.axis] *= -TABLE.e;
+    }
+    result.data = { rail: rail.name, before, after: velocity(ball) };
+  } else {
+    if (type === 'pocket') {
+      const move = velocity(ball);
+      const { a, b } = pocket.mouth;
+      const clearance = Math.min(Math.hypot(ball.x - a.x, ball.y - a.y),
+        Math.hypot(ball.x - b.x, ball.y - b.y)) - R;
+      result.pocket = ball.pocket = pocket.name;
+      result.data = { margin: Math.max(0, clearance), speed: move.speed };
+      ball.potted = true;
+    } else if (type === 'out') {
+      ball[rail.axis] = rail.edge;
+      ball.out = true;
+      result.data = { rail: rail.name, speed: Math.hypot(ball.vx, ball.vy) };
+    }
+    ball.vx = ball.vy = 0;
+  }
+  return result;
+}
+
+export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = {}) {
+  const final = cloneState(state);
+  const { balls } = final;
+  // Keep frame and state arrays in input order. Scan events in a fixed order.
+import { TABLE } from './physics.js';
+import { clothOutline, cushionSpans, pocketOutline, railDepth } from './table-geometry.js';
+
+export const ballColors = { cue: '#f7f4e9', b1: '#f8ca43', b2: '#eb514b' };
+
+export function createTopView(canvas, { onMove, canDrag }) {
+  const ctx = canvas.getContext('2d');
+  const { L, W, R, pockets } = TABLE;
+  let frame;
+  let dragged;
+  let geometry;
+
+  function draw(next = frame) {
+    if (!next) return;
+    frame = next;
+    const { clientWidth: width, clientHeight: height } = canvas;
+    if (!width || !height) return;
+    const dpr = window.devicePixelRatio || 1;
+    const pixelWidth = Math.round(width * dpr);
+    const pixelHeight = Math.round(height * dpr);
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+    }
+    ctx.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    const s = Math.min((width - 24) / (L + 2 * railDepth + .01), (height - 24) / (W + 2 * railDepth + .01));
+    if (s <= 0) return;
+    const left = (width - L * s) / 2;
+    const bottom = (height + W * s) / 2;
+    geometry = { s, left, bottom };
+    ctx.save();
+    ctx.translate(left, bottom);
+    ctx.scale(s, -s);
+    ctx.fillStyle = '#624631';
+    ctx.beginPath();
+    ctx.roundRect(-.105, -.105, L + .21, W + .21, .07);
+    ctx.fill();
+    const cloth = ctx.createLinearGradient(0, 0, L, W);
+    cloth.addColorStop(0, '#197a58');
+    cloth.addColorStop(1, '#248c65');
+    polygon(clothOutline, cloth);
+    for (const { axis, edge, outward, lo, hi } of cushionSpans) {
+      const depth = .033;
+      const start = edge + Math.min(0, outward * depth);
+      ctx.fillStyle = '#133e31';
+      if (axis === 'x') ctx.fillRect(start, lo, depth, hi - lo);
+      else ctx.fillRect(lo, start, hi - lo, depth);
+    }
+    for (const pocket of pockets) polygon(pocketOutline(pocket), '#101814');
+    if (frame.aim) {
+      const { from, to, ghost } = frame.aim;
+      ctx.setLineDash([.036, .025]);
+      line(from, to, '#f8ffd8', .009);
+      if (ghost) circle(to, R, null, '#f8ffd8', .007);
+      ctx.setLineDash([]);
+    }
+    for (const ball of frame.balls) {
+      if (ball.potted || ball.out) continue;
+      circle({ x: ball.x + .006, y: ball.y - .008 }, R * 1.1, '#06150e77');
+      circle(ball, R, ballColors[ball.id], '#10241f', .005);
+      circle({ x: ball.x - .008, y: ball.y + .011 }, R * .27, '#ffffff88');
+      if (Math.hypot(ball.vx ?? 0, ball.vy ?? 0) > .015) {
+        arrow(ball, ball.vx, ball.vy, ballColors[ball.id]);
+      }
+    }
+    ctx.restore();
+  }
+
+  function polygon([first, ...rest], fill) {
+    ctx.beginPath();
+    ctx.moveTo(first.x, first.y);
+    for (const { x, y } of rest) ctx.lineTo(x, y);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+
+  function circle({ x, y }, radius, fill, stroke, width) {
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke) {
+      ctx.lineWidth = width;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+    }
+  }
+
+  function line(from, to, color, width) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+    ctx.stroke();
+  }
+
+  function arrow(ball, vx, vy, color) {
+    const angle = Math.atan2(vy, vx);
+    const tip = { x: ball.x + vx * .14, y: ball.y + vy * .14 };
+    const head = Math.min(.036, Math.hypot(vx, vy) * .08);
+    line(ball, tip, color, .009);
+    for (const offset of [-.55, .55]) {
+      const side = angle + offset;
+      line(tip, { x: tip.x - head * Math.cos(side), y: tip.y - head * Math.sin(side) }, color, .009);
+    }
+  }
+
+  function point(event) {
+    const rect = canvas.getBoundingClientRect();
+    const { s, left, bottom } = geometry;
+    return { x: (event.clientX - rect.left - left) / s, y: (bottom - event.clientY + rect.top) / s };
+  }
+
+  canvas.addEventListener('pointerdown', event => {
+    if (!geometry || !canDrag() || dragged || event.button !== 0) return;
+    const { x, y } = point(event);
+    let hit;
+    let nearest = Math.max(1.6 * R, 9 / geometry.s);
+    for (const ball of frame.balls) {
+      const distance = Math.hypot(ball.x - x, ball.y - y);
+      if (ball.potted || ball.out || distance >= nearest) continue;
+      hit = ball;
+      nearest = distance;
+    }
+    if (!hit) return;
+    dragged = { id: hit.id, pointer: event.pointerId, dx: hit.x - x, dy: hit.y - y };
+    canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (dragged?.pointer !== event.pointerId || !canDrag()) return;
+    const { x, y } = point(event);
+    onMove(dragged.id, x + dragged.dx, y + dragged.dy);
+  });
+  canvas.addEventListener('lostpointercapture', () => { dragged = null; });
+  new ResizeObserver(() => draw()).observe(canvas);
+  return { draw };
+}
+import { TABLE, clearsPockets, firstBoundaryDistance, createState, isAtRest, shoot, simulate } from './physics.js';
+import { t, number, initialLanguage, setLanguage } from './i18n.js';
+import { randomLayout, shotPresets } from './layout.js';
+import { createTopView } from './view2d.js';
+import { normalizeDegrees } from './angle.js';
+
+if (typeof document === 'undefined') {
+  self.addEventListener('message', async ({ data }) => {
+    try {
+      const { solve } = await import('./solver.js');
+      const { state, maxSpeed } = data;
+      self.postMessage({ result: solve(state, { maxSpeed }) });
+    } catch (error) {
+      self.postMessage({ error: error.message });
+    }
+  });
+} else {
+  start();
+}
+
+function start() {
+  const byId = id => document.getElementById(id);
+  const { L, W, R } = TABLE;
+  const toRadians = degrees => degrees * Math.PI / 180;
+  const toDegrees = radians => radians * 180 / Math.PI;
+  const defaultSpeedCap = Number(byId('speed').max);
+  const presets = shotPresets();
+  const preset = byId('preset');
+  const angleRange = byId('angle');
+  const angleNumber = byId('angle-number');
+  const speedRange = byId('speed');
+  const rateRange = byId('rate');
+  const shootButton = byId('shoot');
+  const solveButton = byId('solve');
+  const cameraButtons = [...document.querySelectorAll('[data-camera]')];
+  let home = 'solvable';
+  let balls = [];
+  let angle = 0;
+  let speed = 0;
+  let perspective;
+  let current;
+  let worker;
+  let animation;
+  let simulation;
+  let verdict = { key: 'ready' };
+  let solverVerdict;
+  let solverEvents = [];
+  let time = 0;
+
+  const top = createTopView(byId('table-2d'), { onMove: moveBall, canDrag: () => !animation && !worker });
+
+  for (const button of cameraButtons) {
+    button.disabled = true;
+    button.addEventListener('click', () => perspective?.preset(button.dataset.camera));
+  }
+  import('./view3d.js').then(({ createPerspectiveView }) => {
+    perspective = createPerspectiveView(byId('table-3d'));
+    perspective.draw(current);
+    for (const button of cameraButtons) button.disabled = false;
+  }).catch(() => {
+    const container = byId('table-3d');
+    const message = document.createElement('p');
+    message.dataset.i18n = 'no3d';
+    message.textContent = t('no3d');
+    container.replaceChildren(message);
+  });
+
+  function updateReadouts() {
+    byId('speed-value').textContent = number(speed, 3) + ' m/s';
+    byId('rate-value').textContent = number(Number(rateRange.value)) + '×';
+    byId('time').textContent = number(time, 3) + ' s';
+  }
+
+  function draw(frameBalls, aim = null) {
+    current = { balls: frameBalls, aim, angle: toRadians(angle) };
+    top.draw(current);
+    perspective?.draw(current);
+  }
+
+  function aimLine() {
+    const cue = balls.find(ball => ball.id === 'cue');
+    const dx = Math.cos(toRadians(angle));
+    const dy = Math.sin(toRadians(angle));
+    const stoppingDistance = speed ** 2 / (2 * TABLE.mu * TABLE.g);
+    let distance = Math.min(firstBoundaryDistance(cue, { x: dx, y: dy }), stoppingDistance);
+    let ghost = false;
+    for (const object of balls.filter(ball => ball.id !== 'cue')) {
+      const x = object.x - cue.x;
+      const y = object.y - cue.y;
+      const axial = x * dx + y * dy;
+      const discriminant = (2 * R) ** 2 - (x * dy - y * dx) ** 2;
+      if (axial <= 0 || discriminant < 0) continue;
+      const hit = Math.max(0, axial - Math.sqrt(discriminant));
+      if (hit <= distance) {
+        distance = hit;
+        ghost = true;
+      }
+    }
+    return { from: cue, to: { x: cue.x + distance * dx, y: cue.y + distance * dy }, ghost };
+  }
+
+  function preview() {
+    draw(balls, aimLine());
+    updateReadouts();
+  }
+
+  function showVerdict() {
+    const element = byId('verdict');
+    const messages = [solverVerdict, verdict].filter(Boolean);
+    element.dataset.success = String(messages.some(message => message.success));
+    element.replaceChildren(...messages.map(({ key, evaluated, simultaneous }) => {
+      const text = [t(key)];
+      if (Number.isFinite(evaluated)) text.push(t('evaluated') + ' · ' + number(evaluated, 0));
+      if (simultaneous > 0) text.push(t('skippedSimultaneous') + ' · ' + number(simultaneous, 0));
+      const line = document.createElement('span');
+      line.textContent = text.join(' ');
+      return line;
+    }));
+  }
+
+  function clearRun() {
+    if (animation) cancelAnimationFrame(animation.id);
+    animation = null;
+    worker?.terminate();
+    worker = null;
+    simulation = null;
+    time = 0;
+    shootButton.disabled = false;
+    solveButton.disabled = false;
+  }
+
+  function applySettings(nextAngle, nextSpeed) {
+    angle = nextAngle;
+    speed = nextSpeed;
+    angleRange.value = angleNumber.value = angle;
+    speedRange.value = speed;
+  }
+
+  function load(name) {
+    clearRun();
+    home = name;
+    const layout = presets[name];
+    preset.value = name;
+    preset.querySelector('[value="custom"]').hidden = true;
+    balls = layout.balls.map(ball => ({ ...ball }));
+    speedRange.max = layout.maxSpeed ?? defaultSpeedCap;
+    applySettings(layout.angle, layout.speed);
+    solverVerdict = null;
+    solverEvents = [];
+    renderEvents();
+    verdict = { key: 'ready' };
+    showVerdict();
+    preview();
+  }
+
+  function moveBall(id, x, y) {
+    x = Math.min(L - R, Math.max(R, x));
+    y = Math.min(W - R, Math.max(R, y));
+    if (!clearsPockets({ x, y })) return;
+    if (balls.some(ball => ball.id !== id && Math.hypot(x - ball.x, y - ball.y) < 2 * R)) return;
+    setCustomLayout(balls.map(ball => ball.id === id ? { id, x, y } : ball));
+  }
+
+  function setCustomLayout(layout) {
+    clearRun();
+    balls = layout;
+    preset.querySelector('[value="custom"]').hidden = false;
+    preset.value = 'custom';
+    speedRange.max = defaultSpeedCap;
+    solverVerdict = null;
+    solverEvents = [];
+    renderEvents();
+    verdict = { key: 'ready' };
+    showVerdict();
+    preview();
+  }
+
+  function changeShot(nextAngle, nextSpeed) {
+    clearRun();
+    angle = nextAngle;
+    speed = nextSpeed;
+    angleRange.value = angle;
+    speedRange.value = speed;
+    solverVerdict = null;
+    solverEvents = [];
+    renderEvents();
+    verdict = { key: 'ready' };
+    showVerdict();
+    preview();
+  }
+
+  function finishShot() {
+    const { events, final } = simulation;
+    const first = events.find(event => event.type === 'ball');
+    const cue = final.balls.find(ball => ball.id === 'cue');
+    const potted = id => final.balls.some(ball => ball.id === id && ball.potted);
+    if (events.at(-1)?.type === 'simultaneous') verdict = { key: 'unsupportedSimultaneous' };
+    else if (cue.potted) verdict = { key: 'scratched' };
+    else if (cue.out || !(cue.x >= 0 && cue.x <= L && cue.y >= 0 && cue.y <= W)) verdict = { key: 'cueOffTable' };
+    else if (!isAtRest(final)) verdict = { key: 'inconclusive' };
+    else if (!first?.ids.includes('cue') || !first.ids.some(id => id === 'b1' || id === 'b2')) {
+      verdict = { key: 'firstContact' };
+    }
+    else if (potted('b1') && potted('b2')) verdict = { key: 'won', success: true };
+    else verdict = { key: 'missed' };
+    showVerdict();
+  }
+
+  function play(now) {
+    const frames = simulation.frames;
+    const end = frames.at(-1).t;
+    time = Math.min(end, time + (now - animation.last) / 1000 * Number(rateRange.value));
+    animation.last = now;
+    while (animation.index + 1 < frames.length && frames[animation.index + 1].t <= time) animation.index++;
+    const a = frames[animation.index];
+    const b = frames[animation.index + 1];
+    const fraction = b ? (time - a.t) / (b.t - a.t) : 0;
+    draw(a.balls.map(ball => {
+      const next = b?.balls.find(item => item.id === ball.id);
+      if (!next || ball.potted || ball.out || next.potted || next.out) return ball;
+      const vx = (next.x - ball.x) / (b.t - a.t);
+      const vy = (next.y - ball.y) / (b.t - a.t);
+      return { ...ball, x: ball.x + (next.x - ball.x) * fraction, y: ball.y + (next.y - ball.y) * fraction, vx, vy };
+    }));
+    updateReadouts();
+    if (time < end) animation.id = requestAnimationFrame(play);
+    else {
+      animation = null;
+      finishShot();
+      time = 0;
+      preview();
+    }
+  }
+
+  function runShot() {
+    clearRun();
+    const initial = shoot(createState(balls), toRadians(angle), speed);
+    try {
+      simulation = simulate(initial, { recordEvery: .01 });
+      verdict = { key: 'running' };
+      showVerdict();
+      renderEvents();
+      animation = { last: performance.now(), index: 0, id: requestAnimationFrame(play) };
+    } catch {
+      verdict = { key: 'error' };
+      showVerdict();
+    }
+  }
+
+  function runSolver() {
+    clearRun();
+    preview();
+    verdict = { key: 'searching' };
+    solverVerdict = null;
+    solverEvents = [];
+    renderEvents();
+    showVerdict();
+    shootButton.disabled = true;
+    solveButton.disabled = true;
+    function settle(result) {
+      worker?.terminate();
+      worker = null;
+      verdict = null;
+      if (result?.success && result.best) {
+        const degrees = normalizeDegrees(toDegrees(result.best.angle));
+        applySettings(degrees, result.best.speed);
+        solverEvents = result.best.events;
+        solverVerdict = { key: 'found', evaluated: result.stats?.evaluated, success: true };
+      } else if (result) {
+        solverVerdict = {
+          key: result.reason || 'not_found',
+          evaluated: result.stats?.evaluated
+        };
+      } else {
+        solverVerdict = { key: 'error' };
+      }
+      solverVerdict.simultaneous = result?.stats?.simultaneous;
+      shootButton.disabled = false;
+      solveButton.disabled = false;
+      showVerdict();
+      renderEvents();
+      preview();
+    }
+    try {
+      const request = new Worker(import.meta.url, { type: 'module' });
+      worker = request;
+      request.onmessage = ({ data }) => {
+        if (worker === request) settle(data.result);
+      };
+      request.onerror = () => {
+        if (worker === request) settle(null);
+      };
+      request.postMessage({ state: createState(balls), maxSpeed: Number(speedRange.max) });
+    } catch {
+      settle(null);
+    }
+  }
+
+  function renderEvents() {
+    const table = byId('event-table');
+    const body = byId('events');
+    const events = simulation?.events ?? solverEvents;
+    table.hidden = !events.length;
+    const fragment = document.createDocumentFragment();
+    for (const event of events) {
+      const row = document.createElement('tr');
+      const details = event.ids.map(t);
+      if (event.pocket) details.push(t(event.pocket));
+      const { cutAngle, before, after, speed: removalSpeed } = event.data ?? {};
+      if (Number.isFinite(cutAngle)) details.push(t('cut') + ' ' + number(toDegrees(cutAngle), 1) + '°');
+      for (const [label, velocities] of [['before', before], ['after', after]]) {
+        if (!velocities) continue;
+        const values = (Array.isArray(velocities) ? velocities : [velocities])
+          .map(velocity => velocity?.speed ?? Math.hypot(velocity?.vx, velocity?.vy));
+        if (values.every(Number.isFinite)) {
+          details.push(t(label) + ' ' + values.map(value => number(value, 3) + ' m/s').join(' / '));
+        }
+      }
+      if (Number.isFinite(removalSpeed)) details.push(number(removalSpeed, 3) + ' m/s');
+      for (const value of [number(event.t, 3) + ' s', t(event.type), details.join(' · ')]) {
+        const cell = document.createElement('td');
+        cell.textContent = value;
+        row.append(cell);
+      }
+      fragment.append(row);
+    }
+    body.replaceChildren(fragment);
+  }
+
+  preset.addEventListener('change', () => {
+    if (preset.value !== 'custom') load(preset.value);
+  });
+  byId('random-layout').addEventListener('click', () => setCustomLayout(randomLayout(Math.random)));
+  angleRange.addEventListener('input', () => {
+    changeShot(Number(angleRange.value), speed);
+    angleNumber.value = angle;
+  });
+  angleNumber.addEventListener('input', () => {
+    const degrees = angleNumber.valueAsNumber;
+    if (Number.isFinite(degrees)) changeShot(normalizeDegrees(degrees), speed);
+  });
+  angleNumber.addEventListener('change', () => { angleNumber.value = angle; });
+  speedRange.addEventListener('input', () => changeShot(angle, Number(speedRange.value)));
+  rateRange.addEventListener('input', updateReadouts);
+  shootButton.addEventListener('click', runShot);
+  solveButton.addEventListener('click', runSolver);
+  byId('reset').addEventListener('click', () => load(home));
+  function showLanguage(language) {
+    setLanguage(language);
+    byId('home-link').href = '../?lang=' + language;
+    updateReadouts();
+    showVerdict();
+    renderEvents();
+  }
+  for (const button of document.querySelectorAll('[data-language]')) {
+    button.addEventListener('click', () => showLanguage(button.dataset.language));
+  }
+  const views = document.querySelector('.views');
+  const viewButtons = [...document.querySelectorAll('[data-view]')];
+  for (const button of viewButtons) {
+    button.addEventListener('click', () => {
+      views.dataset.active = button.dataset.view;
+      for (const choice of viewButtons) choice.setAttribute('aria-pressed', String(choice === button));
+    });
+  }
+  showLanguage(initialLanguage());
+  load(home);
+}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111b17">
+  <title>Lycee Billard</title>
+  <link rel="stylesheet" href="css/app.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+  </script>
+  <script type="module" src="js/ui.js"></script>
+</head>
+<body>
+  <header class="site-header wrap">
+    <a class="wordmark" id="home-link" href="../"><span class="mark" aria-hidden="true"></span>Lycee Billard</a>
+    <div class="languages" role="group" data-i18n-aria="language" aria-label="Langue">
+      <button type="button" data-language="fr" aria-pressed="true">FR</button>
+      <button type="button" data-language="en" aria-pressed="false">EN</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <p class="eyebrow" data-i18n="course">Mathématiques et physique · Terminale</p>
+      <h1 data-i18n="title">Deux billes, un coup.</h1>
+      <p data-i18n="goal">Touchez d'abord une bille objet, puis empochez la jaune et la rouge sans empocher la blanche.</p>
+    </div>
+    <div class="workspace">
+      <div class="views" data-active="2d">
+        <div class="view-tabs" role="group" data-i18n-aria="views" aria-label="Vues de la table">
+          <button type="button" data-view="2d" aria-pressed="true">2D</button>
+          <button type="button" data-view="3d" aria-pressed="false">3D</button>
+        </div>
+        <section class="card view view-2d">
+          <div class="view-header"><h2 data-i18n="top">Vue de dessus</h2><span data-i18n="dimensions">2,54 × 1,27 m</span></div>
+          <canvas id="table-2d" data-i18n-aria="canvas2d" aria-label="Table de billard vue de dessus"></canvas>
+          <div class="view-footer" data-i18n="drag">Faites glisser les billes avant le tir ou après la lecture pour modifier leurs positions de départ.</div>
+        </section>
+        <section class="card view view-3d">
+          <div class="view-header"><h2 data-i18n="three">Vue en perspective</h2><span>3D</span></div>
+          <div id="table-3d" data-i18n-aria="canvas3d" aria-label="Table de billard en trois dimensions"></div>
+          <div class="view-footer camera" role="group" data-i18n-aria="camera" aria-label="Caméra">
+            <button type="button" data-camera="top" data-i18n="cameraTop">Dessus</button>
+            <button type="button" data-camera="side" data-i18n="cameraSide">Côté</button>
+            <button type="button" data-camera="cue" data-i18n="cameraCue">Bille blanche</button>
+          </div>
+        </section>
+      </div>
+      <aside class="card controls">
+        <h2 data-i18n="settings">Réglages du tir</h2>
+        <label for="preset" data-i18n="layout">Placement</label>
+        <select id="preset">
+          <option value="solvable" data-i18n="solvable">Coup réalisable</option>
+          <option value="impossible" data-i18n="impossible">Coup impossible</option>
+          <option hidden value="custom" data-i18n="custom">Personnalisé</option>
+        </select>
+        <button type="button" id="random-layout" data-i18n="random">Placement aléatoire</button>
+        <div class="angle-heading">
+          <label for="angle" data-i18n="angle">Angle de tir</label>
+          <div class="angle-value"><input id="angle-number" type="number" value="45" step="any" data-i18n-aria="angle" aria-label="Angle de tir"><span>°</span></div>
+        </div>
+        <input id="angle" type="range" min="0" max="360" value="45" step="any">
+        <div class="field-heading"><label for="speed" data-i18n="speed">Vitesse initiale</label><output id="speed-value" for="speed">1,15 m/s</output></div>
+        <input id="speed" type="range" min="0" max="6" value="1.15" step="any">
+        <div class="field-heading"><label for="rate" data-i18n="rate">Lecture</label><output id="rate-value" for="rate">1×</output></div>
+        <input id="rate" type="range" min="0.25" max="2" value="1" step="0.25">
+        <div class="actions">
+          <button type="button" id="shoot" class="primary" data-i18n="shoot">Tirer</button>
+          <button type="button" id="solve" data-i18n="solve">Résoudre</button>
+          <button type="button" id="reset" data-i18n="reset">Réinitialiser</button>
+        </div>
+      </aside>
+    </div>
+    <section class="card results" aria-labelledby="results-title">
+      <div class="results-header"><h2 id="results-title" data-i18n="results">Résultats</h2><output id="time">0,00 s</output></div>
+      <p id="verdict" role="status"></p>
+      <div class="event-scroll">
+        <table id="event-table" hidden>
+          <thead><tr><th scope="col" data-i18n="time">Temps</th><th scope="col" data-i18n="event">Événement</th><th scope="col" data-i18n="details">Détails</th></tr></thead>
+          <tbody id="events"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
+
+exec
+/bin/bash -lc "sed -n '317,460p' web/js/physics.js; cat web/js/i18n.js; cat process/index.html; tail -85 presentation/index.html; rg -n 'history|historique|R23' --glob '"'!process/**'"'" in /home/user/wt-acc
+ succeeded in 0ms:
+export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = {}) {
+  const final = cloneState(state);
+  const { balls } = final;
+  // Keep frame and state arrays in input order. Scan events in a fixed order.
+  const eventOrder = balls.map((_, i) => i).sort((i, j) => {
+    const a = balls[i].id;
+    const b = balls[j].id;
+    if (a === b) return 0;
+    if (a === 'cue') return -1;
+    if (b === 'cue') return 1;
+    return a < b ? -1 : 1;
+  });
+  const frames = [];
+  const events = [];
+  const end = final.t + tMax;
+  const deceleration = TABLE.mu * TABLE.g;
+  const tolerance = dt > 0 ? Math.max(1e-13, Math.min(1e-10, dt * 1e-6)) : 1e-10;
+  const frame = () => ({
+    t: final.t, balls: balls.map(({ id, x, y, potted, out }) => ({ id, x, y, potted, out })),
+  });
+  const recording = Number.isFinite(recordEvery) && recordEvery > 0;
+  const start = final.t;
+  let sample = 0;
+  if (recording) frames.push(frame());
+
+  // Advance between physical events. Frame sampling never changes the trajectory.
+  while (true) {
+    const moves = balls.map(ball => motion(ball, deceleration));
+    const remainingTime = Math.max(0, end - final.t);
+    const interval = Math.min(remainingTime, ...moves.map(move => move.stop));
+    let horizon = interval;
+    let next = null;
+    const contacts = [];
+    const select = (time, priority, event) => {
+      if (time > interval + EPS || !Number.isFinite(time)) return;
+      const candidate = { ...event, time, priority };
+      if (event.type !== 'stop') contacts.push(candidate);
+      if (next && (time > next.time || (time === next.time && priority >= next.priority))) return;
+      horizon = Math.min(time, remainingTime);
+      next = candidate;
+    };
+
+    for (const i of eventOrder) {
+      const ball = balls[i];
+      const move = moves[i];
+      if (ball.potted || ball.out) continue;
+      if (!move.speed) continue;
+      select(move.stop, 3, { type: 'stop', ball });
+      for (const boundary of boundaries(ball, move)) {
+        const priority = boundary.type === 'pocket' ? 0 : boundary.type === 'out' ? 1 : 2;
+        select(travelTime(boundary.length, move.speed, deceleration), priority, { ...boundary, ball });
+      }
+    }
+
+    // Include the tie window beyond the first boundary, within the interval
+    // where both balls still follow their current motion equations.
+    const pairHorizon = Math.min(interval, horizon + SIMULTANEOUS_TOLERANCE);
+    for (let first = 0; first < eventOrder.length; first++) {
+      const i = eventOrder[first];
+      if (balls[i].potted || balls[i].out) continue;
+      for (let second = first + 1; second < eventOrder.length; second++) {
+        const j = eventOrder[second];
+        if (balls[j].potted || balls[j].out) continue;
+        const time = contactTime(balls[i], balls[j], moves[i], moves[j], pairHorizon, deceleration, tolerance);
+        if (time <= pairHorizon) {
+          const dx = balls[j].x + moves[j].x * distance(moves[j], time, deceleration)
+            - balls[i].x - moves[i].x * distance(moves[i], time, deceleration);
+          const dy = balls[j].y + moves[j].y * distance(moves[j], time, deceleration)
+            - balls[i].y - moves[i].y * distance(moves[i], time, deceleration);
+          const s1 = Math.max(0, moves[i].speed - deceleration * time);
+          const s2 = Math.max(0, moves[j].speed - deceleration * time);
+          if (dx * (s1 * moves[i].x - s2 * moves[j].x)
+              + dy * (s1 * moves[i].y - s2 * moves[j].y) > EPS) {
+            select(time, 1, { type: 'ball', ball: balls[i], other: balls[j] });
+          }
+        }
+      }
+    }
+    // Stops change the motion equations but do not count as contacts.
+    const tiedContacts = next && next.type !== 'stop'
+      ? contacts.filter(contact => contact.time - next.time <= SIMULTANEOUS_TOLERANCE)
+      : [];
+    const counts = new Map();
+    for (const { ball, other } of tiedContacts) {
+      counts.set(ball, (counts.get(ball) ?? 0) + 1);
+      if (other) counts.set(other, (counts.get(other) ?? 0) + 1);
+    }
+    const simultaneous = tiedContacts.filter(({ ball, other }) => counts.get(ball) > 1 || counts.get(other) > 1);
+
+    if (!next && !moves.some(move => move.speed)) break;
+    if (recording) {
+      for (let t = start + (sample + 1) * recordEvery; t < final.t + horizon - EPS;
+        t = start + (sample + 1) * recordEvery) {
+        frames.push({
+          t,
+          balls: balls.map(({ id, x, y, potted, out }, i) => {
+            const length = distance(moves[i], t - final.t, deceleration);
+            return { id, x: x + length * moves[i].x, y: y + length * moves[i].y, potted, out };
+          }),
+        });
+        sample++;
+      }
+    }
+
+    balls.forEach((ball, i) => {
+      const move = moves[i];
+      const length = distance(move, horizon, deceleration);
+      ball.x += length * move.x;
+      ball.y += length * move.y;
+      const remaining = Math.max(0, move.speed - deceleration * horizon);
+      ball.vx = remaining * move.x;
+      ball.vy = remaining * move.y;
+    });
+    final.t += horizon;
+    if (simultaneous.length > 1) {
+      const ids = [...new Set(simultaneous.flatMap(({ ball, other }) => other ? [ball.id, other.id] : [ball.id]))].sort();
+      events.push({ t: final.t, type: 'simultaneous', ids });
+      break;
+    }
+    if (next?.type === 'ball' || next?.type === 'cushion') {
+      // Check resting contacts against the proposed velocities before changing the live state.
+      const { ball, other } = next;
+      const changes = new Map([[ball, { ...ball }]]);
+      if (other) changes.set(other, { ...other });
+      const event = resolve({ ...next, ball: changes.get(ball), other: changes.get(other) }, final.t);
+      if (event) {
+        const conflicts = impulseConflicts(balls, changes);
+        if (conflicts.size) {
+          const ids = [...new Set([...event.ids, ...conflicts])].sort();
+          events.push({ t: final.t, type: 'simultaneous', ids });
+          break;
+        }
+        for (const [original, updated] of changes) Object.assign(original, updated);
+        events.push(event);
+      }
+    } else if (next) {
+      const event = resolve(next, final.t);
+      if (event) events.push(event);
+    }
+    for (const i of eventOrder) {
+      const ball = balls[i];
+      if (ball === next?.ball || ball === next?.other || !moves[i].speed) continue;
+      if (horizon >= moves[i].stop - EPS) {
+        ball.vx = ball.vy = 0;
+const fr = {
+  language: 'Langue', resources: 'Ressources',
+  landingIntro: 'Explorez le billard américain et les lois du mouvement avec une simulation à trois billes.',
+  openSimulation: 'Ouvrir la simulation', openPresentation: 'Voir la présentation',
+  openDocs: 'Lire la documentation', openRecords: 'Consulter le suivi du projet',
+  course: 'Mathématiques et physique · Terminale',
+  title: 'Deux billes, un coup.',
+  goal: "La blanche doit toucher une bille objet au premier choc entre billes. Les rebonds sur les bandes sont permis. Empochez la jaune et la rouge en gardant la blanche sur la table.",
+  top: 'Vue de dessus', three: 'Vue en perspective', dimensions: '2,54 × 1,27 m',
+  drag: 'Faites glisser les billes avant le tir ou après la lecture pour modifier leurs positions de départ.',
+  canvas2d: 'Table de billard vue de dessus', canvas3d: 'Table de billard en trois dimensions',
+  camera: 'Caméra', cameraTop: 'Dessus', cameraSide: 'Côté', cameraCue: 'Bille blanche',
+  settings: 'Réglages du tir', layout: 'Placement', solvable: 'Coup réalisable',
+  impossible: 'Coup impossible à 0,75 m/s max.', custom: 'Personnalisé',
+  random: 'Placement aléatoire',
+  angle: 'Angle de tir', speed: 'Vitesse initiale', rate: 'Lecture',
+  shoot: 'Tirer', solve: 'Résoudre', reset: 'Réinitialiser',
+  results: 'Résultats', time: 'Temps', event: 'Événement', details: 'Détails',
+  cue: 'Blanche', b1: 'Jaune', b2: 'Rouge',
+  ball: 'Choc entre billes', cushion: 'Rebond sur une bande', pocket: 'Empochage', out: 'Sortie de table', stop: 'Arrêt',
+  cut: 'Angle de coupe', before: 'Avant', after: 'Après',
+  ready: 'Tirez pour observer les chocs, ou lancez le solveur.',
+  running: 'Tir en cours…', searching: 'Recherche en cours…',
+  won: 'Coup réussi. Les deux billes objet sont empochées et la blanche reste en jeu.',
+  scratched: 'Faute. La bille blanche est empochée.',
+  cueOffTable: 'Faute. La bille blanche a quitté la table.',
+  inconclusive: 'Résultat indéterminé. La simulation a atteint sa limite de temps alors que des billes bougeaient encore.',
+  simultaneous: 'Chocs simultanés',
+  unsupportedSimultaneous: 'Simulation interrompue. Le modèle ne traite pas les contacts simultanés impliquant une même bille (choc, rebond, empochage ou sortie).',
+  skippedSimultaneous: 'Tirs écartés pour chocs simultanés',
+  firstContact: "Faute. Le premier choc entre billes doit opposer la blanche à une bille objet.",
+  missed: 'Coup manqué. Les deux billes objet doivent être empochées.',
+  found: 'Solution trouvée. Les réglages ont été appliqués.',
+  views: 'Vues de la table',
+  speed_limit: 'La vitesse maximale est inférieure au minimum imposé par les pertes dues au frottement.',
+  not_found: "Aucun coup trouvé par la recherche.",
+  evaluated: 'Tirs évalués', error: 'Le calcul a échoué.',
+  no3d: 'La vue 3D est indisponible. La vue de dessus reste utilisable.',
+  'bottom-left': 'Bas gauche', 'bottom-middle': 'Bas milieu', 'bottom-right': 'Bas droite',
+  'top-left': 'Haut gauche', 'top-middle': 'Haut milieu', 'top-right': 'Haut droite'
+};
+
+const en = {
+  language: 'Language', resources: 'Resources',
+  landingIntro: 'Explore American pool and the laws of motion with a three-ball simulation.',
+  openSimulation: 'Open the simulation', openPresentation: 'View the presentation',
+  openDocs: 'Read the documentation', openRecords: 'Browse the project records',
+  course: 'Mathematics and physics · Terminale',
+  title: 'Two balls, one shot.',
+  goal: 'The first ball collision must be between the cue ball and an object ball. Cushion rebounds are allowed. Pot the yellow and red balls and keep the cue ball on the table.',
+  top: 'Top view', three: 'Perspective view', dimensions: '2.54 × 1.27 m',
+  drag: 'Drag the balls before the shot or after playback to change their starting positions.',
+  canvas2d: 'Top view of the billiard table', canvas3d: 'Three-dimensional billiard table',
+  camera: 'Camera', cameraTop: 'Top', cameraSide: 'Side', cameraCue: 'Cue ball',
+  settings: 'Shot settings', layout: 'Layout', solvable: 'Solvable shot',
+  impossible: 'Impossible shot at 0.75 m/s max', custom: 'Custom',
+  random: 'Random placement',
+  angle: 'Shot angle', speed: 'Initial speed', rate: 'Playback',
+  shoot: 'Shoot', solve: 'Solve', reset: 'Reset',
+  results: 'Results', time: 'Time', event: 'Event', details: 'Details',
+  cue: 'Cue ball', b1: 'Yellow', b2: 'Red',
+  ball: 'Ball collision', cushion: 'Cushion rebound', pocket: 'Pot', out: 'Off the table', stop: 'Stop',
+  cut: 'Cut angle', before: 'Before', after: 'After',
+  ready: 'Shoot to observe the collisions, or run the solver.',
+  running: 'Shot in progress…', searching: 'Searching…',
+  won: 'Successful shot. Both object balls were potted and the cue ball stayed in play.',
+  scratched: 'Foul. The cue ball was potted.',
+  cueOffTable: 'Foul. The cue ball left the table.',
+  inconclusive: 'Inconclusive shot. The simulation reached its time limit while balls were still moving.',
+  simultaneous: 'Simultaneous impacts',
+  unsupportedSimultaneous: 'Playback stopped. The model does not support simultaneous contacts involving the same ball (collision, rebound, pocket entry, or table exit).',
+  skippedSimultaneous: 'Shots skipped due to simultaneous impacts',
+  firstContact: 'Foul. The first ball collision must be between the cue ball and an object ball.',
+  missed: 'Missed shot. Both object balls must be potted.',
+  found: 'Solution found. The shot settings have been applied.',
+  views: 'Table views',
+  speed_limit: 'The speed cap is below the minimum required to overcome friction.',
+  not_found: 'The search found no valid shot.',
+  evaluated: 'Shots evaluated', error: 'The calculation failed.',
+  no3d: 'The 3D view is unavailable. You can still use the top view.',
+  'bottom-left': 'Bottom left', 'bottom-middle': 'Bottom middle', 'bottom-right': 'Bottom right',
+  'top-left': 'Top left', 'top-middle': 'Top middle', 'top-right': 'Top right'
+};
+
+const dictionaries = { fr, en };
+const storageKey = 'lycee-billard-language';
+let language = 'fr';
+const formatters = {};
+
+export function initialLanguage() {
+  const requested = new URLSearchParams(location.search).get('lang');
+  if (requested === 'en' || requested === 'fr') return requested;
+  try {
+    return localStorage.getItem(storageKey) === 'en' ? 'en' : 'fr';
+  } catch {
+    return 'fr';
+  }
+}
+
+export function setLanguage(next) {
+  language = next;
+  try {
+    localStorage.setItem(storageKey, next);
+  } catch {
+    // The switch still works when storage is unavailable.
+  }
+  const url = new URL(location.href);
+  if (url.searchParams.has('lang') && url.searchParams.get('lang') !== next) {
+    url.searchParams.set('lang', next);
+    history.replaceState(history.state, '', url);
+  }
+  document.documentElement.lang = next;
+  for (const element of document.querySelectorAll('[data-i18n]')) {
+    element.textContent = t(element.dataset.i18n);
+  }
+  for (const element of document.querySelectorAll('[data-i18n-aria]')) {
+    element.setAttribute('aria-label', t(element.dataset.i18nAria));
+  }
+  for (const button of document.querySelectorAll('[data-language]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.language === next));
+  }
+}
+
+export function t(key) {
+  return dictionaries[language][key] ?? key;
+}
+
+export function number(value, digits = 2) {
+  const key = language + digits;
+  formatters[key] ??= new Intl.NumberFormat(language, { maximumFractionDigits: digits });
+  return formatters[key].format(value);
+}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lycee Billiard | Project records</title>
+  <link rel="stylesheet" href="../docs/guide.css">
+</head>
+<body>
+  <nav><a href="../index.html">Home</a></nav>
+  <main>
+    <h1>Project records</h1>
+    <p>R23 updated the geometry to WPA dimensions, replayed the examples and verified the presets. R24 independent review is pending.</p>
+    <h2>Prompts</h2>
+    <ul>
+      <li><a href="prompts/R1-maker.md">R1-maker.md</a></li>
+      <li><a href="prompts/R2-maker.md">R2-maker.md</a></li>
+      <li><a href="prompts/R3-docs-maker.md">R3-docs-maker.md</a></li>
+      <li><a href="prompts/R3-engine-maker.md">R3-engine-maker.md</a></li>
+      <li><a href="prompts/R3-slides-maker.md">R3-slides-maker.md</a></li>
+      <li><a href="prompts/R3-ui-maker.md">R3-ui-maker.md</a></li>
+      <li><a href="prompts/R4-reviewer.md">R4-reviewer.md</a></li>
+      <li><a href="prompts/R5a-maker.md">R5a-maker.md</a></li>
+      <li><a href="prompts/R5b-maker.md">R5b-maker.md</a></li>
+      <li><a href="prompts/R6-reviewer.md">R6-reviewer.md</a></li>
+      <li><a href="prompts/R7-maker.md">R7-maker.md</a></li>
+      <li><a href="prompts/R8-reviewer.md">R8-reviewer.md</a></li>
+      <li><a href="prompts/R9-maker.md">R9-maker.md</a></li>
+      <li><a href="prompts/R10-reviewer.md">R10-reviewer.md</a></li>
+      <li><a href="prompts/R11-maker.md">R11-maker.md</a></li>
+      <li><a href="prompts/R12-reviewer.md">R12-reviewer.md</a></li>
+      <li><a href="prompts/R13-maker.md">R13-maker.md</a></li>
+      <li><a href="prompts/R14-reviewer.md">R14-reviewer.md</a></li>
+      <li><a href="prompts/R15-maker.md">R15-maker.md</a></li>
+      <li><a href="prompts/R16-reviewer.md">R16-reviewer.md</a></li>
+      <li><a href="prompts/R17-maker.md">R17-maker.md</a></li>
+      <li><a href="prompts/R18-reviewer.md">R18-reviewer.md</a></li>
+      <li><a href="prompts/R19-maker.md">R19-maker.md</a></li>
+      <li><a href="prompts/R20-reviewer.md">R20-reviewer.md</a></li>
+      <li><a href="prompts/R21-maker.md">R21-maker.md</a></li>
+      <li><a href="prompts/R23-maker.md">R23-maker.md</a></li>
+    </ul>
+    <h2>Reviews</h2>
+    <ul>
+      <li><a href="reviews/R4-review.md">R4-review.md</a></li>
+      <li><a href="reviews/R6-review.md">R6-review.md</a></li>
+      <li><a href="reviews/R8-review.md">R8-review.md</a></li>
+      <li><a href="reviews/R10-review.md">R10-review.md</a></li>
+      <li><a href="reviews/R12-review.md">R12-review.md</a></li>
+      <li><a href="reviews/R14-review.md">R14-review.md</a></li>
+      <li><a href="reviews/R16-review.md">R16-review.md</a></li>
+      <li><a href="reviews/R18-review.md">R18-review.md</a></li>
+      <li><a href="reviews/R20-review.md">R20-review.md</a></li>
+      <li><a href="reviews/R22-review.md">R22-review.md</a></li>
+    </ul>
+    <h2>Runs</h2>
+    <ul>
+      <li><a href="runs.md">runs.md</a></li>
+      <li><a href="logs/R1-maker.log">R1-maker.log</a></li>
+      <li><a href="logs/R2-maker.log">R2-maker.log</a></li>
+      <li><a href="logs/R3-docs-maker.log">R3-docs-maker.log</a></li>
+      <li><a href="logs/R3-engine-maker.log">R3-engine-maker.log</a></li>
+      <li><a href="logs/R3-slides-maker.log">R3-slides-maker.log</a></li>
+      <li><a href="logs/R3-ui-maker.log">R3-ui-maker.log</a></li>
+      <li><a href="logs/R4-reviewer.log">R4-reviewer.log</a></li>
+      <li><a href="logs/R5a-maker.log">R5a-maker.log</a></li>
+      <li><a href="logs/R5b-maker.log">R5b-maker.log</a></li>
+      <li><a href="logs/R6-reviewer.log">R6-reviewer.log</a></li>
+      <li><a href="logs/R7-maker.log">R7-maker.log</a></li>
+      <li><a href="logs/R8-reviewer.log">R8-reviewer.log</a></li>
+      <li><a href="logs/R9-maker.log">R9-maker.log</a></li>
+      <li><a href="logs/R10-reviewer.log">R10-reviewer.log</a></li>
+      <li><a href="logs/R11-maker.log">R11-maker.log</a></li>
+      <li><a href="logs/R12-reviewer.log">R12-reviewer.log</a></li>
+      <li><a href="logs/R13-maker.log">R13-maker.log</a></li>
+      <li><a href="logs/R14-reviewer.log">R14-reviewer.log</a></li>
+      <li><a href="logs/R15-maker.log">R15-maker.log</a></li>
+      <li><a href="logs/R16-reviewer.log">R16-reviewer.log</a></li>
+      <li><a href="logs/R17-maker.log">R17-maker.log</a></li>
+      <li><a href="logs/R18-reviewer.log">R18-reviewer.log</a></li>
+      <li><a href="logs/R19-maker.log">R19-maker.log</a></li>
+      <li><a href="logs/R20-reviewer.log">R20-reviewer.log</a></li>
+      <li><a href="logs/R21-maker.log">R21-maker.log</a></li>
+      <li><a href="logs/R22-reviewer.log">R22-reviewer.log</a></li>
+      <li><a href="logs/R23-maker.log">R23-maker.log</a></li>
+    </ul>
+  </main>
+</body>
+</html>
+  <h2>Démo</h2>
+  <p class="lead">Observer l'ordre des chocs, les deux empochages et l'arrêt de la blanche.</p>
+  <a class="demo" href="../web/index.html">Ouvrir le simulateur</a>
+  <p>Pour comparer avec le calcul papier, repérer la portion horizontale de la trajectoire entre les deux chocs.</p>
+</section>
+
+<section class="slide" id="projet">
+  <h2>Comment le projet a été réalisé</h2>
+  <p class="note">Bilan à la fin du tour R16. Les tours suivants figurent dans les <a href="../process/index.html">archives du projet</a>.</p>
+  <div class="cards">
+    <p class="card"><strong>Environ 70 min le 6 décembre 2026</strong> Installation de Codex CLI et connexion à 13 h 31 UTC. Première version complète fusionnée à 13 h 59 après R3. Fin de la relecture R16 à 14 h 40.</p>
+    <p class="card"><strong>Exécutions Codex</strong> 19 terminées, 1 interrompue (R2 attendait sur <code>stdin</code>). 9 tours Maker (R1, R2, R3 avec 4 Makers en parallèle, R5 avec 2, R7, R9, R11, R13, R15). 7 tours Reviewer (R4, R6, R8, R10, R12, R14, R16).</p>
+    <p class="card"><strong>18 corrections demandées</strong> R4 (6), R6 (2), R8 (2), R10 (3, dont 1 devenue caduque après le renommage du dépôt), R12 (1), R14 (3), R16 (1).</p>
+    <p class="card"><strong>1 218 939 jetons Codex</strong> Somme des lignes « tokens used ». Les exécutions terminées cumulent 3 414 s (environ 57 min). Le parallélisme réduit leur durée réelle.</p>
+    <p class="card"><strong>Claude et Codex</strong> Jetons Claude non mesurés précisément. Claude a rédigé les prompts, fusionné les branches et exécuté les commandes Git. Codex a écrit tout le code et les textes.</p>
+    <p class="card"><strong>Consignes et relecture</strong> Chaque Maker reçoit le contrat commun, son rôle, ses fichiers et ses modifications. Le Reviewer rend un verdict indépendant et numérote les corrections dans <code>process/reviews/</code>. Le Maker suivant reçoit le lien vers cette relecture.</p>
+  </div>
+  <p>R23 a mis la géométrie de la table aux dimensions WPA et recalculé les exemples. La relecture indépendante de R24 reste à faire.</p>
+  <p class="note">Extraits des prompts. « Implement the engine exactly per the interface. » (<a href="../process/prompts/R3-engine-maker.md">Maker R3</a>) et « then a numbered list of required fixes, each with file, problem, and concrete fix » (<a href="../process/prompts/R4-reviewer.md">Reviewer R4</a>).</p>
+</section>
+
+<section class="slide" id="conclusion">
+  <h2>À vous de prévoir le coup</h2>
+  <p>La géométrie fixe les contacts à viser. Les projections et le frottement déterminent quelles vitesses peuvent les relier.</p>
+  <ol>
+    <li>Calculer la distance d'arrêt sur le tapis pour une bille lancée à 0,600 m/s.</li>
+    <li>Expliquer par un produit scalaire pourquoi les deux directions de sortie sont perpendiculaires après un choc oblique sur une bille immobile.</li>
+    <li>Garder <code>b2</code> et les poches fixes. Déplacer <code>b1</code> de 5 cm vers le haut et prédire où passe la blanche après un premier choc qui vise toujours <i>P</i>₁. Vérifier en simulation.</li>
+  </ol>
+</section>
+</main>
+<nav aria-label="Navigation du diaporama" hidden>
+  <button type="button" id="previous" aria-label="Diapositive précédente">←</button>
+  <output id="counter" aria-live="polite" aria-atomic="true"></output>
+  <button type="button" id="next" aria-label="Diapositive suivante">→</button>
+</nav>
+<script>
+  const slides = [...document.querySelectorAll('.slide')];
+  const navigation = document.querySelector('nav');
+  const previous = document.querySelector('#previous');
+  const next = document.querySelector('#next');
+  const counter = document.querySelector('#counter');
+  let current = Math.max(0, slides.findIndex(slide => '#' + slide.id === location.hash));
+
+  function show(index) {
+    current = Math.max(0, Math.min(index, slides.length - 1));
+    slides.forEach((slide, position) => { slide.hidden = position !== current; });
+    previous.disabled = current === 0;
+    next.disabled = current === slides.length - 1;
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+    history.replaceState(null, '', '#' + slides[current].id);
+    window.scrollTo(0, 0);
+  }
+
+  previous.addEventListener('click', () => show(current - 1));
+  next.addEventListener('click', () => show(current + 1));
+  document.querySelector('main').addEventListener('click', event => {
+    if (event.target.closest('.slide') && !event.target.closest('a') && !window.getSelection()?.toString()) {
+      show(current + 1);
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const target = {
+      ArrowLeft: current - 1,
+      ArrowUp: current - 1,
+      ArrowRight: current + 1,
+      ArrowDown: current + 1,
+      Home: 0,
+      End: slides.length - 1
+    }[event.key];
+    if (typeof target === 'number') {
+      event.preventDefault();
+      show(target);
+    }
+  });
+  window.addEventListener('hashchange', () => {
+    const index = slides.findIndex(slide => '#' + slide.id === location.hash);
+    if (index >= 0) show(index);
+  });
+  show(current);
+  navigation.hidden = false;
+</script>
+</body>
+</html>
+docs/fr/conception.md:122:10. **R10.** Le Reviewer a demandé trois corrections. La demande de changer le chemin de publication est devenue caduque après la migration du dépôt vers `lycee-biliard` pour préserver la confidentialité. Toutes les branches et l’historique des commits ont été conservés.
+docs/fr/conception.md:123:11. **R11.** Un Maker a traité les deux points restants du tour R10 en détectant et signalant les chocs simultanés et en actualisant l'historique du projet et l'index des archives.
+docs/fr/conception.md:135:23. **R23.** À la demande du commanditaire, le Maker a aligné la physique, le solveur et les vues sur les ouvertures WPA, puis vérifié les exemples et les dispositions prédéfinies.
+docs/en/design.md:122:10. **R10.** The Reviewer requested three changes. The request to change the Pages base became obsolete after the repository was migrated to `lycee-biliard` for privacy, with all branches and commit history preserved.
+docs/en/design.md:123:11. **R11.** A Maker addressed the two remaining R10 items by detecting and reporting simultaneous impacts and updating the project history and records index.
+docs/en/design.md:135:23. **R23.** After owner feedback, the Maker aligned the physics, solver and views with the WPA mouths, reran the examples and verified the presets.
+presentation/index.html:327:  <p>R23 a mis la géométrie de la table aux dimensions WPA et recalculé les exemples. La relecture indépendante de R24 reste à faire.</p>
+presentation/index.html:360:    history.replaceState(null, '', '#' + slides[current].id);
+web/js/i18n.js:110:    history.replaceState(history.state, '', url);
+
+exec
+/bin/bash -lc "cat > web/js/acceptance.js <<'EOF'
+import { TABLE, createState, firstBoundaryDistance, simulate } from './physics.js';
+
+const { R, L, W, pockets, mu, g } = TABLE;
+const speed = Math.sqrt(2 * mu * g * (Math.hypot(L, W) + R));
+const step = Math.PI / 720;
+const epsilon = 1e-9;
+
+const direction = angle => ({ x: Math.cos(angle), y: Math.sin(angle) });
+const dot = (a, b) => a.x * b.x + a.y * b.y;
+const offset = (a, b) => ({ x: a.x - b.x, y: a.y - b.y });
+const advance = (point, ray, distance) => ({ x: point.x + ray.x * distance, y: point.y + ray.y * distance });
+
+function distanceToPath(point, start, ray, length) {
+  const along = Math.max(0, Math.min(length, dot(offset(point, start), ray)));
+  const delta = offset(point, advance(start, ray, along));
+  return Math.hypot(delta.x, delta.y);
+}
+
+// For a side pocket the upstream jaw needs R / sin(angle) of mouth width,
+// and the downstream jaw needs R at the crossing.
+export function minimumApproachAngle(pocketName) {
+  const pocket = pockets.find(item => item.name === pocketName);
+  return pocket?.mouth.outward.x === 0 ? Math.asin(R / (pocket.mouth.width - R)) : null;
+}
+
+export function mouthCrossing(origin, mouth, angle) {
+  const ray = direction(angle);
+  const length = dot(offset(mouth.midpoint, origin), mouth.outward) / dot(ray, mouth.outward);
+  return advance(origin, ray, length);
+}
+
+function cueCanReach(cue, ghost, ray, obstacles) {
+  if ("'!cue) return false;
+  const delta = offset(ghost, cue);
+  const length = Math.hypot(delta.x, delta.y);
+  if (dot(delta, ray) <= epsilon) return false;
+  const travel = { x: delta.x / length, y: delta.y / length };
+  return firstBoundaryDistance(cue, travel) > length + epsilon &&
+    obstacles.every(ball => distanceToPath(ball, cue, travel, length) >= 2 * R - epsilon);
+}
+
+// Sample the fan between the geometric mouth endpoints. Angles are radians,
+// increasing counterclockwise from +x, and remain continuous across 0/2π.
+export function acceptanceRange(state, ballId, pocketName) {
+  const pocket = pockets.find(item => item.name === pocketName);
+  const active = state.balls.filter(ball => !ball.potted && !ball.out);
+  const ball = active.find(item => item.id === ballId);
+  const empty = { intervals: [], rejected: [], ghostIntervals: [], direct: false };
+  if (!ball || ballId === '"'cue' || "'!pocket) return empty;
+
+  const { mouth } = pocket;
+  const depth = dot(offset(mouth.midpoint, ball), mouth.outward);
+  if (depth <= epsilon) return empty;
+  const minimum = minimumApproachAngle(pocketName);
+  const cue = active.find(item => item.id === '"'cue');
+  const obstacles = active.filter(item => item "'!== ball && item !== cue);
+  const initial = createState(active);
+  const moving = initial.balls.find(item => item.id === ballId);
+
+  function classify(angle) {
+    const ray = direction(angle);
+    const normal = dot(ray, mouth.outward);
+    if (minimum !== null && normal < Math.sin(minimum) - epsilon) return '"'flat';
+    const length = depth / normal;
+    if ([mouth.a, mouth.b].some(jaw => distanceToPath(jaw, ball, ray, length) < R - epsilon)) return 'jaw';
+
+    moving.vx = speed * ray.x;
+    moving.vy = speed * ray.y;
+    const arrival = 2 * length / (speed + Math.sqrt(Math.max(0, speed ** 2 - 2 * mu * g * length)));
+    const { events } = simulate(initial, { tMax: arrival + 1e-7, recordEvery: 0 });
+    const first = events[0];
+    if (first?.type === 'ball') return 'blocked';
+    if (first?.type === 'simultaneous') return 'simultaneous';
+    if (first?.type "'!== '"'pocket' || first.pocket "'!== pocketName) return '"'jaw';
+    const ghost = advance(ball, ray, -2 * R);
+    return cueCanReach(cue, ghost, ray, obstacles) ? 'direct' : 'pot';
+  }
+
+  const normalAngle = Math.atan2(mouth.outward.y, mouth.outward.x);
+  const relativeAngle = jaw => {
+    const delta = offset(jaw, ball);
+    return Math.atan2(mouth.outward.x * delta.y - mouth.outward.y * delta.x, depth);
+  };
+  const ends = [relativeAngle(mouth.a), relativeAngle(mouth.b)].sort((a, b) => a - b);
+  const start = normalAngle + ends[0];
+  const end = normalAngle + ends[1];
+  const count = Math.max(2, 2 * Math.ceil((end - start) / (2 * step)));
+  const segments = [];
+  let previous = start;
+  let segmentStart = start;
+  let kind = classify(start);
+  for (let i = 1; i <= count; i++) {
+    const angle = start + (end - start) * i / count;
+    const next = classify(angle);
+    if (next "'!== kind) {
+      let lo = previous;
+      let hi = angle;
+      for (let j = 0; j < 12; j++) {
+        const mid = (lo + hi) / 2;
+        if (classify(mid) === kind) lo = mid;
+        else hi = mid;
+      }
+      const boundary = (lo + hi) / 2;
+      segments.push({ start: segmentStart, end: boundary, kind });
+      segmentStart = boundary;
+      kind = next;
+    }
+    previous = angle;
+  }
+  segments.push({ start: segmentStart, end, kind });
+
+  const intervals = [];
+  const rejected = [];
+  const ghostIntervals = [];
+  for (const segment of segments) {
+    const { start, end, kind } = segment;
+    if (kind !== '"'pot' && kind "'!== '"'direct') {
+      rejected.push({ start, end, reason: kind });
+      continue;
+    }
+    ghostIntervals.push({ start, end, direct: kind === 'direct' });
+    if (intervals.at(-1)?.end === start) intervals.at(-1).end = end;
+    else intervals.push({ start, end });
+  }
+  return { intervals, rejected, ghostIntervals, direct: ghostIntervals.some(interval => interval.direct) };
+}
+EOF
+cat web/css/app.css" in /home/user/wt-acc
+ succeeded in 0ms:
+:root {
+  color-scheme: dark;
+  font-family: Inter, system-ui, sans-serif;
+  color: #f5f6ef;
+  background: #111b17;
+  --panel: #1a2923;
+  --line: #3a4a42;
+  --muted: #b9c8bf;
+  --accent: #dbf285;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.wrap { width: min(1520px, calc(100% - 64px)); margin-inline: auto; }
+.site-header { min-height: 74px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); }
+.wordmark { display: inline-flex; align-items: center; gap: 11px; color: inherit; text-decoration: none; font-weight: 750; }
+.mark { width: 21px; height: 21px; border-radius: 50%; display: inline-block; background: radial-gradient(circle at 34% 28%, #f9ffdb, #d7ee75 52%, #899d43); box-shadow: 0 2px 6px #0008; }
+.languages { display: flex; gap: 4px; }
+button, select, input { font: inherit; }
+button, select, input[type=number] { color: inherit; background: #22342b; border: 1px solid var(--line); border-radius: 8px; }
+button { cursor: pointer; padding: 8px 13px; font-weight: 650; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: wait; }
+button[aria-pressed=true], button.primary { color: #172117; background: var(--accent); border-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.intro { margin: 34px 0 27px; }
+.eyebrow { color: var(--accent); text-transform: uppercase; font-size: .73rem; font-weight: 750; letter-spacing: .13em; }
+h1 { font-size: clamp(2.35rem, 5vw, 4.25rem); letter-spacing: -.065em; line-height: 1; margin: 12px 0; }
+.intro p:last-child { color: var(--muted); margin-bottom: 0; line-height: 1.5; }
+h2 { margin: 0; font-size: 1rem; letter-spacing: -.015em; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr) 255px; gap: 16px; align-items: start; }
+.views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.view-header, .results-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 15px 16px; }
+.view-header span, .view-footer, output { color: var(--muted); font-size: .78rem; }
+.view-header span { white-space: nowrap; }
+#table-2d, #table-3d { width: 100%; aspect-ratio: 1.63; display: block; background: #111e18; }
+#table-2d { touch-action: none; }
+#table-3d { position: relative; }
+#table-3d canvas { display: block; touch-action: none; }
+#table-3d p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 16px; text-align: center; }
+.view-footer { min-height: 53px; display: flex; align-items: center; padding: 8px 12px; }
+.camera { gap: 5px; flex-wrap: wrap; }
+.camera button { padding: 5px 7px; }
+.controls { padding: 16px; }
+.controls h2 { margin-bottom: 15px; }
+.controls label { font-size: .82rem; font-weight: 650; }
+.controls select { display: block; width: 100%; padding: 8px; margin: 6px 0 13px; }
+#random-layout { width: 100%; margin-bottom: 13px; font-size: .82rem; }
+.angle-heading, .field-heading { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
+.angle-value { display: flex; align-items: center; gap: 4px; font-size: .82rem; }
+.angle-value input { width: 71px; padding: 4px; }
+input[type=range] { display: block; width: 100%; margin: 6px 0 13px; accent-color: var(--accent); cursor: pointer; }
+.actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.actions button { flex: 1; font-size: .82rem; }
+.results { margin: 16px 0 32px; }
+.results-header { border-bottom: 1px solid var(--line); }
+#verdict { margin: 14px 16px; color: var(--muted); line-height: 1.45; }
+#verdict[data-success=true] { color: var(--accent); }
+.event-scroll { overflow: auto; max-height: 23rem; }
+table { width: 100%; border-collapse: collapse; text-align: left; font-size: .86rem; }
+th, td { padding: 9px 16px; border-top: 1px solid var(--line); }
+th { color: var(--muted); }
+td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 1120px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .controls { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(120px, 2fr); align-items: center; gap: 9px 14px; }
+  .controls h2, .actions, #random-layout { grid-column: 1 / -1; margin: 0; }
+  .controls select, .controls input[type=range] { margin: 0; }
+}
+@media (max-width: 650px) {
+  .wrap { width: calc(100% - 28px); }
+  .site-header { min-height: 58px; }
+  .intro { margin: 24px 0 20px; }
+  .views { grid-template-columns: minmax(0, 1fr); }
+  th, td { padding-inline: 10px; }
+}
+.landing-links { list-style: none; display: grid; gap: 10px; max-width: 460px; padding: 0; }
+.landing-links a { display: block; padding: 14px 16px; color: var(--accent); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; text-decoration: none; }
+.landing-links a:hover { border-color: var(--accent); }
+#verdict span { display: block; }
+.view-tabs { display: none; }
+@media (max-width: 650px) {
+  .view-tabs { display: flex; gap: 5px; }
+  .views[data-active="2d"] .view-3d, .views[data-active="3d"] .view-2d { display: none; }
+}
+
+apply patch
+patch: completed
+/home/user/wt-acc/web/css/app.css
+/home/user/wt-acc/web/index.html
+/home/user/wt-acc/web/js/ui.js
+diff --git a/web/css/app.css b/web/css/app.css
+index 3f499d8dce5b70d51f2fdd4f093c00943ee72c31..2618401f2cdffbe5f8d2edf014403244a295cac0
+--- a/web/css/app.css
++++ b/web/css/app.css
+@@ -78,6 +78,10 @@
+ .landing-links a { display: block; padding: 14px 16px; color: var(--accent); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; text-decoration: none; }
+ .landing-links a:hover { border-color: var(--accent); }
+ #verdict span { display: block; }
++.acceptance-controls { padding: 8px 12px 0; font-size: .82rem; }
++#acceptance-options:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; margin-top: 8px; }
++#acceptance-options select { width: 100%; padding: 5px; }
++#acceptance-result { margin: 14px 16px; line-height: 1.45; }
+ .view-tabs { display: none; }
+ @media (max-width: 650px) {
+   .view-tabs { display: flex; gap: 5px; }
+diff --git a/web/index.html b/web/index.html
+index d17467759e386116b2476843ad05a4a1b15d1796..f8c1721a0c69dcc7b50a2925296fcbbcfb946781
+--- a/web/index.html
++++ b/web/index.html
+@@ -34,6 +34,19 @@
+         <section class="card view view-2d">
+           <div class="view-header"><h2 data-i18n="top">Vue de dessus</h2><span data-i18n="dimensions">2,54 × 1,27 m</span></div>
+           <canvas id="table-2d" data-i18n-aria="canvas2d" aria-label="Table de billard vue de dessus"></canvas>
++          <div class="acceptance-controls">
++            <button type="button" id="acceptance-toggle" aria-pressed="false" aria-controls="acceptance-options" data-i18n="acceptance">Angles de visée</button>
++            <div id="acceptance-options" hidden>
++              <label for="acceptance-ball" data-i18n="objectBall">Bille objet</label>
++              <select id="acceptance-ball">
++                <option value="" data-i18n="noObjectBall">Aucune</option>
++                <option value="b1" data-i18n="b1">Jaune</option>
++                <option value="b2" data-i18n="b2">Rouge</option>
++              </select>
++              <label for="acceptance-pocket" data-i18n="targetPocket">Poche cible</label>
++              <select id="acceptance-pocket"></select>
++            </div>
++          </div>
+           <div class="view-footer" data-i18n="drag">Faites glisser les billes avant le tir ou après la lecture pour modifier leurs positions de départ.</div>
+         </section>
+         <section class="card view view-3d">
+@@ -74,6 +87,7 @@
+     <section class="card results" aria-labelledby="results-title">
+       <div class="results-header"><h2 id="results-title" data-i18n="results">Résultats</h2><output id="time">0,00 s</output></div>
+       <p id="verdict" role="status"></p>
++      <p id="acceptance-result" role="status" hidden></p>
+       <div class="event-scroll">
+         <table id="event-table" hidden>
+           <thead><tr><th scope="col" data-i18n="time">Temps</th><th scope="col" data-i18n="event">Événement</th><th scope="col" data-i18n="details">Détails</th></tr></thead>
+diff --git a/web/js/ui.js b/web/js/ui.js
+index 2d0db08261c9326c99ff4f014c280a2d8288e2af..de25219b1fbb5c8a8768d8ed1fc13ae33e641372
+--- a/web/js/ui.js
++++ b/web/js/ui.js
+@@ -3,6 +3,7 @@
+ import { randomLayout, shotPresets } from './layout.js';
+ import { createTopView } from './view2d.js';
+ import { normalizeDegrees } from './angle.js';
++import { acceptanceRange, minimumApproachAngle } from './acceptance.js';
+ 
+ if (typeof document === 'undefined') {
+   self.addEventListener('message', async ({ data }) => {
+@@ -32,6 +33,18 @@
+   const rateRange = byId('rate');
+   const shootButton = byId('shoot');
+   const solveButton = byId('solve');
++  const acceptanceToggle = byId('acceptance-toggle');
++  const acceptanceBall = byId('acceptance-ball');
++  const acceptancePocket = byId('acceptance-pocket');
++  const acceptanceResult = byId('acceptance-result');
++  let overlayEnabled = false;
++  let acceptance;
++  for (const { name } of TABLE.pockets) {
++    const option = new Option(name, name);
++    option.dataset.i18n = name;
++    acceptancePocket.add(option);
++  }
++  acceptancePocket.value = 'top-middle';
+   const cameraButtons = [...document.querySelectorAll('[data-camera]')];
+   let home = 'solvable';
+   let balls = [];
+@@ -72,7 +85,7 @@
+   }
+ 
+   function draw(frameBalls, aim = null) {
+-    current = { balls: frameBalls, aim, angle: toRadians(angle) };
++    current = { balls: frameBalls, aim, angle: toRadians(angle), acceptance: aim && acceptance };
+     top.draw(current);
+     perspective?.draw(current);
+   }
+@@ -100,10 +113,44 @@
+   }
+ 
+   function preview() {
++    updateAcceptance();
+     draw(balls, aimLine());
+     updateReadouts();
+   }
+ 
++  function updateAcceptance() {
++    if (!overlayEnabled) {
++      acceptance = null;
++      return;
++    }
++    const pocket = TABLE.pockets.find(item => item.name === acceptancePocket.value);
++    const ball = balls.find(item => item.id === acceptanceBall.value);
++    if (acceptance?.layout !== balls || acceptance?.pocket !== pocket || acceptance?.ball !== ball) {
++      acceptance = { layout: balls, pocket, ball, minimum: minimumApproachAngle(pocket.name),
++        range: ball && acceptanceRange(createState(balls), ball.id, pocket.name) };
++    }
++    const { minimum, range } = acceptance;
++    const degrees = value => number(toDegrees(value), 1) + '°';
++    if (!range) {
++      acceptanceResult.textContent = t(pocket.name) + ' · ' +
++        (minimum === null ? t('selectBallForRange') : t('minimumApproach') + ' ' + degrees(minimum));
++      return;
++    }
++    const intervals = range.intervals.map(({ start, end }) => {
++      const first = normalizeDegrees(toDegrees(start));
++      const last = first + toDegrees(end - start);
++      return number(first, 1) + '° → ' + number(last > 360 ? last - 360 : last, 1) + '°';
++    });
++    const directions = intervals.length ? t('possibleDirections') + ' ' + intervals.join(', ') : t('noDirections');
++    const reasons = [...new Set(range.rejected.map(({ reason }) => t('acceptance_' + reason)))];
++    acceptanceResult.textContent = [
++      ball.id + ' → ' + t(pocket.name) + ' · ' + directions,
++      t('directShot') + ' ' + t(range.direct ? 'yes' : 'no'),
++      reasons.length && t('rejections') + ' ' + reasons.join(', '),
++      intervals.length && t('ghostLegend')
++    ].filter(Boolean).join(' · ');
++  }
++
+   function showVerdict() {
+     const element = byId('verdict');
+     const messages = [solverVerdict, verdict].filter(Boolean);
+@@ -345,12 +392,26 @@
+   shootButton.addEventListener('click', runShot);
+   solveButton.addEventListener('click', runSolver);
+   byId('reset').addEventListener('click', () => load(home));
++  acceptanceToggle.addEventListener('click', () => {
++    overlayEnabled = !overlayEnabled;
++    acceptanceToggle.setAttribute('aria-pressed', String(overlayEnabled));
++    byId('acceptance-options').hidden = acceptanceResult.hidden = !overlayEnabled;
++    if (animation) updateAcceptance();
++    else preview();
++  });
++  for (const select of [acceptanceBall, acceptancePocket]) {
++    select.addEventListener('change', () => {
++      if (animation) updateAcceptance();
++      else preview();
++    });
++  }
+   function showLanguage(language) {
+     setLanguage(language);
+     byId('home-link').href = '../?lang=' + language;
+     updateReadouts();
+     showVerdict();
+     renderEvents();
++    if (overlayEnabled) updateAcceptance();
+   }
+   for (const button of document.querySelectorAll('[data-language]')) {
+     button.addEventListener('click', () => showLanguage(button.dataset.language));
+
+apply patch
+patch: completed
+/home/user/wt-acc/web/js/i18n.js
+/home/user/wt-acc/web/js/view2d.js
+diff --git a/web/css/app.css b/web/css/app.css
+index 3f499d8dce5b70d51f2fdd4f093c00943ee72c31..2618401f2cdffbe5f8d2edf014403244a295cac0
+--- a/web/css/app.css
++++ b/web/css/app.css
+@@ -78,6 +78,10 @@
+ .landing-links a { display: block; padding: 14px 16px; color: var(--accent); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; text-decoration: none; }
+ .landing-links a:hover { border-color: var(--accent); }
+ #verdict span { display: block; }
++.acceptance-controls { padding: 8px 12px 0; font-size: .82rem; }
++#acceptance-options:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; margin-top: 8px; }
++#acceptance-options select { width: 100%; padding: 5px; }
++#acceptance-result { margin: 14px 16px; line-height: 1.45; }
+ .view-tabs { display: none; }
+ @media (max-width: 650px) {
+   .view-tabs { display: flex; gap: 5px; }
+diff --git a/web/index.html b/web/index.html
+index d17467759e386116b2476843ad05a4a1b15d1796..f8c1721a0c69dcc7b50a2925296fcbbcfb946781
+--- a/web/index.html
++++ b/web/index.html
+@@ -34,6 +34,19 @@
+         <section class="card view view-2d">
+           <div class="view-header"><h2 data-i18n="top">Vue de dessus</h2><span data-i18n="dimensions">2,54 × 1,27 m</span></div>
+           <canvas id="table-2d" data-i18n-aria="canvas2d" aria-label="Table de billard vue de dessus"></canvas>
++          <div class="acceptance-controls">
++            <button type="button" id="acceptance-toggle" aria-pressed="false" aria-controls="acceptance-options" data-i18n="acceptance">Angles de visée</button>
++            <div id="acceptance-options" hidden>
++              <label for="acceptance-ball" data-i18n="objectBall">Bille objet</label>
++              <select id="acceptance-ball">
++                <option value="" data-i18n="noObjectBall">Aucune</option>
++                <option value="b1" data-i18n="b1">Jaune</option>
++                <option value="b2" data-i18n="b2">Rouge</option>
++              </select>
++              <label for="acceptance-pocket" data-i18n="targetPocket">Poche cible</label>
++              <select id="acceptance-pocket"></select>
++            </div>
++          </div>
+           <div class="view-footer" data-i18n="drag">Faites glisser les billes avant le tir ou après la lecture pour modifier leurs positions de départ.</div>
+         </section>
+         <section class="card view view-3d">
+@@ -74,6 +87,7 @@
+     <section class="card results" aria-labelledby="results-title">
+       <div class="results-header"><h2 id="results-title" data-i18n="results">Résultats</h2><output id="time">0,00 s</output></div>
+       <p id="verdict" role="status"></p>
++      <p id="acceptance-result" role="status" hidden></p>
+       <div class="event-scroll">
+         <table id="event-table" hidden>
+           <thead><tr><th scope="col" data-i18n="time">Temps</th><th scope="col" data-i18n="event">Événement</th><th scope="col" data-i18n="details">Détails</th></tr></thead>
+diff --git a/web/js/i18n.js b/web/js/i18n.js
+index d27c7a7932a9236197f1af071e859798b53a10b4..c3b25aa1ce74b8af954d608f4a33bc23a81ab1e8
+--- a/web/js/i18n.js
++++ b/web/js/i18n.js
+@@ -15,6 +15,14 @@
+   random: 'Placement aléatoire',
+   angle: 'Angle de tir', speed: 'Vitesse initiale', rate: 'Lecture',
+   shoot: 'Tirer', solve: 'Résoudre', reset: 'Réinitialiser',
++  acceptance: 'Angles de visée', objectBall: 'Bille objet', noObjectBall: 'Aucune', targetPocket: 'Poche cible',
++  minimumApproach: 'Angle minimal avec la bande', selectBallForRange: 'Sélectionnez une bille pour voir ses angles de visée.',
++  possibleDirections: 'Directions possibles', noDirections: 'Aucune direction possible',
++  directShot: 'Coup direct depuis la blanche ?', yes: 'Oui', no: 'Non',
++  rejections: 'Trajectoires rejetées', acceptance_jaw: 'mâchoire ou bande',
++  acceptance_blocked: 'bille sur le trajet', acceptance_flat: 'angle trop rasant',
++  acceptance_simultaneous: 'contacts simultanés',
++  ghostLegend: 'Arc de la bille fantôme en vert si accessible, en rouge sinon.',
+   results: 'Résultats', time: 'Temps', event: 'Événement', details: 'Détails',
+   cue: 'Blanche', b1: 'Jaune', b2: 'Rouge',
+   ball: 'Choc entre billes', cushion: 'Rebond sur une bande', pocket: 'Empochage', out: 'Sortie de table', stop: 'Arrêt',
+@@ -57,6 +65,14 @@
+   random: 'Random placement',
+   angle: 'Shot angle', speed: 'Initial speed', rate: 'Playback',
+   shoot: 'Shoot', solve: 'Solve', reset: 'Reset',
++  acceptance: 'Acceptance angles', objectBall: 'Object ball', noObjectBall: 'None', targetPocket: 'Target pocket',
++  minimumApproach: 'Minimum angle to the cushion', selectBallForRange: 'Select a ball to see its acceptance angles.',
++  possibleDirections: 'Possible directions', noDirections: 'No possible directions',
++  directShot: 'Direct shot from the cue ball?', yes: 'Yes', no: 'No',
++  rejections: 'Rejected paths', acceptance_jaw: 'jaw or cushion',
++  acceptance_blocked: 'ball in the way', acceptance_flat: 'angle too shallow',
++  acceptance_simultaneous: 'simultaneous contacts',
++  ghostLegend: 'The ghost-ball arc is green where reachable and red elsewhere.',
+   results: 'Results', time: 'Time', event: 'Event', details: 'Details',
+   cue: 'Cue ball', b1: 'Yellow', b2: 'Red',
+   ball: 'Ball collision', cushion: 'Cushion rebound', pocket: 'Pot', out: 'Off the table', stop: 'Stop',
+diff --git a/web/js/ui.js b/web/js/ui.js
+index 2d0db08261c9326c99ff4f014c280a2d8288e2af..de25219b1fbb5c8a8768d8ed1fc13ae33e641372
+--- a/web/js/ui.js
++++ b/web/js/ui.js
+@@ -3,6 +3,7 @@
+ import { randomLayout, shotPresets } from './layout.js';
+ import { createTopView } from './view2d.js';
+ import { normalizeDegrees } from './angle.js';
++import { acceptanceRange, minimumApproachAngle } from './acceptance.js';
+ 
+ if (typeof document === 'undefined') {
+   self.addEventListener('message', async ({ data }) => {
+@@ -32,6 +33,18 @@
+   const rateRange = byId('rate');
+   const shootButton = byId('shoot');
+   const solveButton = byId('solve');
++  const acceptanceToggle = byId('acceptance-toggle');
++  const acceptanceBall = byId('acceptance-ball');
++  const acceptancePocket = byId('acceptance-pocket');
++  const acceptanceResult = byId('acceptance-result');
++  let overlayEnabled = false;
++  let acceptance;
++  for (const { name } of TABLE.pockets) {
++    const option = new Option(name, name);
++    option.dataset.i18n = name;
++    acceptancePocket.add(option);
++  }
++  acceptancePocket.value = 'top-middle';
+   const cameraButtons = [...document.querySelectorAll('[data-camera]')];
+   let home = 'solvable';
+   let balls = [];
+@@ -72,7 +85,7 @@
+   }
+ 
+   function draw(frameBalls, aim = null) {
+-    current = { balls: frameBalls, aim, angle: toRadians(angle) };
++    current = { balls: frameBalls, aim, angle: toRadians(angle), acceptance: aim && acceptance };
+     top.draw(current);
+     perspective?.draw(current);
+   }
+@@ -100,10 +113,44 @@
+   }
+ 
+   function preview() {
++    updateAcceptance();
+     draw(balls, aimLine());
+     updateReadouts();
+   }
+ 
++  function updateAcceptance() {
++    if (!overlayEnabled) {
++      acceptance = null;
++      return;
++    }
++    const pocket = TABLE.pockets.find(item => item.name === acceptancePocket.value);
++    const ball = balls.find(item => item.id === acceptanceBall.value);
++    if (acceptance?.layout !== balls || acceptance?.pocket !== pocket || acceptance?.ball !== ball) {
++      acceptance = { layout: balls, pocket, ball, minimum: minimumApproachAngle(pocket.name),
++        range: ball && acceptanceRange(createState(balls), ball.id, pocket.name) };
++    }
++    const { minimum, range } = acceptance;
++    const degrees = value => number(toDegrees(value), 1) + '°';
++    if (!range) {
++      acceptanceResult.textContent = t(pocket.name) + ' · ' +
++        (minimum === null ? t('selectBallForRange') : t('minimumApproach') + ' ' + degrees(minimum));
++      return;
++    }
++    const intervals = range.intervals.map(({ start, end }) => {
++      const first = normalizeDegrees(toDegrees(start));
++      const last = first + toDegrees(end - start);
++      return number(first, 1) + '° → ' + number(last > 360 ? last - 360 : last, 1) + '°';
++    });
++    const directions = intervals.length ? t('possibleDirections') + ' ' + intervals.join(', ') : t('noDirections');
++    const reasons = [...new Set(range.rejected.map(({ reason }) => t('acceptance_' + reason)))];
++    acceptanceResult.textContent = [
++      ball.id + ' → ' + t(pocket.name) + ' · ' + directions,
++      t('directShot') + ' ' + t(range.direct ? 'yes' : 'no'),
++      reasons.length && t('rejections') + ' ' + reasons.join(', '),
++      intervals.length && t('ghostLegend')
++    ].filter(Boolean).join(' · ');
++  }
++
+   function showVerdict() {
+     const element = byId('verdict');
+     const messages = [solverVerdict, verdict].filter(Boolean);
+@@ -345,12 +392,26 @@
+   shootButton.addEventListener('click', runShot);
+   solveButton.addEventListener('click', runSolver);
+   byId('reset').addEventListener('click', () => load(home));
++  acceptanceToggle.addEventListener('click', () => {
++    overlayEnabled = !overlayEnabled;
++    acceptanceToggle.setAttribute('aria-pressed', String(overlayEnabled));
++    byId('acceptance-options').hidden = acceptanceResult.hidden = !overlayEnabled;
++    if (animation) updateAcceptance();
++    else preview();
++  });
++  for (const select of [acceptanceBall, acceptancePocket]) {
++    select.addEventListener('change', () => {
++      if (animation) updateAcceptance();
++      else preview();
++    });
++  }
+   function showLanguage(language) {
+     setLanguage(language);
+     byId('home-link').href = '../?lang=' + language;
+     updateReadouts();
+     showVerdict();
+     renderEvents();
++    if (overlayEnabled) updateAcceptance();
+   }
+   for (const button of document.querySelectorAll('[data-language]')) {
+     button.addEventListener('click', () => showLanguage(button.dataset.language));
+diff --git a/web/js/view2d.js b/web/js/view2d.js
+index 7e47b82caf1334f9c4202f9bbd3e523322c2db0f..176f83e48c0eb6a356bd5ec6075ac3422f148c46
+--- a/web/js/view2d.js
++++ b/web/js/view2d.js
+@@ -1,5 +1,6 @@
+ import { TABLE } from './physics.js';
+ import { clothOutline, cushionSpans, pocketOutline, railDepth } from './table-geometry.js';
++import { mouthCrossing } from './acceptance.js';
+ 
+ export const ballColors = { cue: '#f7f4e9', b1: '#f8ca43', b2: '#eb514b' };
+ 
+@@ -48,6 +49,7 @@
+       else ctx.fillRect(lo, start, hi - lo, depth);
+     }
+     for (const pocket of pockets) polygon(pocketOutline(pocket), '#101814');
++    if (frame.acceptance) drawAcceptance(frame.acceptance);
+     if (frame.aim) {
+       const { from, to, ghost } = frame.aim;
+       ctx.setLineDash([.036, .025]);
+@@ -67,6 +69,45 @@
+     ctx.restore();
+   }
+ 
++  function drawAcceptance({ pocket, ball, minimum, range }) {
++    const { mouth } = pocket;
++    const green = '#b9ff85';
++    const red = '#ffaaa7';
++    line(mouth.a, mouth.b, green, .009);
++    if (!ball) {
++      if (minimum === null) return;
++      const axis = Math.atan2(-mouth.outward.y, -mouth.outward.x);
++      const spread = Math.PI / 2 - minimum;
++      const tip = angle => ({ x: mouth.midpoint.x + .26 * Math.cos(angle),
++        y: mouth.midpoint.y + .26 * Math.sin(angle) });
++      const start = tip(axis - spread);
++      const end = tip(axis + spread);
++      polygon([mouth.midpoint, start, tip(axis), end], '#b9ff8555');
++      line(mouth.midpoint, start, green, .006);
++      line(mouth.midpoint, end, green, .006);
++      return;
++    }
++    ctx.save();
++    ctx.beginPath();
++    clothOutline.forEach(({ x, y }, i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
++    ctx.closePath();
++    ctx.clip();
++    for (const [intervals, fill] of [[range.rejected, '#ff817973'], [range.intervals, '#b9ff8580']]) {
++      for (const { start, end } of intervals) {
++        polygon([ball, mouthCrossing(ball, mouth, start), mouthCrossing(ball, mouth, end)], fill);
++      }
++    }
++    for (const { start, end, direct } of range.ghostIntervals) {
++      ctx.beginPath();
++      ctx.arc(ball.x, ball.y, 2 * R, start + Math.PI, end + Math.PI);
++      ctx.lineWidth = .012;
++      ctx.lineCap = 'round';
++      ctx.strokeStyle = direct ? green : red;
++      ctx.stroke();
++    }
++    ctx.restore();
++  }
++
+   function polygon([first, ...rest], fill) {
+     ctx.beginPath();
+     ctx.moveTo(first.x, first.y);
+
+codex
+The 2D overlay is wired up. The geometry gives a minimum side-pocket approach of about 16.6° to the cushion. I’m checking the sampled potting and ghost-ball ranges against the engine now.
+exec
+/bin/bash -lc "cat > tests/acceptance.test.mjs <<'EOF'
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { acceptanceRange, minimumApproachAngle } from '../web/js/acceptance.js';
+import { TABLE, createState, simulate } from '../web/js/physics.js';
+
+const ball = (id, x, y) => ({ id, x, y });
+const includes = (interval, angle) => interval.start < angle && angle < interval.end;
+const side = 'top-middle';
+
+test('straight-in side pocket has a potting range and a reachable ghost arc', () => {
+  const state = createState([ball('cue', 1.27, .35), ball('b1', 1.27, .8)]);
+  const snapshot = structuredClone(state);
+  const range = acceptanceRange(state, 'b1', side);
+  assert.equal(range.intervals.length, 1);
+  assert.ok(includes(range.intervals[0], Math.PI / 2));
+  assert.ok(range.ghostIntervals.some(interval => interval.direct && includes(interval, Math.PI / 2)));
+  assert.deepEqual(state, snapshot);
+});
+
+test('a flat approach to the side pocket is rejected', () => {
+  const state = createState([ball('b1', .3, 1.15)]);
+  const range = acceptanceRange(state, 'b1', side);
+  assert.equal(range.intervals.length, 0);
+  assert.ok(range.rejected.some(interval => interval.reason === 'flat'));
+  assert.ok(Math.abs(minimumApproachAngle(side) * 180 / Math.PI - 16.6) < .1);
+});
+
+test('a nearby corner pocket has a wide range', () => {
+  const state = createState([ball('b1', .13, .13)]);
+  const range = acceptanceRange(state, 'b1', 'bottom-left');
+  assert.equal(range.intervals.length, 1);
+  const [interval] = range.intervals;
+  assert.ok(includes(interval, -3 * Math.PI / 4));
+  assert.ok(interval.end - interval.start > 24 * Math.PI / 180);
+  assert.equal(minimumApproachAngle('bottom-left'), null);
+});
+
+test('blocked centre ray splits the range and reported directions agree with simulate', () => {
+  const state = createState([
+    ball('b1', 1.27, .53), ball('b2', 1.27, 1.17), ball('cue', 1.27, .25)
+  ]);
+  // The central collision corridor can fill the mouth when close to it.
+  // Move the blocker across the mouth fan to exercise both outcomes.
+  state.balls[1].x += .049;
+  const range = acceptanceRange(state, 'b1', side);
+  assert.ok(range.intervals.length > 0);
+  assert.ok(range.rejected.some(interval => interval.reason === 'blocked'));
+  assert.ok(range.rejected.some(interval => interval.reason === 'jaw'));
+  for (const { start, end, reason } of [...range.intervals, ...range.rejected]) {
+    for (const fraction of [.2, .5, .8]) {
+      const angle = start + (end - start) * fraction;
+      const shot = structuredClone(state);
+      shot.balls[0].vx = 2 * Math.cos(angle);
+      shot.balls[0].vy = 2 * Math.sin(angle);
+      const [first] = simulate(shot, { recordEvery: 0 }).events;
+      assert.equal(first.type === 'pocket' && first.pocket === side, "'!reason);
+      if (reason === '"'blocked') assert.equal(first.type, 'ball');
+    }
+  }
+});
+
+test('an intervening ball can block the cue path without blocking the pot', () => {
+  const state = createState([
+    ball('cue', TABLE.L / 2, .2), ball('b2', TABLE.L / 2, .5), ball('b1', TABLE.L / 2, .8)
+  ]);
+  const range = acceptanceRange(state, 'b1', side);
+  assert.ok(includes(range.intervals[0], Math.PI / 2));
+  assert.equal(range.direct, false);
+});
+EOF
+node --test" in /home/user/wt-acc
+ succeeded in 2829ms:
+TAP version 13
+# Subtest: tests/acceptance.test.mjs
+ok 1 - tests/acceptance.test.mjs
+  ---
+  duration_ms: 91.847616
+  type: 'test'
+  ...
+# Subtest: tests/engine.test.mjs
+ok 2 - tests/engine.test.mjs
+  ---
+  duration_ms: 2898.53214
+  type: 'test'
+  ...
+# Subtest: tests/layout.test.mjs
+ok 3 - tests/layout.test.mjs
+  ---
+  duration_ms: 80.461338
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2921.053848
+
+exec
+/bin/bash -lc "rg -n '"'^##|R23'"' docs/en/design.md; rg -n '"'^##|R23'"' docs/fr/conception.md; git status --short; command -v chromium; command -v playwright; ls -a .agents" in /home/user/wt-acc
+ succeeded in 0ms:
+3:## Game and simplified rules
+7:## Model assumptions and boundary conditions
+33:## Oblique collisions and the ghost ball
+41:## Paper method - work backward from the pockets
+60:### Worked example - two pots via cue-ball deflection
+72:## Impossible configurations and solver reasons
+87:## Numerical method and energy checks
+99:### Known limitations
+103:## Browser and tests
+109:## How this project was made
+135:23. **R23.** After owner feedback, the Maker aligned the physics, solver and views with the WPA mouths, reran the examples and verified the presets.
+155:## Student exercise sheet
+3:## Jeu et règles simplifiées
+7:## Hypothèses et conditions aux limites
+33:## Chocs obliques et bille fantôme
+41:## Méthode sur papier - remonter des poches au tir
+60:### Exemple résolu - deux empochages après déviation de la blanche
+72:## Configurations impossibles et diagnostics du solveur
+87:## Méthode numérique et vérification de l'énergie
+99:### Limites connues
+103:## Navigateur et tests
+109:## Comment ce projet a été réalisé
+135:23. **R23.** À la demande du commanditaire, le Maker a aligné la physique, le solveur et les vues sur les ouvertures WPA, puis vérifié les exemples et les dispositions prédéfinies.
+155:## Fiche d'exercices
+ M web/css/app.css
+ M web/index.html
+ M web/js/i18n.js
+ M web/js/ui.js
+ M web/js/view2d.js
+?? tests/acceptance.test.mjs
+?? web/js/acceptance.js
+/opt/node22/bin/playwright
+.
+..
+
+exec
+/bin/bash -lc "sed -n '130,157p' docs/en/design.md; cat package.json; ls /opt; ls /root/.cache/ms-playwright /home/user/.cache/ms-playwright" in /home/user/wt-acc
+ exited 2 in 0ms:
+18. **R18.** The Reviewer approved the correction.
+19. **R19.** A Maker added a bilingual home page, a shared language preference and editable random layouts with seeded geometry tests.
+20. **R20.** The Reviewer found that the simulator clamped negative angles to zero.
+21. **R21.** A Maker accepted signed angles in the numeric field, normalized them modulo 360 degrees, and verified that -45° and 315° produce identical replays.
+22. **R22.** The Reviewer approved the signed-angle fix.
+23. **R23.** After owner feedback, the Maker aligned the physics, solver and views with the WPA mouths, reran the examples and verified the presets.
+24. **R24.** Independent review of the geometry is pending.
+
+The project records include the exact prompts, reviews and the run log with elapsed time and Codex token counts. [Project records](../../process/index.html)
+
+**Totals as of round R16.** Later runs are listed in [process/runs.md](../../process/runs.md).
+
+| Project total | Value |
+| --- | --- |
+| Wall-clock time | About 70 minutes on 2026-12-06. Work began at 13:31 UTC with Codex CLI installation and login. The first full working version was merged at 13:59 UTC after R3. The R16 review ended at 14:40 UTC. |
+| Codex runs and rounds | 19 completed runs and one aborted run (R2 waited on stdin). Nine maker rounds including R2 (R1, R2, R3 with four parallel makers, R5 with two, R7, R9, R11, R13, R15). Seven reviewer rounds (R4, R6, R8, R10, R12, R14, R16). |
+| Reviewer requests | 18 total. R4 (6), R6 (2), R8 (2), R10 (3, one obsolete after the repository rename), R12 (1), R14 (3), R16 (1). |
+| Codex tokens and run time | 1,218,939 tokens (sum of the “tokens used” lines in the run log) and 3,414 s of agent time (about 57 min across completed runs). Parallel runs reduced the elapsed time needed for that work. |
+| Claude (coordinator) | Token use was not measured precisely. Claude only wrote prompts, merged branches and ran Git. Codex wrote all code and project text. |
+
+Every maker prompt includes the shared interface contract and specifies the role, the files it owns and the changes to make. Each reviewer prompt asks for an independent review with a verdict and numbered required fixes in `process/reviews/`. The next maker prompt points to that review file.
+
+- Maker excerpt: “You own: web/js/physics.js, web/js/solver.js, tests/*.test.mjs, package.json” [R3-engine-maker.md](../../process/prompts/R3-engine-maker.md)
+- Reviewer excerpt: “then a numbered list of required fixes, each with file, problem, and concrete fix” [R4-reviewer.md](../../process/prompts/R4-reviewer.md)
+
+## Student exercise sheet
+
+1. **Introductory.** Draw the table, place all six pockets, and indicate the cushion contact lines. Find the contact point between balls whose centres are $2R$ apart.
+{"type":"module","scripts":{"test":"node --test"}}
+apache-maven-3.9.11
+claude-code
+cu-desktop
+env-runner
+google
+google-cloud-sdk
+gradle
+gradle-8.14.3
+lavapipe
+maven
+node-tools
+node22
+node22-stock
+node24
+npm-tools
+nvm
+pw-browsers
+pw-code-cache
+rbenv
+rclone
+rclone-attach
+ruby-3.1.6
+ruby-3.2.6
+ruby-3.3.6
+swiftshader-llvm-fast
+ls: cannot access '/root/.cache/ms-playwright': No such file or directory
+ls: cannot access '/home/user/.cache/ms-playwright': No such file or directory
+
+apply patch
+patch: completed
+/home/user/wt-acc/web/js/acceptance.js
+diff --git a/web/css/app.css b/web/css/app.css
+index 3f499d8dce5b70d51f2fdd4f093c00943ee72c31..2618401f2cdffbe5f8d2edf014403244a295cac0
+--- a/web/css/app.css
++++ b/web/css/app.css
+@@ -78,6 +78,10 @@
+ .landing-links a { display: block; padding: 14px 16px; color: var(--accent); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; text-decoration: none; }
+ .landing-links a:hover { border-color: var(--accent); }
+ #verdict span { display: block; }
++.acceptance-controls { padding: 8px 12px 0; font-size: .82rem; }
++#acceptance-options:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; margin-top: 8px; }
++#acceptance-options select { width: 100%; padding: 5px; }
++#acceptance-result { margin: 14px 16px; line-height: 1.45; }
+ .view-tabs { display: none; }
+ @media (max-width: 650px) {
+   .view-tabs { display: flex; gap: 5px; }
+diff --git a/web/index.html b/web/index.html
+index d17467759e386116b2476843ad05a4a1b15d1796..f8c1721a0c69dcc7b50a2925296fcbbcfb946781
+--- a/web/index.html
++++ b/web/index.html
+@@ -34,6 +34,19 @@
+         <section class="card view view-2d">
+           <div class="view-header"><h2 data-i18n="top">Vue de dessus</h2><span data-i18n="dimensions">2,54 × 1,27 m</span></div>
+           <canvas id="table-2d" data-i18n-aria="canvas2d" aria-label="Table de billard vue de dessus"></canvas>
++          <div class="acceptance-controls">
++            <button type="button" id="acceptance-toggle" aria-pressed="false" aria-controls="acceptance-options" data-i18n="acceptance">Angles de visée</button>
++            <div id="acceptance-options" hidden>
++              <label for="acceptance-ball" data-i18n="objectBall">Bille objet</label>
++              <select id="acceptance-ball">
++                <option value="" data-i18n="noObjectBall">Aucune</option>
++                <option value="b1" data-i18n="b1">Jaune</option>
++                <option value="b2" data-i18n="b2">Rouge</option>
++              </select>
++              <label for="acceptance-pocket" data-i18n="targetPocket">Poche cible</label>
++              <select id="acceptance-pocket"></select>
++            </div>
++          </div>
+           <div class="view-footer" data-i18n="drag">Faites glisser les billes avant le tir ou après la lecture pour modifier leurs positions de départ.</div>
+         </section>
+         <section class="card view view-3d">
+@@ -74,6 +87,7 @@
+     <section class="card results" aria-labelledby="results-title">
+       <div class="results-header"><h2 id="results-title" data-i18n="results">Résultats</h2><output id="time">0,00 s</output></div>
+       <p id="verdict" role="status"></p>
++      <p id="acceptance-result" role="status" hidden></p>
+       <div class="event-scroll">
+         <table id="event-table" hidden>
+           <thead><tr><th scope="col" data-i18n="time">Temps</th><th scope="col" data-i18n="event">Événement</th><th scope="col" data-i18n="details">Détails</th></tr></thead>
+diff --git a/web/js/acceptance.js b/web/js/acceptance.js
+index bc66a89b5c4b584f8e1ec75e43c2e6dc854e7e49..88e21370d12836c06f9dc7944fcd542230610ab2
+--- a/web/js/acceptance.js
++++ b/web/js/acceptance.js
+@@ -84,13 +84,34 @@
+   const ends = [relativeAngle(mouth.a), relativeAngle(mouth.b)].sort((a, b) => a - b);
+   const start = normalAngle + ends[0];
+   const end = normalAngle + ends[1];
++  const bearing = point => normalAngle + relativeAngle(point);
++  const limits = [start, end];
++  // Include geometric transitions so a narrow opening between shadows is sampled.
++  for (const [point, radius] of [
++    [mouth.a, R], [mouth.b, R],
++    ...active.filter(item => item !== ball).map(item => [item, 2 * R])
++  ]) {
++    const distance = Math.hypot(point.x - ball.x, point.y - ball.y);
++    if (distance < radius) continue;
++    const spread = Math.asin(radius / distance);
++    for (const sign of [-1, 1]) {
++      const angle = bearing(point) + sign * spread;
++      if (angle > start && angle < end) limits.push(angle);
++    }
++  }
++  for (const [a, b] of [[mouth.a, mouth.b], [mouth.b, mouth.a]]) {
++    limits.push(bearing(advance(a, offset(b, a), R / mouth.width)));
++  }
++  limits.sort((a, b) => a - b);
+   const count = Math.max(2, 2 * Math.ceil((end - start) / (2 * step)));
++  const angles = limits.slice(1).map((angle, i) => (limits[i] + angle) / 2);
++  for (let i = 1; i <= count; i++) angles.push(start + (end - start) * i / count);
++  angles.sort((a, b) => a - b);
+   const segments = [];
+   let previous = start;
+   let segmentStart = start;
+   let kind = classify(start);
+-  for (let i = 1; i <= count; i++) {
+-    const angle = start + (end - start) * i / count;
++  for (const angle of angles) {
+     const next = classify(angle);
+     if (next !== kind) {
+       let lo = previous;
+diff --git a/web/js/i18n.js b/web/js/i18n.js
+index d27c7a7932a9236197f1af071e859798b53a10b4..c3b25aa1ce74b8af954d608f4a33bc23a81ab1e8
+--- a/web/js/i18n.js
++++ b/web/js/i18n.js
+@@ -15,6 +15,14 @@
+   random: 'Placement aléatoire',
+   angle: 'Angle de tir', speed: 'Vitesse initiale', rate: 'Lecture',
+   shoot: 'Tirer', solve: 'Résoudre', reset: 'Réinitialiser',
++  acceptance: 'Angles de visée', objectBall: 'Bille objet', noObjectBall: 'Aucune', targetPocket: 'Poche cible',
++  minimumApproach: 'Angle minimal avec la bande', selectBallForRange: 'Sélectionnez une bille pour voir ses angles de visée.',
++  possibleDirections: 'Directions possibles', noDirections: 'Aucune direction possible',
++  directShot: 'Coup direct depuis la blanche ?', yes: 'Oui', no: 'Non',
++  rejections: 'Trajectoires rejetées', acceptance_jaw: 'mâchoire ou bande',
++  acceptance_blocked: 'bille sur le trajet', acceptance_flat: 'angle trop rasant',
++  acceptance_simultaneous: 'contacts simultanés',
++  ghostLegend: 'Arc de la bille fantôme en vert si accessible, en rouge sinon.',
+   results: 'Résultats', time: 'Temps', event: 'Événement', details: 'Détails',
+   cue: 'Blanche', b1: 'Jaune', b2: 'Rouge',
+   ball: 'Choc entre billes', cushion: 'Rebond sur une bande', pocket: 'Empochage', out: 'Sortie de table', stop: 'Arrêt',
+@@ -57,6 +65,14 @@
+   random: 'Random placement',
+   angle: 'Shot angle', speed: 'Initial speed', rate: 'Playback',
+   shoot: 'Shoot', solve: 'Solve', reset: 'Reset',
++  acceptance: 'Acceptance angles', objectBall: 'Object ball', noObjectBall: 'None', targetPocket: 'Target pocket',
++  minimumApproach: 'Minimum angle to the cushion', selectBallForRange: 'Select a ball to see its acceptance angles.',
++  possibleDirections: 'Possible directions', noDirections: 'No possible directions',
++  directShot: 'Direct shot from the cue ball?', yes: 'Yes', no: 'No',
++  rejections: 'Rejected paths', acceptance_jaw: 'jaw or cushion',
++  acceptance_blocked: 'ball in the way', acceptance_flat: 'angle too shallow',
++  acceptance_simultaneous: 'simultaneous contacts',
++  ghostLegend: 'The ghost-ball arc is green where reachable and red elsewhere.',
+   results: 'Results', time: 'Time', event: 'Event', details: 'Details',
+   cue: 'Cue ball', b1: 'Yellow', b2: 'Red',
+   ball: 'Ball collision', cushion: 'Cushion rebound', pocket: 'Pot', out: 'Off the table', stop: 'Stop',
+diff --git a/web/js/ui.js b/web/js/ui.js
+index 2d0db08261c9326c99ff4f014c280a2d8288e2af..de25219b1fbb5c8a8768d8ed1fc13ae33e641372
+--- a/web/js/ui.js
++++ b/web/js/ui.js
+@@ -3,6 +3,7 @@
+ import { randomLayout, shotPresets } from './layout.js';
+ import { createTopView } from './view2d.js';
+ import { normalizeDegrees } from './angle.js';
++import { acceptanceRange, minimumApproachAngle } from './acceptance.js';
+ 
+ if (typeof document === 'undefined') {
+   self.addEventListener('message', async ({ data }) => {
+@@ -32,6 +33,18 @@
+   const rateRange = byId('rate');
+   const shootButton = byId('shoot');
+   const solveButton = byId('solve');
++  const acceptanceToggle = byId('acceptance-toggle');
++  const acceptanceBall = byId('acceptance-ball');
++  const acceptancePocket = byId('acceptance-pocket');
++  const acceptanceResult = byId('acceptance-result');
++  let overlayEnabled = false;
++  let acceptance;
++  for (const { name } of TABLE.pockets) {
++    const option = new Option(name, name);
++    option.dataset.i18n = name;
++    acceptancePocket.add(option);
++  }
++  acceptancePocket.value = 'top-middle';
+   const cameraButtons = [...document.querySelectorAll('[data-camera]')];
+   let home = 'solvable';
+   let balls = [];
+@@ -72,7 +85,7 @@
+   }
+ 
+   function draw(frameBalls, aim = null) {
+-    current = { balls: frameBalls, aim, angle: toRadians(angle) };
++    current = { balls: frameBalls, aim, angle: toRadians(angle), acceptance: aim && acceptance };
+     top.draw(current);
+     perspective?.draw(current);
+   }
+@@ -100,10 +113,44 @@
+   }
+ 
+   function preview() {
++    updateAcceptance();
+     draw(balls, aimLine());
+     updateReadouts();
+   }
+ 
++  function updateAcceptance() {
++    if (!overlayEnabled) {
++      acceptance = null;
++      return;
++    }
++    const pocket = TABLE.pockets.find(item => item.name === acceptancePocket.value);
++    const ball = balls.find(item => item.id === acceptanceBall.value);
++    if (acceptance?.layout !== balls || acceptance?.pocket !== pocket || acceptance?.ball !== ball) {
++      acceptance = { layout: balls, pocket, ball, minimum: minimumApproachAngle(pocket.name),
++        range: ball && acceptanceRange(createState(balls), ball.id, pocket.name) };
++    }
++    const { minimum, range } = acceptance;
++    const degrees = value => number(toDegrees(value), 1) + '°';
++    if (!range) {
++      acceptanceResult.textContent = t(pocket.name) + ' · ' +
++        (minimum === null ? t('selectBallForRange') : t('minimumApproach') + ' ' + degrees(minimum));
++      return;
++    }
++    const intervals = range.intervals.map(({ start, end }) => {
++      const first = normalizeDegrees(toDegrees(start));
++      const last = first + toDegrees(end - start);
++      return number(first, 1) + '° → ' + number(last > 360 ? last - 360 : last, 1) + '°';
++    });
++    const directions = intervals.length ? t('possibleDirections') + ' ' + intervals.join(', ') : t('noDirections');
++    const reasons = [...new Set(range.rejected.map(({ reason }) => t('acceptance_' + reason)))];
++    acceptanceResult.textContent = [
++      ball.id + ' → ' + t(pocket.name) + ' · ' + directions,
++      t('directShot') + ' ' + t(range.direct ? 'yes' : 'no'),
++      reasons.length && t('rejections') + ' ' + reasons.join(', '),
++      intervals.length && t('ghostLegend')
++    ].filter(Boolean).join(' · ');
++  }
++
+   function showVerdict() {
+     const element = byId('verdict');
+     const messages = [solverVerdict, verdict].filter(Boolean);
+@@ -345,12 +392,26 @@
+   shootButton.addEventListener('click', runShot);
+   solveButton.addEventListener('click', runSolver);
+   byId('reset').addEventListener('click', () => load(home));
++  acceptanceToggle.addEventListener('click', () => {
++    overlayEnabled = !overlayEnabled;
++    acceptanceToggle.setAttribute('aria-pressed', String(overlayEnabled));
++    byId('acceptance-options').hidden = acceptanceResult.hidden = !overlayEnabled;
++    if (animation) updateAcceptance();
++    else preview();
++  });
++  for (const select of [acceptanceBall, acceptancePocket]) {
++    select.addEventListener('change', () => {
++      if (animation) updateAcceptance();
++      else preview();
++    });
++  }
+   function showLanguage(language) {
+     setLanguage(language);
+     byId('home-link').href = '../?lang=' + language;
+     updateReadouts();
+     showVerdict();
+     renderEvents();
++    if (overlayEnabled) updateAcceptance();
+   }
+   for (const button of document.querySelectorAll('[data-language]')) {
+     button.addEventListener('click', () => showLanguage(button.dataset.language));
+diff --git a/web/js/view2d.js b/web/js/view2d.js
+index 7e47b82caf1334f9c4202f9bbd3e523322c2db0f..176f83e48c0eb6a356bd5ec6075ac3422f148c46
+--- a/web/js/view2d.js
++++ b/web/js/view2d.js
+@@ -1,5 +1,6 @@
+ import { TABLE } from './physics.js';
+ import { clothOutline, cushionSpans, pocketOutline, railDepth } from './table-geometry.js';
++import { mouthCrossing } from './acceptance.js';
+ 
+ export const ballColors = { cue: '#f7f4e9', b1: '#f8ca43', b2: '#eb514b' };
+ 
+@@ -48,6 +49,7 @@
+       else ctx.fillRect(lo, start, hi - lo, depth);
+     }
+     for (const pocket of pockets) polygon(pocketOutline(pocket), '#101814');
++    if (frame.acceptance) drawAcceptance(frame.acceptance);
+     if (frame.aim) {
+       const { from, to, ghost } = frame.aim;
+       ctx.setLineDash([.036, .025]);
+@@ -67,6 +69,45 @@
+     ctx.restore();
+   }
+ 
++  function drawAcceptance({ pocket, ball, minimum, range }) {
++    const { mouth } = pocket;
++    const green = '#b9ff85';
++    const red = '#ffaaa7';
++    line(mouth.a, mouth.b, green, .009);
++    if (!ball) {
++      if (minimum === null) return;
++      const axis = Math.atan2(-mouth.outward.y, -mouth.outward.x);
++      const spread = Math.PI / 2 - minimum;
++      const tip = angle => ({ x: mouth.midpoint.x + .26 * Math.cos(angle),
++        y: mouth.midpoint.y + .26 * Math.sin(angle) });
++      const start = tip(axis - spread);
++      const end = tip(axis + spread);
++      polygon([mouth.midpoint, start, tip(axis), end], '#b9ff8555');
++      line(mouth.midpoint, start, green, .006);
++      line(mouth.midpoint, end, green, .006);
++      return;
++    }
++    ctx.save();
++    ctx.beginPath();
++    clothOutline.forEach(({ x, y }, i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
++    ctx.closePath();
++    ctx.clip();
++    for (const [intervals, fill] of [[range.rejected, '#ff817973'], [range.intervals, '#b9ff8580']]) {
++      for (const { start, end } of intervals) {
++        polygon([ball, mouthCrossing(ball, mouth, start), mouthCrossing(ball, mouth, end)], fill);
++      }
++    }
++    for (const { start, end, direct } of range.ghostIntervals) {
++      ctx.beginPath();
++      ctx.arc(ball.x, ball.y, 2 * R, start + Math.PI, end + Math.PI);
++      ctx.lineWidth = .012;
++      ctx.lineCap = 'round';
++      ctx.strokeStyle = direct ? green : red;
++      ctx.stroke();
++    }
++    ctx.restore();
++  }
++
+   function polygon([first, ...rest], fill) {
+     ctx.beginPath();
+     ctx.moveTo(first.x, first.y);
+
+apply patch
+patch: completed
+/home/user/wt-acc/tests/acceptance.test.mjs
+/home/user/wt-acc/web/js/acceptance.js
+/home/user/wt-acc/web/js/view2d.js
+diff --git a/tests/acceptance.test.mjs b/tests/acceptance.test.mjs
+index 5ea9f61be10044b1bc993735d8bc17eb929a0698..5ef7fdcf3541b5082b958939005cadd9d0582b36
+--- a/tests/acceptance.test.mjs
++++ b/tests/acceptance.test.mjs
+@@ -35,13 +35,10 @@
+   assert.equal(minimumApproachAngle('bottom-left'), null);
+ });
+ 
+-test('blocked centre ray splits the range and reported directions agree with simulate', () => {
++test('ball obstruction limits the range and reported directions agree with simulate', () => {
+   const state = createState([
+-    ball('b1', 1.27, .53), ball('b2', 1.27, 1.17), ball('cue', 1.27, .25)
++    ball('b1', 1.27, .53), ball('b2', 1.319, 1.17), ball('cue', 1.27, .25)
+   ]);
+-  // The central collision corridor can fill the mouth when close to it.
+-  // Move the blocker across the mouth fan to exercise both outcomes.
+-  state.balls[1].x += .049;
+   const range = acceptanceRange(state, 'b1', side);
+   assert.ok(range.intervals.length > 0);
+   assert.ok(range.rejected.some(interval => interval.reason === 'blocked'));
+diff --git a/web/css/app.css b/web/css/app.css
+index 3f499d8dce5b70d51f2fdd4f093c00943ee72c31..2618401f2cdffbe5f8d2edf014403244a295cac0
+--- a/web/css/app.css
++++ b/web/css/app.css
+@@ -78,6 +78,10 @@
+ .landing-links a { display: block; padding: 14px 16px; color: var(--accent); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; text-decoration: none; }
+ .landing-links a:hover { border-color: var(--accent); }
+ #verdict span { display: block; }
++.acceptance-controls { padding: 8px 12px 0; font-size: .82rem; }
++#acceptance-options:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; margin-top: 8px; }
++#acceptance-options select { width: 100%; padding: 5px; }
++#acceptance-result { margin: 14px 16px; line-height: 1.45; }
+ .view-tabs { display: none; }
+ @media (max-width: 650px) {
+   .view-tabs { display: flex; gap: 5px; }
+diff --git a/web/index.html b/web/index.html
+index d17467759e386116b2476843ad05a4a1b15d1796..f8c1721a0c69dcc7b50a2925296fcbbcfb946781
+--- a/web/index.html
++++ b/web/index.html
+@@ -34,6 +34,19 @@
+         <section class="card view view-2d">
+           <div class="view-header"><h2 data-i18n="top">Vue de dessus</h2><span data-i18n="dimensions">2,54 × 1,27 m</span></div>
+           <canvas id="table-2d" data-i18n-aria="canvas2d" aria-label="Table de billard vue de dessus"></canvas>
++          <div class="acceptance-controls">
++            <button type="button" id="acceptance-toggle" aria-pressed="false" aria-controls="acceptance-options" data-i18n="acceptance">Angles de visée</button>
++            <div id="acceptance-options" hidden>
++              <label for="acceptance-ball" data-i18n="objectBall">Bille objet</label>
++              <select id="acceptance-ball">
++                <option value="" data-i18n="noObjectBall">Aucune</option>
++                <option value="b1" data-i18n="b1">Jaune</option>
++                <option value="b2" data-i18n="b2">Rouge</option>
++              </select>
++              <label for="acceptance-pocket" data-i18n="targetPocket">Poche cible</label>
++              <select id="acceptance-pocket"></select>
++            </div>
++          </div>
+           <div class="view-footer" data-i18n="drag">Faites glisser les billes avant le tir ou après la lecture pour modifier leurs positions de départ.</div>
+         </section>
+         <section class="card view view-3d">
+@@ -74,6 +87,7 @@
+     <section class="card results" aria-labelledby="results-title">
+       <div class="results-header"><h2 id="results-title" data-i18n="results">Résultats</h2><output id="time">0,00 s</output></div>
+       <p id="verdict" role="status"></p>
++      <p id="acceptance-result" role="status" hidden></p>
+       <div class="event-scroll">
+         <table id="event-table" hidden>
+           <thead><tr><th scope="col" data-i18n="time">Temps</th><th scope="col" data-i18n="event">Événement</th><th scope="col" data-i18n="details">Détails</th></tr></thead>
+diff --git a/web/js/acceptance.js b/web/js/acceptance.js
+index bc66a89b5c4b584f8e1ec75e43c2e6dc854e7e49..5ff8bb408b6670cedac1376c516b0fc3ac996ea8
+--- a/web/js/acceptance.js
++++ b/web/js/acceptance.js
+@@ -79,18 +79,39 @@
+   const normalAngle = Math.atan2(mouth.outward.y, mouth.outward.x);
+   const relativeAngle = jaw => {
+     const delta = offset(jaw, ball);
+-    return Math.atan2(mouth.outward.x * delta.y - mouth.outward.y * delta.x, depth);
++    return Math.atan2(mouth.outward.x * delta.y - mouth.outward.y * delta.x, dot(delta, mouth.outward));
+   };
+   const ends = [relativeAngle(mouth.a), relativeAngle(mouth.b)].sort((a, b) => a - b);
+   const start = normalAngle + ends[0];
+   const end = normalAngle + ends[1];
++  const bearing = point => normalAngle + relativeAngle(point);
++  const limits = [start, end];
++  // Include geometric transitions so a narrow opening between shadows is sampled.
++  for (const [point, radius] of [
++    [mouth.a, R], [mouth.b, R],
++    ...active.filter(item => item !== ball).map(item => [item, 2 * R])
++  ]) {
++    const distance = Math.hypot(point.x - ball.x, point.y - ball.y);
++    if (distance < radius) continue;
++    const spread = Math.asin(radius / distance);
++    for (const sign of [-1, 1]) {
++      const angle = bearing(point) + sign * spread;
++      if (angle > start && angle < end) limits.push(angle);
++    }
++  }
++  for (const [a, b] of [[mouth.a, mouth.b], [mouth.b, mouth.a]]) {
++    limits.push(bearing(advance(a, offset(b, a), R / mouth.width)));
++  }
++  limits.sort((a, b) => a - b);
+   const count = Math.max(2, 2 * Math.ceil((end - start) / (2 * step)));
++  const angles = limits.slice(1).map((angle, i) => (limits[i] + angle) / 2);
++  for (let i = 1; i <= count; i++) angles.push(start + (end - start) * i / count);
++  angles.sort((a, b) => a - b);
+   const segments = [];
+   let previous = start;
+   let segmentStart = start;
+   let kind = classify(start);
+-  for (let i = 1; i <= count; i++) {
+-    const angle = start + (end - start) * i / count;
++  for (const angle of angles) {
+     const next = classify(angle);
+     if (next !== kind) {
+       let lo = previous;
+diff --git a/web/js/i18n.js b/web/js/i18n.js
+index d27c7a7932a9236197f1af071e859798b53a10b4..c3b25aa1ce74b8af954d608f4a33bc23a81ab1e8
+--- a/web/js/i18n.js
++++ b/web/js/i18n.js
+@@ -15,6 +15,14 @@
+   random: 'Placement aléatoire',
+   angle: 'Angle de tir', speed: 'Vitesse initiale', rate: 'Lecture',
+   shoot: 'Tirer', solve: 'Résoudre', reset: 'Réinitialiser',
++  acceptance: 'Angles de visée', objectBall: 'Bille objet', noObjectBall: 'Aucune', targetPocket: 'Poche cible',
++  minimumApproach: 'Angle minimal avec la bande', selectBallForRange: 'Sélectionnez une bille pour voir ses angles de visée.',
++  possibleDirections: 'Directions possibles', noDirections: 'Aucune direction possible',
++  directShot: 'Coup direct depuis la blanche ?', yes: 'Oui', no: 'Non',
++  rejections: 'Trajectoires rejetées', acceptance_jaw: 'mâchoire ou bande',
++  acceptance_blocked: 'bille sur le trajet', acceptance_flat: 'angle trop rasant',
++  acceptance_simultaneous: 'contacts simultanés',
++  ghostLegend: 'Arc de la bille fantôme en vert si accessible, en rouge sinon.',
+   results: 'Résultats', time: 'Temps', event: 'Événement', details: 'Détails',
+   cue: 'Blanche', b1: 'Jaune', b2: 'Rouge',
+   ball: 'Choc entre billes', cushion: 'Rebond sur une bande', pocket: 'Empochage', out: 'Sortie de table', stop: 'Arrêt',
+@@ -57,6 +65,14 @@
+   random: 'Random placement',
+   angle: 'Shot angle', speed: 'Initial speed', rate: 'Playback',
+   shoot: 'Shoot', solve: 'Solve', reset: 'Reset',
++  acceptance: 'Acceptance angles', objectBall: 'Object ball', noObjectBall: 'None', targetPocket: 'Target pocket',
++  minimumApproach: 'Minimum angle to the cushion', selectBallForRange: 'Select a ball to see its acceptance angles.',
++  possibleDirections: 'Possible directions', noDirections: 'No possible directions',
++  directShot: 'Direct shot from the cue ball?', yes: 'Yes', no: 'No',
++  rejections: 'Rejected paths', acceptance_jaw: 'jaw or cushion',
++  acceptance_blocked: 'ball in the way', acceptance_flat: 'angle too shallow',
++  acceptance_simultaneous: 'simultaneous contacts',
++  ghostLegend: 'The ghost-ball arc is green where reachable and red elsewhere.',
+   results: 'Results', time: 'Time', event: 'Event', details: 'Details',
+   cue: 'Cue ball', b1: 'Yellow', b2: 'Red',
+   ball: 'Ball collision', cushion: 'Cushion rebound', pocket: 'Pot', out: 'Off the table', stop: 'Stop',
+diff --git a/web/js/ui.js b/web/js/ui.js
+index 2d0db08261c9326c99ff4f014c280a2d8288e2af..de25219b1fbb5c8a8768d8ed1fc13ae33e641372
+--- a/web/js/ui.js
++++ b/web/js/ui.js
+@@ -3,6 +3,7 @@
+ import { randomLayout, shotPresets } from './layout.js';
+ import { createTopView } from './view2d.js';
+ import { normalizeDegrees } from './angle.js';
++import { acceptanceRange, minimumApproachAngle } from './acceptance.js';
+ 
+ if (typeof document === 'undefined') {
+   self.addEventListener('message', async ({ data }) => {
+@@ -32,6 +33,18 @@
+   const rateRange = byId('rate');
+   const shootButton = byId('shoot');
+   const solveButton = byId('solve');
++  const acceptanceToggle = byId('acceptance-toggle');
++  const acceptanceBall = byId('acceptance-ball');
++  const acceptancePocket = byId('acceptance-pocket');
++  const acceptanceResult = byId('acceptance-result');
++  let overlayEnabled = false;
++  let acceptance;
++  for (const { name } of TABLE.pockets) {
++    const option = new Option(name, name);
++    option.dataset.i18n = name;
++    acceptancePocket.add(option);
++  }
++  acceptancePocket.value = 'top-middle';
+   const cameraButtons = [...document.querySelectorAll('[data-camera]')];
+   let home = 'solvable';
+   let balls = [];
+@@ -72,7 +85,7 @@
+   }
+ 
+   function draw(frameBalls, aim = null) {
+-    current = { balls: frameBalls, aim, angle: toRadians(angle) };
++    current = { balls: frameBalls, aim, angle: toRadians(angle), acceptance: aim && acceptance };
+     top.draw(current);
+     perspective?.draw(current);
+   }
+@@ -100,10 +113,44 @@
+   }
+ 
+   function preview() {
++    updateAcceptance();
+     draw(balls, aimLine());
+     updateReadouts();
+   }
+ 
++  function updateAcceptance() {
++    if (!overlayEnabled) {
++      acceptance = null;
++      return;
++    }
++    const pocket = TABLE.pockets.find(item => item.name === acceptancePocket.value);
++    const ball = balls.find(item => item.id === acceptanceBall.value);
++    if (acceptance?.layout !== balls || acceptance?.pocket !== pocket || acceptance?.ball !== ball) {
++      acceptance = { layout: balls, pocket, ball, minimum: minimumApproachAngle(pocket.name),
++        range: ball && acceptanceRange(createState(balls), ball.id, pocket.name) };
++    }
++    const { minimum, range } = acceptance;
++    const degrees = value => number(toDegrees(value), 1) + '°';
++    if (!range) {
++      acceptanceResult.textContent = t(pocket.name) + ' · ' +
++        (minimum === null ? t('selectBallForRange') : t('minimumApproach') + ' ' + degrees(minimum));
++      return;
++    }
++    const intervals = range.intervals.map(({ start, end }) => {
++      const first = normalizeDegrees(toDegrees(start));
++      const last = first + toDegrees(end - start);
++      return number(first, 1) + '° → ' + number(last > 360 ? last - 360 : last, 1) + '°';
++    });
++    const directions = intervals.length ? t('possibleDirections') + ' ' + intervals.join(', ') : t('noDirections');
++    const reasons = [...new Set(range.rejected.map(({ reason }) => t('acceptance_' + reason)))];
++    acceptanceResult.textContent = [
++      ball.id + ' → ' + t(pocket.name) + ' · ' + directions,
++      t('directShot') + ' ' + t(range.direct ? 'yes' : 'no'),
++      reasons.length && t('rejections') + ' ' + reasons.join(', '),
++      intervals.length && t('ghostLegend')
++    ].filter(Boolean).join(' · ');
++  }
++
+   function showVerdict() {
+     const element = byId('verdict');
+     const messages = [solverVerdict, verdict].filter(Boolean);
+@@ -345,12 +392,26 @@
+   shootButton.addEventListener('click', runShot);
+   solveButton.addEventListener('click', runSolver);
+   byId('reset').addEventListener('click', () => load(home));
++  acceptanceToggle.addEventListener('click', () => {
++    overlayEnabled = !overlayEnabled;
++    acceptanceToggle.setAttribute('aria-pressed', String(overlayEnabled));
++    byId('acceptance-options').hidden = acceptanceResult.hidden = !overlayEnabled;
++    if (animation) updateAcceptance();
++    else preview();
++  });
++  for (const select of [acceptanceBall, acceptancePocket]) {
++    select.addEventListener('change', () => {
++      if (animation) updateAcceptance();
++      else preview();
++    });
++  }
+   function showLanguage(language) {
+     setLanguage(language);
+     byId('home-link').href = '../?lang=' + language;
+     updateReadouts();
+     showVerdict();
+     renderEvents();
++    if (overlayEnabled) updateAcceptance();
+   }
+   for (const button of document.querySelectorAll('[data-language]')) {
+     button.addEventListener('click', () => showLanguage(button.dataset.language));
+diff --git a/web/js/view2d.js b/web/js/view2d.js
+index 7e47b82caf1334f9c4202f9bbd3e523322c2db0f..21d88c5f931170ba6b4b379393115172a815d1cc
+--- a/web/js/view2d.js
++++ b/web/js/view2d.js
+@@ -1,5 +1,6 @@
+ import { TABLE } from './physics.js';
+ import { clothOutline, cushionSpans, pocketOutline, railDepth } from './table-geometry.js';
++import { mouthCrossing } from './acceptance.js';
+ 
+ export const ballColors = { cue: '#f7f4e9', b1: '#f8ca43', b2: '#eb514b' };
+ 
+@@ -48,6 +49,7 @@
+       else ctx.fillRect(lo, start, hi - lo, depth);
+     }
+     for (const pocket of pockets) polygon(pocketOutline(pocket), '#101814');
++    if (frame.acceptance) drawAcceptance(frame.acceptance);
+     if (frame.aim) {
+       const { from, to, ghost } = frame.aim;
+       ctx.setLineDash([.036, .025]);
+@@ -67,6 +69,50 @@
+     ctx.restore();
+   }
+ 
++  function drawAcceptance({ pocket, ball, minimum, range }) {
++    const { mouth } = pocket;
++    const green = '#b9ff85';
++    const red = '#ffaaa7';
++    line(mouth.a, mouth.b, green, .009);
++    if (!ball) {
++      if (minimum === null) return;
++      const axis = Math.atan2(-mouth.outward.y, -mouth.outward.x);
++      const spread = Math.PI / 2 - minimum;
++      const tip = angle => ({ x: mouth.midpoint.x + .26 * Math.cos(angle),
++        y: mouth.midpoint.y + .26 * Math.sin(angle) });
++      const start = tip(axis - spread);
++      const end = tip(axis + spread);
++      ctx.beginPath();
++      ctx.moveTo(mouth.midpoint.x, mouth.midpoint.y);
++      ctx.arc(mouth.midpoint.x, mouth.midpoint.y, .26, axis - spread, axis + spread);
++      ctx.closePath();
++      ctx.fillStyle = '#b9ff8555';
++      ctx.fill();
++      line(mouth.midpoint, start, green, .006);
++      line(mouth.midpoint, end, green, .006);
++      return;
++    }
++    ctx.save();
++    ctx.beginPath();
++    clothOutline.forEach(({ x, y }, i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
++    ctx.closePath();
++    ctx.clip();
++    for (const [intervals, fill] of [[range.rejected, '#ff817973'], [range.intervals, '#b9ff8580']]) {
++      for (const { start, end } of intervals) {
++        polygon([ball, mouthCrossing(ball, mouth, start), mouthCrossing(ball, mouth, end)], fill);
++      }
++    }
++    for (const { start, end, direct } of range.ghostIntervals) {
++      ctx.beginPath();
++      ctx.arc(ball.x, ball.y, 2 * R, start + Math.PI, end + Math.PI);
++      ctx.lineWidth = .012;
++      ctx.lineCap = 'round';
++      ctx.strokeStyle = direct ? green : red;
++      ctx.stroke();
++    }
++    ctx.restore();
++  }
++
+   function polygon([first, ...rest], fill) {
+     ctx.beginPath();
+     ctx.moveTo(first.x, first.y);
+
