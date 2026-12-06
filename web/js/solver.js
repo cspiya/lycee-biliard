@@ -24,13 +24,34 @@ export function cutAngle(cueBall, objectBall, pocket) {
   return Math.abs(Math.atan2(ix * oy - iy * ox, ix * ox + iy * oy));
 }
 
-function aimingAngles(cue, objects) {
+function aimWindow(cue, target, radius) {
+  const dx = target.x - cue.x;
+  const dy = target.y - cue.y;
+  return { center: Math.atan2(dy, dx), half: Math.asin(Math.min(1, radius / Math.hypot(dx, dy))) };
+}
+
+function firstContactAngles(cue, objects, step) {
+  const { L, W, R, e } = TABLE;
+  const banks = [['x', R], ['x', L - R], ['y', R], ['y', W - R]];
   const angles = [];
   for (const ball of objects) {
-    angles.push(Math.atan2(ball.y - cue.y, ball.x - cue.x));
-    for (const pocket of TABLE.pockets) {
-      const ghost = ghostBall(ball, pocket);
-      angles.push(Math.atan2(ghost.y - cue.y, ghost.x - cue.x));
+    const ghosts = TABLE.pockets.map(pocket => ghostBall(ball, pocket));
+    for (const bank of [null, ...banks]) {
+      // Unfold the rebound, stretching the normal offset by 1/e to
+      // account for the loss of normal speed at the cushion.
+      const unfold = point => {
+        if (!bank) return point;
+        const [axis, line] = bank;
+        return { ...point, [axis]: line + (line - point[axis]) / e };
+      };
+      const { center, half } = aimWindow(cue, unfold(ball), 2 * R / (bank ? e : 1));
+      const divisions = Math.max(1, Math.ceil(2 * half / step));
+      angles.push(center);
+      for (let i = 0; i <= divisions; i++) angles.push(center - half + 2 * half * i / divisions);
+      for (const ghost of ghosts) {
+        const target = unfold(ghost);
+        angles.push(Math.atan2(target.y - cue.y, target.x - cue.x));
+      }
     }
   }
   return angles;
@@ -54,7 +75,7 @@ export function solve(state, opts = {}) {
   const cue = state.balls.find(ball => ball.id === 'cue');
   const objects = state.balls.filter(ball => ball.id === 'b1' || ball.id === 'b2');
   if (!cue || objects.length !== 2 || cue.potted || objects.some(ball => ball.potted)) {
-    return failure('blocked');
+    return failure('not_found');
   }
 
   const a = TABLE.mu * TABLE.g;
@@ -69,12 +90,6 @@ export function solve(state, opts = {}) {
 
   const seen = new Set();
   const promising = new Map();
-  let madeContact = false;
-  let pottedOne = false;
-  let reachedBoth = false;
-  let cleanFirstPot = false;
-  let consistentRightAngle = true;
-
   function evaluate(angle, speed) {
     angle = ((angle % TURN) + TURN) % TURN;
     if (speed < minSpeed - 1e-9 || speed <= 0 || speed > maxSpeed + 1e-9) return;
@@ -89,28 +104,13 @@ export function solve(state, opts = {}) {
     const impacts = events.filter(event => event.type === 'ball');
     const first = impacts[0];
     if (!first?.ids.includes('cue') || !first.ids.some(id => objects.some(ball => ball.id === id))) return;
-    if (events.some(event => event.type === 'cushion' && event.ids.includes('cue') && event.t < first.t)) return;
-    madeContact = true;
     const pots = events.filter(event => event.type === 'pocket' && event.ids[0] !== 'cue');
     const touched = new Set(impacts.flatMap(event => event.ids).filter(id => id !== 'cue')).size;
-    reachedBoth ||= touched === 2;
-    pottedOne ||= pots.length > 0;
-    const scratch = final.balls.some(ball => ball.id === 'cue' && ball.potted);
-    if (pots.length === 1 && impacts.length === 1 && !scratch) {
-      cleanFirstPot = true;
-      const cueIndex = first.ids.indexOf('cue');
-      const outgoing = first.data.after[cueIndex];
-      const origin = first.data.positions[cueIndex];
-      const remaining = objects.find(ball => ball.id !== pots[0].ids[0]);
-      const dx = remaining.x - origin.x;
-      const dy = remaining.y - origin.y;
-      const forward = dx * outgoing.vx + dy * outgoing.vy;
-      const miss = Math.abs(dx * outgoing.vy - dy * outgoing.vx);
-      consistentRightAngle &&= outgoing.speed > 0 &&
-        (forward <= 0 || miss > 2 * TABLE.R * outgoing.speed);
-    }
+    const finalCue = final.balls.find(ball => ball.id === 'cue');
+    const cueOnTable = !finalCue.potted && finalCue.x >= 0 && finalCue.x <= TABLE.L &&
+      finalCue.y >= 0 && finalCue.y <= TABLE.W;
     const margin = pots.length ? Math.min(...pots.map(event => event.data.margin)) : 0;
-    if (pots.length === 2 && !scratch) {
+    if (pots.length === 2 && cueOnTable) {
       const pattern = events.filter(event => event.type !== 'stop').map(event =>
         event.type === 'pocket' ? event.ids[0] + '>' + event.pocket : event.ids.join('+')
       ).join(' / ');
@@ -118,7 +118,7 @@ export function solve(state, opts = {}) {
       candidates.sort(compare);
       if (candidates.length > 12) candidates.pop();
     }
-    if (!scratch && (pots.length || touched === 2)) {
+    if (cueOnTable && (pots.length || touched === 2)) {
       const bucket = Math.round(angle / angleStep) + '/' + Math.round(speed / speedStep);
       const entry = { angle, speed, rank: 3 * pots.length + touched + margin };
       if ((promising.get(bucket)?.rank ?? 0) < entry.rank) promising.set(bucket, entry);
@@ -129,21 +129,7 @@ export function solve(state, opts = {}) {
   for (let speed = speedStep; speed < maxSpeed; speed += speedStep) {
     if (speed >= minSpeed) speeds.push(speed);
   }
-  // A legal first impact must occur before the cue rebounds. Only sweep angles
-  // whose straight ray intersects one of the stationary object balls.
-  const windows = objects.map(ball => {
-    const dx = ball.x - cue.x;
-    const dy = ball.y - cue.y;
-    return { center: Math.atan2(dy, dx), half: Math.asin(Math.min(1, 2 * TABLE.R / Math.hypot(dx, dy))) };
-  });
-  const angles = aimingAngles(cue, objects);
-  for (const { center, half } of windows) {
-    const divisions = Math.max(1, Math.ceil(2 * half / angleStep));
-    for (let i = 0; i <= divisions; i++) angles.push(center - half + 2 * half * i / divisions);
-  }
-  for (const angle of angles) {
-    if (!windows.some(({ center, half }) =>
-      Math.abs(Math.atan2(Math.sin(angle - center), Math.cos(angle - center))) <= half + 1e-9)) continue;
+  for (const angle of firstContactAngles(cue, objects, angleStep)) {
     for (const speed of speeds) evaluate(angle, speed);
   }
 
@@ -166,10 +152,5 @@ export function solve(state, opts = {}) {
   }
 
   if (candidates.length) return { success: true, best: candidates[0], candidates, reason: null, stats };
-  if (!madeContact) return failure('blocked');
-  if (objects.some(ball => Math.min(ball.x, TABLE.L - ball.x, ball.y, TABLE.W - ball.y) <= TABLE.R + 1e-9)) {
-    return failure('cushion_frozen');
-  }
-  if (pottedOne && !reachedBoth && cleanFirstPot && consistentRightAngle) return failure('ninety_degree_rule');
   return failure('not_found');
 }
