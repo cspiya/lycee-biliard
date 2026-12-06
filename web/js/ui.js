@@ -6,7 +6,8 @@ if (typeof document === 'undefined') {
   self.addEventListener('message', async ({ data }) => {
     try {
       const { solve } = await import('./solver.js');
-      self.postMessage({ result: solve(data, {}) });
+      const { state, maxSpeed } = data;
+      self.postMessage({ result: solve(state, { maxSpeed }) });
     } catch (error) {
       self.postMessage({ error: error.message });
     }
@@ -22,6 +23,7 @@ function start() {
   const toDegrees = radians => radians * 180 / Math.PI;
   const contact = { x: L / 2, y: W - .25 };
   const secondDirection = Math.atan2(W - contact.y, .30);
+  const defaultSpeedCap = Number(byId('speed').max);
   const presets = {
     solvable: {
       angle: 45, speed: 1.15,
@@ -32,12 +34,11 @@ function start() {
       ]
     },
     impossible: {
-      angle: 0, speed: .6,
+      angle: 0, speed: .75, maxSpeed: .75,
       balls: [
-        // The bottom middle pocket intercepts every legal first-contact ray.
-        { id: 'cue', x: L / 2 - .057, y: R },
-        { id: 'b1', x: L / 2 + .057, y: R },
-        { id: 'b2', x: L / 2 + .125, y: R }
+        { id: 'cue', x: .30, y: W / 2 },
+        { id: 'b1', x: L / 2, y: W / 2 },
+        { id: 'b2', x: L - .30, y: W / 2 }
       ]
     }
   };
@@ -136,9 +137,8 @@ function start() {
     const element = byId('verdict');
     const messages = [solverVerdict, verdict].filter(Boolean);
     element.dataset.success = String(messages.some(message => message.success));
-    element.replaceChildren(...messages.map(({ key, reason, evaluated }) => {
+    element.replaceChildren(...messages.map(({ key, evaluated }) => {
       const text = [t(key)];
-      if (reason) text.push(t(reason));
       if (Number.isFinite(evaluated)) text.push(t('evaluated') + ' · ' + number(evaluated, 0));
       const line = document.createElement('span');
       line.textContent = text.join(' ');
@@ -171,6 +171,7 @@ function start() {
     preset.value = name;
     preset.querySelector('[value="custom"]').hidden = true;
     balls = layout.balls.map(ball => ({ ...ball }));
+    speedRange.max = layout.maxSpeed ?? defaultSpeedCap;
     applySettings(layout.angle, layout.speed);
     solverVerdict = null;
     solverEvents = [];
@@ -188,6 +189,7 @@ function start() {
     balls = balls.map(ball => ball.id === id ? { id, x, y } : ball);
     preset.querySelector('[value="custom"]').hidden = false;
     preset.value = 'custom';
+    speedRange.max = defaultSpeedCap;
     solverVerdict = null;
     solverEvents = [];
     renderEvents();
@@ -213,11 +215,14 @@ function start() {
 
   function finishShot() {
     const { events, final } = simulation;
-    const first = events.find(event => event.ids.includes('cue') &&
-      ['ball', 'cushion', 'pocket'].includes(event.type));
+    const first = events.find(event => event.type === 'ball');
+    const cue = final.balls.find(ball => ball.id === 'cue');
     const potted = id => final.balls.some(ball => ball.id === id && ball.potted);
-    if (potted('cue')) verdict = { key: 'scratched' };
-    else if (first?.type !== 'ball') verdict = { key: 'firstContact' };
+    if (cue.potted) verdict = { key: 'scratched' };
+    else if (!(cue.x >= 0 && cue.x <= L && cue.y >= 0 && cue.y <= W)) verdict = { key: 'cueOffTable' };
+    else if (!first?.ids.includes('cue') || !first.ids.some(id => id === 'b1' || id === 'b2')) {
+      verdict = { key: 'firstContact' };
+    }
     else if (potted('b1') && potted('b2')) verdict = { key: 'won', success: true };
     else verdict = { key: 'missed' };
     showVerdict();
@@ -283,10 +288,8 @@ function start() {
         solverEvents = result.best.events;
         solverVerdict = { key: 'found', evaluated: result.stats?.evaluated, success: true };
       } else if (result) {
-        const pocketBlocksFirstContact = preset.value === 'impossible' && result.reason === 'blocked';
         solverVerdict = {
-          key: 'noSolution',
-          reason: pocketBlocksFirstContact ? 'pocketBlocked' : result.reason || 'not_found',
+          key: result.reason || 'not_found',
           evaluated: result.stats?.evaluated
         };
       } else {
@@ -302,7 +305,7 @@ function start() {
       worker = new Worker(import.meta.url, { type: 'module' });
       worker.onmessage = ({ data }) => settle(data.result);
       worker.onerror = () => settle(null);
-      worker.postMessage(createState(balls));
+      worker.postMessage({ state: createState(balls), maxSpeed: Number(speedRange.max) });
     } catch {
       settle(null);
     }

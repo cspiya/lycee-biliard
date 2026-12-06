@@ -225,15 +225,11 @@ export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = 
       select(move.stop, 3, { type: 'stop', ball });
       for (const rail of rails) {
         const component = move[rail.axis];
-        if (component * rail.outward <= EPS) continue;
-        const length = (rail.line - ball[rail.axis]) / component;
-        if (length < -EPS) continue;
-        const time = travelTime(length, move.speed, deceleration);
-        if (time > horizon + EPS) continue;
-        const x = ball.x + move.x * length;
-        const y = ball.y + move.y * length;
-        if (TABLE.pockets.some(pocket => Math.hypot(x - pocket.x, y - pocket.y) <= pocket.rc + R)) continue;
-        select(time, 2, { type: 'cushion', ball, rail });
+        if (component * rail.outward <= 0) continue;
+        const length = Math.max(0, (rail.line - ball[rail.axis]) / component);
+        // A pocket entry wins any tie with the cushion. Outside the capture
+        // circle the mouth jaw reflects the ball like the rest of the rail.
+        select(travelTime(length, move.speed, deceleration), 2, { type: 'cushion', ball, rail });
       }
     }
 
@@ -300,5 +296,10 @@ export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = 
     if (!next || final.t >= end) break;
   }
   if (recording && frames.at(-1).t < final.t) frames.push(frame());
+  for (const ball of balls) {
+    if (!ball.potted && !(ball.x >= -EPS && ball.x <= L + EPS && ball.y >= -EPS && ball.y <= W + EPS)) {
+      throw new Error('Ball left the table: ' + ball.id);
+    }
+  }
   return { frames, events, final };
 }

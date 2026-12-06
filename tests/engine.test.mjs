@@ -60,15 +60,43 @@ test('friction stops a ball at the analytic distance and time', () => {
   near(result.frames.at(-1).t, result.final.t);
 });
 
-test('a side pocket can capture a ball after it crosses the cushion line through the mouth', () => {
-  const state = createState([{ id: 'cue', x: TABLE.L / 2 + 0.055, y: 0.25 }]);
+test('a side pocket captures a ball that reaches its circle before the cushion line', () => {
+  const state = createState([{ id: 'cue', x: TABLE.L / 2 + 0.05, y: 0.25 }]);
   const result = simulate(shoot(state, -Math.PI / 2, 1), { dt: 0.5 });
   assert.deepEqual(result.events.map(event => event.type), ['pocket']);
   assert.equal(result.events[0].pocket, 'bottom-middle');
   const ball = result.final.balls[0];
   assert.equal(ball.potted, true);
-  assert.ok(ball.y < TABLE.R);
+  assert.ok(ball.y > TABLE.R);
   near(Math.hypot(ball.x - TABLE.L / 2, ball.y), 0.06);
+});
+
+function assertOnTable(ball) {
+  assert.equal(ball.potted, false);
+  assert.ok(ball.x >= 0 && ball.x <= TABLE.L);
+  assert.ok(ball.y >= 0 && ball.y <= TABLE.W);
+}
+
+test('a cue ball that misses the bottom-middle capture circle rebounds at the jaw', () => {
+  const state = createState([{ id: 'cue', x: 1.340, y: 0.250 }]);
+  const result = simulate(shoot(state, -Math.PI / 2, 1));
+  assert.equal(result.events[0].type, 'cushion');
+  assert.equal(result.events[0].data.rail, 'bottom');
+  assertOnTable(result.final.balls[0]);
+});
+
+test('a double pot with a top pocket-mouth miss leaves the cue on the table', () => {
+  const state = createState([
+    { id: 'cue', x: 0.987157287525381, y: 0.782842712474619 },
+    { id: 'b1', x: 1.27, y: 0.44285 },
+    { id: 'b2', x: 1.780597779607492, y: 0.4699271165795223 },
+  ]);
+  const { events, final } = simulate(shoot(state, -Math.PI / 4, 3.25));
+  assert.deepEqual(events.filter(event => event.type === 'pocket').map(event => event.ids[0]), ['b1', 'b2']);
+  const rebound = events.find(event => event.type === 'cushion');
+  assert.deepEqual(rebound.ids, ['cue']);
+  assert.equal(rebound.data.rail, 'top');
+  assertOnTable(final.balls[0]);
 });
 
 test('two moving balls collide at finite-radius contact even with a large dt', () => {
@@ -107,9 +135,49 @@ test('the solver finds a verified two-pocket shot', () => {
   assert.deepEqual(replay.final.balls.map(ball => ball.potted), [false, true, true]);
 });
 
+test('the solver finds a top-cushion-first route on the reviewer layout', () => {
+  const cornerDistance = Math.hypot(0.54, 0.5);
+  const state = createState([
+    { id: 'cue', x: 0.39478205367551006, y: 1.0927661707505667 },
+    { id: 'b1', x: 1.27, y: 0.5 - 2 * TABLE.R },
+    { id: 'b2', x: 2 + 2 * TABLE.R * 0.54 / cornerDistance, y: 0.5 - TABLE.R / cornerDistance },
+  ]);
+  const speed = 1.3227685283110455;
+  const referenceAngle = 48.012787504183336 * Math.PI / 180;
+  const solution = solve(state, { maxSpeed: speed, speedStep: 1 });
+  assert.equal(solution.success, true);
+  const bank = solution.candidates.find(candidate => candidate.events[0].data?.rail === 'top');
+  assert.ok(bank);
+  for (const shot of [shoot(state, referenceAngle, speed), shoot(state, bank.angle, bank.speed)]) {
+    const { events, final } = simulate(shot);
+    assert.equal(events[0].type, 'cushion');
+    assert.equal(events[0].data.rail, 'top');
+    assert.deepEqual(events.find(event => event.type === 'ball').ids, ['cue', 'b1']);
+    assert.deepEqual(events.filter(event => event.type === 'pocket').map(event => event.ids[0]), ['b1', 'b2']);
+    assertOnTable(final.balls[0]);
+  }
+});
+
+test('an inconclusive search does not diagnose a rail-touching object as frozen', () => {
+  const state = createState([
+    { id: 'cue', x: 0.30, y: TABLE.W / 2 },
+    { id: 'b1', x: TABLE.L / 2, y: TABLE.R },
+    { id: 'b2', x: TABLE.L - 0.30, y: TABLE.W / 2 },
+  ]);
+  const solution = solve(state, { tMax: 0.01 });
+  assert.ok(solution.stats.evaluated > 0);
+  assert.equal(solution.reason, 'not_found');
+});
+
 test('the solver diagnoses an impossible shot under a speed cap', () => {
-  const solution = solve(doublePotLayout(), { maxSpeed: 0.5 });
+  const state = createState([
+    { id: 'cue', x: 0.30, y: TABLE.W / 2 },
+    { id: 'b1', x: TABLE.L / 2, y: TABLE.W / 2 },
+    { id: 'b2', x: TABLE.L - 0.30, y: TABLE.W / 2 },
+  ]);
+  const solution = solve(state, { maxSpeed: 0.75 });
   assert.equal(solution.success, false);
   assert.equal(solution.best, null);
   assert.equal(solution.reason, 'speed_limit');
+  assert.equal(solution.stats.evaluated, 0);
 });
