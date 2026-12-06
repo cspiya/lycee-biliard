@@ -23,7 +23,12 @@ li+li{margin-top:.34em}
 .grid{display:grid;grid-template-columns:1.1fr 1fr;gap:1em;align-items:center}
 .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:.7em}
 .card,.formula{border:1px solid var(--line);border-radius:.65em;padding:.55em .75em;background:#0d211d}
-#projet{font-size:clamp(12px,calc(1.35 * var(--unit)),19px)}
+.build-slide{font-size:clamp(14px,calc(1.55 * var(--unit)),22px)}
+.build-figure{min-width:0}
+.build-diagram rect{fill:none;stroke:var(--line);stroke-width:1.5}
+.build-diagram text{font-size:14px}
+.tree-line{fill:none;stroke:var(--line);stroke-width:1.5}
+.build-diagram .tree-path{font-family:monospace;fill:var(--mint)}
 .card strong{display:block;color:var(--mint)}
 .formula{font-variant-numeric:tabular-nums;color:var(--gold);font-size:1.12em}
 .note,figcaption{color:var(--muted);font-size:.78em}
@@ -52,16 +57,16 @@ output{min-width:4.8ch;text-align:center;font-variant-numeric:tabular-nums}
 .table-wrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 td,th{text-align:left;padding:.24em .5em;border-bottom:1px solid var(--line)}
-@media (max-width:740px){main{display:block;padding:.5rem .5rem 4.4rem}.slide{width:100%;min-height:calc(100svh - 5rem);aspect-ratio:auto;padding:1.2rem;gap:.85em}.grid,.cards{grid-template-columns:1fr}#projet{font-size:1rem}svg{max-height:32vh}h1{font-size:3em}}
+@media (max-width:740px){main{display:block;padding:.5rem .5rem 4.4rem}.slide{width:100%;min-height:calc(100svh - 5rem);aspect-ratio:auto;padding:1.2rem;gap:.85em}.grid,.cards{grid-template-columns:1fr}.build-slide{font-size:1rem}.build-figure{overflow-x:auto}.build-figure .build-diagram{min-width:650px;max-height:none}svg{max-height:32vh}h1{font-size:3em}}
 @page{size:320mm 180mm;margin:0}
 @media print{
 :root{color-scheme:light;--ink:#111;--muted:#34433b;--line:#777;--mint:#075639;--gold:#694000;--blue:#214c85}
 body,main{display:block;margin:0;padding:0;background:#fff}
 .slide,.slide[hidden]{display:flex;width:320mm;height:180mm;min-height:0;aspect-ratio:16/9;border:0;border-radius:0;padding:12mm 15mm;background:#fff;font-size:18pt;break-after:page;break-inside:avoid}
-#projet{font-size:14pt}
+.build-slide{font-size:16pt}
 .slide:last-child{break-after:auto}
 .grid{grid-template-columns:1.1fr 1fr}.cards{grid-template-columns:repeat(2,1fr)}
-svg{max-height:85mm}.table-cloth{fill:#edf7f1}.card,.formula{background:#fff}.cue{fill:#fff;stroke:#444}
+.build-diagram{max-height:76mm}svg{max-height:85mm}.table-cloth{fill:#edf7f1}.card,.formula{background:#fff}.cue{fill:#fff;stroke:#444}
 nav{display:none}.demo{background:#fff;color:#075639}
 }
 </style>
@@ -336,25 +341,181 @@ nav{display:none}.demo{background:#fff;color:#075639}
 
 <section class="slide" id="angles-de-visee">
   <h2 data-en-html="Which angles lead to the pocket?">Quels angles mènent à la poche ?</h2>
-  <p class="lead" data-en-html="To enter a side pocket, the ball must approach at an angle of about 16.6° or more to the cushion.">Pour entrer dans une poche centrale, la bille doit arriver à environ 16,6° ou plus de la bande.</p>
+  <p class="lead" data-en-html="For a side pocket, the minimum angle to the cushion is about 16.6° on the pool tables and 19.47° on the 12 ft snooker table.">Pour une poche centrale, l’angle minimal par rapport à la bande est d’environ 16,6° sur les tables de pool et de 19,47° sur la table de snooker de 12 pieds.</p>
   <p data-en-html="For an opening of width &lt;i&gt;w&lt;/i&gt; and a ball of radius &lt;i&gt;R&lt;/i&gt;, the jaw on the approach side needs a clearance of &lt;i&gt;R&lt;/i&gt; / sin &lt;i&gt;α&lt;/i&gt; along the opening. The other jaw needs &lt;i&gt;R&lt;/i&gt;. The minimum angle is arcsin(&lt;i&gt;R&lt;/i&gt; / (&lt;i&gt;w&lt;/i&gt; − &lt;i&gt;R&lt;/i&gt;)).">Pour une ouverture de largeur <i>w</i> et une bille de rayon <i>R</i>, la mâchoire du côté de l'approche exige une marge de <i>R</i> / sin <i>α</i> le long de l'ouverture. L'autre exige une marge de <i>R</i>. L'angle minimal est arcsin(<i>R</i> / (<i>w</i> − <i>R</i>)).</p>
   <p data-en-html="Turn on &lt;strong&gt;Acceptance angles&lt;/strong&gt; and choose a ball and a pocket. Green marks the potting directions verified by the engine. The arc behind the object ball shows where to place the cue ball’s centre at impact and turns green where the cue ball can reach that point directly.">Activez <strong>Angles de visée</strong> et choisissez une bille puis une poche. Le vert indique les directions d'empochage vérifiées par le moteur. L'arc derrière la bille objet montre où placer le centre de la blanche à l'impact et passe au vert quand la blanche peut y arriver directement.</p>
 </section>
 
-<section class="slide" id="projet">
-  <h2 data-en-html="How the project was made">Comment le projet a été réalisé</h2>
-  <p class="note" data-en-html="Summary at the end of R16. Later rounds appear in the &lt;a href=&quot;../process/index.html&quot; data-local-link=&quot;../process/index.html&quot;&gt;project records&lt;/a&gt;.">Bilan à la fin du tour R16. Les tours suivants figurent dans les <a href="../process/index.html" data-local-link="../process/index.html">archives du projet</a>.</p>
+<section class="slide build-slide" id="architecture">
+  <h2 data-en-html="How it is built">Comment l’application est construite</h2>
+  <figure class="build-figure" tabindex="0">
+    <svg class="build-diagram" viewBox="0 0 780 263" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Flux des données entre le placement, le moteur, les vues, le solveur et l’interface" data-en-label="Data flow between layout, engine, views, solver and UI">
+      <rect x="8" y="8" width="220" height="62" rx="10"/>
+      <text x="118" y="33.5" text-anchor="middle" data-en-html="Layout → state">Placement → état</text>
+      <text x="118" y="54.5" text-anchor="middle" data-en-html="layout.js">layout.js</text>
+      <rect x="280" y="8" width="220" height="62" rx="10"/>
+      <text x="390" y="33.5" text-anchor="middle" data-en-html="Engine → simulate()">Moteur → simulate()</text>
+      <text x="390" y="54.5" text-anchor="middle" data-en-html="physics.js">physics.js</text>
+      <rect x="552" y="8" width="220" height="62" rx="10"/>
+      <text x="662" y="44" text-anchor="middle" data-en-html="Frames and events">Images et événements</text>
+      <rect x="552" y="101" width="220" height="62" rx="10"/>
+      <text x="662" y="137" text-anchor="middle" data-en-html="2D / 3D views">Vues 2D / 3D</text>
+      <rect x="280" y="101" width="220" height="62" rx="10"/>
+      <text x="390" y="126.5" text-anchor="middle" data-en-html="Acceptance overlay">Angles de visée</text>
+      <text x="390" y="147.5" text-anchor="middle" data-en-html="acceptance.js">acceptance.js</text>
+      <rect x="8" y="193" width="220" height="62" rx="10"/>
+      <text x="118" y="218.5" text-anchor="middle" data-en-html="Solver → solve()">Solveur → solve()</text>
+      <text x="118" y="239.5" text-anchor="middle" data-en-html="solver.js">solver.js</text>
+      <rect x="280" y="193" width="220" height="62" rx="10"/>
+      <text x="390" y="229" text-anchor="middle" data-en-html="Shot families">Familles de tirs</text>
+      <rect x="552" y="193" width="220" height="62" rx="10"/>
+      <text x="662" y="218.5" text-anchor="middle" data-en-html="UI">Interface</text>
+      <text x="662" y="239.5" text-anchor="middle" data-en-html="ui.js">ui.js</text>
+      <path class="track" d="M228 39H280"/>
+      <path class="track" d="M500 39H552"/>
+      <path class="track" d="M662 70V101"/>
+      <path class="track" d="M118 70V193"/>
+      <path class="track" d="M228 224H280"/>
+      <path class="track" d="M500 224H552"/>
+      <path class="track" d="M390 70V101"/>
+      <path class="track" d="M500 132H552"/>
+      <path class="track" d="M228 193L280 70"/>
+    </svg>
+  </figure>
+  <p class="note" data-en-html="&lt;code&gt;tables.js&lt;/code&gt; defines the tables. &lt;code&gt;table-geometry.js&lt;/code&gt; supplies shared rendering geometry. Simulation frames feed &lt;code&gt;view2d.js&lt;/code&gt; (Canvas 2D) and &lt;code&gt;view3d.js&lt;/code&gt; (Three.js with &lt;code&gt;table-geometry3d.js&lt;/code&gt;)."><code>tables.js</code> définit les tables. <code>table-geometry.js</code> fournit la géométrie de rendu commune. Les images de simulation alimentent <code>view2d.js</code> (Canvas 2D) et <code>view3d.js</code> (Three.js avec <code>table-geometry3d.js</code>).</p>
+  <p class="note" data-en-html="&lt;code&gt;ui.js&lt;/code&gt; also displays events and drives the solver worker. &lt;code&gt;i18n.js&lt;/code&gt; translates the simulator and &lt;code&gt;assets/lang.js&lt;/code&gt; shares the site language. &lt;code&gt;node --test&lt;/code&gt; runs the suite in &lt;code&gt;tests/&lt;/code&gt;."><code>ui.js</code> affiche aussi les événements et pilote le Worker du solveur. <code>i18n.js</code> traduit le simulateur et <code>assets/lang.js</code> partage la langue du site. <code>node --test</code> exécute la suite dans <code>tests/</code>.</p>
+</section>
+
+<section class="slide build-slide" id="outils">
+  <p class="eyebrow" data-en-html="How it is built">Comment l’application est construite</p>
+  <h2 data-en-html="Development tools">Les outils de développement</h2>
+  <figure class="build-figure" tabindex="0">
+    <svg class="build-diagram" viewBox="0 0 780 175" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Claude pilote Codex dans le conteneur Anthropic. Le code est poussé sur GitHub et publié par Pages." data-en-label="Claude runs Codex in the Anthropic container. Code is pushed to GitHub and published by Pages.">
+      <rect x="8" y="8" width="240" height="62" rx="10"/>
+      <text x="128" y="33.5" text-anchor="middle" data-en-html="Claude desktop app">Application Claude</text>
+      <text x="128" y="54.5" text-anchor="middle" data-en-html="Project coordination">Coordination du projet</text>
+      <rect x="280" y="8" width="492" height="62" rx="10"/>
+      <text x="526" y="33.5" text-anchor="middle" data-en-html="Anthropic cloud container">Conteneur cloud Anthropic</text>
+      <text x="526" y="54.5" text-anchor="middle" data-en-html="Codex CLI · ChatGPT subscription">Codex CLI · abonnement ChatGPT</text>
+      <rect x="280" y="105" width="240" height="62" rx="10"/>
+      <text x="400" y="130.5" text-anchor="middle" data-en-html="cspiya/lycee-biliard">cspiya/lycee-biliard</text>
+      <text x="400" y="151.5" text-anchor="middle" data-en-html="GitHub · main">GitHub · main</text>
+      <rect x="552" y="105" width="220" height="62" rx="10"/>
+      <text x="662" y="130.5" text-anchor="middle" data-en-html="GitHub Pages">GitHub Pages</text>
+      <text x="662" y="151.5" text-anchor="middle" data-en-html="Automatic publishing">Publication automatique</text>
+      <path class="track" d="M248 39H280"/>
+      <path class="track" d="M400 70V105"/>
+      <path class="track" d="M520 136H552"/>
+    </svg>
+  </figure>
+  <p data-en-html="The Claude subscription had few usable tokens left. A coordinator Claude worked with the owner. A separate Claude thread wrote prompts, launched Codex in the container, merged and pushed changes.">L’abonnement Claude avait peu de jetons utilisables. Un Claude coordinateur échangeait avec le propriétaire. Un autre fil Claude rédigeait les prompts, lançait Codex dans le conteneur, fusionnait et poussait les changements.</p>
+  <p data-en-html="Codex wrote all deliverables as Maker and checked them as Reviewer.">Codex a assuré toute la rédaction des livrables en tant que Maker et leur vérification en tant que Reviewer.</p>
+  <p class="note"><a href="https://cspiya.github.io/lycee-biliard/">https://cspiya.github.io/lycee-biliard/</a></p>
+</section>
+
+<section class="slide build-slide" id="flux-de-travail">
+  <p class="eyebrow" data-en-html="How it is built">Comment l’application est construite</p>
+  <h2 data-en-html="From request to publication">De la demande à la publication</h2>
+  <figure class="build-figure" tabindex="0">
+    <svg class="build-diagram" viewBox="0 0 780 230" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Demande, réalisation, fusion, relecture et publication. Les corrections numérotées repartent au tour Maker suivant." data-en-label="Request, implementation, merge, review and publication. Numbered fixes go into the next Maker round.">
+      <rect x="8" y="8" width="164" height="57" rx="10"/>
+      <text x="90" y="41.5" text-anchor="middle" data-en-html="Owner request">Demande initiale</text>
+      <rect x="208" y="8" width="164" height="57" rx="10"/>
+      <text x="290" y="41.5" text-anchor="middle" data-en-html="Claude coordinator">Claude coordinateur</text>
+      <rect x="408" y="8" width="164" height="57" rx="10"/>
+      <text x="490" y="31" text-anchor="middle" data-en-html="Codex Maker">Codex Maker</text>
+      <text x="490" y="52" text-anchor="middle" data-en-html="One or more worktrees">1 ou plusieurs worktrees</text>
+      <rect x="608" y="8" width="164" height="57" rx="10"/>
+      <text x="690" y="41.5" text-anchor="middle" data-en-html="Merge">Fusion</text>
+      <rect x="608" y="88" width="164" height="57" rx="10"/>
+      <text x="690" y="121.5" text-anchor="middle" data-en-html="Codex Reviewer">Codex Reviewer</text>
+      <rect x="408" y="88" width="164" height="57" rx="10"/>
+      <text x="490" y="121.5" text-anchor="middle" data-en-html="Verdict">Verdict</text>
+      <rect x="8" y="88" width="364" height="57" rx="10"/>
+      <text x="190" y="121.5" text-anchor="middle" data-en-html="Numbered fixes → next Maker round">Corrections numérotées → tour Maker suivant</text>
+      <rect x="408" y="168" width="164" height="57" rx="10"/>
+      <text x="490" y="187" text-anchor="middle" data-en-html="Approved">Approuvé</text>
+      <text x="490" y="208" text-anchor="middle" data-en-html="Push to main">Push sur main</text>
+      <rect x="608" y="168" width="164" height="57" rx="10"/>
+      <text x="690" y="201.5" text-anchor="middle" data-en-html="GitHub Pages">GitHub Pages</text>
+      <path class="track" d="M172 37H208"/>
+      <path class="track" d="M372 37H408"/>
+      <path class="track" d="M572 37H608"/>
+      <path class="track" d="M690 65V88"/>
+      <path class="track" d="M608 117H572"/>
+      <path class="track" d="M408 117H372"/>
+      <path class="track" d="M290 88V77H490V65"/>
+      <path class="track" d="M490 145V168"/>
+      <path class="track" d="M572 197H608"/>
+    </svg>
+  </figure>
+  <p data-en-html="Each Maker receives a set of files to own. After the merge, the Reviewer checks the result and records a verdict in &lt;code&gt;process/reviews/&lt;/code&gt;. The next round’s prompt links to the fixes.">Chaque Maker reçoit un périmètre de fichiers. Après fusion, le Reviewer vérifie le résultat et consigne son verdict dans <code>process/reviews/</code>. Le prompt du tour suivant renvoie aux corrections.</p>
+</section>
+
+<section class="slide build-slide" id="depot">
+  <p class="eyebrow" data-en-html="How it is built">Comment l’application est construite</p>
+  <h2 data-en-html="Repository structure">Arborescence du dépôt</h2>
+  <figure class="build-figure" tabindex="0">
+    <svg class="build-diagram" viewBox="0 0 780 280" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Arborescence du dépôt" data-en-label="Repository tree">
+      <path class="tree-line" d="M10 12V264 M10 24H29 M10 54H29 M10 84H29 M10 114H29 M10 144H29 M10 174H29 M10 204H29 M10 234H29 M10 264H29"/>
+      <text class="tree-path" x="37" y="29">index.html + assets/</text>
+      <text x="253" y="29" data-en-html="Landing page and shared language">Accueil et langue commune</text>
+      <text class="tree-path" x="37" y="59">web/</text>
+      <text x="253" y="59" data-en-html="Simulator · index.html, css/, js/">Simulateur · index.html, css/, js/</text>
+      <text class="tree-path" x="37" y="89">tests/</text>
+      <text x="253" y="89" data-en-html="Node.js test suite">Suite Node.js</text>
+      <text class="tree-path" x="37" y="119">docs/en/ + docs/fr/</text>
+      <text x="253" y="119" data-en-html="Guides rendered by docs/*/index.html">Guides affichés par docs/*/index.html</text>
+      <text class="tree-path" x="37" y="149">presentation/</text>
+      <text x="253" y="149" data-en-html="Bilingual slide deck">Diaporama bilingue</text>
+      <text class="tree-path" x="37" y="179">process/</text>
+      <text x="253" y="179" data-en-html="prompts/, logs/, reviews/, notes/, runs.md, index.html">prompts/, logs/, reviews/, notes/, runs.md, index.html</text>
+      <text class="tree-path" x="37" y="209">README.md</text>
+      <text x="253" y="209" data-en-html="Project overview">Présentation du projet</text>
+      <text class="tree-path" x="37" y="239">.nojekyll</text>
+      <text x="253" y="239" data-en-html="Disables Jekyll on Pages">Désactive Jekyll sur Pages</text>
+      <text class="tree-path" x="37" y="269">package.json</text>
+      <text x="253" y="269" data-en-html="ES modules and test command">Modules ES et commande de test</text>
+    </svg>
+  </figure>
+</section>
+
+<section class="slide build-slide" id="projet">
+  <p class="eyebrow" data-en-html="How it is built">Comment l’application est construite</p>
+  <h2 data-en-html="Timeline and figures through R34">Chronologie et chiffres à la fin de R34</h2>
+  <p data-en-html="6 December 2026, about 2 h 24 min of elapsed time.">Le 6 décembre 2026, environ 2 h 24 min de temps écoulé.</p>
+  <figure class="build-figure" tabindex="0">
+    <svg class="build-diagram" viewBox="0 0 780 78" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Le 6 décembre 2026, du démarrage à 13 h 31 à la fin de R34 à 15 h 54 min 45 s UTC" data-en-label="On 6 December 2026, from the 13:31 start to the end of R34 at 15:54:45 UTC">
+      <rect x="8" y="8" width="220" height="62" rx="10"/>
+      <text x="118" y="33.5" text-anchor="middle" data-en-html="13:31 UTC">13:31 UTC</text>
+      <text x="118" y="54.5" text-anchor="middle" data-en-html="Project start">Démarrage</text>
+      <rect x="280" y="8" width="220" height="62" rx="10"/>
+      <text x="390" y="33.5" text-anchor="middle" data-en-html="13:59 UTC">13:59 UTC</text>
+      <text x="390" y="54.5" text-anchor="middle" data-en-html="First working version">Première version fonctionnelle</text>
+      <rect x="552" y="8" width="220" height="62" rx="10"/>
+      <text x="662" y="33.5" text-anchor="middle" data-en-html="15:54:45 UTC">15:54:45 UTC</text>
+      <text x="662" y="54.5" text-anchor="middle" data-en-html="End of R34">Fin de R34</text>
+      <path class="track" d="M228 39H280"/>
+      <path class="track" d="M500 39H552"/>
+    </svg>
+  </figure>
   <div class="cards">
-    <p class="card" data-en-html="&lt;strong&gt;About 70 min on 6 December 2026&lt;/strong&gt; Codex CLI setup and sign-in at 13:31 UTC. The first complete version was merged at 13:59 after R3. The R16 review finished at 14:40."><strong>Environ 70 min le 6 décembre 2026</strong> Installation de Codex CLI et connexion à 13 h 31 UTC. Première version complète fusionnée à 13 h 59 après R3. Fin de la relecture R16 à 14 h 40.</p>
-    <p class="card" data-en-html="&lt;strong&gt;Codex runs&lt;/strong&gt; 19 completed, 1 interrupted (R2 was waiting on &lt;code&gt;stdin&lt;/code&gt;). 9 Maker rounds (R1, R2, R3 with 4 Makers in parallel, R5 with 2, R7, R9, R11, R13, R15). 7 Reviewer rounds (R4, R6, R8, R10, R12, R14, R16)."><strong>Exécutions Codex</strong> 19 terminées, 1 interrompue (R2 attendait sur <code>stdin</code>). 9 tours Maker (R1, R2, R3 avec 4 Makers en parallèle, R5 avec 2, R7, R9, R11, R13, R15). 7 tours Reviewer (R4, R6, R8, R10, R12, R14, R16).</p>
-    <p class="card" data-en-html="&lt;strong&gt;18 changes requested&lt;/strong&gt; R4 (6), R6 (2), R8 (2), R10 (3, one superseded by the repository rename), R12 (1), R14 (3), R16 (1)."><strong>18 corrections demandées</strong> R4 (6), R6 (2), R8 (2), R10 (3, dont 1 devenue caduque après le renommage du dépôt), R12 (1), R14 (3), R16 (1).</p>
-    <p class="card" data-en-html="&lt;strong&gt;1,218,939 Codex tokens&lt;/strong&gt; Sum of the “tokens used” lines. Completed runs total 3,414 s (about 57 min). Parallel runs reduced elapsed time."><strong>1 218 939 jetons Codex</strong> Somme des lignes « tokens used ». Les exécutions terminées cumulent 3 414 s (environ 57 min). Le parallélisme réduit leur durée réelle.</p>
-    <p class="card" data-en-html="&lt;strong&gt;Claude and Codex&lt;/strong&gt; Claude’s token use was not measured precisely. Claude wrote the prompts, merged branches and ran Git commands. Codex wrote the code and text."><strong>Claude et Codex</strong> Jetons Claude non mesurés précisément. Claude a rédigé les prompts, fusionné les branches et exécuté les commandes Git. Codex a écrit tout le code et les textes.</p>
-    <p class="card" data-en-html="&lt;strong&gt;Instructions and review&lt;/strong&gt; Each Maker receives the shared contract, role, files and requested changes. The Reviewer issues an independent verdict and numbers the fixes in &lt;code&gt;process/reviews/&lt;/code&gt;. The next Maker receives a link to that review."><strong>Consignes et relecture</strong> Chaque Maker reçoit le contrat commun, son rôle, ses fichiers et ses modifications. Le Reviewer rend un verdict indépendant et numérote les corrections dans <code>process/reviews/</code>. Le Maker suivant reçoit le lien vers cette relecture.</p>
+    <p class="card" data-en-html="&lt;strong&gt;38 completed Codex runs&lt;/strong&gt; 14 Reviewer rounds. R2 was additionally aborted."><strong>38 exécutions Codex terminées</strong> 14 tours Reviewer. R2 a été interrompu en plus.</p>
+    <p class="card" data-en-html="&lt;strong&gt;2,752,264 Codex tokens&lt;/strong&gt; Claude token use had no precise measurement."><strong>2 752 264 jetons Codex</strong> Jetons Claude sans mesure précise.</p>
+    <p class="card" data-en-html="&lt;strong&gt;7,263 s of Codex agent time&lt;/strong&gt; About 2 h 1 min summed across runs. Parallel runs overlap."><strong>7 263 s de temps agent Codex</strong> Environ 2 h 1 min en cumul. Les exécutions parallèles se chevauchent.</p>
+    <p class="card" data-en-html="&lt;strong&gt;Run log&lt;/strong&gt; &lt;a href=&quot;../process/runs.md&quot;&gt;process/runs.md&lt;/a&gt;"><strong>Journal des exécutions</strong> <a href="../process/runs.md">process/runs.md</a></p>
   </div>
-  <p data-en-html="R23 updated the table to WPA dimensions and recalculated the examples. R24 independently reviewed these changes.">R23 a mis la géométrie de la table aux dimensions WPA et recalculé les exemples. R24 a relu ces modifications de manière indépendante.</p>
-  <p data-en-html="R25 added acceptance angles and the ghost-ball arc to the overhead view.">R25 a ajouté les angles de visée et l'arc de la bille fantôme à la vue de dessus.</p>
-  <p class="note" data-en-html="Prompt excerpts. “Implement the engine exactly per the interface.” (&lt;a href=&quot;../process/prompts/R3-engine-maker.md&quot;&gt;Maker R3&lt;/a&gt;) and “then a numbered list of required fixes, each with file, problem, and concrete fix” (&lt;a href=&quot;../process/prompts/R4-reviewer.md&quot;&gt;Reviewer R4&lt;/a&gt;).">Extraits des prompts. « Implement the engine exactly per the interface. » (<a href="../process/prompts/R3-engine-maker.md">Maker R3</a>) et « then a numbered list of required fixes, each with file, problem, and concrete fix » (<a href="../process/prompts/R4-reviewer.md">Reviewer R4</a>).</p>
+</section>
+
+<section class="slide build-slide" id="jalons">
+  <p class="eyebrow" data-en-html="How it is built">Comment l’application est construite</p>
+  <h2 data-en-html="Main milestones">Les principaux jalons</h2>
+  <div class="cards">
+    <p class="card" data-en-html="&lt;strong&gt;R1 to R18&lt;/strong&gt; Design in R1, four parallel Makers in R3, review and fixes from R4 to R18 through first approval. Repository moved for privacy."><strong>R1 à R18</strong> Conception en R1, quatre Makers en parallèle en R3, cycles de correction de R4 à R18 jusqu’au premier accord. Migration du dépôt pour préserver la confidentialité.</p>
+    <p class="card" data-en-html="&lt;strong&gt;R19 to R25&lt;/strong&gt; English landing page and random placement in R19 to R22. WPA table in R23, acceptance angles in R25."><strong>R19 à R25</strong> Accueil en anglais et placement aléatoire de R19 à R22. Table WPA en R23, angles de visée en R25.</p>
+    <p class="card" data-en-html="&lt;strong&gt;R26 to R31&lt;/strong&gt; Table types and 3D pockets in R26, landing redesign and shared language in R27, round pockets in R29 and R30, solution families in R31."><strong>R26 à R31</strong> Types de table et poches 3D en R26, nouvel accueil et langue commune en R27, poches rondes en R29 et R30, familles de solutions en R31.</p>
+    <p class="card" data-en-html="&lt;strong&gt;R32 to R35&lt;/strong&gt; Reviews and fixes for rendering, solver tolerances and explanations. &lt;a href=&quot;../process/index.html&quot;&gt;Project records&lt;/a&gt;"><strong>R32 à R35</strong> Relectures et corrections du rendu, des marges du solveur et des explications. <a href="../process/index.html">Archives du projet</a></p>
+  </div>
 </section>
 
 <section class="slide" id="conclusion">
@@ -439,6 +600,7 @@ nav{display:none}.demo{background:#fff;color:#075639}
   });
   document.addEventListener('keydown', event => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.target?.matches?.('.build-figure') && ['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
     const target = {
       ArrowLeft: current - 1,
       ArrowUp: current - 1,
