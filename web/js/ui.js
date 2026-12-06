@@ -64,7 +64,7 @@ function start() {
   let solverEvents = [];
   let time = 0;
 
-  const top = createTopView(byId('table-2d'), { onMove: moveBall, canDrag: () => !animation && !worker && !simulation });
+  const top = createTopView(byId('table-2d'), { onMove: moveBall, canDrag: () => !animation && !worker });
 
   for (const button of cameraButtons) {
     button.disabled = true;
@@ -193,6 +193,7 @@ function start() {
     y = Math.min(W - R, Math.max(R, y));
     if (pockets.some(pocket => Math.hypot(x - pocket.x, y - pocket.y) <= pocket.rc)) return;
     if (balls.some(ball => ball.id !== id && Math.hypot(x - ball.x, y - ball.y) < 2 * R)) return;
+    clearRun();
     balls = balls.map(ball => ball.id === id ? { id, x, y } : ball);
     preset.querySelector('[value="custom"]').hidden = false;
     preset.value = 'custom';
@@ -257,8 +258,9 @@ function start() {
     if (time < end) animation.id = requestAnimationFrame(play);
     else {
       animation = null;
-      draw(simulation.final.balls);
       finishShot();
+      time = 0;
+      preview();
     }
   }
 

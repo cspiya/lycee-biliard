@@ -94,7 +94,7 @@ Le solveur explore des trajets directs et des trajets avec un rebond sur une ban
 
 ### Limites connues
 
-Le modèle détecte et rejette les contacts simultanés qui impliquent une même bille. Cela inclut une bille qui heurte deux autres billes, qui heurte une autre bille et une bande, qui touche deux bandes ou qui entre dans une poche ou sort de la table au moment d'un autre contact impliquant cette bille. Le moteur regroupe les contacts à 1 ns ($10^{-9}$ s) ou moins du premier et s'arrête à cet instant avant d'appliquer les impulsions ou de retirer des billes. L'interface signale l'arrêt sur un événement `simultaneous` qui contient les identifiants des billes concernées dans l'ordre alphabétique, et le solveur écarte le tir. Les contacts qui concernent des billes distinctes peuvent être traités indépendamment.
+Le modèle détecte et rejette les contacts simultanés qui impliquent une même bille. Cela inclut une bille qui heurte deux autres billes, qui heurte une autre bille et une bande, qui touche deux bandes ou qui entre dans une poche ou sort de la table au moment d'un autre contact impliquant cette bille. Le moteur regroupe les contacts à 1 ns ($10^{-9}$ s) ou moins du premier et s'arrête à cet instant avant d'appliquer les impulsions ou de retirer des billes. L'interface signale l'arrêt sur un événement `simultaneous` qui contient les identifiants des billes concernées dans l'ordre alphabétique, et le solveur écarte le tir. Les contacts qui concernent des billes distinctes peuvent être traités indépendamment. Le moteur rejette aussi toute impulsion qui pousserait une bille contre une bande pleine ou une autre bille qu'elle touche déjà. Une impulsion qui sépare des corps en contact peut être appliquée normalement.
 
 ## Navigateur et tests
 
@@ -113,10 +113,12 @@ Claude (Anthropic) a coordonné le projet et défini l’interface commune. Code
 7. **R7.** Un Maker a apporté les deux corrections du tour R6.
 8. **R8.** Le Reviewer a demandé deux corrections, sur les tirs encore en cours à la limite de temps et l'énergie emportée par les billes sorties de table.
 9. **R9.** Un Maker a apporté les deux corrections du tour R8.
-10. **R10.** Le Reviewer a demandé trois corrections. La demande de changer le chemin de publication est devenue caduque après le renommage du dépôt en `lycee-biliard` pour préserver la confidentialité.
+10. **R10.** Le Reviewer a demandé trois corrections. La demande de changer le chemin de publication est devenue caduque après la migration du dépôt vers `lycee-biliard` pour préserver la confidentialité. Toutes les branches et l’historique des commits ont été conservés.
 11. **R11.** Un Maker a traité les deux points restants du tour R10 en détectant et signalant les chocs simultanés et en actualisant l'historique du projet et l'index des archives.
 12. **R12.** Le Reviewer a montré qu'un choc entre billes et un choc contre une bande impliquant la blanche étaient traités séparément au même instant.
 13. **R13.** Un Maker a étendu la détection aux contacts simultanés impliquant une même bille, ajouté un test de non-régression pour le tir du Reviewer et actualisé les messages du simulateur, les guides et les diapositives.
+14. **R14.** Le Reviewer a demandé trois corrections sur les impulsions vers des contacts existants, les angles de coupe lors de chocs entre billes en mouvement et la modification de la disposition après la lecture.
+15. **R15.** Un Maker a ajouté le contrôle des impulsions et les tests de non-régression, limité l'affichage de l'angle de coupe aux chocs sur une bille immobile et rétabli la disposition de départ modifiable après la lecture.
 
 Les archives regroupent les prompts exacts, les relectures et le journal qui indique la durée et le nombre de jetons de chaque exécution de Codex. [Archives du projet](../../process/index.html)
 

@@ -146,6 +146,35 @@ function velocity(ball) {
   return { vx: ball.vx, vy: ball.vy, speed: Math.hypot(ball.vx, ball.vy) };
 }
 
+function inPocketMouth(x, y) {
+  return TABLE.pockets.some(pocket => Math.hypot(x - pocket.x, y - pocket.y) < pocket.rc + R);
+}
+
+function impulseConflicts(balls, changes) {
+  const ids = new Set();
+  for (const [original, ball] of changes) {
+    for (const rail of rails) {
+      if (Math.abs(ball[rail.axis] - rail.line) <= EPS
+          && ball['v' + rail.axis] * rail.outward > EPS
+          && !inPocketMouth(ball.x, ball.y)) {
+        ids.add(ball.id);
+      }
+    }
+    for (const other of balls) {
+      if (other === original || other.potted || other.out) continue;
+      const target = changes.get(other) ?? other;
+      const x = target.x - ball.x;
+      const y = target.y - ball.y;
+      if (Math.hypot(x, y) <= DIAMETER + EPS
+          && x * (ball.vx - target.vx) + y * (ball.vy - target.vy) > EPS) {
+        ids.add(ball.id);
+        ids.add(other.id);
+      }
+    }
+  }
+  return ids;
+}
+
 function resolve(event, t) {
   const { type, ball, other, pocket, rail } = event;
   const result = { t, type, ids: other ? [ball.id, other.id] : [ball.id] };
@@ -156,9 +185,6 @@ function resolve(event, t) {
     const impulse = (ball.vx - other.vx) * x + (ball.vy - other.vy) * y;
     if (!(impulse > EPS)) return null;
     const before = [velocity(ball), velocity(other)];
-    const striker = before[0].speed ? 0 : 1;
-    const incoming = before[striker];
-    const projection = (incoming.vx * x + incoming.vy * y) * (striker === 0 ? 1 : -1);
     ball.vx -= impulse * x;
     ball.vy -= impulse * y;
     other.vx += impulse * x;
@@ -168,9 +194,14 @@ function resolve(event, t) {
     }
     result.data = {
       normal: { x, y }, before, after: [velocity(ball), velocity(other)],
-      cutAngle: Math.acos(Math.max(-1, Math.min(1, projection / incoming.speed))),
       positions: [{ x: ball.x, y: ball.y }, { x: other.x, y: other.y }],
     };
+    if (before.some(member => member.speed === 0)) {
+      const striker = before[0].speed ? 0 : 1;
+      const incoming = before[striker];
+      const projection = (incoming.vx * x + incoming.vy * y) * (striker === 0 ? 1 : -1);
+      result.data.cutAngle = Math.acos(Math.max(-1, Math.min(1, projection / incoming.speed)));
+    }
   } else if (type === 'cushion') {
     const before = velocity(ball);
     ball[rail.axis] = rail.line;
@@ -257,8 +288,7 @@ export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = 
         if (length < -EPS) continue;
         const x = ball.x + Math.max(0, length) * move.x;
         const y = ball.y + Math.max(0, length) * move.y;
-        const inMouth = TABLE.pockets.some(pocket => Math.hypot(x - pocket.x, y - pocket.y) < pocket.rc + R);
-        if (inMouth) continue;
+        if (inPocketMouth(x, y)) continue;
         select(travelTime(length, move.speed, deceleration), 2, { type: 'cushion', ball, rail });
       }
     }
@@ -328,7 +358,23 @@ export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = 
       events.push({ t: final.t, type: 'simultaneous', ids });
       break;
     }
-    if (next) {
+    if (next?.type === 'ball' || next?.type === 'cushion') {
+      // Check resting contacts against the proposed velocities before changing the live state.
+      const { ball, other } = next;
+      const changes = new Map([[ball, { ...ball }]]);
+      if (other) changes.set(other, { ...other });
+      const event = resolve({ ...next, ball: changes.get(ball), other: changes.get(other) }, final.t);
+      if (event) {
+        const conflicts = impulseConflicts(balls, changes);
+        if (conflicts.size) {
+          const ids = [...new Set([...event.ids, ...conflicts])].sort();
+          events.push({ t: final.t, type: 'simultaneous', ids });
+          break;
+        }
+        for (const [original, updated] of changes) Object.assign(original, updated);
+        events.push(event);
+      }
+    } else if (next) {
       const event = resolve(next, final.t);
       if (event) events.push(event);
     }

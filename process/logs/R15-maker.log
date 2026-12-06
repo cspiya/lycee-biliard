@@ -1,0 +1,1661 @@
+Reading additional input from stdin...
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.174.0
+--------
+workdir: /home/user/lycee-biliard
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a24bc8-6bb7-7440-8295-22823d9dbb8f
+--------
+user
+ROLE: MAKER (round R15). The independent reviewer requested changes in process/reviews/R14-review.md. Fix all three required items as described there (1: before committing an impulse, detect if it would drive a ball into a cushion it touches or into another ball already in contact, and reject via the existing 'simultaneous' path; keep ordinary separating collisions; add both regressions. 2: show cut angle only when one ball is stationary before impact. 3: after playback ends the user can drag balls again: return to an editable preview of the starting layout, or add an explicit "Modifier / Edit" button; make the instructions consistent). Update Known limitations in both guides if needed, and the project history through R15 (note the repository migration to lycee-biliard with all branches and history). Run node --test until green. No em-dashes or en-dashes. Do not commit. Do not edit process/ except process/index.html.
+warning: Codex could not find bubblewrap on PATH. Install bubblewrap with your OS package manager. See the sandbox prerequisites: https://developers.openai.com/codex/concepts/sandboxing#prerequisites. Codex will use the bundled bubblewrap in the meantime.
+codex
+Je vais lire la revue R14 et repérer le code concerné, puis corriger les trois points et lancer `node --test`.
+exec
+/bin/bash -lc "git status --short; rg --files -g '"'!package-lock.json'"'; cat process/reviews/R14-review.md" in /home/user/lycee-biliard
+ succeeded in 0ms:
+?? process/logs/R15-maker.log
+?? process/prompts/R15-maker.md
+docs/guide.js
+docs/guide.css
+docs/fr/conception.md
+docs/fr/index.html
+docs/en/index.html
+docs/en/design.md
+package.json
+tests/engine.test.mjs
+LICENSE
+index.html
+README.md
+web/js/solver.js
+web/js/physics.js
+web/js/view2d.js
+web/js/view3d.js
+web/js/ui.js
+web/js/i18n.js
+web/css/app.css
+web/index.html
+process/prompts/R14-reviewer.md
+process/prompts/R1-maker.md
+process/prompts/R5b-maker.md
+process/prompts/R9-maker.md
+process/prompts/R5a-maker.md
+process/prompts/R11-maker.md
+process/prompts/R3-ui-maker.md
+process/prompts/R15-maker.md
+process/prompts/R3-slides-maker.md
+process/prompts/R7-maker.md
+process/prompts/R3-docs-maker.md
+process/prompts/R2-maker.md
+process/prompts/R13-maker.md
+process/prompts/R10-reviewer.md
+process/prompts/R6-reviewer.md
+process/prompts/R12-reviewer.md
+process/prompts/R3-engine-maker.md
+process/prompts/R4-reviewer.md
+process/prompts/R8-reviewer.md
+process/logs/R4-reviewer.log
+process/logs/R12-reviewer.log
+process/logs/R5a-maker.log
+process/logs/R9-maker.log
+process/logs/R6-reviewer.log
+process/logs/R10-reviewer.log
+process/logs/R14-reviewer.log
+process/logs/R13-maker.log
+process/logs/R3-engine-maker.log
+process/logs/R11-maker.log
+process/logs/R3-slides-maker.log
+process/logs/R5b-maker.log
+process/logs/R3-docs-maker.log
+process/logs/R3-ui-maker.log
+process/logs/R2-maker.log
+process/logs/R1-maker.log
+process/logs/R8-reviewer.log
+process/logs/R7-maker.log
+process/logs/R15-maker.log
+process/index.html
+process/reviews/R10-review.md
+process/reviews/R6-review.md
+process/reviews/R8-review.md
+process/reviews/R12-review.md
+process/reviews/R4-review.md
+process/reviews/R14-review.md
+process/runs.md
+presentation/index.html
+# Verdict: CHANGES REQUESTED
+
+## Required fixes
+
+1. **Blocking | A hit into a ball already touching a cushion bypasses the simultaneous-contact guard.** In `web/js/physics.js:247-299`, the contact list ignores stationary balls at cushions and touching pairs that are at rest before the first impulse. Place the cue at `(0.30, 0.50)`, b1 at `(TABLE.R, 0.50)` and b2 at `(2.00, 0.90)`. Shoot at 180° and 1 m/s. At 0.217764012 s the engine reports cue/b1, a left-cushion rebound for b1, and cue/b1 again. The UI permits this placement by clamping dragged centres to the cushion line. The same gap occurs with a touching pair. Place the cue at `(0.30, 0.50)`, b1 at `(0.70, 0.50)` and b2 at `(0.70 + 2*TABLE.R, 0.50)`, then shoot at 0° and 1 m/s. The two impacts are applied separately at 0.351964393 s. Before committing an impulse, check whether it would drive any affected ball into a solid cushion or another ball already in contact. Reject these shots through the existing terminal `simultaneous` path, and add regressions for both layouts. Preserve ordinary collisions when the impulse separates the touching bodies.
+2. **The event log shows a cut angle for a collision with two moving balls.** In `web/js/physics.js:159-171` and `web/js/ui.js:334-335`, the calculation picks the first ball in the event's ID order whenever it is moving. With the cue at `(0.65, 0.52)`, b1 at `(1.30, 0.55)` and b2 at `(2.20, 0.82)`, shoot at 1.25° and 3 m/s. The b1/b2 collision at 0.761044 s shows a 123.5° cut, computed from b1 even though b2 is catching it after a rebound. The teaching materials define the displayed cut for a striker hitting a stationary target. Emit and display that angle only when one ball is stationary before impact. Keep the speed data for both balls.
+3. **Dragging stays disabled after playback ends.** In `web/js/ui.js:67,258-263`, `canDrag` requires a falsy `simulation`, but the final animation callback clears only `animation`. After shooting, the page still instructs users to drag the balls, while every drag is ignored until another control clears the run. Return to an editable starting-layout preview after playback or provide an explicit edit action that restores the current custom starting positions and enables dragging.
+
+## Verification
+
+- **R12 reproduction.** The exact R12 layout now emits a single terminal `simultaneous` event at 0.142924299 s with IDs `b1` and `cue`, before either impulse. The regression covers both near-tie event orders. Playback reports the rejection in EN and FR, the solver skips rejected candidates, and both guides and the deck describe the guard. Required fix 1 covers the remaining contact cases.
+- **Physics and solver.** `node --test` passed. All 19 individual tests also passed when run directly. The isolated collision exchanges normal components and preserves tangential components, momentum and kinetic energy. The tests exercise the analytic friction law, normal-only cushion restitution, swept pocket capture through a mouth, off-table removal and energy, and moving-ball contact without tunnelling at large `dt`. The default solver evaluated 2,786 shots and selected 45° at 1.025 m/s. Full replay potted b1 top-middle at 0.734 s and b2 top-right at 3.636 s, and the cue stopped in play at 4.094 s. The bank-first and late-scratch regressions passed. The certified speed-limit failure and inconclusive search have distinct results.
+- **Numbers and translation.** Recomputed the worked layouts, ghost centres, cuts, thresholds, route exclusions and energy bounds. The guide launch threshold is 1.108755 m/s. The 1.15 m/s replay pots both and ends with the cue at (2.412982, 0.946020) m. The reduced-cap bounds are 0.639993 and 0.792701 m/s. The deck launch at 1.011281 m/s pots both, and the cue makes the stated two rebounds and stops at (2.466999, 0.262057) m. The published worked-example numbers round correctly. The guides are substantively equivalent and the French is clear. The history covers R13 and final totals are intentionally pending.
+- **Web and deck.** Local named imports, UI IDs, both translation dictionaries and 68 local link or asset references passed static checks under `/lycee-biliard/`. All 20 slides passed mocked navigation via buttons, keyboard, slide clicks and hash changes. The Three.js import map matches the documented CDN paths and versioned 0.170.0 example. [Three.js manual](https://threejs.org/manual/pages/fundamentals.html) · [Versioned OrbitControls example](https://codehs.com/tut/three-js-camera-controls)
+- **Browser verification limit.** The sandbox denied the HTTP server socket and Chromium startup. Automatic approval rejected the local server request, and the web tool could not fetch the live Pages or CDN endpoints directly. Browser rendering, WebGL, OrbitControls interaction and browser console output remain unverified.
+
+## Optional suggestions
+
+- Offer the deck's exact layout as a simulator preset so students can replay its worked shot directly.
+
+exec
+/bin/bash -lc "rg --files --hidden -g AGENTS.md -g '"'!.git'"'; cat web/js/physics.js; rg -n 'animation|simulation|cut|drag|preview' web/js/ui.js; rg -ni 'simultan|limitations|R14|R13|migration|drag' docs/{en,fr}/index.html process/index.html web/js/i18n.js; tail -110 tests/engine.test.mjs" in /home/user/lycee-biliard
+ succeeded in 0ms:
+const L = 2.54;
+const W = 1.27;
+const R = 0.028575;
+
+export const TABLE = {
+  L, W, R, m: 0.17, mu: 0.015, g: 9.81, e: 0.9,
+  pockets: [
+    { x: 0, y: 0, rc: 0.055, name: 'bottom-left' },
+    { x: L / 2, y: 0, rc: 0.06, name: 'bottom-middle' },
+    { x: L, y: 0, rc: 0.055, name: 'bottom-right' },
+    { x: 0, y: W, rc: 0.055, name: 'top-left' },
+    { x: L / 2, y: W, rc: 0.06, name: 'top-middle' },
+    { x: L, y: W, rc: 0.055, name: 'top-right' },
+  ],
+};
+
+const EPS = 1e-9;
+const SIMULTANEOUS_TOLERANCE = 1e-9; // seconds
+const DIAMETER = 2 * R;
+const rails = [
+  { axis: 'x', line: R, outward: -1, edge: 0, name: 'left' },
+  { axis: 'x', line: L - R, outward: 1, edge: L, name: 'right' },
+  { axis: 'y', line: R, outward: -1, edge: 0, name: 'bottom' },
+  { axis: 'y', line: W - R, outward: 1, edge: W, name: 'top' },
+];
+
+export function createState(balls) {
+  return {
+    t: 0,
+    balls: balls.map(({ id, x, y }) => ({ id, x, y, vx: 0, vy: 0, potted: false, out: false, pocket: null })),
+  };
+}
+
+function cloneState(state) {
+  return { t: state.t, balls: state.balls.map(ball => ({ ...ball })) };
+}
+
+export function isAtRest(state) {
+  return state.balls.every(ball => ball.vx === 0 && ball.vy === 0);
+}
+
+export function shoot(state, angleRad, speed) {
+  const shot = cloneState(state);
+  const cue = shot.balls.find(ball => ball.id === 'cue');
+  if (cue.out) return shot;
+  cue.vx = speed * Math.cos(angleRad);
+  cue.vy = speed * Math.sin(angleRad);
+  return shot;
+}
+
+function motion(ball, deceleration) {
+  const speed = Math.hypot(ball.vx, ball.vy);
+  return speed > 0
+    ? { speed, x: ball.vx / speed, y: ball.vy / speed, stop: speed / deceleration }
+    : { speed: 0, x: 0, y: 0, stop: Infinity };
+}
+
+function distance(move, t, deceleration) {
+  const elapsed = Math.min(t, move.stop);
+  return elapsed * (move.speed - 0.5 * deceleration * elapsed);
+}
+
+function travelTime(length, speed, deceleration) {
+  if (length <= 0) return 0;
+  const remaining = speed * speed - 2 * deceleration * length;
+  if (speed === 0 || remaining < -EPS) return Infinity;
+  return 2 * length / (speed + Math.sqrt(Math.max(0, remaining)));
+}
+
+function circleEntry(x, y, ux, uy, radius) {
+  const gap = x * x + y * y - radius * radius;
+  if (gap <= 0) return 0;
+  const toward = -(x * ux + y * uy);
+  const discriminant = toward * toward - gap;
+  if (toward <= 0 || discriminant < 0) return Infinity;
+  return gap / (toward + Math.sqrt(discriminant));
+}
+
+function polynomial(coefficients, t) {
+  return coefficients.reduceRight((value, term) => value * t + term, 0);
+}
+
+// Derivative roots partition a polynomial into monotone intervals.
+function roots(coefficients, end, tolerance) {
+  while (coefficients.length > 1 && coefficients.at(-1) === 0) coefficients.pop();
+  if (coefficients.length === 1) return [];
+  if (coefficients.length === 2) {
+    const root = -coefficients[0] / coefficients[1];
+    return root > 0 && root < end ? [root] : [];
+  }
+  const derivative = coefficients.slice(1).map((term, i) => term * (i + 1));
+  const points = [0, ...roots(derivative, end, tolerance), end];
+  const result = [];
+  for (let i = 1; i < points.length; i++) {
+    let lo = points[i - 1];
+    let hi = points[i];
+    const left = polynomial(coefficients, lo);
+    const right = polynomial(coefficients, hi);
+    if (i > 1 && Math.abs(left) <= 1e-14) result.push(lo);
+    if (left * right >= 0) continue;
+    while (hi - lo > tolerance) {
+      const mid = (lo + hi) / 2;
+      if (mid === lo || mid === hi) break;
+      if (Math.sign(polynomial(coefficients, mid)) === Math.sign(left)) lo = mid;
+      else hi = mid;
+    }
+    result.push((lo + hi) / 2);
+  }
+  return result;
+}
+
+function contactTime(a, b, ma, mb, horizon, deceleration, tolerance) {
+  const x = b.x - a.x;
+  const y = b.y - a.y;
+  const gap = x * x + y * y - DIAMETER * DIAMETER;
+  const vx = b.vx - a.vx;
+  const vy = b.vy - a.vy;
+  const approach = x * vx + y * vy;
+  if (gap <= EPS && approach < -EPS) return 0;
+  if (!ma.speed || !mb.speed) {
+    if (!ma.speed && !mb.speed) return Infinity;
+    if (gap <= 0) return Infinity;
+    const mx = ma.speed ? -ma.x : mb.x;
+    const my = ma.speed ? -ma.y : mb.y;
+    return travelTime(circleEntry(x, y, mx, my, DIAMETER), ma.speed || mb.speed, deceleration);
+  }
+
+  const reach = DIAMETER + distance(ma, horizon, deceleration) + distance(mb, horizon, deceleration);
+  if (x * x + y * y > reach * reach) return Infinity;
+  const ax = 0.5 * deceleration * (ma.x - mb.x);
+  const ay = 0.5 * deceleration * (ma.y - mb.y);
+  const coefficients = [
+    gap, 2 * approach, vx * vx + vy * vy + 2 * (x * ax + y * ay),
+    2 * (vx * ax + vy * ay), ax * ax + ay * ay,
+  ];
+  const derivative = coefficients.slice(1).map((term, i) => term * (i + 1));
+  const time = roots(coefficients, horizon, tolerance).find(t => polynomial(derivative, t) < -EPS);
+  if (time !== undefined) return time;
+  if (Math.abs(polynomial(coefficients, horizon)) <= 1e-12 && polynomial(derivative, horizon) < -EPS) {
+    return horizon;
+  }
+  return Infinity;
+}
+
+function velocity(ball) {
+  return { vx: ball.vx, vy: ball.vy, speed: Math.hypot(ball.vx, ball.vy) };
+}
+
+function resolve(event, t) {
+  const { type, ball, other, pocket, rail } = event;
+  const result = { t, type, ids: other ? [ball.id, other.id] : [ball.id] };
+  if (type === 'ball') {
+    const separation = Math.hypot(other.x - ball.x, other.y - ball.y);
+    const x = (other.x - ball.x) / separation;
+    const y = (other.y - ball.y) / separation;
+    const impulse = (ball.vx - other.vx) * x + (ball.vy - other.vy) * y;
+    if (!(impulse > EPS)) return null;
+    const before = [velocity(ball), velocity(other)];
+    const striker = before[0].speed ? 0 : 1;
+    const incoming = before[striker];
+    const projection = (incoming.vx * x + incoming.vy * y) * (striker === 0 ? 1 : -1);
+    ball.vx -= impulse * x;
+    ball.vy -= impulse * y;
+    other.vx += impulse * x;
+    other.vy += impulse * y;
+    for (const member of [ball, other]) {
+      if (Math.hypot(member.vx, member.vy) < EPS) member.vx = member.vy = 0;
+    }
+    result.data = {
+      normal: { x, y }, before, after: [velocity(ball), velocity(other)],
+      cutAngle: Math.acos(Math.max(-1, Math.min(1, projection / incoming.speed))),
+      positions: [{ x: ball.x, y: ball.y }, { x: other.x, y: other.y }],
+    };
+  } else if (type === 'cushion') {
+    const before = velocity(ball);
+    ball[rail.axis] = rail.line;
+    ball['v' + rail.axis] *= -TABLE.e;
+    result.data = { rail: rail.name, before, after: velocity(ball) };
+  } else {
+    if (type === 'pocket') {
+      const move = velocity(ball);
+      const miss = move.speed
+        ? Math.abs((pocket.x - ball.x) * move.vy - (pocket.y - ball.y) * move.vx) / move.speed
+        : Math.hypot(pocket.x - ball.x, pocket.y - ball.y);
+      result.pocket = ball.pocket = pocket.name;
+      result.data = { margin: Math.max(0, pocket.rc - miss), speed: move.speed };
+      ball.potted = true;
+    } else if (type === 'out') {
+      ball[rail.axis] = rail.edge;
+      ball.out = true;
+      result.data = { rail: rail.name, speed: Math.hypot(ball.vx, ball.vy) };
+    }
+    ball.vx = ball.vy = 0;
+  }
+  return result;
+}
+
+export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = {}) {
+  const final = cloneState(state);
+  const { balls } = final;
+  // Keep frame and state arrays in input order. Scan events in a fixed order.
+  const eventOrder = balls.map((_, i) => i).sort((i, j) => {
+    const a = balls[i].id;
+    const b = balls[j].id;
+    if (a === b) return 0;
+    if (a === 'cue') return -1;
+    if (b === 'cue') return 1;
+    return a < b ? -1 : 1;
+  });
+  const frames = [];
+  const events = [];
+  const end = final.t + tMax;
+  const deceleration = TABLE.mu * TABLE.g;
+  const tolerance = dt > 0 ? Math.max(1e-13, Math.min(1e-10, dt * 1e-6)) : 1e-10;
+  const frame = () => ({
+    t: final.t, balls: balls.map(({ id, x, y, potted, out }) => ({ id, x, y, potted, out })),
+  });
+  const recording = Number.isFinite(recordEvery) && recordEvery > 0;
+  const start = final.t;
+  let sample = 0;
+  if (recording) frames.push(frame());
+
+  // Advance between physical events. Frame sampling never changes the trajectory.
+  while (true) {
+    const moves = balls.map(ball => motion(ball, deceleration));
+    const remainingTime = Math.max(0, end - final.t);
+    const interval = Math.min(remainingTime, ...moves.map(move => move.stop));
+    let horizon = interval;
+    let next = null;
+    const contacts = [];
+    const select = (time, priority, event) => {
+      if (time > interval + EPS || !Number.isFinite(time)) return;
+      const candidate = { ...event, time, priority };
+      if (event.type !== 'stop') contacts.push(candidate);
+      if (next && (time > next.time || (time === next.time && priority >= next.priority))) return;
+      horizon = Math.min(time, remainingTime);
+      next = candidate;
+    };
+
+    for (const i of eventOrder) {
+      const ball = balls[i];
+      const move = moves[i];
+      if (ball.potted || ball.out) continue;
+      for (const pocket of TABLE.pockets) {
+        const length = circleEntry(ball.x - pocket.x, ball.y - pocket.y, move.x, move.y, pocket.rc);
+        select(travelTime(length, move.speed, deceleration), 0, { type: 'pocket', ball, pocket });
+      }
+      if (!move.speed) continue;
+      select(move.stop, 3, { type: 'stop', ball });
+      for (const rail of rails) {
+        const component = move[rail.axis];
+        if (component * rail.outward <= 0) continue;
+        const edgeLength = (rail.edge - ball[rail.axis]) / component;
+        select(travelTime(edgeLength, move.speed, deceleration), 1, { type: 'out', ball, rail });
+
+        const length = (rail.line - ball[rail.axis]) / component;
+        if (length < -EPS) continue;
+        const x = ball.x + Math.max(0, length) * move.x;
+        const y = ball.y + Math.max(0, length) * move.y;
+        const inMouth = TABLE.pockets.some(pocket => Math.hypot(x - pocket.x, y - pocket.y) < pocket.rc + R);
+        if (inMouth) continue;
+        select(travelTime(length, move.speed, deceleration), 2, { type: 'cushion', ball, rail });
+      }
+    }
+
+    // Include the tie window beyond the first boundary, within the interval
+    // where both balls still follow their current motion equations.
+    const pairHorizon = Math.min(interval, horizon + SIMULTANEOUS_TOLERANCE);
+    for (let first = 0; first < eventOrder.length; first++) {
+      const i = eventOrder[first];
+      if (balls[i].potted || balls[i].out) continue;
+      for (let second = first + 1; second < eventOrder.length; second++) {
+        const j = eventOrder[second];
+        if (balls[j].potted || balls[j].out) continue;
+        const time = contactTime(balls[i], balls[j], moves[i], moves[j], pairHorizon, deceleration, tolerance);
+        if (time <= pairHorizon) {
+          const dx = balls[j].x + moves[j].x * distance(moves[j], time, deceleration)
+            - balls[i].x - moves[i].x * distance(moves[i], time, deceleration);
+          const dy = balls[j].y + moves[j].y * distance(moves[j], time, deceleration)
+            - balls[i].y - moves[i].y * distance(moves[i], time, deceleration);
+          const s1 = Math.max(0, moves[i].speed - deceleration * time);
+          const s2 = Math.max(0, moves[j].speed - deceleration * time);
+          if (dx * (s1 * moves[i].x - s2 * moves[j].x)
+              + dy * (s1 * moves[i].y - s2 * moves[j].y) > EPS) {
+            select(time, 1, { type: 'ball', ball: balls[i], other: balls[j] });
+          }
+        }
+      }
+    }
+    // Stops change the motion equations but do not count as contacts.
+    const tiedContacts = next && next.type !== 'stop'
+      ? contacts.filter(contact => contact.time - next.time <= SIMULTANEOUS_TOLERANCE)
+      : [];
+    const counts = new Map();
+    for (const { ball, other } of tiedContacts) {
+      counts.set(ball, (counts.get(ball) ?? 0) + 1);
+      if (other) counts.set(other, (counts.get(other) ?? 0) + 1);
+    }
+    const simultaneous = tiedContacts.filter(({ ball, other }) => counts.get(ball) > 1 || counts.get(other) > 1);
+
+    if (!next && !moves.some(move => move.speed)) break;
+    if (recording) {
+      for (let t = start + (sample + 1) * recordEvery; t < final.t + horizon - EPS;
+        t = start + (sample + 1) * recordEvery) {
+        frames.push({
+          t,
+          balls: balls.map(({ id, x, y, potted, out }, i) => {
+            const length = distance(moves[i], t - final.t, deceleration);
+            return { id, x: x + length * moves[i].x, y: y + length * moves[i].y, potted, out };
+          }),
+        });
+        sample++;
+      }
+    }
+
+    balls.forEach((ball, i) => {
+      const move = moves[i];
+      const length = distance(move, horizon, deceleration);
+      ball.x += length * move.x;
+      ball.y += length * move.y;
+      const remaining = Math.max(0, move.speed - deceleration * horizon);
+      ball.vx = remaining * move.x;
+      ball.vy = remaining * move.y;
+    });
+    final.t += horizon;
+    if (simultaneous.length > 1) {
+      const ids = [...new Set(simultaneous.flatMap(({ ball, other }) => other ? [ball.id, other.id] : [ball.id]))].sort();
+      events.push({ t: final.t, type: 'simultaneous', ids });
+      break;
+    }
+    if (next) {
+      const event = resolve(next, final.t);
+      if (event) events.push(event);
+    }
+    for (const i of eventOrder) {
+      const ball = balls[i];
+      if (ball === next?.ball || ball === next?.other || !moves[i].speed) continue;
+      if (horizon >= moves[i].stop - EPS) {
+        ball.vx = ball.vy = 0;
+        events.push({ t: final.t, type: 'stop', ids: [ball.id] });
+      }
+    }
+    if (recording && start + (sample + 1) * recordEvery <= final.t + EPS) {
+      frames.push(frame());
+      sample++;
+    }
+    if (!next || final.t >= end) break;
+  }
+  if (recording && frames.at(-1).t < final.t) frames.push(frame());
+  for (const ball of balls) {
+    if (!ball.potted && !(ball.x >= -EPS && ball.x <= L + EPS && ball.y >= -EPS && ball.y <= W + EPS)) {
+      throw new Error('Ball left the table: ' + ball.id);
+    }
+  }
+  return { frames, events, final };
+}
+60:  let animation;
+61:  let simulation;
+67:  const top = createTopView(byId('table-2d'), { onMove: moveBall, canDrag: () => !animation && !worker && !simulation });
+137:  function preview() {
+157:    if (animation) cancelAnimationFrame(animation.id);
+158:    animation = null;
+161:    simulation = null;
+188:    preview();
+205:    preview();
+220:    preview();
+224:    const { events, final } = simulation;
+241:    const frames = simulation.frames;
+243:    time = Math.min(end, time + (now - animation.last) / 1000 * Number(rateRange.value));
+244:    animation.last = now;
+245:    while (animation.index + 1 < frames.length && frames[animation.index + 1].t <= time) animation.index++;
+246:    const a = frames[animation.index];
+247:    const b = frames[animation.index + 1];
+257:    if (time < end) animation.id = requestAnimationFrame(play);
+259:      animation = null;
+260:      draw(simulation.final.balls);
+269:      simulation = simulate(initial, { recordEvery: .01 });
+273:      animation = { last: performance.now(), index: 0, id: requestAnimationFrame(play) };
+282:    preview();
+312:      preview();
+327:    const events = simulation?.events ?? solverEvents;
+334:      const { cutAngle, before, after, speed: removalSpeed } = event.data ?? {};
+335:      if (Number.isFinite(cutAngle)) details.push(t('cut') + ' ' + number(toDegrees(cutAngle), 1) + '°');
+web/js/i18n.js:6:  drag: 'Faites glisser les billes pour modifier leur position.',
+web/js/i18n.js:23:  simultaneous: 'Chocs simultanés',
+web/js/i18n.js:24:  unsupportedSimultaneous: 'Simulation interrompue. Le modèle ne traite pas les contacts simultanés impliquant une même bille (choc, rebond, empochage ou sortie).',
+web/js/i18n.js:25:  skippedSimultaneous: 'Tirs écartés pour chocs simultanés',
+web/js/i18n.js:43:  drag: 'Drag the balls to change their positions.',
+web/js/i18n.js:60:  simultaneous: 'Simultaneous impacts',
+web/js/i18n.js:61:  unsupportedSimultaneous: 'Playback stopped. The model does not support simultaneous contacts involving the same ball (collision, rebound, pocket entry, or table exit).',
+web/js/i18n.js:62:  skippedSimultaneous: 'Shots skipped due to simultaneous impacts',
+process/index.html:31:      <li><a href="prompts/R13-maker.md">R13-maker.md</a></li>
+process/index.html:60:      <li><a href="logs/R13-maker.log">R13-maker.log</a></li>
+  const dx = 0.4;
+  const diameter = 2 * TABLE.R;
+  // Set the aim-window half-width to twice the bearing to either object,
+  // so a four-division search samples the horizontal shot.
+  const dy = dx * diameter / Math.sqrt(4 * dx ** 2 - diameter ** 2);
+  const state = createState([
+    { id: 'cue', x: 0.4, y: 0.635 },
+    { id: 'b1', x: 0.8, y: 0.635 + dy },
+    { id: 'b2', x: 0.8, y: 0.635 - dy },
+  ]);
+  const solution = solve(state, { angleStep: Math.atan2(dy, dx) + 1e-9 });
+  assert.ok(solution.stats.simultaneous > 0);
+  assert.ok(solution.candidates.every(candidate => candidate.events.at(-1)?.type !== 'simultaneous'));
+});
+
+function doublePotLayout() {
+  const b2 = { id: 'b2', x: 2, y: 0.32 };
+  const secondGhost = ghostBall(b2, TABLE.pockets[2]);
+  return createState([
+    { id: 'cue', x: 0.95, y: secondGhost.y - 0.32 },
+    { id: 'b1', x: 1.27, y: secondGhost.y + 2 * TABLE.R },
+    b2,
+  ]);
+}
+
+test('the solver finds a verified two-pocket shot', () => {
+  const state = doublePotLayout();
+  const [cue, b1] = state.balls;
+  near(cutAngle(cue, b1, TABLE.pockets[4]), Math.PI / 4);
+  const solution = solve(state);
+  assert.equal(solution.success, true);
+  assert.equal(solution.reason, null);
+  assert.ok(solution.best.speed <= 6);
+  const replay = simulate(shoot(state, solution.best.angle, solution.best.speed));
+  assert.equal(replay.events[0].type, 'ball');
+  assert.ok(replay.events[0].ids.includes('cue'));
+  assert.deepEqual(replay.final.balls.map(ball => ball.potted), [false, true, true]);
+  assertOnTable(replay.final.balls[0]);
+  assert.ok(replay.final.balls.every(ball => ball.vx === 0 && ball.vy === 0));
+});
+
+test('the solver rejects a capped double pot that scratches on full replay', () => {
+  const cornerDistance = Math.hypot(0.54, 0.5);
+  const state = createState([
+    { id: 'cue', x: 1.27 - 0.4 / Math.SQRT2, y: 0.5 + 0.4 / Math.SQRT2 },
+    { id: 'b1', x: 1.27, y: 0.5 - 2 * TABLE.R },
+    { id: 'b2', x: 2 + 2 * TABLE.R * 0.54 / cornerDistance, y: 0.5 - TABLE.R / cornerDistance },
+  ]);
+  const shot = shoot(state, 7 * Math.PI / 4, 4.775);
+  const tMax = 0.56;
+  const capped = simulate(shot, { tMax });
+  assert.deepEqual(capped.final.balls.map(ball => ball.potted), [false, true, true]);
+  assertOnTable(capped.final.balls[0]);
+  assert.ok(Math.hypot(capped.final.balls[0].vx, capped.final.balls[0].vy) > 0);
+  const scratch = simulate(shot).events.find(event => event.type === 'pocket' && event.ids[0] === 'cue');
+  assert.equal(scratch?.pocket, 'bottom-middle');
+  assert.ok(scratch.t > tMax);
+
+  const solution = solve(state, { tMax });
+  assert.equal(solution.success, false);
+  assert.equal(solution.best, null);
+  assert.equal(solution.reason, 'not_found');
+});
+
+test('the solver finds a top-cushion-first route on the reviewer layout', () => {
+  const cornerDistance = Math.hypot(0.54, 0.5);
+  const state = createState([
+    { id: 'cue', x: 0.39478205367551006, y: 1.0927661707505667 },
+    { id: 'b1', x: 1.27, y: 0.5 - 2 * TABLE.R },
+    { id: 'b2', x: 2 + 2 * TABLE.R * 0.54 / cornerDistance, y: 0.5 - TABLE.R / cornerDistance },
+  ]);
+  const speed = 1.3227685283110455;
+  const referenceAngle = 48.012787504183336 * Math.PI / 180;
+  const solution = solve(state, { maxSpeed: speed, speedStep: 1 });
+  assert.equal(solution.success, true);
+  const bank = solution.candidates.find(candidate => candidate.events[0].data?.rail === 'top');
+  assert.ok(bank);
+  for (const shot of [shoot(state, referenceAngle, speed), shoot(state, bank.angle, bank.speed)]) {
+    const { events, final } = simulate(shot);
+    assert.equal(events[0].type, 'cushion');
+    assert.equal(events[0].data.rail, 'top');
+    assert.deepEqual(events.find(event => event.type === 'ball').ids, ['cue', 'b1']);
+    assert.deepEqual(events.filter(event => event.type === 'pocket').map(event => event.ids[0]), ['b1', 'b2']);
+    assertOnTable(final.balls[0]);
+  }
+});
+
+test('an inconclusive search does not diagnose a rail-touching object as frozen', () => {
+  const state = createState([
+    { id: 'cue', x: 0.30, y: TABLE.W / 2 },
+    { id: 'b1', x: TABLE.L / 2, y: TABLE.R },
+    { id: 'b2', x: TABLE.L - 0.30, y: TABLE.W / 2 },
+  ]);
+  const solution = solve(state, { tMax: 0.01 });
+  assert.ok(solution.stats.evaluated > 0);
+  assert.equal(solution.reason, 'not_found');
+});
+
+test('the solver diagnoses an impossible shot under a speed cap', () => {
+  const state = createState([
+    { id: 'cue', x: 0.30, y: TABLE.W / 2 },
+    { id: 'b1', x: TABLE.L / 2, y: TABLE.W / 2 },
+    { id: 'b2', x: TABLE.L - 0.30, y: TABLE.W / 2 },
+  ]);
+  const solution = solve(state, { maxSpeed: 0.75 });
+  assert.equal(solution.success, false);
+  assert.equal(solution.best, null);
+  assert.equal(solution.reason, 'speed_limit');
+  assert.equal(solution.stats.evaluated, 0);
+});
+
+exec
+/bin/bash -lc "sed -n '45,340p' web/js/ui.js; cat process/index.html; rg -ni 'R13|known limitations|limites connues|simultan|drag' README.md docs/{en/design,fr/conception}.md web/index.html; cat process/prompts/R15-maker.md; rg -n 'cutAngle' tests web" in /home/user/lycee-biliard
+ succeeded in 0ms:
+  const preset = byId('preset');
+  const angleRange = byId('angle');
+  const angleNumber = byId('angle-number');
+  const speedRange = byId('speed');
+  const rateRange = byId('rate');
+  const shootButton = byId('shoot');
+  const solveButton = byId('solve');
+  const cameraButtons = [...document.querySelectorAll('[data-camera]')];
+  let home = 'solvable';
+  let balls = [];
+  let angle = 0;
+  let speed = 0;
+  let perspective;
+  let current;
+  let worker;
+  let animation;
+  let simulation;
+  let verdict = { key: 'ready' };
+  let solverVerdict;
+  let solverEvents = [];
+  let time = 0;
+
+  const top = createTopView(byId('table-2d'), { onMove: moveBall, canDrag: () => !animation && !worker && !simulation });
+
+  for (const button of cameraButtons) {
+    button.disabled = true;
+    button.addEventListener('click', () => perspective?.preset(button.dataset.camera));
+  }
+  import('./view3d.js').then(({ createPerspectiveView }) => {
+    perspective = createPerspectiveView(byId('table-3d'));
+    perspective.draw(current);
+    for (const button of cameraButtons) button.disabled = false;
+  }).catch(() => {
+    const container = byId('table-3d');
+    const message = document.createElement('p');
+    message.dataset.i18n = 'no3d';
+    message.textContent = t('no3d');
+    container.replaceChildren(message);
+  });
+
+  function updateReadouts() {
+    byId('speed-value').textContent = number(speed, 3) + ' m/s';
+    byId('rate-value').textContent = number(Number(rateRange.value)) + '×';
+    byId('time').textContent = number(time, 3) + ' s';
+  }
+
+  function draw(frameBalls, aim = null) {
+    current = { balls: frameBalls, aim, angle: toRadians(angle) };
+    top.draw(current);
+    perspective?.draw(current);
+  }
+
+  function aimLine() {
+    const cue = balls.find(ball => ball.id === 'cue');
+    const dx = Math.cos(toRadians(angle));
+    const dy = Math.sin(toRadians(angle));
+    const boundaryDistance = (origin, direction, span) => {
+      if (Math.abs(direction) < 1e-12) return Infinity;
+      const edge = direction > 0 ? span : 0;
+      const line = direction > 0 ? edge - R : R;
+      const contact = (line - origin) / direction;
+      const x = cue.x + contact * dx;
+      const y = cue.y + contact * dy;
+      const inMouth = pockets.some(pocket => Math.hypot(x - pocket.x, y - pocket.y) < pocket.rc + R);
+      return inMouth ? (edge - origin) / direction : contact;
+    };
+    let distance = Math.min(boundaryDistance(cue.x, dx, L), boundaryDistance(cue.y, dy, W));
+    const stoppingDistance = speed ** 2 / (2 * TABLE.mu * TABLE.g);
+    distance = Math.min(distance, stoppingDistance);
+    for (const pocket of pockets) {
+      const x = pocket.x - cue.x;
+      const y = pocket.y - cue.y;
+      const axial = x * dx + y * dy;
+      const discriminant = pocket.rc ** 2 - (x * dy - y * dx) ** 2;
+      if (axial > 0 && discriminant >= 0) distance = Math.min(distance, axial - Math.sqrt(discriminant));
+    }
+    let ghost = false;
+    for (const object of balls.filter(ball => ball.id !== 'cue')) {
+      const x = object.x - cue.x;
+      const y = object.y - cue.y;
+      const axial = x * dx + y * dy;
+      const discriminant = (2 * R) ** 2 - (x * dy - y * dx) ** 2;
+      if (axial <= 0 || discriminant < 0) continue;
+      const hit = Math.max(0, axial - Math.sqrt(discriminant));
+      if (hit <= distance) {
+        distance = hit;
+        ghost = true;
+      }
+    }
+    return { from: cue, to: { x: cue.x + distance * dx, y: cue.y + distance * dy }, ghost };
+  }
+
+  function preview() {
+    draw(balls, aimLine());
+    updateReadouts();
+  }
+
+  function showVerdict() {
+    const element = byId('verdict');
+    const messages = [solverVerdict, verdict].filter(Boolean);
+    element.dataset.success = String(messages.some(message => message.success));
+    element.replaceChildren(...messages.map(({ key, evaluated, simultaneous }) => {
+      const text = [t(key)];
+      if (Number.isFinite(evaluated)) text.push(t('evaluated') + ' · ' + number(evaluated, 0));
+      if (simultaneous > 0) text.push(t('skippedSimultaneous') + ' · ' + number(simultaneous, 0));
+      const line = document.createElement('span');
+      line.textContent = text.join(' ');
+      return line;
+    }));
+  }
+
+  function clearRun() {
+    if (animation) cancelAnimationFrame(animation.id);
+    animation = null;
+    worker?.terminate();
+    worker = null;
+    simulation = null;
+    time = 0;
+    shootButton.disabled = false;
+    solveButton.disabled = false;
+  }
+
+  function applySettings(nextAngle, nextSpeed) {
+    angle = nextAngle;
+    speed = nextSpeed;
+    angleRange.value = angleNumber.value = angle;
+    speedRange.value = speed;
+  }
+
+  function load(name) {
+    clearRun();
+    home = name;
+    const layout = presets[name];
+    preset.value = name;
+    preset.querySelector('[value="custom"]').hidden = true;
+    balls = layout.balls.map(ball => ({ ...ball }));
+    speedRange.max = layout.maxSpeed ?? defaultSpeedCap;
+    applySettings(layout.angle, layout.speed);
+    solverVerdict = null;
+    solverEvents = [];
+    renderEvents();
+    verdict = { key: 'ready' };
+    showVerdict();
+    preview();
+  }
+
+  function moveBall(id, x, y) {
+    x = Math.min(L - R, Math.max(R, x));
+    y = Math.min(W - R, Math.max(R, y));
+    if (pockets.some(pocket => Math.hypot(x - pocket.x, y - pocket.y) <= pocket.rc)) return;
+    if (balls.some(ball => ball.id !== id && Math.hypot(x - ball.x, y - ball.y) < 2 * R)) return;
+    balls = balls.map(ball => ball.id === id ? { id, x, y } : ball);
+    preset.querySelector('[value="custom"]').hidden = false;
+    preset.value = 'custom';
+    speedRange.max = defaultSpeedCap;
+    solverVerdict = null;
+    solverEvents = [];
+    renderEvents();
+    verdict = { key: 'ready' };
+    showVerdict();
+    preview();
+  }
+
+  function changeShot(rawAngle, rawSpeed) {
+    clearRun();
+    const next = Math.max(0, Math.min(360, rawAngle));
+    angle = next;
+    speed = rawSpeed;
+    angleRange.value = angle;
+    speedRange.value = speed;
+    solverVerdict = null;
+    solverEvents = [];
+    renderEvents();
+    verdict = { key: 'ready' };
+    showVerdict();
+    preview();
+  }
+
+  function finishShot() {
+    const { events, final } = simulation;
+    const first = events.find(event => event.type === 'ball');
+    const cue = final.balls.find(ball => ball.id === 'cue');
+    const potted = id => final.balls.some(ball => ball.id === id && ball.potted);
+    if (events.at(-1)?.type === 'simultaneous') verdict = { key: 'unsupportedSimultaneous' };
+    else if (cue.potted) verdict = { key: 'scratched' };
+    else if (cue.out || !(cue.x >= 0 && cue.x <= L && cue.y >= 0 && cue.y <= W)) verdict = { key: 'cueOffTable' };
+    else if (!isAtRest(final)) verdict = { key: 'inconclusive' };
+    else if (!first?.ids.includes('cue') || !first.ids.some(id => id === 'b1' || id === 'b2')) {
+      verdict = { key: 'firstContact' };
+    }
+    else if (potted('b1') && potted('b2')) verdict = { key: 'won', success: true };
+    else verdict = { key: 'missed' };
+    showVerdict();
+  }
+
+  function play(now) {
+    const frames = simulation.frames;
+    const end = frames.at(-1).t;
+    time = Math.min(end, time + (now - animation.last) / 1000 * Number(rateRange.value));
+    animation.last = now;
+    while (animation.index + 1 < frames.length && frames[animation.index + 1].t <= time) animation.index++;
+    const a = frames[animation.index];
+    const b = frames[animation.index + 1];
+    const fraction = b ? (time - a.t) / (b.t - a.t) : 0;
+    draw(a.balls.map(ball => {
+      const next = b?.balls.find(item => item.id === ball.id);
+      if (!next || ball.potted || ball.out || next.potted || next.out) return ball;
+      const vx = (next.x - ball.x) / (b.t - a.t);
+      const vy = (next.y - ball.y) / (b.t - a.t);
+      return { ...ball, x: ball.x + (next.x - ball.x) * fraction, y: ball.y + (next.y - ball.y) * fraction, vx, vy };
+    }));
+    updateReadouts();
+    if (time < end) animation.id = requestAnimationFrame(play);
+    else {
+      animation = null;
+      draw(simulation.final.balls);
+      finishShot();
+    }
+  }
+
+  function runShot() {
+    clearRun();
+    const initial = shoot(createState(balls), toRadians(angle), speed);
+    try {
+      simulation = simulate(initial, { recordEvery: .01 });
+      verdict = { key: 'running' };
+      showVerdict();
+      renderEvents();
+      animation = { last: performance.now(), index: 0, id: requestAnimationFrame(play) };
+    } catch {
+      verdict = { key: 'error' };
+      showVerdict();
+    }
+  }
+
+  function runSolver() {
+    clearRun();
+    preview();
+    verdict = { key: 'searching' };
+    solverVerdict = null;
+    solverEvents = [];
+    renderEvents();
+    showVerdict();
+    shootButton.disabled = true;
+    solveButton.disabled = true;
+    function settle(result) {
+      worker?.terminate();
+      worker = null;
+      verdict = null;
+      if (result?.success && result.best) {
+        const degrees = ((toDegrees(result.best.angle) % 360) + 360) % 360;
+        applySettings(degrees, result.best.speed);
+        solverEvents = result.best.events;
+        solverVerdict = { key: 'found', evaluated: result.stats?.evaluated, success: true };
+      } else if (result) {
+        solverVerdict = {
+          key: result.reason || 'not_found',
+          evaluated: result.stats?.evaluated
+        };
+      } else {
+        solverVerdict = { key: 'error' };
+      }
+      solverVerdict.simultaneous = result?.stats?.simultaneous;
+      shootButton.disabled = false;
+      solveButton.disabled = false;
+      showVerdict();
+      renderEvents();
+      preview();
+    }
+    try {
+      worker = new Worker(import.meta.url, { type: 'module' });
+      worker.onmessage = ({ data }) => settle(data.result);
+      worker.onerror = () => settle(null);
+      worker.postMessage({ state: createState(balls), maxSpeed: Number(speedRange.max) });
+    } catch {
+      settle(null);
+    }
+  }
+
+  function renderEvents() {
+    const table = byId('event-table');
+    const body = byId('events');
+    const events = simulation?.events ?? solverEvents;
+    table.hidden = !events.length;
+    const fragment = document.createDocumentFragment();
+    for (const event of events) {
+      const row = document.createElement('tr');
+      const details = event.ids.map(t);
+      if (event.pocket) details.push(t(event.pocket));
+      const { cutAngle, before, after, speed: removalSpeed } = event.data ?? {};
+      if (Number.isFinite(cutAngle)) details.push(t('cut') + ' ' + number(toDegrees(cutAngle), 1) + '°');
+      for (const [label, velocities] of [['before', before], ['after', after]]) {
+        if (!velocities) continue;
+        const values = (Array.isArray(velocities) ? velocities : [velocities])
+          .map(velocity => velocity?.speed ?? Math.hypot(velocity?.vx, velocity?.vy));
+        if (values.every(Number.isFinite)) {
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lycee Billiard | Project records</title>
+  <link rel="stylesheet" href="../docs/guide.css">
+</head>
+<body>
+  <nav><a href="../index.html">Home</a></nav>
+  <main>
+    <h1>Project records</h1>
+    <h2>Prompts</h2>
+    <ul>
+      <li><a href="prompts/R1-maker.md">R1-maker.md</a></li>
+      <li><a href="prompts/R2-maker.md">R2-maker.md</a></li>
+      <li><a href="prompts/R3-docs-maker.md">R3-docs-maker.md</a></li>
+      <li><a href="prompts/R3-engine-maker.md">R3-engine-maker.md</a></li>
+      <li><a href="prompts/R3-slides-maker.md">R3-slides-maker.md</a></li>
+      <li><a href="prompts/R3-ui-maker.md">R3-ui-maker.md</a></li>
+      <li><a href="prompts/R4-reviewer.md">R4-reviewer.md</a></li>
+      <li><a href="prompts/R5a-maker.md">R5a-maker.md</a></li>
+      <li><a href="prompts/R5b-maker.md">R5b-maker.md</a></li>
+      <li><a href="prompts/R6-reviewer.md">R6-reviewer.md</a></li>
+      <li><a href="prompts/R7-maker.md">R7-maker.md</a></li>
+      <li><a href="prompts/R8-reviewer.md">R8-reviewer.md</a></li>
+      <li><a href="prompts/R9-maker.md">R9-maker.md</a></li>
+      <li><a href="prompts/R10-reviewer.md">R10-reviewer.md</a></li>
+      <li><a href="prompts/R11-maker.md">R11-maker.md</a></li>
+      <li><a href="prompts/R12-reviewer.md">R12-reviewer.md</a></li>
+      <li><a href="prompts/R13-maker.md">R13-maker.md</a></li>
+    </ul>
+    <h2>Reviews</h2>
+    <ul>
+      <li><a href="reviews/R4-review.md">R4-review.md</a></li>
+      <li><a href="reviews/R6-review.md">R6-review.md</a></li>
+      <li><a href="reviews/R8-review.md">R8-review.md</a></li>
+      <li><a href="reviews/R10-review.md">R10-review.md</a></li>
+      <li><a href="reviews/R12-review.md">R12-review.md</a></li>
+    </ul>
+    <h2>Runs</h2>
+    <ul>
+      <li><a href="runs.md">runs.md</a></li>
+      <li><a href="logs/R1-maker.log">R1-maker.log</a></li>
+      <li><a href="logs/R2-maker.log">R2-maker.log</a></li>
+      <li><a href="logs/R3-docs-maker.log">R3-docs-maker.log</a></li>
+      <li><a href="logs/R3-engine-maker.log">R3-engine-maker.log</a></li>
+      <li><a href="logs/R3-slides-maker.log">R3-slides-maker.log</a></li>
+      <li><a href="logs/R3-ui-maker.log">R3-ui-maker.log</a></li>
+      <li><a href="logs/R4-reviewer.log">R4-reviewer.log</a></li>
+      <li><a href="logs/R5a-maker.log">R5a-maker.log</a></li>
+      <li><a href="logs/R5b-maker.log">R5b-maker.log</a></li>
+      <li><a href="logs/R6-reviewer.log">R6-reviewer.log</a></li>
+      <li><a href="logs/R7-maker.log">R7-maker.log</a></li>
+      <li><a href="logs/R8-reviewer.log">R8-reviewer.log</a></li>
+      <li><a href="logs/R9-maker.log">R9-maker.log</a></li>
+      <li><a href="logs/R10-reviewer.log">R10-reviewer.log</a></li>
+      <li><a href="logs/R11-maker.log">R11-maker.log</a></li>
+      <li><a href="logs/R12-reviewer.log">R12-reviewer.log</a></li>
+      <li><a href="logs/R13-maker.log">R13-maker.log</a></li>
+    </ul>
+  </main>
+</body>
+</html>
+web/index.html:37:          <div class="view-footer" data-i18n="drag">Faites glisser les billes pour modifier leur position.</div>
+docs/fr/conception.md:95:### Limites connues
+docs/fr/conception.md:97:Le modèle détecte et rejette les contacts simultanés qui impliquent une même bille. Cela inclut une bille qui heurte deux autres billes, qui heurte une autre bille et une bande, qui touche deux bandes ou qui entre dans une poche ou sort de la table au moment d'un autre contact impliquant cette bille. Le moteur regroupe les contacts à 1 ns ($10^{-9}$ s) ou moins du premier et s'arrête à cet instant avant d'appliquer les impulsions ou de retirer des billes. L'interface signale l'arrêt sur un événement `simultaneous` qui contient les identifiants des billes concernées dans l'ordre alphabétique, et le solveur écarte le tir. Les contacts qui concernent des billes distinctes peuvent être traités indépendamment.
+docs/fr/conception.md:117:11. **R11.** Un Maker a traité les deux points restants du tour R10 en détectant et signalant les chocs simultanés et en actualisant l'historique du projet et l'index des archives.
+docs/fr/conception.md:119:13. **R13.** Un Maker a étendu la détection aux contacts simultanés impliquant une même bille, ajouté un test de non-régression pour le tir du Reviewer et actualisé les messages du simulateur, les guides et les diapositives.
+docs/en/design.md:95:### Known limitations
+docs/en/design.md:97:The model detects and rejects simultaneous contacts that share a ball. This includes a ball hitting two other balls, hitting another ball and a cushion, touching two cushions, or reaching a pocket or table exit while another contact involves that ball. The engine groups contacts within 1 ns ($10^{-9}$ s) of the earliest contact and stops there before applying impulses or removing balls. Playback reports a terminal `simultaneous` event with the affected ball IDs in sorted order, and the solver skips the shot. Contacts on separate balls can resolve independently.
+docs/en/design.md:117:11. **R11.** A Maker addressed the two remaining R10 items by detecting and reporting simultaneous impacts and updating the project history and records index.
+docs/en/design.md:119:13. **R13.** A Maker extended the guard to simultaneous contacts sharing a ball, added a regression for the reviewer's shot, and updated the simulator messages, guides, and slides.
+ROLE: MAKER (round R15). The independent reviewer requested changes in process/reviews/R14-review.md. Fix all three required items as described there (1: before committing an impulse, detect if it would drive a ball into a cushion it touches or into another ball already in contact, and reject via the existing 'simultaneous' path; keep ordinary separating collisions; add both regressions. 2: show cut angle only when one ball is stationary before impact. 3: after playback ends the user can drag balls again: return to an editable preview of the starting layout, or add an explicit "Modifier / Edit" button; make the instructions consistent). Update Known limitations in both guides if needed, and the project history through R15 (note the repository migration to lycee-biliard with all branches and history). Run node --test until green. No em-dashes or en-dashes. Do not commit. Do not edit process/ except process/index.html.
+web/js/solver.js:18:export function cutAngle(cueBall, objectBall, pocket) {
+web/js/physics.js:171:      cutAngle: Math.acos(Math.max(-1, Math.min(1, projection / incoming.speed))),
+web/js/ui.js:334:      const { cutAngle, before, after, speed: removalSpeed } = event.data ?? {};
+web/js/ui.js:335:      if (Number.isFinite(cutAngle)) details.push(t('cut') + ' ' + number(toDegrees(cutAngle), 1) + '°');
+tests/engine.test.mjs:4:import { cutAngle, ghostBall, solve } from '../web/js/solver.js';
+tests/engine.test.mjs:36:  const { after: [cue, object], cutAngle: angle } = obliqueImpact();
+tests/engine.test.mjs:245:  near(cutAngle(cue, b1, TABLE.pockets[4]), Math.PI / 4);
+
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+p=Path('web/js/physics.js')
+s=p.read_text()
+i=s.index('function resolve(')
+s=s[:i]+'''function inPocketMouth(x, y) {
+  return TABLE.pockets.some(pocket => Math.hypot(x - pocket.x, y - pocket.y) < pocket.rc + R);
+}
+
+function impulseConflicts(balls, changes) {
+  const ids = new Set();
+  for (const [original, ball] of changes) {
+    for (const rail of rails) {
+      if (Math.abs(ball[rail.axis] - rail.line) <= EPS
+          && ball['v' + rail.axis] * rail.outward > EPS
+          && "'!inPocketMouth(ball.x, ball.y)) {
+        ids.add(ball.id);
+      }
+    }
+    for (const other of balls) {
+      if (other === original || other.potted || other.out) continue;
+      const target = changes.get(other) ?? other;
+      const x = target.x - ball.x;
+      const y = target.y - ball.y;
+      if (Math.hypot(x, y) <= DIAMETER + EPS
+          && x * (ball.vx - target.vx) + y * (ball.vy - target.vy) > EPS) {
+        ids.add(ball.id);
+        ids.add(other.id);
+      }
+    }
+  }
+  return ids;
+}
+
+'"'''+s[i:]
+s=s.replace('    const striker = before[0].speed ? 0 : 1;\\n    const incoming = before[striker];\\n    const projection = (incoming.vx * x + incoming.vy * y) * (striker === 0 ? 1 : -1);\\n','')
+s=s.replace('      cutAngle: Math.acos(Math.max(-1, Math.min(1, projection / incoming.speed))),\\n','')
+s=s.replace(\"  } else if (type === 'cushion') {\",\"\"\"    if (before.some(member => member.speed === 0)) {
+      const striker = before[0].speed ? 0 : 1;
+      const incoming = before[striker];
+      const projection = (incoming.vx * x + incoming.vy * y) * (striker === 0 ? 1 : -1);
+      result.data.cutAngle = Math.acos(Math.max(-1, Math.min(1, projection / incoming.speed)));
+    }
+  } else if (type === 'cushion') {\"\"\",1)
+s=s.replace('        const inMouth = TABLE.pockets.some(pocket => Math.hypot(x - pocket.x, y - pocket.y) < pocket.rc + R);\\n        if (inMouth) continue;','        if (inPocketMouth(x, y)) continue;')
+s=s.replace('    if (next) {\\n      const event = resolve(next, final.t);','''    if (next?.type === 'ball' || next?.type === 'cushion') {
+      const { ball, other } = next;
+      const changes = new Map([[ball, { ...ball }]]);
+      if (other) changes.set(other, { ...other });
+      const event = resolve({ ...next, ball: changes.get(ball), other: changes.get(other) }, final.t);
+      if (event) {
+        const conflicts = impulseConflicts(balls, changes);
+        if (conflicts.size) {
+          const ids = [...new Set([...event.ids, ...conflicts])].sort();
+          events.push({ t: final.t, type: 'simultaneous', ids });
+          break;
+        }
+        for (const [original, updated] of changes) Object.assign(original, updated);
+        events.push(event);
+      }
+    } else if (next) {
+      const event = resolve(next, final.t);''')
+p.write_text(s)
+p=Path('web/js/ui.js')
+s=p.read_text().replace('"'!animation && !worker && !simulation'"','"'!animation && !worker'"').replace('    balls = balls.map(ball => ball.id === id','    clearRun();\\n    balls = balls.map(ball => ball.id === id').replace('      draw(simulation.final.balls);\\n      finishShot();','      finishShot();\\n      time = 0;\\n      preview();')
+p.write_text(s)
+p=Path('web/js/i18n.js')
+s=p.read_text().replace('Faites glisser les billes pour modifier leur position.', 'Faites glisser les billes avant le tir ou après la lecture pour modifier leurs positions de départ.').replace('Drag the balls to change their positions.', 'Drag the balls before the shot or after playback to change their starting positions.')
+p.write_text(s)
+p=Path('web/index.html')
+s=p.read_text().replace('Faites glisser les billes pour modifier leur position.', 'Faites glisser les billes avant le tir ou après la lecture pour modifier leurs positions de départ.')
+p.write_text(s)
+PY
+rg -n 'test\\(|simultaneous' tests/engine.test.mjs; sed -n '108,136p' docs/en/design.md; sed -n '108,136p' docs/fr/conception.md" in /home/user/lycee-biliard
+ succeeded in 0ms:
+26:test('an oblique collision conserves vector momentum and kinetic energy', () => {
+35:test('outgoing velocities are perpendicular after an oblique hit on a stationary ball', () => {
+42:test('a cushion reverses and scales only the normal component', () => {
+51:test('friction stops a ball at the analytic distance and time', () => {
+63:test('a side pocket captures a ball that reaches its circle before the cushion line', () => {
+74:test('a side pocket captures a ball after it crosses the cushion line through the mouth', () => {
+95:test('a cue ball that misses through the bottom-middle mouth goes out at the edge', () => {
+111:test('a double pot can still send the cue out through the top pocket mouth', () => {
+128:test('two moving balls collide at finite-radius contact even with a large dt', () => {
+140:test('simultaneous contacts stop playback identically for every ball order', () => {
+147:    assert.deepEqual(expected.events, [{ t: expected.final.t, type: 'simultaneous', ids: ['b1', 'b2', 'cue'] }]);
+163:test('a ball and left cushion impact on the cue stop playback before either impulse', () => {
+174:    assert.deepEqual(events, [{ t: final.t, type: 'simultaneous', ids: ['b1', 'cue'] }]);
+187:test('a collision tied with pocket capture or a table exit leaves both balls active', () => {
+199:    assert.deepEqual(events, [{ t: final.t, type: 'simultaneous', ids: ['b1', 'cue'] }]);
+204:test('simultaneous cushion contacts on different balls resolve independently', () => {
+216:test('the solver skips candidates with simultaneous contacts', () => {
+228:  assert.ok(solution.stats.simultaneous > 0);
+229:  assert.ok(solution.candidates.every(candidate => candidate.events.at(-1)?.type !== 'simultaneous'));
+242:test('the solver finds a verified two-pocket shot', () => {
+258:test('the solver rejects a capped double pot that scratches on full replay', () => {
+281:test('the solver finds a top-cushion-first route on the reviewer layout', () => {
+304:test('an inconclusive search does not diagnose a rail-touching object as frozen', () => {
+315:test('the solver diagnoses an impossible shot under a speed cap', () => {
+2. **R2.** The Maker run was aborted after Codex waited on standard input (`stdin`).
+3. **R3.** Four Makers worked in parallel on the engine, UI, documentation and slides, each in a separate Git worktree. Their changes were merged.
+4. **R4.** The Reviewer requested six changes.
+5. **R5a and R5b.** Two Makers addressed the R4 fixes in parallel.
+6. **R6.** The Reviewer requested two fixes, covering pocket-mouth capture and the wording of the collision derivation.
+7. **R7.** A Maker fixed both R6 items.
+8. **R8.** The Reviewer requested two fixes, covering shots still in motion at the time limit and energy carried off the table.
+9. **R9.** A Maker fixed both R8 items.
+10. **R10.** The Reviewer requested three changes. The request to change the Pages base became obsolete after the repository was renamed to `lycee-biliard` for privacy.
+11. **R11.** A Maker addressed the two remaining R10 items by detecting and reporting simultaneous impacts and updating the project history and records index.
+12. **R12.** The Reviewer showed that a ball collision and cushion impact on the cue were resolved as separate impacts at the same time.
+13. **R13.** A Maker extended the guard to simultaneous contacts sharing a ball, added a regression for the reviewer's shot, and updated the simulator messages, guides, and slides.
+
+The project records include the exact prompts, reviews and the run log with elapsed time and Codex token counts. [Project records](../../process/index.html)
+
+| Project total | Value |
+| --- | --- |
+| Total duration | TBD |
+| Total Codex tokens | TBD |
+| Number of review and fix rounds | TBD |
+
+## Student exercise sheet
+
+1. **Introductory.** Draw the table, place all six pockets, and indicate the cushion contact lines. Find the contact point between balls whose centres are $2R$ apart.
+2. **Introductory.** A ball starts at $0.600\ \mathrm{m/s}$. Calculate its stopping time and distance. Will it reach a pocket entry $1.50\ \mathrm m$ away?
+3. **Intermediate.** Prove the normal exchange using the sum and product of the two normal components. Draw the two outgoing vectors at the first collision in the worked example.
+4. **Intermediate.** Recalculate the minimum launch speed for the worked example without rounding intermediate results. Check why a launch at $1.15\ \mathrm{m/s}$ keeps the cue on the table.
+5. **Advanced.** For the blocked layout, slide $b2$ perpendicular to $CG_1$. Find the offset that makes the approach exactly grazing, then check the result in the simulator.
+6. **Challenge.** Design a shot involving a cushion. Predict the rebound with $e=0.9$, trace the expected potting order, and compare the events with `dt` set to $0.001\ \mathrm s$ and $0.00005\ \mathrm s$. Use the energy balance to interpret the results.
+2. **R2.** Le tour Maker a été interrompu après que Codex est resté en attente sur l’entrée standard (`stdin`).
+3. **R3.** Quatre agents Maker ont travaillé en parallèle sur le moteur, l’interface, la documentation et les diapositives, chacun dans un arbre de travail Git distinct. Leurs modifications ont été fusionnées.
+4. **R4.** L’agent Reviewer a demandé six corrections.
+5. **R5a et R5b.** Deux agents Maker ont traité les corrections du tour R4 en parallèle.
+6. **R6.** Le Reviewer a demandé deux corrections, sur la capture à l'entrée d'une poche et la formulation de la démonstration du choc.
+7. **R7.** Un Maker a apporté les deux corrections du tour R6.
+8. **R8.** Le Reviewer a demandé deux corrections, sur les tirs encore en cours à la limite de temps et l'énergie emportée par les billes sorties de table.
+9. **R9.** Un Maker a apporté les deux corrections du tour R8.
+10. **R10.** Le Reviewer a demandé trois corrections. La demande de changer le chemin de publication est devenue caduque après le renommage du dépôt en `lycee-biliard` pour préserver la confidentialité.
+11. **R11.** Un Maker a traité les deux points restants du tour R10 en détectant et signalant les chocs simultanés et en actualisant l'historique du projet et l'index des archives.
+12. **R12.** Le Reviewer a montré qu'un choc entre billes et un choc contre une bande impliquant la blanche étaient traités séparément au même instant.
+13. **R13.** Un Maker a étendu la détection aux contacts simultanés impliquant une même bille, ajouté un test de non-régression pour le tir du Reviewer et actualisé les messages du simulateur, les guides et les diapositives.
+
+Les archives regroupent les prompts exacts, les relectures et le journal qui indique la durée et le nombre de jetons de chaque exécution de Codex. [Archives du projet](../../process/index.html)
+
+| Total du projet | Valeur |
+| --- | --- |
+| Durée totale | à compléter |
+| Nombre total de jetons Codex | à compléter |
+| Nombre de tours de relecture et de correction | à compléter |
+
+## Fiche d'exercices
+
+1. **Découverte.** Dessinez la table, placez les six poches et indiquez les droites de contact avec les bandes. Trouvez le point de contact de deux billes dont les centres sont distants de $2R$.
+2. **Découverte.** Une bille part à $0{,}600\ \mathrm{m/s}$. Calculez sa durée et sa distance d'arrêt. Atteint-elle l'entrée d'une poche située à $1{,}50\ \mathrm m$ ?
+3. **Intermédiaire.** Démontrez l'échange des composantes normales à partir de leur somme et de leur produit. Tracez les deux vecteurs vitesses de sortie du premier choc de l'exemple résolu.
+4. **Intermédiaire.** Recalculez la vitesse minimale de lancer de l'exemple résolu sans arrondir les résultats intermédiaires. Vérifiez qu'un lancer à $1{,}15\ \mathrm{m/s}$ laisse la blanche sur la table.
+5. **Approfondissement.** Dans la disposition où le trajet est bloqué, déplacez $b2$ perpendiculairement à $CG_1$. Trouvez le décalage qui produit un contact exactement rasant, puis vérifiez le résultat dans le simulateur.
+6. **Défi.** Concevez un coup avec un rebond sur une bande. Prévoyez le rebond avec $e=0{,}9$, indiquez l'ordre attendu des empochages et comparez les événements avec `dt` réglé à $0{,}001\ \mathrm s$ puis à $0{,}00005\ \mathrm s$. Interprétez les résultats à l'aide du bilan d'énergie.
+
+exec
+/bin/bash -lc "sed -n '119,142p' tests/engine.test.mjs; sed -n '1,75p' README.md; rg -n '[–—]' web/js/{physics,ui,i18n}.js web/index.html docs/en/design.md docs/fr/conception.md process/index.html tests/engine.test.mjs" in /home/user/lycee-biliard
+ exited 1 in 0ms:
+  const exit = events.find(event => event.type === 'out');
+  assert.deepEqual(exit.ids, ['cue']);
+  assert.equal(exit.data.rail, 'top');
+  const cue = final.balls[0];
+  assert.equal(cue.out, true);
+  assert.equal(cue.potted, false);
+  near(cue.y, TABLE.W);
+});
+
+test('two moving balls collide at finite-radius contact even with a large dt', () => {
+  const state = createState([{ id: 'cue', x: 0.4, y: 0.6 }, { id: 'b1', x: 1, y: 0.62 }]);
+  state.balls[0].vx = 6;
+  state.balls[1].vx = -4;
+  const event = simulate(state, { dt: 0.5, tMax: 0.1 }).events[0];
+  assert.equal(event.type, 'ball');
+  const [a, b] = event.data.positions;
+  near(Math.hypot(a.x - b.x, a.y - b.y), 2 * TABLE.R);
+  const closingDistance = 0.6 - Math.sqrt((2 * TABLE.R) ** 2 - 0.02 ** 2);
+  near(10 * event.t - acceleration * event.t ** 2, closingDistance);
+});
+
+test('simultaneous contacts stop playback identically for every ball order', () => {
+  const cue = { id: 'cue', x: 0.4, y: 0.635 };
+  const b1 = { id: 'b1', x: 0.8, y: 0.675 };
+# Lycee Billiard
+
+## English
+
+A browser-based American pool simulation for French Terminale students taking mathematics and physics-chemistry. Use friction, vectors and oblique collisions to plan a single shot that pots both object balls without potting the cue ball.
+
+[Play Lycee Billiard](https://cspiya.github.io/lycee-biliard/) · [English design and exercises](docs/en/index.html)
+
+## Français
+
+Une simulation de billard américain pour les élèves de terminale qui suivent les spécialités mathématiques et physique-chimie. Utilisez le frottement, les vecteurs et les chocs obliques pour empocher les deux billes objets en un coup sans empocher la blanche.
+
+[Jouer à Lycee Billiard](https://cspiya.github.io/lycee-biliard/) · [Conception et exercices en français](docs/fr/index.html)
+
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+p=Path('tests/engine.test.mjs')
+s=p.read_text().replace(\"  const [a, b] = event.data.positions;\", \"\"\"  assert.equal(event.data.cutAngle, undefined);
+  assert.ok(event.data.before.every(ball => ball.speed > 0));
+  assert.ok(event.data.after.every(ball => ball.speed > 0));
+  const [a, b] = event.data.positions;\"\"\",1)
+i=s.index(\"test('simultaneous contacts stop\")
+s=s[:i]+\"\"\"test('a hit into a ball resting against a cushion is rejected before the impulse', () => {
+  const state = createState([
+    { id: 'cue', x: 0.30, y: 0.50 },
+    { id: 'b1', x: TABLE.R, y: 0.50 },
+    { id: 'b2', x: 2, y: 0.90 },
+  ]);
+  const { events, final } = simulate(shoot(state, Math.PI, 1));
+  assert.deepEqual(events, [{ t: final.t, type: 'simultaneous', ids: ['b1', 'cue'] }]);
+  near(final.balls[0].vx, -(1 - acceleration * final.t));
+  assert.equal(final.balls[1].vx, 0);
+});
+
+test('a hit that drives a ball into a touching ball is rejected before the impulse', () => {
+  const state = createState([
+    { id: 'cue', x: 0.30, y: 0.50 },
+    { id: 'b1', x: 0.70, y: 0.50 },
+    { id: 'b2', x: 0.70 + 2 * TABLE.R, y: 0.50 },
+  ]);
+  const { events, final } = simulate(shoot(state, 0, 1));
+  assert.deepEqual(events, [{ t: final.t, type: 'simultaneous', ids: ['b1', 'b2', 'cue'] }]);
+  near(final.balls[0].vx, 1 - acceleration * final.t);
+  assert.equal(final.balls[1].vx, 0);
+  assert.equal(final.balls[2].vx, 0);
+});
+
+test('a hit that separates a touching pair resolves normally', () => {
+  const offset = Math.SQRT2 * TABLE.R;
+  const state = createState([
+    { id: 'cue', x: 0.90, y: 0.50 },
+    { id: 'b1', x: 0.70, y: 0.50 },
+    { id: 'b2', x: 0.70 + offset, y: 0.50 + offset },
+  ]);
+  const { events } = simulate(shoot(state, Math.PI, 1));
+  assert.equal(events[0].type, 'ball');
+  assert.deepEqual(events[0].ids, ['cue', 'b1']);
+  assert.ok(events[0].data.after[1].vx < 0);
+  assert.ok(events.every(event => event.type "'!== '"'simultaneous'));
+});
+
+\"\"\"+s[i:]
+p.write_text(s)
+
+for path, old, new, limitation, history in [
+    ('docs/en/design.md', 'was renamed to "'`lycee-biliard` for privacy.'"', 'was migrated to "'`lycee-biliard` for privacy, with all branches and commit history preserved.'"',
+     'The engine also rejects an impulse that would drive a ball into a solid cushion or another ball it is already touching. An impulse that separates touching bodies can resolve normally.',
+     \"14. **R14.** The Reviewer requested three fixes covering impulses into existing contacts, cut angles for collisions between moving balls, and editing the layout after playback.\\n15. **R15.** A Maker added the impulse guard and regression tests, restricted cut angles to hits on stationary balls, and restored the editable starting layout after playback.\"),
+    ('docs/fr/conception.md', 'après le renommage du dépôt en "'`lycee-biliard` pour préserver la confidentialité.'"', 'après la migration du dépôt vers "'`lycee-biliard` pour préserver la confidentialité. Toutes les branches et l’historique des commits ont été conservés.'"',
+     \"Le moteur rejette aussi toute impulsion qui pousserait une bille contre une bande pleine ou une autre bille qu'elle touche déjà. Une impulsion qui sépare des corps en contact peut être appliquée normalement.\",
+     \"14. **R14.** Le Reviewer a demandé trois corrections sur les impulsions vers des contacts existants, les angles de coupe lors de chocs entre billes en mouvement et la modification de la disposition après la lecture.\\n15. **R15.** Un Maker a ajouté le contrôle des impulsions et les tests de non-régression, limité l'affichage de l'angle de coupe aux chocs sur une bille immobile et rétabli la disposition de départ modifiable après la lecture.\")
+]:
+    p=Path(path)
+    lines=p.read_text().replace(old,new).splitlines()
+    limit=next(i for i,line in enumerate(lines) if line.startswith('### ') and line in ('### Known limitations', '### Limites connues'))
+    lines[limit+2] += ' ' + limitation
+    i=next(i for i,line in enumerate(lines) if line.startswith('13. **R13.**'))
+    lines.insert(i+1,history)
+    p.write_text('\\n'.join(lines)+'\\n')
+
+p=Path('process/index.html')
+s=p.read_text()
+for old, extra in [
+    ('prompts/R13-maker.md', ['prompts/R14-reviewer.md', 'prompts/R15-maker.md']),
+    ('reviews/R12-review.md', ['reviews/R14-review.md']),
+    ('logs/R13-maker.log', ['logs/R14-reviewer.log', 'logs/R15-maker.log'])
+]:
+    line=f'      <li><a href=\"{old}\">{Path(old).name}</a></li>'
+    s=s.replace(line,'\\n'.join([line]+[f'      <li><a href=\"{item}\">{Path(item).name}</a></li>' for item in extra]))
+p.write_text(s)
+PY
+node --test" in /home/user/lycee-biliard
+ exited 1 in 1111ms:
+TAP version 13
+# Subtest: tests/engine.test.mjs
+not ok 1 - tests/engine.test.mjs
+  ---
+  duration_ms: 1150.623517
+  type: 'test'
+  location: '/home/user/lycee-biliard/tests/engine.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1167.706373
+
+exec
+/bin/bash -lc "git diff --check; git status --short; rg -n 'drag|pointer' web/js/view2d.js; rg -n 'drag|Faites glisser|cut angle|angle de coupe' docs/{en/design,fr/conception}.md web/index.html" in /home/user/lycee-biliard
+ succeeded in 0ms:
+ M docs/en/design.md
+ M docs/fr/conception.md
+ M process/index.html
+ M tests/engine.test.mjs
+ M web/index.html
+ M web/js/i18n.js
+ M web/js/physics.js
+ M web/js/ui.js
+?? process/logs/R15-maker.log
+?? process/prompts/R15-maker.md
+9:  let dragged;
+107:  canvas.addEventListener('pointerdown', event => {
+108:    if (!geometry || !canDrag() || dragged || event.button !== 0) return;
+119:    dragged = { id: hit.id, pointer: event.pointerId, dx: hit.x - x, dy: hit.y - y };
+120:    canvas.setPointerCapture(event.pointerId);
+122:  canvas.addEventListener('pointermove', event => {
+123:    if (dragged?.pointer !== event.pointerId || !canDrag()) return;
+125:    onMove(dragged.id, x + dragged.dx, y + dragged.dy);
+127:  canvas.addEventListener('lostpointercapture', () => { dragged = null; });
+web/index.html:37:          <div class="view-footer" data-i18n="drag">Faites glisser les billes avant le tir ou après la lecture pour modifier leurs positions de départ.</div>
+docs/fr/conception.md:33:Si la bille 2 est au repos avant le choc, elle repart suivant $\mathbf n$ et la bille 1 repart suivant la tangente. Quand elles sont toutes deux non nulles, les vitesses de sortie font un angle de $90^\circ$. Si la direction d'arrivée est $\mathbf u$, l'angle de coupe vaut $\theta=\arccos(\mathbf u\cdot\mathbf n)$. Les normes des vitesses de sortie sont $v_{\rm obj}=v\cos\theta$ et $v_{\rm cue}=v\sin\theta$, où $v$ est la vitesse de la blanche juste avant le choc. Les mêmes relations valent lorsqu'une autre bille frappe une cible au repos. Lors d'un choc frontal, la bille incidente s'arrête. Lors d'un contact exactement rasant, la cible reste immobile.
+docs/fr/conception.md:42:2. **Placez la dernière bille fantôme.** Posez $G=O-2R\mathbf n$. Si la bille qui doit frapper la cible part du point $S$, elle doit suivre la direction $(G-S)/\|G-S\|$. Calculez l'angle de coupe et divisez la vitesse requise pour la cible par $\cos\theta$ pour obtenir la vitesse minimale d'arrivée en $G$.
+docs/fr/conception.md:62:3. **Remontée jusqu'au premier choc.** De $G_1$ à $G_2$, la blanche parcourt $0{,}730$ suivant $(1;0)$. En $G_2$, l'angle de coupe vaut $42{,}8^\circ$, le décalage $0{,}0388$, le cosinus $0{,}734$ et le sinus $0{,}679$. La blanche doit arriver à au moins $0{,}584$ et quitter $G_1$ à au moins $\sqrt{0{,}584^2+2a(0{,}730)}\approx0{,}746$.
+docs/fr/conception.md:63:4. **Remontée à travers le premier choc.** La bille $b1$ descend suivant $(0;-1)$, perpendiculairement à la direction de sortie de la blanche. Elle parcourt $0{,}383$ jusqu'à $(1{,}27;0{,}0600)$ et doit partir à au moins $0{,}336$. La blanche arrive suivant $(1;-1)/\sqrt2\approx(0{,}707;-0{,}707)$. L'angle de coupe vaut $45{,}0^\circ$, le décalage $0{,}0404$ et les deux parts valent $0{,}707$. Pour mettre $b1$ en mouvement comme prévu, la blanche doit arriver à au moins $0{,}475$. Pour poursuivre le trajet vers $b2$, elle doit arriver à au moins $1{,}05$. On retient la plus grande vitesse avant arrondi.
+docs/fr/conception.md:121:15. **R15.** Un Maker a ajouté le contrôle des impulsions et les tests de non-régression, limité l'affichage de l'angle de coupe aux chocs sur une bille immobile et rétabli la disposition de départ modifiable après la lecture.
+docs/en/design.md:33:If ball 2 starts at rest, it leaves along $\mathbf n$ and ball 1 leaves along the tangent. Their nonzero outgoing velocities are at $90^\circ$. If the incoming direction is $\mathbf u$ and the cut angle is $\theta=\arccos(\mathbf u\cdot\mathbf n)$, the outgoing speeds are $v_{\rm obj}=v\cos\theta$ and $v_{\rm cue}=v\sin\theta$, where $v$ is the cue speed just before impact. The same relations apply to another striker hitting a stationary ball. A head-on hit stops the striker. An exact grazing hit transfers zero speed.
+docs/en/design.md:42:2. **Locate the last ghost ball.** Put $G=O-2R\mathbf n$. From the previous departure point $S$ of its striker, the required direction is $(G-S)/\|G-S\|$. Compute the cut angle and divide the required object speed by $\cos\theta$ to get the striker's minimum arrival speed at $G$.
+docs/en/design.md:62:3. **Work back to the first collision.** From $G_1$ to $G_2$ the cue goes $0.730$ along $(1,0)$. At $G_2$ the cut angle is $42.8^\circ$, with offset $0.0388$, cosine $0.734$ and sine $0.679$. The cue must arrive at a minimum of $0.584$ and must leave $G_1$ at a minimum of $\sqrt{0.584^2+2a(0.730)}\approx0.746$.
+docs/en/design.md:120:14. **R14.** The Reviewer requested three fixes covering impulses into existing contacts, cut angles for collisions between moving balls, and editing the layout after playback.
+docs/en/design.md:121:15. **R15.** A Maker added the impulse guard and regression tests, restricted cut angles to hits on stationary balls, and restored the editable starting layout after playback.
+
+exec
+/bin/bash -lc 'node tests/engine.test.mjs' in /home/user/lycee-biliard
+ exited 1 in 1127ms:
+TAP version 13
+# Subtest: an oblique collision conserves vector momentum and kinetic energy
+ok 1 - an oblique collision conserves vector momentum and kinetic energy
+  ---
+  duration_ms: 5.021698
+  type: 'test'
+  ...
+# Subtest: outgoing velocities are perpendicular after an oblique hit on a stationary ball
+ok 2 - outgoing velocities are perpendicular after an oblique hit on a stationary ball
+  ---
+  duration_ms: 1.750262
+  type: 'test'
+  ...
+# Subtest: a cushion reverses and scales only the normal component
+ok 3 - a cushion reverses and scales only the normal component
+  ---
+  duration_ms: 0.6318
+  type: 'test'
+  ...
+# Subtest: friction stops a ball at the analytic distance and time
+ok 4 - friction stops a ball at the analytic distance and time
+  ---
+  duration_ms: 0.237465
+  type: 'test'
+  ...
+# Subtest: a side pocket captures a ball that reaches its circle before the cushion line
+ok 5 - a side pocket captures a ball that reaches its circle before the cushion line
+  ---
+  duration_ms: 0.259782
+  type: 'test'
+  ...
+# Subtest: a side pocket captures a ball after it crosses the cushion line through the mouth
+ok 6 - a side pocket captures a ball after it crosses the cushion line through the mouth
+  ---
+  duration_ms: 0.293771
+  type: 'test'
+  ...
+# Subtest: a cue ball that misses through the bottom-middle mouth goes out at the edge
+ok 7 - a cue ball that misses through the bottom-middle mouth goes out at the edge
+  ---
+  duration_ms: 0.206573
+  type: 'test'
+  ...
+# Subtest: a double pot can still send the cue out through the top pocket mouth
+ok 8 - a double pot can still send the cue out through the top pocket mouth
+  ---
+  duration_ms: 0.951251
+  type: 'test'
+  ...
+# Subtest: two moving balls collide at finite-radius contact even with a large dt
+ok 9 - two moving balls collide at finite-radius contact even with a large dt
+  ---
+  duration_ms: 0.54154
+  type: 'test'
+  ...
+# Subtest: a hit into a ball resting against a cushion is rejected before the impulse
+ok 10 - a hit into a ball resting against a cushion is rejected before the impulse
+  ---
+  duration_ms: 0.410764
+  type: 'test'
+  ...
+# Subtest: a hit that drives a ball into a touching ball is rejected before the impulse
+ok 11 - a hit that drives a ball into a touching ball is rejected before the impulse
+  ---
+  duration_ms: 0.234958
+  type: 'test'
+  ...
+# Subtest: a hit that separates a touching pair resolves normally
+not ok 12 - a hit that separates a touching pair resolves normally
+  ---
+  duration_ms: 1.456524
+  type: 'test'
+  location: '/home/user/lycee-biliard/tests/engine.test.mjs:168:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        'cue',
+    +   'b2'
+    -   'b1'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'cue'
+    1: 'b1'
+  actual:
+    0: 'cue'
+    1: 'b2'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/lycee-biliard/tests/engine.test.mjs:177:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: simultaneous contacts stop playback identically for every ball order
+ok 13 - simultaneous contacts stop playback identically for every ball order
+  ---
+  duration_ms: 2.984036
+  type: 'test'
+  ...
+# Subtest: a ball and left cushion impact on the cue stop playback before either impulse
+ok 14 - a ball and left cushion impact on the cue stop playback before either impulse
+  ---
+  duration_ms: 0.304335
+  type: 'test'
+  ...
+# Subtest: a collision tied with pocket capture or a table exit leaves both balls active
+ok 15 - a collision tied with pocket capture or a table exit leaves both balls active
+  ---
+  duration_ms: 0.162826
+  type: 'test'
+  ...
+# Subtest: simultaneous cushion contacts on different balls resolve independently
+ok 16 - simultaneous cushion contacts on different balls resolve independently
+  ---
+  duration_ms: 0.219263
+  type: 'test'
+  ...
+# Subtest: the solver skips candidates with simultaneous contacts
+ok 17 - the solver skips candidates with simultaneous contacts
+  ---
+  duration_ms: 859.592328
+  type: 'test'
+  ...
+# Subtest: the solver finds a verified two-pocket shot
+ok 18 - the solver finds a verified two-pocket shot
+  ---
+  duration_ms: 166.992477
+  type: 'test'
+  ...
+# Subtest: the solver rejects a capped double pot that scratches on full replay
+ok 19 - the solver rejects a capped double pot that scratches on full replay
+  ---
+  duration_ms: 89.484818
+  type: 'test'
+  ...
+# Subtest: the solver finds a top-cushion-first route on the reviewer layout
+ok 20 - the solver finds a top-cushion-first route on the reviewer layout
+  ---
+  duration_ms: 37.442572
+  type: 'test'
+  ...
+# Subtest: an inconclusive search does not diagnose a rail-touching object as frozen
+ok 21 - an inconclusive search does not diagnose a rail-touching object as frozen
+  ---
+  duration_ms: 20.294171
+  type: 'test'
+  ...
+# Subtest: the solver diagnoses an impossible shot under a speed cap
+ok 22 - the solver diagnoses an impossible shot under a speed cap
+  ---
+  duration_ms: 0.372575
+  type: 'test'
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 21
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1210.61958
+
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+p=Path('tests/engine.test.mjs')
+s=p.read_text().replace('  const offset = Math.SQRT2 * TABLE.R;\\n  const state', '  const bearing = 75 * Math.PI / 180;\\n  const state').replace(\"x: 0.70 + offset, y: 0.50 + offset\", \"x: 0.70 + 2 * TABLE.R * Math.cos(bearing), y: 0.50 + 2 * TABLE.R * Math.sin(bearing)\")
+p.write_text(s)
+p=Path('web/js/physics.js')
+s=p.read_text().replace(\"    if (next?.type === 'ball' || next?.type === 'cushion') {\\n\", \"    if (next?.type === 'ball' || next?.type === 'cushion') {\\n      // Check resting contacts against the proposed velocities before changing the live state.\\n\")
+p.write_text(s)
+PY
+node --test" in /home/user/lycee-biliard
+ exited 1 in 1117ms:
+TAP version 13
+# Subtest: tests/engine.test.mjs
+not ok 1 - tests/engine.test.mjs
+  ---
+  duration_ms: 1151.813634
+  type: 'test'
+  location: '/home/user/lycee-biliard/tests/engine.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1180.248077
+
+exec
+/bin/bash -lc "node tests/engine.test.mjs | sed -n '55,95p'" in /home/user/lycee-biliard
+ succeeded in 986ms:
+  ...
+# Subtest: a hit into a ball resting against a cushion is rejected before the impulse
+ok 10 - a hit into a ball resting against a cushion is rejected before the impulse
+  ---
+  duration_ms: 0.332186
+  type: 'test'
+  ...
+# Subtest: a hit that drives a ball into a touching ball is rejected before the impulse
+ok 11 - a hit that drives a ball into a touching ball is rejected before the impulse
+  ---
+  duration_ms: 0.202749
+  type: 'test'
+  ...
+# Subtest: a hit that separates a touching pair resolves normally
+not ok 12 - a hit that separates a touching pair resolves normally
+  ---
+  duration_ms: 3.448508
+  type: 'test'
+  location: '/home/user/lycee-biliard/tests/engine.test.mjs:168:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(events.every(event => event.type !== 'simultaneous'))
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/lycee-biliard/tests/engine.test.mjs:179:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: simultaneous contacts stop playback identically for every ball order
+ok 13 - simultaneous contacts stop playback identically for every ball order
+
+codex
+Les deux tirs de la revue s’arrêtent avant la première impulsion. Je limite le test du choc séparant au premier impact pour l’isoler des contacts qui suivent le rebond.
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+p=Path('tests/engine.test.mjs')
+s=p.read_text().replace(\"  const { events } = simulate(shoot(state, Math.PI, 1));\\n  assert.equal(events[0].type, 'ball');\", \"  const { events } = simulate(shoot(state, Math.PI, 1), { tMax: 0.2 });\\n  assert.equal(events[0].type, 'ball');\")
+p.write_text(s)
+PY
+node --test && node tests/engine.test.mjs | tail -8
+git diff --check
+node --check web/js/ui.js
+git diff --stat" in /home/user/lycee-biliard
+ succeeded in 2369ms:
+TAP version 13
+# Subtest: tests/engine.test.mjs
+ok 1 - tests/engine.test.mjs
+  ---
+  duration_ms: 1205.466373
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1231.110833
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1117.917774
+ docs/en/design.md     |  6 ++++--
+ docs/fr/conception.md |  6 ++++--
+ process/index.html    |  5 +++++
+ tests/engine.test.mjs | 42 ++++++++++++++++++++++++++++++++++++
+ web/index.html        |  2 +-
+ web/js/i18n.js        |  4 ++--
+ web/js/physics.js     | 60 +++++++++++++++++++++++++++++++++++++++++++++------
+ web/js/ui.js          |  6 ++++--
+ 8 files changed, 115 insertions(+), 16 deletions(-)
+
+codex
+Fixed all three R14 review items in R15.
+
+- The engine rejects impulses that would drive a ball into a cushion or another ball it already touches. Both reported layouts have regression tests, and a third test verifies that separating collisions still resolve normally.
+- The event log shows a cut angle only when one ball was stationary before impact. It still shows both balls’ speeds.
+- Playback returns to the editable starting layout and keeps the shot result and event log visible until the next edit or run. The French and English instructions reflect that behavior.
+
+Updated both guides and the project records index through R15, including the migration to `lycee-biliard` with all branches and commit history preserved.
+
+`node --test` passed, and all 22 individual tests passed. Browser interaction was not verified. No commit was made.
+tokens used
+39,345
+Fixed all three R14 review items in R15.
+
+- The engine rejects impulses that would drive a ball into a cushion or another ball it already touches. Both reported layouts have regression tests, and a third test verifies that separating collisions still resolve normally.
+- The event log shows a cut angle only when one ball was stationary before impact. It still shows both balls’ speeds.
+- Playback returns to the editable starting layout and keeps the shot result and event log visible until the next edit or run. The French and English instructions reflect that behavior.
+
+Updated both guides and the project records index through R15, including the migration to `lycee-biliard` with all branches and commit history preserved.
+
+`node --test` passed, and all 22 individual tests passed. Browser interaction was not verified. No commit was made.

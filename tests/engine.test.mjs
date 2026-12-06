@@ -131,10 +131,52 @@ test('two moving balls collide at finite-radius contact even with a large dt', (
   state.balls[1].vx = -4;
   const event = simulate(state, { dt: 0.5, tMax: 0.1 }).events[0];
   assert.equal(event.type, 'ball');
+  assert.equal(event.data.cutAngle, undefined);
+  assert.ok(event.data.before.every(ball => ball.speed > 0));
+  assert.ok(event.data.after.every(ball => ball.speed > 0));
   const [a, b] = event.data.positions;
   near(Math.hypot(a.x - b.x, a.y - b.y), 2 * TABLE.R);
   const closingDistance = 0.6 - Math.sqrt((2 * TABLE.R) ** 2 - 0.02 ** 2);
   near(10 * event.t - acceleration * event.t ** 2, closingDistance);
+});
+
+test('a hit into a ball resting against a cushion is rejected before the impulse', () => {
+  const state = createState([
+    { id: 'cue', x: 0.30, y: 0.50 },
+    { id: 'b1', x: TABLE.R, y: 0.50 },
+    { id: 'b2', x: 2, y: 0.90 },
+  ]);
+  const { events, final } = simulate(shoot(state, Math.PI, 1));
+  assert.deepEqual(events, [{ t: final.t, type: 'simultaneous', ids: ['b1', 'cue'] }]);
+  near(final.balls[0].vx, -(1 - acceleration * final.t));
+  assert.equal(final.balls[1].vx, 0);
+});
+
+test('a hit that drives a ball into a touching ball is rejected before the impulse', () => {
+  const state = createState([
+    { id: 'cue', x: 0.30, y: 0.50 },
+    { id: 'b1', x: 0.70, y: 0.50 },
+    { id: 'b2', x: 0.70 + 2 * TABLE.R, y: 0.50 },
+  ]);
+  const { events, final } = simulate(shoot(state, 0, 1));
+  assert.deepEqual(events, [{ t: final.t, type: 'simultaneous', ids: ['b1', 'b2', 'cue'] }]);
+  near(final.balls[0].vx, 1 - acceleration * final.t);
+  assert.equal(final.balls[1].vx, 0);
+  assert.equal(final.balls[2].vx, 0);
+});
+
+test('a hit that separates a touching pair resolves normally', () => {
+  const bearing = 75 * Math.PI / 180;
+  const state = createState([
+    { id: 'cue', x: 0.90, y: 0.50 },
+    { id: 'b1', x: 0.70, y: 0.50 },
+    { id: 'b2', x: 0.70 + 2 * TABLE.R * Math.cos(bearing), y: 0.50 + 2 * TABLE.R * Math.sin(bearing) },
+  ]);
+  const { events } = simulate(shoot(state, Math.PI, 1), { tMax: 0.2 });
+  assert.equal(events[0].type, 'ball');
+  assert.deepEqual(events[0].ids, ['cue', 'b1']);
+  assert.ok(events[0].data.after[1].vx < 0);
+  assert.ok(events.every(event => event.type !== 'simultaneous'));
 });
 
 test('simultaneous contacts stop playback identically for every ball order', () => {
