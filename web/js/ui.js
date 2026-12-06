@@ -1,6 +1,6 @@
-import { TABLE, createState, isAtRest, shoot, simulate } from './physics.js';
+import { TABLE, clearsPockets, firstBoundaryDistance, createState, isAtRest, shoot, simulate } from './physics.js';
 import { t, number, initialLanguage, setLanguage } from './i18n.js';
-import { randomLayout } from './layout.js';
+import { randomLayout, shotPresets } from './layout.js';
 import { createTopView } from './view2d.js';
 import { normalizeDegrees } from './angle.js';
 
@@ -20,30 +20,11 @@ if (typeof document === 'undefined') {
 
 function start() {
   const byId = id => document.getElementById(id);
-  const { L, W, R, pockets } = TABLE;
+  const { L, W, R } = TABLE;
   const toRadians = degrees => degrees * Math.PI / 180;
   const toDegrees = radians => radians * 180 / Math.PI;
-  const contact = { x: L / 2, y: W - .25 };
-  const secondDirection = Math.atan2(W - contact.y, .30);
   const defaultSpeedCap = Number(byId('speed').max);
-  const presets = {
-    solvable: {
-      angle: 45, speed: 1.15,
-      balls: [
-        { id: 'cue', x: contact.x - .37, y: contact.y - .37 },
-        { id: 'b1', x: contact.x, y: contact.y + 2 * R },
-        { id: 'b2', x: L - .30 + 2 * R * Math.cos(secondDirection), y: contact.y + 2 * R * Math.sin(secondDirection) }
-      ]
-    },
-    impossible: {
-      angle: 0, speed: .75, maxSpeed: .75,
-      balls: [
-        { id: 'cue', x: .30, y: W / 2 },
-        { id: 'b1', x: L / 2, y: W / 2 },
-        { id: 'b2', x: L - .30, y: W / 2 }
-      ]
-    }
-  };
+  const presets = shotPresets();
   const preset = byId('preset');
   const angleRange = byId('angle');
   const angleNumber = byId('angle-number');
@@ -100,26 +81,8 @@ function start() {
     const cue = balls.find(ball => ball.id === 'cue');
     const dx = Math.cos(toRadians(angle));
     const dy = Math.sin(toRadians(angle));
-    const boundaryDistance = (origin, direction, span) => {
-      if (Math.abs(direction) < 1e-12) return Infinity;
-      const edge = direction > 0 ? span : 0;
-      const line = direction > 0 ? edge - R : R;
-      const contact = (line - origin) / direction;
-      const x = cue.x + contact * dx;
-      const y = cue.y + contact * dy;
-      const inMouth = pockets.some(pocket => Math.hypot(x - pocket.x, y - pocket.y) < pocket.rc + R);
-      return inMouth ? (edge - origin) / direction : contact;
-    };
-    let distance = Math.min(boundaryDistance(cue.x, dx, L), boundaryDistance(cue.y, dy, W));
     const stoppingDistance = speed ** 2 / (2 * TABLE.mu * TABLE.g);
-    distance = Math.min(distance, stoppingDistance);
-    for (const pocket of pockets) {
-      const x = pocket.x - cue.x;
-      const y = pocket.y - cue.y;
-      const axial = x * dx + y * dy;
-      const discriminant = pocket.rc ** 2 - (x * dy - y * dx) ** 2;
-      if (axial > 0 && discriminant >= 0) distance = Math.min(distance, axial - Math.sqrt(discriminant));
-    }
+    let distance = Math.min(firstBoundaryDistance(cue, { x: dx, y: dy }), stoppingDistance);
     let ghost = false;
     for (const object of balls.filter(ball => ball.id !== 'cue')) {
       const x = object.x - cue.x;
@@ -193,7 +156,7 @@ function start() {
   function moveBall(id, x, y) {
     x = Math.min(L - R, Math.max(R, x));
     y = Math.min(W - R, Math.max(R, y));
-    if (pockets.some(pocket => Math.hypot(x - pocket.x, y - pocket.y) <= pocket.rc)) return;
+    if (!clearsPockets({ x, y })) return;
     if (balls.some(ball => ball.id !== id && Math.hypot(x - ball.x, y - ball.y) < 2 * R)) return;
     setCustomLayout(balls.map(ball => ball.id === id ? { id, x, y } : ball));
   }

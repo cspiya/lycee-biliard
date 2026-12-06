@@ -2,27 +2,53 @@ const L = 2.54;
 const W = 1.27;
 const R = 0.028575;
 
+const CORNER_MOUTH = 0.1159;
+const SIDE_MOUTH = 0.1286;
+const cornerInset = CORNER_MOUTH / Math.SQRT2;
+
+// The mouth joins the two cushion noses. The well extends only behind it.
+const pockets = [0, W].flatMap(y => {
+  const inwardY = y === 0 ? 1 : -1;
+  const name = y === 0 ? 'bottom' : 'top';
+  return [0, L / 2, L].map(x => {
+    const side = x === L / 2;
+    const inwardX = x === 0 ? 1 : -1;
+    const a = side ? { x: x - SIDE_MOUTH / 2, y } : { x: x + inwardX * cornerInset, y };
+    const b = side ? { x: x + SIDE_MOUTH / 2, y } : { x, y: y + inwardY * cornerInset };
+    const midpoint = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    return {
+      x, y: side ? y - inwardY * R / 2 : y,
+      rc: (side ? SIDE_MOUTH : CORNER_MOUTH) / 2, // nominal mouth half-width
+      name: name + (side ? '-middle' : x === 0 ? '-left' : '-right'),
+      mouth: { a, b, midpoint, width: side ? SIDE_MOUTH : CORNER_MOUTH,
+        outward: side ? { x: 0, y: -inwardY } : { x: -inwardX / Math.SQRT2, y: -inwardY / Math.SQRT2 } },
+    };
+  });
+});
+
+const rails = [
+  { axis: 'x', edge: 0, outward: -1, name: 'left', spans: [[cornerInset, W - cornerInset]] },
+  { axis: 'x', edge: L, outward: 1, name: 'right', spans: [[cornerInset, W - cornerInset]] },
+  ...[0, W].map(edge => ({
+    axis: 'y', edge, outward: edge === 0 ? -1 : 1, name: edge === 0 ? 'bottom' : 'top',
+    spans: [[cornerInset, L / 2 - SIDE_MOUTH / 2], [L / 2 + SIDE_MOUTH / 2, L - cornerInset]],
+  })),
+].map(rail => ({ ...rail, line: rail.edge - rail.outward * R, along: rail.axis === 'x' ? 'y' : 'x' }));
+
 export const TABLE = {
   L, W, R, m: 0.17, mu: 0.015, g: 9.81, e: 0.9,
-  pockets: [
-    { x: 0, y: 0, rc: 0.055, name: 'bottom-left' },
-    { x: L / 2, y: 0, rc: 0.06, name: 'bottom-middle' },
-    { x: L, y: 0, rc: 0.055, name: 'bottom-right' },
-    { x: 0, y: W, rc: 0.055, name: 'top-left' },
-    { x: L / 2, y: W, rc: 0.06, name: 'top-middle' },
-    { x: L, y: W, rc: 0.055, name: 'top-right' },
-  ],
+  noseHeight: 0.635 * 2 * R, pockets, rails,
 };
 
 const EPS = 1e-9;
 const SIMULTANEOUS_TOLERANCE = 1e-9; // seconds
 const DIAMETER = 2 * R;
-const rails = [
-  { axis: 'x', line: R, outward: -1, edge: 0, name: 'left' },
-  { axis: 'x', line: L - R, outward: 1, edge: L, name: 'right' },
-  { axis: 'y', line: R, outward: -1, edge: 0, name: 'bottom' },
-  { axis: 'y', line: W - R, outward: 1, edge: W, name: 'top' },
-];
+
+export function distanceToMouth(point, { a, b, width }) {
+  const fraction = ((point.x - a.x) * (b.x - a.x) + (point.y - a.y) * (b.y - a.y)) / width ** 2;
+  const t = Math.max(0, Math.min(1, fraction));
+  return Math.hypot(point.x - a.x - t * (b.x - a.x), point.y - a.y - t * (b.y - a.y));
+}
 
 export function createState(balls) {
   return {
@@ -146,20 +172,75 @@ function velocity(ball) {
   return { vx: ball.vx, vy: ball.vy, speed: Math.hypot(ball.vx, ball.vy) };
 }
 
-function inPocketMouth(x, y) {
-  return TABLE.pockets.some(pocket => Math.hypot(x - pocket.x, y - pocket.y) < pocket.rc + R);
+function mouthSide(point, { midpoint, outward }) {
+  return (point.x - midpoint.x) * outward.x + (point.y - midpoint.y) * outward.y;
+}
+
+export function clearsPockets(point, clearance = 0) {
+  return pockets.every(({ mouth }) => mouthSide(point, mouth) < 0 &&
+    distanceToMouth(point, mouth) > R + clearance);
+}
+
+function* boundaries(ball, move) {
+  for (const pocket of pockets) {
+    const { mouth } = pocket;
+    const outgoing = move.x * mouth.outward.x + move.y * mouth.outward.y;
+    if (outgoing <= EPS) continue;
+    const length = -mouthSide(ball, mouth) / outgoing;
+    if (length < -EPS) continue;
+    const point = { x: ball.x + length * move.x, y: ball.y + length * move.y };
+    if (distanceToMouth(point, mouth) <= EPS) {
+      yield { length, type: 'pocket', pocket };
+    }
+  }
+
+  for (const rail of rails) {
+    const { axis, along, edge, line, outward, spans } = rail;
+    const component = move[axis];
+    if (component * outward > EPS) {
+      const length = (line - ball[axis]) / component;
+      const projection = ball[along] + length * move[along];
+      if (length >= -EPS && spans.some(([lo, hi]) => projection >= lo && projection <= hi)) {
+        yield { length, type: 'cushion', rail };
+      }
+      const exit = (edge - ball[axis]) / component;
+      const point = { x: ball.x + exit * move.x, y: ball.y + exit * move.y };
+      // Side mouths coincide with the edge. Let the mouth event own that crossing.
+      if (!pockets.some(({ mouth }) => mouth.outward[axis] === outward && distanceToMouth(point, mouth) <= EPS)) {
+        yield { length: exit, type: 'out', rail };
+      }
+    }
+
+    // At each lip the ball contacts a point. Reflect along the line from
+    // the lip to the centre, the same normal rule as on a straight cushion.
+    for (const endpoint of spans.flat()) {
+      const x = axis === 'x' ? edge : endpoint;
+      const y = axis === 'y' ? edge : endpoint;
+      const dx = ball.x - x;
+      const dy = ball.y - y;
+      const length = circleEntry(dx, dy, move.x, move.y, R);
+      if (!Number.isFinite(length)) continue;
+      const nx = dx + length * move.x;
+      const ny = dy + length * move.y;
+      if (move.x * nx + move.y * ny >= -EPS) continue;
+      // The flat face owns the shared endpoint seam.
+      if (Math.abs(along === 'y' ? ny : nx) <= EPS && component * outward > EPS) continue;
+      const norm = Math.hypot(nx, ny);
+      yield { length, type: 'cushion', rail, normal: { x: nx / norm, y: ny / norm } };
+    }
+  }
+}
+
+export function firstBoundaryDistance(ball, move) {
+  return Math.min(Infinity, ...Array.from(boundaries(ball, move), event => Math.max(0, event.length)));
 }
 
 function impulseConflicts(balls, changes) {
   const ids = new Set();
   for (const [original, ball] of changes) {
-    for (const rail of rails) {
-      if (Math.abs(ball[rail.axis] - rail.line) <= EPS
-          && ball['v' + rail.axis] * rail.outward > EPS
-          && !inPocketMouth(ball.x, ball.y)) {
-        ids.add(ball.id);
-      }
-    }
+    const move = motion(ball, 1);
+    if (move.speed && Array.from(boundaries(ball, move)).some(event =>
+      event.type === 'cushion' && event.length <= EPS)) ids.add(ball.id);
     for (const other of balls) {
       if (other === original || other.potted || other.out) continue;
       const target = changes.get(other) ?? other;
@@ -204,17 +285,24 @@ function resolve(event, t) {
     }
   } else if (type === 'cushion') {
     const before = velocity(ball);
-    ball[rail.axis] = rail.line;
-    ball['v' + rail.axis] *= -TABLE.e;
+    if (event.normal) {
+      const { x, y } = event.normal;
+      const impulse = (1 + TABLE.e) * (ball.vx * x + ball.vy * y);
+      ball.vx -= impulse * x;
+      ball.vy -= impulse * y;
+    } else {
+      ball[rail.axis] = rail.line;
+      ball['v' + rail.axis] *= -TABLE.e;
+    }
     result.data = { rail: rail.name, before, after: velocity(ball) };
   } else {
     if (type === 'pocket') {
       const move = velocity(ball);
-      const miss = move.speed
-        ? Math.abs((pocket.x - ball.x) * move.vy - (pocket.y - ball.y) * move.vx) / move.speed
-        : Math.hypot(pocket.x - ball.x, pocket.y - ball.y);
+      const { a, b } = pocket.mouth;
+      const clearance = Math.min(Math.hypot(ball.x - a.x, ball.y - a.y),
+        Math.hypot(ball.x - b.x, ball.y - b.y)) - R;
       result.pocket = ball.pocket = pocket.name;
-      result.data = { margin: Math.max(0, pocket.rc - miss), speed: move.speed };
+      result.data = { margin: Math.max(0, clearance), speed: move.speed };
       ball.potted = true;
     } else if (type === 'out') {
       ball[rail.axis] = rail.edge;
@@ -272,24 +360,11 @@ export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = 
       const ball = balls[i];
       const move = moves[i];
       if (ball.potted || ball.out) continue;
-      for (const pocket of TABLE.pockets) {
-        const length = circleEntry(ball.x - pocket.x, ball.y - pocket.y, move.x, move.y, pocket.rc);
-        select(travelTime(length, move.speed, deceleration), 0, { type: 'pocket', ball, pocket });
-      }
       if (!move.speed) continue;
       select(move.stop, 3, { type: 'stop', ball });
-      for (const rail of rails) {
-        const component = move[rail.axis];
-        if (component * rail.outward <= 0) continue;
-        const edgeLength = (rail.edge - ball[rail.axis]) / component;
-        select(travelTime(edgeLength, move.speed, deceleration), 1, { type: 'out', ball, rail });
-
-        const length = (rail.line - ball[rail.axis]) / component;
-        if (length < -EPS) continue;
-        const x = ball.x + Math.max(0, length) * move.x;
-        const y = ball.y + Math.max(0, length) * move.y;
-        if (inPocketMouth(x, y)) continue;
-        select(travelTime(length, move.speed, deceleration), 2, { type: 'cushion', ball, rail });
+      for (const boundary of boundaries(ball, move)) {
+        const priority = boundary.type === 'pocket' ? 0 : boundary.type === 'out' ? 1 : 2;
+        select(travelTime(boundary.length, move.speed, deceleration), priority, { ...boundary, ball });
       }
     }
 

@@ -1,4 +1,5 @@
 import { TABLE } from './physics.js';
+import { clothOutline, cushionSpans, pocketOutline, railDepth } from './table-geometry.js';
 
 export const ballColors = { cue: '#f7f4e9', b1: '#f8ca43', b2: '#eb514b' };
 
@@ -23,7 +24,7 @@ export function createTopView(canvas, { onMove, canDrag }) {
     }
     ctx.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
     ctx.clearRect(0, 0, width, height);
-    const s = Math.min((width - 24) / (L + .22), (height - 24) / (W + .22));
+    const s = Math.min((width - 24) / (L + 2 * railDepth + .01), (height - 24) / (W + 2 * railDepth + .01));
     if (s <= 0) return;
     const left = (width - L * s) / 2;
     const bottom = (height + W * s) / 2;
@@ -35,16 +36,18 @@ export function createTopView(canvas, { onMove, canDrag }) {
     ctx.beginPath();
     ctx.roundRect(-.105, -.105, L + .21, W + .21, .07);
     ctx.fill();
-    ctx.fillStyle = '#133e31';
-    ctx.fillRect(-.049, -.049, L + .098, W + .098);
     const cloth = ctx.createLinearGradient(0, 0, L, W);
     cloth.addColorStop(0, '#197a58');
     cloth.addColorStop(1, '#248c65');
-    ctx.fillStyle = cloth;
-    ctx.fillRect(0, 0, L, W);
-    for (const pocket of pockets) {
-      circle(pocket, pocket.rc, '#101814', '#946f50', .007);
+    polygon(clothOutline, cloth);
+    for (const { axis, edge, outward, lo, hi } of cushionSpans) {
+      const depth = .033;
+      const start = edge + Math.min(0, outward * depth);
+      ctx.fillStyle = '#133e31';
+      if (axis === 'x') ctx.fillRect(start, lo, depth, hi - lo);
+      else ctx.fillRect(lo, start, hi - lo, depth);
     }
+    for (const pocket of pockets) polygon(pocketOutline(pocket), '#101814');
     if (frame.aim) {
       const { from, to, ghost } = frame.aim;
       ctx.setLineDash([.036, .025]);
@@ -62,6 +65,15 @@ export function createTopView(canvas, { onMove, canDrag }) {
       }
     }
     ctx.restore();
+  }
+
+  function polygon([first, ...rest], fill) {
+    ctx.beginPath();
+    ctx.moveTo(first.x, first.y);
+    for (const { x, y } of rest) ctx.lineTo(x, y);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
   }
 
   function circle({ x, y }, radius, fill, stroke, width) {

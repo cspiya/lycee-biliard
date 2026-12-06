@@ -79,8 +79,10 @@ nav{display:none}.demo{background:#fff;color:#075639}
     <p>Sur une table à six poches, on place trois billes. On choisit <strong>une direction et une vitesse</strong> pour la blanche afin d'empocher les deux autres en un seul coup.</p>
     <figure>
       <svg viewBox="0 0 360 196" role="img" aria-label="Table à six poches avec une blanche, une bille jaune b1 et une bille bleue b2">
-        <rect class="felt" x="20" y="18" width="320" height="160" rx="5"/>
-        <g class="pocket"><circle cx="20" cy="18" r="8"/><circle cx="180" cy="18" r="9"/><circle cx="340" cy="18" r="8"/><circle cx="20" cy="178" r="8"/><circle cx="180" cy="178" r="9"/><circle cx="340" cy="178" r="8"/></g>
+        <rect x="8" y="6" width="344" height="184" rx="7" fill="#624631"/>
+        <path fill="#081411" d="M20 28.3V8H30.3V18ZM329.7 18V8H340V28.3ZM20 167.7V188H30.3V178ZM329.7 178V188H340V167.7ZM171.9 8H188.1V18H171.9ZM171.9 178H188.1V188H171.9Z"/>
+        <path class="felt" d="M30.3 18H329.7L340 28.3V167.7L329.7 178H30.3L20 167.7V28.3Z" style="stroke:none"/>
+        <path fill="none" stroke="#164f3b" stroke-width="4" d="M30.3 16H171.9M188.1 16H329.7M30.3 180H171.9M188.1 180H329.7M18 28.3V167.7M342 28.3V167.7"/>
         <circle class="cue" cx="97" cy="110" r="7"/><text x="73" y="96">cue</text>
         <circle class="b1" cx="180" cy="112" r="7"/><text x="169" y="94">b1</text>
         <circle class="b2" cx="253" cy="74" r="7"/><text x="243" y="57">b2</text>
@@ -102,11 +104,12 @@ nav{display:none}.demo{background:#fff;color:#075639}
 <section class="slide" id="modele">
   <h2>Le modèle et ses limites géométriques</h2>
   <div class="cards">
-    <p class="card"><strong>Table et billes</strong> Surface de jeu de 2,54 m × 1,27 m. Trois disques de rayon <i>R</i> = 0,028575 m et de masse <i>m</i> = 0,17 kg.</p>
-    <p class="card"><strong>Bandes</strong> Le contact commence lorsque le centre est à la distance <i>R</i> de la ligne de bande. Le coefficient de restitution vaut 0,9.</p>
-    <p class="card"><strong>Poches</strong> Le centre entre dans un disque de capture de rayon 0,055 m en coin ou 0,060 m au milieu d'une grande bande.</p>
-    <p class="card"><strong>Ouverture</strong> Sur la droite de contact, la bille ne rebondit pas si son centre est à moins de <i>r</i><sub>c</sub> + <i>R</i> du centre de la poche. Elle peut entrer dans le disque de capture par l’ouverture. Si son centre atteint le bord de la table en se dirigeant vers l’extérieur avant la capture, elle est hors jeu (<code>out</code>). Une bille objet sortie ne compte pas comme empochée. Une sortie de la blanche est une faute.</p>
+    <p class="card"><strong>Table et billes</strong> Table WPA de 9 pieds, 100 po × 50 po (2,54 m × 1,27 m) entre les nez de bande. Billes de 2,25 po (57,15 mm) et de 0,17 kg.</p>
+    <p class="card"><strong>Bandes</strong> Le contact commence lorsque le centre est à la distance <i>R</i> de la ligne de bande. Le coefficient de restitution vaut 0,9. En 3D, le nez est à 63,5 % du diamètre au-dessus du tapis.</p>
+    <p class="card"><strong>Poches</strong> Les ouvertures entre pointes mesurent 0,1159 m (4,5625 po) en coin et 0,1286 m (5,0625 po) au milieu des grandes bandes. Les puits s'étendent derrière ces ouvertures.</p>
+    <p class="card"><strong>Entrée</strong> Une bille est empochée quand son centre traverse l'ouverture vers l'extérieur. Si elle touche d'abord une pointe de bande, elle rebondit selon la normale qui relie la pointe à son centre.</p>
   </div>
+  <p class="note"><a href="https://www.wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf">Spécifications de la WPA</a></p>
 </section>
 
 <section class="slide" id="hypotheses">
@@ -142,7 +145,7 @@ nav{display:none}.demo{background:#fff;color:#075639}
   <h2>Frottement et distance d'arrêt</h2>
   <p>Entre deux contacts, la direction reste fixe et la vitesse scalaire décroît avec <i>a</i> = μ<i>g</i> = 0,14715 m/s², pour μ = 0,015 et <i>g</i> = 9,81 m/s².</p>
   <p class="formula"><i>v</i>(<i>t</i>) = max(0, <i>v</i><sub>0</sub> − <i>at</i>)<br><i>v</i>² = <i>v</i><sub>0</sub>² − 2<i>ad</i> &nbsp; · &nbsp; <i>d</i><sub>arrêt</sub> = <i>v</i><sub>0</sub>²/(2<i>a</i>)</p>
-  <p>Pour atteindre une poche à la distance utile <i>d</i>, le seuil de départ est √(2<i>ad</i>). La distance utile s'arrête à l'entrée du disque de capture.</p>
+  <p>Pour atteindre une poche à la distance utile <i>d</i>, le seuil de départ est √(2<i>ad</i>). La distance utile s'arrête au segment d'ouverture.</p>
 </section>
 
 <section class="slide" id="rebond">
@@ -201,7 +204,7 @@ nav{display:none}.demo{background:#fff;color:#075639}
   <h2>La bille fantôme et l'angle de coupe</h2>
   <div class="grid">
     <div>
-      <p>Pour envoyer l'objet de <i>B</i> vers <i>P</i>, on trace <b>n</b> = (<i>P</i> − <i>B</i>)/‖<i>P</i> − <i>B</i>‖. La cible pour le centre de la blanche est <i>G</i> = <i>B</i> − 2<i>R</i><b>n</b>.</p>
+      <p>Pour envoyer l'objet de <i>B</i> vers le milieu <i>P</i> de l'ouverture, on trace <b>n</b> = (<i>P</i> − <i>B</i>)/‖<i>P</i> − <i>B</i>‖. La cible pour le centre de la blanche est <i>G</i> = <i>B</i> − 2<i>R</i><b>n</b>.</p>
       <p class="formula"><i>v</i>′<sub>objet</sub> = <i>v</i><sub>cue</sub> cos α</p>
       <p class="note">α est l'angle entre la vitesse entrante et <b>n</b>. La formule suppose une bille objet immobile et cos α &gt; 0.</p>
     </div>
@@ -220,17 +223,19 @@ nav{display:none}.demo{background:#fff;color:#075639}
   <h2>Partir des poches</h2>
   <div class="grid">
     <ol>
-      <li><strong>Poches.</strong> Choisir <i>P</i>₁ = (1,27&nbsp;; 0) pour <code>b1</code> et <i>P</i>₂ = (2,54&nbsp;; 1,27) pour <code>b2</code>.</li>
+      <li><strong>Poches.</strong> Viser les milieux <i>P</i>₁ = (1,27&nbsp;; 0) pour <code>b1</code> et <i>P</i>₂ = (<i>L</i> − <i>c</i>&nbsp;; <i>W</i> − <i>c</i>) ≈ (2,50&nbsp;; 1,23) pour <code>b2</code>, avec <i>c</i> = 0,1159/(2√2) m.</li>
       <li><strong>Directions.</strong> Viser vers le bas pour <code>b1</code>, placée en (1,27&nbsp;; 0,450). Après l'impact, la blanche part à droite si sa composante horizontale est positive.</li>
       <li><strong>Billes fantômes.</strong> On obtient <i>G</i>₁ ≈ (1,27&nbsp;; 0,507). Pour construire un exemple, placer <i>G</i>₂ à la même hauteur avec <i>x</i> = 1,80, puis avancer de 2<i>R</i> vers <i>P</i>₂. Ainsi <i>B</i>₂ ≈ (1,84&nbsp;; 0,548).</li>
     </ol>
     <figure>
       <svg viewBox="0 0 360 198" role="img" aria-label="Trajet de la blanche vers G1 puis horizontalement vers G2, avec b1 envoyée en bas et b2 en haut à droite">
-        <rect class="felt" x="20" y="18" width="320" height="160" rx="5"/>
-        <g class="pocket"><circle cx="20" cy="18" r="7"/><circle cx="180" cy="18" r="8"/><circle cx="340" cy="18" r="7"/><circle cx="20" cy="178" r="7"/><circle cx="180" cy="178" r="8"/><circle cx="340" cy="178" r="7"/></g>
+        <rect x="8" y="6" width="344" height="184" rx="7" fill="#624631"/>
+        <path fill="#081411" d="M20 28.3V8H30.3V18ZM329.7 18V8H340V28.3ZM20 167.7V188H30.3V178ZM329.7 178V188H340V167.7ZM171.9 8H188.1V18H171.9ZM171.9 178H188.1V188H171.9Z"/>
+        <path class="felt" d="M30.3 18H329.7L340 28.3V167.7L329.7 178H30.3L20 167.7V28.3Z" style="stroke:none"/>
+        <path fill="none" stroke="#164f3b" stroke-width="4" d="M30.3 16H171.9M188.1 16H329.7M30.3 180H171.9M188.1 180H329.7M18 28.3V167.7M342 28.3V167.7"/>
         <circle class="cue" cx="146" cy="98" r="4"/><circle class="ghost" cx="180" cy="114" r="4"/><circle class="b1" cx="180" cy="121" r="4"/><circle class="ghost" cx="247" cy="114" r="4"/><circle class="b2" cx="252" cy="109" r="4"/>
         <path class="track" d="M151 100L175 112M184 114H242"/>
-        <path class="track gold" d="M180 127V165"/><path class="track blue" d="M257 104L331 27"/>
+        <path class="track gold" d="M180 127V178"/><path class="track blue" d="M257 104L334.8 23.2"/>
         <text x="161" y="103">G₁</text><text x="243" y="137">G₂</text>
       </svg>
       <figcaption>Coordonnées en m. Les résultats affichés sont arrondis à trois chiffres significatifs.</figcaption>
@@ -242,8 +247,8 @@ nav{display:none}.demo{background:#fff;color:#075639}
   <p class="eyebrow">Méthode papier à rebours · 2 sur 3</p>
   <h2>Remonter des poches aux chocs</h2>
   <ol start="4">
-    <li><strong>Vitesses minimales.</strong> Pour <code>b1</code>, <i>d</i>₁ = 0,450 − 0,060 = 0,390 m. Pour <code>b2</code>, <i>d</i>₂ = ‖<i>P</i>₂ − <i>G</i>₂‖ − 2<i>R</i> − 0,055 ≈ 0,951 m. Les seuils √(2<i>ad</i>) valent 0,339 et 0,529 m/s.</li>
-    <li><strong>Chocs.</strong> Au second choc, cos α₂ ≈ 0,696. Il faut au moins 0,760 m/s à la blanche en <i>G</i>₂. Sur les 0,530 m depuis <i>G</i>₁, le frottement impose au moins 0,856 m/s à la sortie du premier choc.</li>
+    <li><strong>Vitesses minimales.</strong> Pour <code>b1</code>, <i>d</i>₁ = 0,450 m. Pour <code>b2</code>, <i>d</i>₂ = ‖<i>P</i>₂ − <i>G</i>₂‖ − 2<i>R</i> ≈ 0,948 m. Les seuils √(2<i>ad</i>) valent 0,364 et 0,528 m/s.</li>
+    <li><strong>Chocs.</strong> Au second choc, cos α₂ ≈ 0,696. Il faut au moins 0,759 m/s à la blanche en <i>G</i>₂. Sur les 0,530 m depuis <i>G</i>₁, le frottement impose au moins 0,856 m/s à la sortie du premier choc.</li>
   </ol>
   <p class="formula">On choisit <b>v</b><sub>cue</sub> juste avant le premier choc = (0,880&nbsp;; −0,400) m/s.</p>
   <p>Le premier choc donne 0,400 m/s à <code>b1</code> vers le bas et laisse 0,880 m/s à la blanche vers la droite.</p>
@@ -257,8 +262,8 @@ nav{display:none}.demo{background:#fff;color:#075639}
   </ol>
   <p class="formula">θ ≈ −24,4° &nbsp; · &nbsp; <i>v</i>₀ = √(0,880² + 0,400² + 2<i>a</i> × 0,300) ≈ 1,01 m/s</p>
   <ul>
-    <li>En <i>G</i>₂, la blanche arrive à 0,786 m/s et transmet 0,548 m/s à <code>b2</code>. Les deux billes objets dépassent leur seuil.</li>
-    <li>La blanche sort du second choc à (0,405&nbsp;; −0,393) m/s. Elle rebondit sur les bandes du bas et de droite aux points (2,29&nbsp;; 0,0286) et (2,51&nbsp;; 0,219) m, puis s'arrête en (2,47&nbsp;; 0,262) m.</li>
+    <li>En <i>G</i>₂, la blanche arrive à 0,786 m/s et transmet 0,547 m/s à <code>b2</code>. Les deux billes sont empochées à 1,89 s et 3,69 s, aux vitesses de 0,166 et 0,143 m/s.</li>
+    <li>La blanche sort du second choc à (0,406&nbsp;; −0,393) m/s. Elle rebondit sur les bandes du bas et de droite aux points (2,29&nbsp;; 0,0286) et (2,51&nbsp;; 0,218) m, puis s'arrête en (2,47&nbsp;; 0,262) m à 4,61 s.</li>
   </ul>
   <p class="note">Les vérifications utilisent les valeurs avant arrondi. Les positions sont construites par les étapes 1 à 6.</p>
 </section>
@@ -310,7 +315,7 @@ nav{display:none}.demo{background:#fff;color:#075639}
 
 <section class="slide" id="projet">
   <h2>Comment le projet a été réalisé</h2>
-  <p class="note">Bilan à la fin du tour R16. Les exécutions ultérieures figurent dans <a href="../process/runs.md">process/runs.md</a>.</p>
+  <p class="note">Bilan à la fin du tour R16. Les tours suivants figurent dans les <a href="../process/index.html">archives du projet</a>.</p>
   <div class="cards">
     <p class="card"><strong>Environ 70 min le 6 décembre 2026</strong> Installation de Codex CLI et connexion à 13 h 31 UTC. Première version complète fusionnée à 13 h 59 après R3. Fin de la relecture R16 à 14 h 40.</p>
     <p class="card"><strong>Exécutions Codex</strong> 19 terminées, 1 interrompue (R2 attendait sur <code>stdin</code>). 9 tours Maker (R1, R2, R3 avec 4 Makers en parallèle, R5 avec 2, R7, R9, R11, R13, R15). 7 tours Reviewer (R4, R6, R8, R10, R12, R14, R16).</p>
@@ -319,6 +324,7 @@ nav{display:none}.demo{background:#fff;color:#075639}
     <p class="card"><strong>Claude et Codex</strong> Jetons Claude non mesurés précisément. Claude a rédigé les prompts, fusionné les branches et exécuté les commandes Git. Codex a écrit tout le code et les textes.</p>
     <p class="card"><strong>Consignes et relecture</strong> Chaque Maker reçoit le contrat commun, son rôle, ses fichiers et ses modifications. Le Reviewer rend un verdict indépendant et numérote les corrections dans <code>process/reviews/</code>. Le Maker suivant reçoit le lien vers cette relecture.</p>
   </div>
+  <p>R23 a mis la géométrie de la table aux dimensions WPA et recalculé les exemples. La relecture indépendante de R24 reste à faire.</p>
   <p class="note">Extraits des prompts. « Implement the engine exactly per the interface. » (<a href="../process/prompts/R3-engine-maker.md">Maker R3</a>) et « then a numbered list of required fixes, each with file, problem, and concrete fix » (<a href="../process/prompts/R4-reviewer.md">Reviewer R4</a>).</p>
 </section>
 

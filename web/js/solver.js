@@ -1,12 +1,13 @@
-import { TABLE, isAtRest, shoot, simulate } from './physics.js';
+import { TABLE, distanceToMouth, isAtRest, shoot, simulate } from './physics.js';
 
 const TURN = 2 * Math.PI;
 const DEG = Math.PI / 180;
 const MAX_SPEED = 6;
 
 export function ghostBall(objectBall, pocket) {
-  const dx = pocket.x - objectBall.x;
-  const dy = pocket.y - objectBall.y;
+  const target = pocket.mouth?.midpoint ?? pocket;
+  const dx = target.x - objectBall.x;
+  const dy = target.y - objectBall.y;
   const length = Math.hypot(dx, dy);
   if (!length) return { x: objectBall.x, y: objectBall.y };
   return {
@@ -19,8 +20,9 @@ export function cutAngle(cueBall, objectBall, pocket) {
   const ghost = ghostBall(objectBall, pocket);
   const ix = ghost.x - cueBall.x;
   const iy = ghost.y - cueBall.y;
-  const ox = pocket.x - objectBall.x;
-  const oy = pocket.y - objectBall.y;
+  const target = pocket.mouth?.midpoint ?? pocket;
+  const ox = target.x - objectBall.x;
+  const oy = target.y - objectBall.y;
   return Math.abs(Math.atan2(ix * oy - iy * ox, ix * ox + iy * oy));
 }
 
@@ -85,7 +87,7 @@ export function solve(state, opts = {}) {
   // Even lossless transfers of the launch energy cannot cover less than this
   // combined distance: the cue must make contact and each object must reach a pocket.
   const minTravel = minDistance + objects.reduce((sum, ball) => sum + Math.max(0,
-    Math.min(...TABLE.pockets.map(pocket => Math.hypot(ball.x - pocket.x, ball.y - pocket.y) - pocket.rc))), 0);
+    Math.min(...TABLE.pockets.map(pocket => distanceToMouth(ball, pocket.mouth)))), 0);
   const minSpeed = Math.sqrt(2 * a * minTravel);
   if (maxSpeed < minSpeed || maxSpeed <= 0) return failure('speed_limit');
 

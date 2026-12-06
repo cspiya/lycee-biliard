@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TABLE } from './physics.js';
+import { clothOutline, cushionSpans, pocketOutline, railDepth } from './table-geometry.js';
 import { ballColors } from './view2d.js';
 
 export function createPerspectiveView(container) {
@@ -49,22 +50,37 @@ export function createPerspectiveView(container) {
     return mesh(new THREE.BoxGeometry(length, height, width), material, x, z, y, cast);
   }
 
-  box(L + .21, .15, W + .21, wood, L / 2, -.088, W / 2, false);
-  box(L, .012, W, cloth, L / 2, -.006, W / 2, false);
-  for (const y of [0, W]) {
-    for (const x of [L / 4, 3 * L / 4]) {
-      box(L / 2 - .23, .066, .089, wood, x, .028, y + (y ? .055 : -.055));
-      box(L / 2 - .20, .038, .029, rubber, x, .019, y + (y ? .015 : -.015));
+  function surface([first, ...rest], material, height, depth = 0) {
+    const shape = new THREE.Shape();
+    shape.moveTo(first.x, first.y);
+    for (const { x, y } of rest) shape.lineTo(x, y);
+    shape.closePath();
+    const geometry = depth
+      ? new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false })
+      : new THREE.ShapeGeometry(shape);
+    const object = mesh(geometry, material, 0, height, 0, false);
+    object.rotation.x = -Math.PI / 2;
+  }
+
+  box(L + 2 * railDepth, .12, W + 2 * railDepth, wood, L / 2, -.105, W / 2, false);
+  surface(clothOutline, cloth, -.012, .012);
+  for (const { axis, edge, outward, lo, hi } of cushionSpans) {
+    const middle = (lo + hi) / 2;
+    const length = hi - lo;
+    const nose = TABLE.noseHeight;
+    const rubberDepth = .033;
+    const woodDepth = railDepth - rubberDepth;
+    const rubberCentre = edge + outward * rubberDepth / 2;
+    const woodCentre = edge + outward * (rubberDepth + woodDepth / 2);
+    if (axis === 'x') {
+      box(woodDepth, .095, length, wood, woodCentre, .0025, middle);
+      box(rubberDepth, nose + .045, length, rubber, rubberCentre, (nose - .045) / 2, middle);
+    } else {
+      box(length, .095, woodDepth, wood, middle, .0025, woodCentre);
+      box(length, nose + .045, rubberDepth, rubber, middle, (nose - .045) / 2, rubberCentre);
     }
   }
-  for (const x of [0, L]) {
-    box(.089, .066, W - .23, wood, x + (x ? .055 : -.055), .028, W / 2);
-    box(.029, .038, W - .20, rubber, x + (x ? .015 : -.015), .019, W / 2);
-  }
-  for (const { x, y, rc } of pockets) {
-    const pocket = mesh(new THREE.CircleGeometry(rc, 40), hole, x, .001, y, false);
-    pocket.rotation.x = -Math.PI / 2;
-  }
+  for (const pocket of pockets) surface(pocketOutline(pocket), hole, -.044);
 
   const sphere = new THREE.SphereGeometry(R, 32, 20);
   const balls = Object.fromEntries(Object.entries(ballColors).map(([id, color]) => [
