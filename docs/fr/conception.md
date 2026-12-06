@@ -84,7 +84,7 @@ Avant le premier choc, $b2$ reste à au moins $0{,}773$ du trajet de la blanche.
 
 Activez **Angles de visée**, puis choisissez une poche et une bille objet. Tracez les rayons du centre de la bille vers les deux extrémités de l'ouverture. Pour chaque rayon dans cet éventail, marquez le point de traversée de l'ouverture. Le segment parcouru par le centre doit passer à au moins un rayon $R$ de chaque mâchoire et éviter les bandes. Pour une bille immobile, la distance minimale est de $2R$.
 
-Pour une poche centrale de largeur $w$, notez $\alpha$ l'angle aigu entre la direction du mouvement et la bande. Si le point de traversée est à une distance $s$ de la mâchoire du côté de l'approche, la distance minimale à cette mâchoire est $s\sin\alpha$. L'autre mâchoire est à $w-s$ au point de traversée. Les conditions $s\sin\alpha\ge R$ et $w-s\ge R$ donnent $\alpha_{\min}=\arcsin(R/(w-R))$. Au pool, avec $w\approx128{,}6$ mm et $R=28{,}575$ mm, on obtient environ 16,6°. Choisissez **Aucune** comme bille objet pour visualiser cette limite sous forme de cône.
+Pour une poche centrale de largeur $w$, notez $\alpha$ l'angle aigu entre la direction du mouvement et la bande. Si le point de traversée est à une distance $s$ de la mâchoire du côté de l'approche, la distance minimale à cette mâchoire est $s\sin\alpha$. L'autre mâchoire est à $w-s$ au point de traversée. Les conditions $s\sin\alpha\ge R$ et $w-s\ge R$ donnent $\alpha_{\min}=\arcsin(R/(w-R))$. Au pool, avec $w\approx128{,}6$ mm et $R=28{,}575$ mm, on obtient environ 16,6°. Sur la table de snooker de 12 pieds, le minimum est de 19,47°. Choisissez **Aucune** comme bille objet pour visualiser cette limite sous forme de cône.
 
 La vue échantillonne les directions vers l'ouverture et vérifie que le premier événement du moteur est un empochage dans la poche choisie. Les directions acceptées sont en vert et les rayons rejetés en rouge. Pour chaque direction acceptée $\mathbf u$, le centre de la bille fantôme se trouve à $2R$ derrière la bille objet dans la direction $-\mathbf u$. Son arc est vert là où la blanche peut atteindre ce centre en ligne droite sans obstacle et avec un angle de coupe inférieur à 90°. Les intervalles affichés sont approximatifs et la vérification du coup direct porte sur la géométrie.
 
@@ -127,17 +127,89 @@ Sur la table de 9 pieds par défaut, la famille la mieux classée touche la jaun
 
 Le « meilleur » tir offre la plus grande marge angulaire symétrique mesurée autour d’un tir représentatif. La marge en vitesse départage les ex æquo. Chaque marge maintient l’autre réglage fixe et se limite à la suite contiguë d’échantillons réussis autour du tir représentatif. Un échec coupe cette suite. Des échecs plus ponctuels peuvent se trouver entre deux échantillons. Les intervalles d’angle et les bornes de vitesse affichés projettent la zone échantillonnée sur deux axes distincts. Certaines combinaisons à l’intérieur de ces bornes peuvent échouer. Une famille découverte pendant l’affinage des bornes peut avoir un angle échantillonné isolé et une marge mesurée nulle. Dans le simulateur, **Résoudre** affiche les familles trouvées, **Jouer** rejoue un tir et l’éventail cyan montre les angles de départ échantillonnés.
 
-Le résultat de `solve()` fournit la liste classée `families`. Le champ `best` contient le tir `representative` de la première famille. Chaque famille fournit sa `signature`, ses `angleIntervals` en radians, son `speedInterval` en m/s et ses marges `robustness` dans `angleDegrees` et `speed` en m/s. Un intervalle qui traverse 0° se termine au-delà d’un tour complet.
+Le résultat de `solve()` fournit la liste classée `families`. Le champ `best` contient le tir `representative` de la première famille. Chaque famille fournit sa `signature`, ses `angleIntervals` en radians, son `speedInterval` en m/s et deux marges, `robustness.angleDegrees` en degrés et `robustness.speed` en m/s. Un intervalle qui traverse 0° se termine au-delà d’un tour complet.
 
 ## Navigateur et tests
 
 Dans le simulateur, **Placement aléatoire** crée un placement de départ personnalisé en laissant un espace entre les billes, les bandes et les ouvertures des poches. Le bouton efface le tir précédent et ses résultats. Faites glisser une bille pour ajuster le placement ou sélectionnez une configuration prédéfinie dans **Placement**.
 
-Le site utilise HTML, CSS et JavaScript avec des modules ES, une vue de dessus en Canvas 2D et une vue 3D en Three.js avec OrbitControls. Une carte d'importation charge Three.js 0.170.0 et ses modules complémentaires depuis un CDN. Le module de physique n'utilise pas le DOM et fonctionne dans le navigateur et dans Node.js à partir de la version 18. Lancez `node --test` à la racine du dépôt pour exécuter les tests. Aucune étape de compilation n'est nécessaire. GitHub Pages sert le site depuis la racine du dépôt avec Jekyll désactivé. Les pages des guides chargent leur fichier Markdown et affichent les équations dans le navigateur. Les liens internes sont relatifs.
+## Comment l’application est construite
 
-## Comment ce projet a été réalisé
+### Architecture de l’application
 
-Claude (Anthropic) a coordonné le projet et défini l’interface commune. Codex a joué deux rôles. Les agents Maker ont produit et corrigé les livrables. Un agent Reviewer indépendant a vérifié le travail et demandé des corrections ou donné son accord.
+Le navigateur exécute directement le HTML, le CSS et les modules JavaScript ES. Tous les modules du simulateur ci-dessous se trouvent dans `web/js/`, sauf le module de langue commun dans `assets/`.
+
+| Module | Rôle |
+| --- | --- |
+| `tables.js`, `physics.js`, `table-geometry.js` | Modèles de tables, simulation physique et géométrie commune aux rendus. Le moteur lit le modèle de table et fonctionne sans le DOM. |
+| `layout.js` | Dispositions prédéfinies et placements aléatoires, avec vérification des distances aux poches par le moteur. |
+| `solver.js` | Simule les tirs candidats et classe les réussites par familles. L’interface l’exécute dans un Worker. |
+| `acceptance.js` | Vérifie les directions d’empochage avec le moteur et fournit la surcouche des angles de visée en vue de dessus. |
+| `view2d.js`, `view3d.js`, `table-geometry3d.js` | Affichent les images du tir en Canvas 2D et Three.js. Le rendu 3D utilise le module de géométrie 3D pour la table et les poches. |
+| `ui.js`, `i18n.js`, `assets/lang.js` | Pilotent le simulateur, traduisent ses libellés et partagent la langue choisie sur le site. |
+| `tests/` | Lancez la suite de tests avec `node --test` à la racine du dépôt. |
+
+```text
+layout.js → état initial → simulate() → images et événements → lecture dans l’interface
+                                                             ├─ vues Canvas 2D et Three.js
+                                                             └─ tableau des événements et verdict
+état initial → solve() dans le Worker → familles classées → choix du tir dans l’interface
+physics.js → acceptance.js → directions d’empochage → surcouche dans la vue 2D
+```
+
+Une carte d’importation charge Three.js 0.170.0 et OrbitControls depuis un CDN. Le moteur physique fonctionne aussi sous Node.js à partir de la version 18. Aucune étape de compilation n’est nécessaire. GitHub Pages sert le site depuis la racine du dépôt avec Jekyll désactivé. Les guides chargent leur fichier Markdown et affichent les équations dans le navigateur. Les liens internes sont relatifs.
+
+### Outils de développement
+
+```text
+Application Claude → conteneur cloud Anthropic → OpenAI Codex CLI
+                                                 ↓ Modifications Git
+GitHub Pages ← publication automatique de main ← GitHub (cspiya/lycee-biliard)
+```
+
+L’application de bureau Claude donnait accès au conteneur de développement Anthropic dans le cloud. OpenAI Codex CLI y était installé et connecté avec un abonnement ChatGPT. L’abonnement Claude avait peu de jetons utilisables. Un Claude coordinateur échangeait avec le propriétaire du projet. Un autre fil Claude rédigeait les prompts, lançait les exécutions Codex, fusionnait les changements et les poussait sur GitHub. Codex a rédigé tous les livrables en tant que Maker et les a vérifiés en tant que Reviewer.
+
+GitHub Pages publie automatiquement la branche `main` de `cspiya/lycee-biliard`. [Site publié](https://cspiya.github.io/lycee-biliard/)
+
+### Relecture et publication
+
+```text
+Demande du propriétaire → Claude coordinateur → Codex Maker(s) sur des worktrees Git
+                                                    ↓
+                           fusion → Codex Reviewer → verdict
+                                                      ├─ accord → push sur main → GitHub Pages
+                                                      └─ corrections numérotées → tour Maker suivant → nouvelle fusion
+```
+
+Les prompts Maker précisent le contrat d’interface commun, les fichiers attribués et les changements demandés. Plusieurs Makers peuvent travailler en parallèle sur des arbres de travail Git distincts. Le Reviewer consigne un verdict indépendant dans `process/reviews/`. Le prompt du tour Maker suivant renvoie aux corrections numérotées.
+
+### Arborescence du dépôt
+
+```text
+lycee-biliard/
+├── index.html + assets/     Accueil et module de langue commun
+├── web/                     Simulateur (index.html, css/, js/)
+├── tests/                   Suite de tests Node.js
+├── docs/en/ + docs/fr/       Guides affichés par docs/*/index.html
+├── presentation/            Diaporama bilingue
+├── process/                 prompts/, logs/, reviews/, notes/, runs.md, index.html
+├── README.md                Présentation du projet
+├── .nojekyll                Désactive Jekyll sur Pages
+└── package.json             Modules ES et commande de test
+```
+
+### Chronologie et chiffres à la fin de R34
+
+| Mesure | À la fin de R34 |
+| --- | --- |
+| Temps écoulé le 6 décembre 2026 | Début à 13 h 31 UTC, première version fonctionnelle à 13 h 59 UTC, fin de R34 à 15 h 54 min 45 s UTC, environ 2 h 24 min après le début. |
+| Exécutions Codex | 38 exécutions terminées, dont 14 tours Reviewer, plus une exécution interrompue (R2). |
+| Jetons et temps agent Codex | 2 752 264 jetons et 7 263 s de temps agent (environ 2 h 1 min). Les exécutions parallèles se chevauchent, ce qui réduit leur durée écoulée par rapport à des exécutions successives. |
+| Jetons Claude | Aucune mesure précise. |
+
+[Journal des exécutions jusqu’à R34](../../process/runs.md)
+
+### Historique du projet
 
 1. **R1.** Un agent Maker a conçu le projet.
 2. **R2.** Le tour Maker a été interrompu après que Codex est resté en attente sur l’entrée standard (`stdin`).
@@ -162,7 +234,7 @@ Claude (Anthropic) a coordonné le projet et défini l’interface commune. Code
 21. **R21.** Un Maker a permis la saisie d'angles signés, les a normalisés modulo 360 degrés et a vérifié que les tirs à -45° et à 315° se déroulent à l'identique.
 22. **R22.** Le Reviewer a approuvé la correction des angles signés.
 23. **R23.** À la demande du commanditaire, le Maker a aligné la physique, le solveur et les vues sur les ouvertures WPA, puis vérifié les exemples et les dispositions prédéfinies.
-24. **R24.** La relecture indépendante de la géométrie est en attente.
+24. **R24.** La relecture indépendante a approuvé les modifications de la géométrie WPA.
 25. **R25.** Le Maker a ajouté les angles de visée en 2D, l'arc accessible de la bille fantôme et les tests de cohérence avec le moteur.
 26. **R26.** R26a a ajouté quatre types de table, des placements adaptés à leurs dimensions, des tests du solveur sur chaque table et des poches 3D avec animation de chute. R26b a corrigé les schémas du diaporama pour respecter la géométrie de la table de 9 pieds et garder les poches rondes à toutes les tailles d’affichage.
 27. **R27.** Le Maker a refait l’accueil bilingue avec un aperçu 3D léger et un dessin SVG de secours. Il a harmonisé le choix de langue sur toutes les pages, traduit le diaporama et l’index des archives, justifié les paragraphes et élargi les guides.
@@ -172,20 +244,10 @@ Claude (Anthropic) a coordonné le projet et défini l’interface commune. Code
 31. **R31.** Le solveur regroupe les tirs réussis par résultat et classe les familles par marge. Le simulateur rejoue chaque famille et affiche ses angles. Les guides et le diaporama expliquent le résultat.
 32. **R32.** La relecture a repéré des obstacles sur les trajectoires d’empochage en 3D et une marge du solveur qui incluait un empochage de la blanche. Elle a aussi relevé deux erreurs dans les descriptions du rebond sur une pointe et du choix initial des angles.
 33. **R33.** Le Maker a ajouté des puits en retrait à rebord circulaire, vérifié le tir R28 contre la géométrie du rendu, affiné les coupes échantillonnées en les scindant aux échecs et corrigé les guides et le diaporama.
+34. **R34.** La relecture a demandé des corrections sur la visibilité des poches en 3D, le libellé de la vitesse limite et deux détails de documentation.
+35. **R35b.** Le Maker a précisé l’angle minimal des poches centrales et les unités des marges, puis décrit la construction de l’application.
 
 Les archives regroupent les prompts exacts, les relectures et le journal qui indique la durée et le nombre de jetons de chaque exécution de Codex. [Archives du projet](../../process/index.html)
-
-**Bilan à la fin du tour R16.** Les exécutions ultérieures figurent dans [process/runs.md](../../process/runs.md).
-
-| Total du projet | Valeur |
-| --- | --- |
-| Temps écoulé | Environ 70 minutes le 6 décembre 2026. Début à 13 h 31 UTC avec l'installation de Codex CLI et la connexion. Première version complète et fonctionnelle fusionnée à 13 h 59 UTC après R3. Fin de la relecture R16 à 14 h 40 UTC. |
-| Exécutions et tours Codex | 19 exécutions terminées et une interrompue (R2 attendait une entrée sur stdin). Neuf tours Maker en comptant R2 (R1, R2, R3 avec quatre Makers en parallèle, R5 avec deux, R7, R9, R11, R13, R15). Sept tours Reviewer (R4, R6, R8, R10, R12, R14, R16). |
-| Corrections demandées | 18 au total. R4 (6), R6 (2), R8 (2), R10 (3, dont une devenue caduque après le renommage du dépôt), R12 (1), R14 (3), R16 (1). |
-| Jetons et durée Codex | 1 218 939 jetons (somme des lignes « tokens used » du journal) et 3 414 s de temps agent (environ 57 min pour les exécutions terminées). Le travail en parallèle a réduit le temps écoulé nécessaire à ces exécutions. |
-| Claude (coordination) | Le nombre de jetons n'a pas été mesuré précisément. Claude a uniquement rédigé les prompts, fusionné les branches et exécuté les commandes Git. Codex a rédigé tout le code et les textes du projet. |
-
-Chaque prompt Maker contient le contrat d'interface commun et précise le rôle, les fichiers attribués et les changements à effectuer. Chaque prompt Reviewer demande une relecture indépendante avec un verdict et des corrections obligatoires numérotées dans `process/reviews/`. Le prompt Maker suivant renvoie vers cette relecture.
 
 - Extrait Maker « You own: web/js/physics.js, web/js/solver.js, tests/*.test.mjs, package.json » [R3-engine-maker.md](../../process/prompts/R3-engine-maker.md)
 - Extrait Reviewer « then a numbered list of required fixes, each with file, problem, and concrete fix » [R4-reviewer.md](../../process/prompts/R4-reviewer.md)

@@ -84,7 +84,7 @@ Before the first hit, $b2$ is at least $0.773$ from the cue's path. After that h
 
 Turn on **Acceptance angles** and choose a pocket and an object ball. Draw rays from the ball centre to the two ends of the mouth. For each ray inside that fan, mark where it crosses the mouth. The centre's segment to that crossing must stay at least one ball radius $R$ from each jaw and clear the cushions. A stationary ball needs clearance of $2R$.
 
-For a side pocket of width $w$, let $\alpha$ be the acute angle between the travel direction and the cushion line. If the crossing lies $s$ along the mouth from the jaw on the approach side, the closest pass to that jaw is $s\sin\alpha$. The other jaw is $w-s$ away at the crossing. The conditions $s\sin\alpha\ge R$ and $w-s\ge R$ give $\alpha_{\min}=\arcsin(R/(w-R))$. On a pool table, with $w\approx128.6$ mm and $R=28.575$ mm, this is about 16.6°. Choose **None** for the object ball to see this limit as a cone.
+For a side pocket of width $w$, let $\alpha$ be the acute angle between the travel direction and the cushion line. If the crossing lies $s$ along the mouth from the jaw on the approach side, the closest pass to that jaw is $s\sin\alpha$. The other jaw is $w-s$ away at the crossing. The conditions $s\sin\alpha\ge R$ and $w-s\ge R$ give $\alpha_{\min}=\arcsin(R/(w-R))$. On a pool table, with $w\approx128.6$ mm and $R=28.575$ mm, this is about 16.6°. On the 12 ft snooker table the minimum is 19.47°. Choose **None** for the object ball to see this limit as a cone.
 
 The overlay samples the mouth fan and checks that the engine's first event is a pot in the selected pocket. Green shows accepted directions and red shows rejected rays. For each accepted direction $\mathbf u$, the ghost centre is $2R$ behind the object ball along $-\mathbf u$. Its arc is green where the cue ball has a clear straight path to that centre and the cut angle is under 90°. The displayed ranges are approximate and the direct-shot check concerns geometry.
 
@@ -127,17 +127,89 @@ On the default 9 ft layout, the highest-ranked family hits yellow first, pots ye
 
 “Best” means the largest sampled symmetric angular tolerance around a representative shot, with speed tolerance breaking ties. Each tolerance holds the other setting fixed and ends within the contiguous run of successful samples around the representative. A failed sample splits the slice. Finer gaps can still fall between samples. The displayed angle intervals and speed bounds project the sampled feasible region onto separate axes. Some combinations inside those bounds can fail. A family discovered only during boundary refinement may have an isolated sampled angle and a zero measured margin. In the simulator, **Solve** lists the families found, **Play** replays one, and the cyan fan shows its sampled launch angles.
 
-The `solve()` result includes `families` in ranked order, and `best` is the top family's `representative`. Each family reports its `signature`, `angleIntervals` in radians, `speedInterval` in m/s and `robustness` with `angleDegrees` and `speed` in m/s. An angle interval crossing 0° ends above one full turn.
+The `solve()` result includes `families` in ranked order, and `best` is the top family's `representative`. Each family reports its `signature`, `angleIntervals` in radians, `speedInterval` in m/s and two margins, `robustness.angleDegrees` in degrees and `robustness.speed` in m/s. An angle interval crossing 0° ends above one full turn.
 
 ## Browser and tests
 
 In the simulator, **Random placement** creates a custom starting layout with clearance between the balls, cushions and pocket mouths. It clears the previous shot and results. Drag any ball to adjust the layout or choose a preset from **Layout**.
 
-The site uses plain HTML, CSS and JavaScript ES modules, with a Canvas 2D top view and a Three.js 3D view with OrbitControls. An import map loads Three.js 0.170.0 and its add-ons from a CDN. The physics module uses no DOM and runs in the browser or in Node.js 18 and later. Use `node --test` from the repository root for the test suite. There is no build step. GitHub Pages serves the repository root with Jekyll disabled. The guide pages load their Markdown and render the equations in the browser. Internal links use relative paths.
+## How it is built
 
-## How this project was made
+### Application architecture
 
-Claude (Anthropic) coordinated the project and defined the shared interface. Codex worked in two roles. Makers produced and revised the deliverables. An independent Reviewer checked the work and requested fixes or approved it.
+The browser runs HTML, CSS and JavaScript ES modules directly. All simulator modules below live in `web/js/`, except for the shared language module in `assets/`.
+
+| Module | Responsibility |
+| --- | --- |
+| `tables.js`, `physics.js`, `table-geometry.js` | Table models, physics simulation and shared rendering geometry. The engine reads the table model and runs without the DOM. |
+| `layout.js` | Presets and random placement, using the engine’s pocket clearance checks. |
+| `solver.js` | Simulates candidates and groups successful shots into ranked families. The UI runs it in a worker. |
+| `acceptance.js` | Uses the engine to check potting directions and supplies the acceptance overlay in the top view. |
+| `view2d.js`, `view3d.js`, `table-geometry3d.js` | Render replay frames with Canvas 2D and Three.js respectively. The 3D renderer uses the 3D geometry module for the table and pockets. |
+| `ui.js`, `i18n.js`, `assets/lang.js` | Drive the simulator, translate its labels and share the language preference across the site. |
+| `tests/` | Run the suite with `node --test` from the repository root. |
+
+```text
+layout.js → initial state → simulate() → frames and events → UI replay
+                                                          ├─ Canvas 2D and Three.js views
+                                                          └─ event table and verdict
+initial state → solve() in the worker → ranked families → family controls in the UI
+physics.js → acceptance.js → potting directions → overlay in the 2D view
+```
+
+An import map loads Three.js 0.170.0 and OrbitControls from a CDN. The physics engine also runs under Node.js 18 and later. There is no build step. GitHub Pages serves the repository root with Jekyll disabled. The guides load their Markdown and render equations in the browser. Internal links use relative paths.
+
+### Development tools
+
+```text
+Claude desktop app → Anthropic cloud container → OpenAI Codex CLI
+                                                 ↓ Git changes
+GitHub Pages ← automatic publishing from main ← GitHub (cspiya/lycee-biliard)
+```
+
+The Claude desktop app provided the Anthropic cloud development container. OpenAI Codex CLI was installed there and signed in with a ChatGPT subscription. The Claude subscription had few usable tokens left, so one Claude acted as project coordinator and spoke with the owner. A separate Claude thread wrote prompts, started Codex runs, merged changes and pushed them. Codex wrote all deliverables as Maker and checked them as Reviewer.
+
+GitHub Pages automatically publishes `main` from `cspiya/lycee-biliard`. [Live site](https://cspiya.github.io/lycee-biliard/)
+
+### Review and publication workflow
+
+```text
+Owner request → Claude coordinator → Codex Maker(s) on Git worktrees
+                                               ↓
+                         merge → Codex Reviewer → verdict
+                                                   ├─ approved → push to main → GitHub Pages
+                                                   └─ numbered fixes → next Maker round → merge again
+```
+
+Maker prompts give the shared interface contract, file ownership and requested changes. Makers can work in parallel on separate Git worktrees. The Reviewer records an independent verdict in `process/reviews/`. The next Maker prompt links to the numbered fixes.
+
+### Repository structure
+
+```text
+lycee-biliard/
+├── index.html + assets/     Landing page and shared language module
+├── web/                     Simulator (index.html, css/, js/)
+├── tests/                   Node.js test suite
+├── docs/en/ + docs/fr/       Guides rendered by docs/*/index.html
+├── presentation/            Bilingual slide deck
+├── process/                 prompts/, logs/, reviews/, notes/, runs.md, index.html
+├── README.md                Project overview
+├── .nojekyll                Disables Jekyll on Pages
+└── package.json             ES modules and test command
+```
+
+### Timeline and figures through R34
+
+| Measure | Through R34 |
+| --- | --- |
+| Elapsed time on 6 December 2026 | Work started at 13:31 UTC. The first working version was ready at 13:59 UTC. R34 finished at 15:54:45 UTC, about 2 h 24 min after the start. |
+| Codex runs | 38 completed runs, including 14 Reviewer rounds, plus one aborted run (R2). |
+| Codex tokens and agent time | 2,752,264 tokens and 7,263 s of agent time (about 2 h 1 min). Parallel runs overlap, reducing the elapsed time they take compared with running them one after another. |
+| Claude tokens | No precise measurement. |
+
+[Run log through R34](../../process/runs.md)
+
+### Project history
 
 1. **R1.** A Maker designed the project.
 2. **R2.** The Maker run was aborted after Codex waited on standard input (`stdin`).
@@ -162,7 +234,7 @@ Claude (Anthropic) coordinated the project and defined the shared interface. Cod
 21. **R21.** A Maker accepted signed angles in the numeric field, normalized them modulo 360 degrees, and verified that -45° and 315° produce identical replays.
 22. **R22.** The Reviewer approved the signed-angle fix.
 23. **R23.** After owner feedback, the Maker aligned the physics, solver and views with the WPA mouths, reran the examples and verified the presets.
-24. **R24.** Independent review of the geometry is pending.
+24. **R24.** The independent Reviewer approved the WPA geometry changes.
 25. **R25.** The Maker added the 2D pocket acceptance overlay, ghost-ball reachability and engine consistency tests.
 26. **R26.** R26a added four selectable table geometries, scaled presets, cross-table solver tests and animated 3D drop pockets. R26b corrected the presentation diagrams to match the 9 ft geometry and keep pockets round at any display size.
 27. **R27.** The Maker redesigned the bilingual landing page with a lightweight 3D preview and an SVG fallback, shared language selection across all pages, translated the presentation and project records index, and updated prose alignment and guide width.
@@ -172,20 +244,10 @@ Claude (Anthropic) coordinated the project and defined the shared interface. Cod
 31. **R31.** The solver groups successful shots by outcome and ranks them by tolerance. The simulator plays each family and highlights its angles, and the guides and presentation explain the result.
 32. **R32.** The Reviewer found that the 3D pocket geometry blocked the replay paths and that a sampled solver tolerance crossed a cue scratch. The review also corrected the descriptions of jaw rebounds and angle seeding.
 33. **R33.** The Maker added recessed collection wells with circular rims, verified the R28 replay against the rendered geometry, refined and split sampled solver slices at failures, and corrected the guides and deck.
+34. **R34.** The Reviewer requested fixes for 3D pocket visibility, the preset speed cap label and two documentation details.
+35. **R35b.** The Maker clarified the side-pocket angle and robustness units, and documented how the application was built.
 
 The project records include the exact prompts, reviews and the run log with elapsed time and Codex token counts. [Project records](../../process/index.html)
-
-**Totals as of round R16.** Later runs are listed in [process/runs.md](../../process/runs.md).
-
-| Project total | Value |
-| --- | --- |
-| Wall-clock time | About 70 minutes on 2026-12-06. Work began at 13:31 UTC with Codex CLI installation and login. The first full working version was merged at 13:59 UTC after R3. The R16 review ended at 14:40 UTC. |
-| Codex runs and rounds | 19 completed runs and one aborted run (R2 waited on stdin). Nine maker rounds including R2 (R1, R2, R3 with four parallel makers, R5 with two, R7, R9, R11, R13, R15). Seven reviewer rounds (R4, R6, R8, R10, R12, R14, R16). |
-| Reviewer requests | 18 total. R4 (6), R6 (2), R8 (2), R10 (3, one obsolete after the repository rename), R12 (1), R14 (3), R16 (1). |
-| Codex tokens and run time | 1,218,939 tokens (sum of the “tokens used” lines in the run log) and 3,414 s of agent time (about 57 min across completed runs). Parallel runs reduced the elapsed time needed for that work. |
-| Claude (coordinator) | Token use was not measured precisely. Claude only wrote prompts, merged branches and ran Git. Codex wrote all code and project text. |
-
-Every maker prompt includes the shared interface contract and specifies the role, the files it owns and the changes to make. Each reviewer prompt asks for an independent review with a verdict and numbered required fixes in `process/reviews/`. The next maker prompt points to that review file.
 
 - Maker excerpt: “You own: web/js/physics.js, web/js/solver.js, tests/*.test.mjs, package.json” [R3-engine-maker.md](../../process/prompts/R3-engine-maker.md)
 - Reviewer excerpt: “then a numbered list of required fixes, each with file, problem, and concrete fix” [R4-reviewer.md](../../process/prompts/R4-reviewer.md)
