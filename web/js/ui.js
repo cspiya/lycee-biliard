@@ -1,4 +1,4 @@
-import { TABLE, createState, shoot, simulate } from './physics.js';
+import { TABLE, createState, isAtRest, shoot, simulate } from './physics.js';
 import { t, number, setLanguage } from './i18n.js';
 import { createTopView } from './view2d.js';
 
@@ -226,6 +226,7 @@ function start() {
     const potted = id => final.balls.some(ball => ball.id === id && ball.potted);
     if (cue.potted) verdict = { key: 'scratched' };
     else if (cue.out || !(cue.x >= 0 && cue.x <= L && cue.y >= 0 && cue.y <= W)) verdict = { key: 'cueOffTable' };
+    else if (!isAtRest(final)) verdict = { key: 'inconclusive' };
     else if (!first?.ids.includes('cue') || !first.ids.some(id => id === 'b1' || id === 'b2')) {
       verdict = { key: 'firstContact' };
     }
@@ -327,7 +328,7 @@ function start() {
       const row = document.createElement('tr');
       const details = event.ids.map(t);
       if (event.pocket) details.push(t(event.pocket));
-      const { cutAngle, before, after, speed: entrySpeed } = event.data ?? {};
+      const { cutAngle, before, after, speed: removalSpeed } = event.data ?? {};
       if (Number.isFinite(cutAngle)) details.push(t('cut') + ' ' + number(toDegrees(cutAngle), 1) + '°');
       for (const [label, velocities] of [['before', before], ['after', after]]) {
         if (!velocities) continue;
@@ -337,7 +338,7 @@ function start() {
           details.push(t(label) + ' ' + values.map(value => number(value, 3) + ' m/s').join(' / '));
         }
       }
-      if (Number.isFinite(entrySpeed)) details.push(number(entrySpeed, 3) + ' m/s');
+      if (Number.isFinite(removalSpeed)) details.push(number(removalSpeed, 3) + ' m/s');
       for (const value of [number(event.t, 3) + ' s', t(event.type), details.join(' · ')]) {
         const cell = document.createElement('td');
         cell.textContent = value;

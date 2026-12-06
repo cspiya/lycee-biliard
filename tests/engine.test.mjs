@@ -81,6 +81,8 @@ test('a side pocket captures a ball after it crosses the cushion line through th
   assert.equal(ball.out, false);
   assert.ok(ball.y > 0 && ball.y < TABLE.R);
   near(ball.y, Math.sqrt(0.06 ** 2 - 0.055 ** 2));
+  near(0.5 * TABLE.m * result.events[0].data.speed ** 2 +
+    TABLE.m * acceleration * (0.25 - ball.y), 0.5 * TABLE.m * 0.4 ** 2);
 });
 
 function assertOnTable(ball) {
@@ -95,6 +97,9 @@ test('a cue ball that misses through the bottom-middle mouth goes out at the edg
   const result = simulate(shoot(state, -Math.PI / 2, 1));
   assert.deepEqual(result.events.map(event => event.type), ['out']);
   assert.equal(result.events[0].data.rail, 'bottom');
+  near(result.events[0].data.speed, Math.sqrt(1 - 2 * acceleration * 0.25));
+  near(0.5 * TABLE.m * result.events[0].data.speed ** 2 +
+    TABLE.m * acceleration * 0.25, 0.5 * TABLE.m);
   const ball = result.final.balls[0];
   assert.equal(ball.out, true);
   assert.equal(ball.potted, false);
@@ -155,6 +160,30 @@ test('the solver finds a verified two-pocket shot', () => {
   assert.ok(replay.events[0].ids.includes('cue'));
   assert.deepEqual(replay.final.balls.map(ball => ball.potted), [false, true, true]);
   assertOnTable(replay.final.balls[0]);
+  assert.ok(replay.final.balls.every(ball => ball.vx === 0 && ball.vy === 0));
+});
+
+test('the solver rejects a capped double pot that scratches on full replay', () => {
+  const cornerDistance = Math.hypot(0.54, 0.5);
+  const state = createState([
+    { id: 'cue', x: 1.27 - 0.4 / Math.SQRT2, y: 0.5 + 0.4 / Math.SQRT2 },
+    { id: 'b1', x: 1.27, y: 0.5 - 2 * TABLE.R },
+    { id: 'b2', x: 2 + 2 * TABLE.R * 0.54 / cornerDistance, y: 0.5 - TABLE.R / cornerDistance },
+  ]);
+  const shot = shoot(state, 7 * Math.PI / 4, 4.775);
+  const tMax = 0.56;
+  const capped = simulate(shot, { tMax });
+  assert.deepEqual(capped.final.balls.map(ball => ball.potted), [false, true, true]);
+  assertOnTable(capped.final.balls[0]);
+  assert.ok(Math.hypot(capped.final.balls[0].vx, capped.final.balls[0].vy) > 0);
+  const scratch = simulate(shot).events.find(event => event.type === 'pocket' && event.ids[0] === 'cue');
+  assert.equal(scratch?.pocket, 'bottom-middle');
+  assert.ok(scratch.t > tMax);
+
+  const solution = solve(state, { tMax });
+  assert.equal(solution.success, false);
+  assert.equal(solution.best, null);
+  assert.equal(solution.reason, 'not_found');
 });
 
 test('the solver finds a top-cushion-first route on the reviewer layout', () => {

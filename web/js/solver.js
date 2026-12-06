@@ -1,4 +1,4 @@
-import { TABLE, shoot, simulate } from './physics.js';
+import { TABLE, isAtRest, shoot, simulate } from './physics.js';
 
 const TURN = 2 * Math.PI;
 const DEG = Math.PI / 180;
@@ -111,7 +111,7 @@ export function solve(state, opts = {}) {
     const cueOnTable = !finalCue.potted && !finalCue.out && finalCue.x >= 0 && finalCue.x <= TABLE.L &&
       finalCue.y >= 0 && finalCue.y <= TABLE.W;
     const margin = pots.length ? Math.min(...pots.map(event => event.data.margin)) : 0;
-    if (pots.length === 2 && cueOnTable) {
+    if (pots.length === 2 && cueOnTable && isAtRest(final)) {
       const pattern = events.filter(event => event.type !== 'stop').map(event =>
         event.type === 'pocket' ? event.ids[0] + '>' + event.pocket : event.ids.join('+')
       ).join(' / ');

@@ -34,6 +34,10 @@ function cloneState(state) {
   return { t: state.t, balls: state.balls.map(ball => ({ ...ball })) };
 }
 
+export function isAtRest(state) {
+  return state.balls.every(ball => ball.vx === 0 && ball.vy === 0);
+}
+
 export function shoot(state, angleRad, speed) {
   const shot = cloneState(state);
   const cue = shot.balls.find(ball => ball.id === 'cue');
@@ -183,7 +187,7 @@ function resolve(event, t) {
     } else if (type === 'out') {
       ball[rail.axis] = rail.edge;
       ball.out = true;
-      result.data = { rail: rail.name };
+      result.data = { rail: rail.name, speed: Math.hypot(ball.vx, ball.vy) };
     }
     ball.vx = ball.vy = 0;
   }
