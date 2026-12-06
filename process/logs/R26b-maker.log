@@ -1,0 +1,1018 @@
+Reading additional input from stdin...
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.174.0
+--------
+workdir: /home/user/wt-slides2
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a24bec-5ba5-7290-9ac4-3cef4792fc57
+--------
+user
+ROLE: MAKER (round R26b). You own presentation/ only. Bug from the owner: on presentation/index.html (e.g. slide #probleme) the pockets are not round. Find every table/pocket drawing in the deck (inline SVG or canvas) and fix it so pockets are always circles on every slide and screen size (use preserveAspectRatio="xMidYMid meet" with a viewBox in true table proportions, no non-uniform scaling via CSS width/height, or draw pockets as circles in a uniformly scaled group). Also make the drawings match the new standard geometry from web/js/physics.js / web/js/table-geometry.js: playing surface 2.54 x 1.27 m (ratio 2:1), pockets cut into the cushions (hole centres at or slightly outside the cushion line), corner mouth 0.1159 m, side mouth 0.1286 m, balls 57.15 mm. Check the deck in both ?lang=fr and ?lang=en if both exist. No em-dashes or en-dashes. Do not commit.
+warning: Codex could not find bubblewrap on PATH. Install bubblewrap with your OS package manager. See the sandbox prerequisites: https://developers.openai.com/codex/concepts/sandboxing#prerequisites. Codex will use the bundled bubblewrap in the meantime.
+codex
+I’ll inspect the deck’s table drawings and the shared geometry, then verify the fixes in French and English.
+exec
+/bin/bash -lc "git status --short; rg --files -g 'AGENTS.md' -g '"'!node_modules'"' -g '*geometry*' -g '*physics*' -g 'index.html'; ls -la presentation; rg -ni 'pocket|poche|<svg|canvas|viewbox' presentation" in /home/user/wt-slides2
+ succeeded in 0ms:
+docs/fr/index.html
+docs/en/index.html
+index.html
+presentation/index.html
+process/index.html
+web/js/physics.js
+web/js/table-geometry.js
+web/index.html
+total 40
+drwxr-xr-x  2 root root  4096 Dec  6 15:15 .
+drwxr-xr-x 10 root root  4096 Dec  6 15:15 ..
+-rw-r--r--  1 root root 28858 Dec  6 15:15 index.html
+presentation/index.html:35:.pocket{fill:#081411;stroke:#9ab3a7;stroke-width:1.5}
+presentation/index.html:62:<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+presentation/index.html:64:    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--mint)"/></marker>
+presentation/index.html:65:    <marker id="arrow-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--gold)"/></marker>
+presentation/index.html:66:    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--blue)"/></marker>
+presentation/index.html:79:    <p>Sur une table à six poches, on place trois billes. On choisit <strong>une direction et une vitesse</strong> pour la blanche afin d'empocher les deux autres en un seul coup.</p>
+presentation/index.html:81:      <svg viewBox="0 0 360 196" role="img" aria-label="Table à six poches avec une blanche, une bille jaune b1 et une bille bleue b2">
+presentation/index.html:99:    <li>Les deux billes objets doivent tomber dans une poche. La blanche doit rester sur la table.</li>
+presentation/index.html:109:    <p class="card"><strong>Poches</strong> Les ouvertures entre pointes mesurent 0,1159 m (4,5625 po) en coin et 0,1286 m (5,0625 po) au milieu des grandes bandes. Les puits s'étendent derrière ces ouvertures.</p>
+presentation/index.html:133:    <svg viewBox="0 0 360 204" role="img" aria-label="Repère avec x vers la droite, y vers le haut et vecteur vitesse oblique">
+presentation/index.html:148:  <p>Pour atteindre une poche à la distance utile <i>d</i>, le seuil de départ est √(2<i>ad</i>). La distance utile s'arrête au segment d'ouverture.</p>
+presentation/index.html:159:    <svg viewBox="0 0 350 190" role="img" aria-label="Trajectoire incidente et trajectoires réfléchies pour e égal à 1 et à 0,9">
+presentation/index.html:175:    <svg viewBox="0 0 360 192" role="img" aria-label="Billes tangentes avec ligne des centres horizontale et projection de la vitesse incidente">
+presentation/index.html:193:    <svg viewBox="0 0 350 190" role="img" aria-label="Après un choc oblique, les deux directions sont à angle droit">
+presentation/index.html:211:    <svg viewBox="0 0 360 190" role="img" aria-label="La blanche vise G, centre de la bille fantôme tangente à B sur la ligne prolongée de la poche P">
+presentation/index.html:212:      <circle class="cue" cx="42" cy="147" r="8"/><circle class="ghost" cx="137" cy="90" r="20"/><circle class="b1" cx="177" cy="90" r="20"/><circle class="pocket" cx="319" cy="90" r="12"/>
+presentation/index.html:223:  <h2>Partir des poches</h2>
+presentation/index.html:226:      <li><strong>Poches.</strong> Viser les milieux <i>P</i>₁ = (1,27&nbsp;; 0) pour <code>b1</code> et <i>P</i>₂ = (<i>L</i> − <i>c</i>&nbsp;; <i>W</i> − <i>c</i>) ≈ (2,50&nbsp;; 1,23) pour <code>b2</code>, avec <i>c</i> = 0,1159/(2√2) m.</li>
+presentation/index.html:231:      <svg viewBox="0 0 360 198" role="img" aria-label="Trajet de la blanche vers G1 puis horizontalement vers G2, avec b1 envoyée en bas et b2 en haut à droite">
+presentation/index.html:248:  <h2>Remonter des poches aux chocs</h2>
+presentation/index.html:293:    <li>Si des contacts à 1 ns ou moins du premier impliquent une même bille, la simulation s’arrête avant de les traiter. Cela inclut les chocs entre billes, les bandes, les entrées en poche et les sorties de table. L’interface signale l’arrêt et le solveur écarte le tir.</li>
+presentation/index.html:317:  <h2>Quels angles mènent à la poche ?</h2>
+presentation/index.html:318:  <p class="lead">Pour entrer dans une poche centrale, la bille doit arriver à environ 16,6° ou plus de la bande.</p>
+presentation/index.html:320:  <p>Activez <strong>Angles de visée</strong> et choisissez une bille puis une poche. Le vert indique les directions d'empochage vérifiées par le moteur. L'arc derrière la bille objet montre où placer le centre de la blanche à l'impact et passe au vert quand la blanche peut y arriver directement.</p>
+presentation/index.html:345:    <li>Garder <code>b2</code> et les poches fixes. Déplacer <code>b1</code> de 5 cm vers le haut et prédire où passe la blanche après un premier choc qui vise toujours <i>P</i>₁. Vérifier en simulation.</li>
+
+exec
+/bin/bash -lc "ls -a; ls /home/user/AGENTS.md /home/AGENTS.md /AGENTS.md presentation/AGENTS.md; sed -n '1,125p;200,250p;350,540p' presentation/index.html; cat web/js/table-geometry.js; rg -n 'POCKET|BALL_RADIUS|TABLE_' web/js/physics.js" in /home/user/wt-slides2
+ exited 1 in 0ms:
+.
+..
+.agents
+.aws
+.codex
+.git
+.nojekyll
+LICENSE
+README.md
+docs
+index.html
+package.json
+presentation
+process
+tests
+web
+ls: cannot access '/home/user/AGENTS.md': No such file or directory
+ls: cannot access '/home/AGENTS.md': No such file or directory
+ls: cannot access '/AGENTS.md': No such file or directory
+ls: cannot access 'presentation/AGENTS.md': No such file or directory
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deux billes en un coup | Maths et physique</title>
+<style>
+:root{color-scheme:dark;--ink:#effaf4;--muted:#b9d0c6;--bg:#0a1b19;--panel:#102b25;--line:#44695c;--mint:#8af0c2;--gold:#ffcf79;--blue:#a4c9ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.4 system-ui,sans-serif}
+main{min-height:100svh;display:grid;place-items:center;padding:1rem 1rem 4.6rem}
+.slide{--unit: min(1vw,1.65vh);width:min(96vw,152vh,1440px);aspect-ratio:16/9;display:flex;flex-direction:column;justify-content:center;gap:.65em;padding:5%;padding:3.25cqw;border:1px solid var(--line);border-radius:1rem;background:radial-gradient(ellipse at top right,#183e32,var(--panel) 63%);font-size:clamp(15px,calc(1.75 * var(--unit)),25px);container-type:inline-size}
+.slide[hidden],nav[hidden]{display:none}
+h1,h2,p,ul,ol,figure{margin:0}
+h1,h2{line-height:1.04;letter-spacing:-.035em;text-wrap:balance}
+h1{font-size:3.9em;max-width:10ch}
+h2{font-size:2.38em;margin-bottom:.11em}
+ul,ol{padding-left:1.3em}
+li+li{margin-top:.34em}
+.eyebrow{font-size:.7em;font-weight:750;letter-spacing:.14em;text-transform:uppercase;color:var(--mint)}
+.lead{font-size:1.27em;max-width:38ch}
+.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:1em;align-items:center}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:.7em}
+.card,.formula{border:1px solid var(--line);border-radius:.65em;padding:.55em .75em;background:#0d211d}
+#projet{font-size:clamp(12px,calc(1.35 * var(--unit)),19px)}
+.card strong{display:block;color:var(--mint)}
+.formula{font-variant-numeric:tabular-nums;color:var(--gold);font-size:1.12em}
+.note,figcaption{color:var(--muted);font-size:.78em}
+svg{display:block;width:100%;max-height:46vh}
+svg text{font:600 15px system-ui,sans-serif;fill:var(--ink)}
+.track{fill:none;stroke:var(--mint);stroke-width:2.5;marker-end:url(#arrow)}
+.gold{stroke:var(--gold);marker-end:url(#arrow-gold)}
+.blue{stroke:var(--blue);marker-end:url(#arrow-blue)}
+.felt{fill:#194a39;stroke:#78a18d;stroke-width:2}
+.pocket{fill:#081411;stroke:#9ab3a7;stroke-width:1.5}
+.cue{fill:var(--ink)}.b1{fill:var(--gold)}.b2{fill:var(--blue)}
+.ghost{fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:4 3}
+nav{position:fixed;bottom:.8rem;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.6rem;padding:.35rem .5rem;border:1px solid var(--line);border-radius:.8rem;background:var(--bg);white-space:nowrap}
+button,.demo{background:var(--mint);color:#0a2119;font:inherit;font-weight:700;border:0;border-radius:.45rem;padding:.35em .65em;cursor:pointer}
+button:disabled{opacity:.42;cursor:default}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.demo{align-self:flex-start;display:inline-block}
+output{min-width:4.8ch;text-align:center;font-variant-numeric:tabular-nums}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{text-align:left;padding:.24em .5em;border-bottom:1px solid var(--line)}
+@media (max-width:740px){main{display:block;padding:.5rem .5rem 4.4rem}.slide{width:100%;min-height:calc(100svh - 5rem);aspect-ratio:auto;padding:1.2rem;gap:.85em}.grid,.cards{grid-template-columns:1fr}#projet{font-size:1rem}svg{max-height:32vh}h1{font-size:3em}}
+@page{size:320mm 180mm;margin:0}
+@media print{
+:root{color-scheme:light;--ink:#111;--muted:#34433b;--line:#777;--mint:#075639;--gold:#694000;--blue:#214c85}
+body,main{display:block;margin:0;padding:0;background:#fff}
+.slide,.slide[hidden]{display:flex;width:320mm;height:180mm;min-height:0;aspect-ratio:16/9;border:0;border-radius:0;padding:12mm 15mm;background:#fff;font-size:18pt;break-after:page;break-inside:avoid}
+#projet{font-size:14pt}
+.slide:last-child{break-after:auto}
+.grid{grid-template-columns:1.1fr 1fr}.cards{grid-template-columns:repeat(2,1fr)}
+svg{max-height:85mm}.felt{fill:#edf7f1;stroke:#496e5b}.card,.formula{background:#fff}.cue{fill:#fff;stroke:#444}
+nav{display:none}.demo{background:#fff;color:#075639}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--mint)"/></marker>
+    <marker id="arrow-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--gold)"/></marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--blue)"/></marker>
+  </defs>
+</svg>
+<main>
+<section class="slide" id="titre">
+  <p class="eyebrow">Terminale · Spécialités maths et physique</p>
+  <h1>Deux billes en un coup</h1>
+  <p class="lead">Peut-on construire, calculer puis vérifier un tir de billard américain&nbsp;?</p>
+</section>
+
+<section class="slide" id="probleme">
+  <h2>Le problème</h2>
+  <div class="grid">
+    <p>Sur une table à six poches, on place trois billes. On choisit <strong>une direction et une vitesse</strong> pour la blanche afin d'empocher les deux autres en un seul coup.</p>
+    <figure>
+      <svg viewBox="0 0 360 196" role="img" aria-label="Table à six poches avec une blanche, une bille jaune b1 et une bille bleue b2">
+        <rect x="8" y="6" width="344" height="184" rx="7" fill="#624631"/>
+        <path fill="#081411" d="M20 28.3V8H30.3V18ZM329.7 18V8H340V28.3ZM20 167.7V188H30.3V178ZM329.7 178V188H340V167.7ZM171.9 8H188.1V18H171.9ZM171.9 178H188.1V188H171.9Z"/>
+        <path class="felt" d="M30.3 18H329.7L340 28.3V167.7L329.7 178H30.3L20 167.7V28.3Z" style="stroke:none"/>
+        <path fill="none" stroke="#164f3b" stroke-width="4" d="M30.3 16H171.9M188.1 16H329.7M30.3 180H171.9M188.1 180H329.7M18 28.3V167.7M342 28.3V167.7"/>
+        <circle class="cue" cx="97" cy="110" r="7"/><text x="73" y="96">cue</text>
+        <circle class="b1" cx="180" cy="112" r="7"/><text x="169" y="94">b1</text>
+        <circle class="b2" cx="253" cy="74" r="7"/><text x="243" y="57">b2</text>
+      </svg>
+    </figure>
+  </div>
+</section>
+
+<section class="slide" id="regles">
+  <h2>Les règles du défi</h2>
+  <ul>
+    <li>La queue frappe une seule bille, la blanche <code>cue</code>.</li>
+    <li>La première bille touchée par la blanche doit être <code>b1</code> ou <code>b2</code>.</li>
+    <li>Les deux billes objets doivent tomber dans une poche. La blanche doit rester sur la table.</li>
+    <li>La vitesse de départ est limitée à 6 m/s. Les rebonds sur les bandes sont permis, même avant le premier choc entre billes.</li>
+  </ul>
+</section>
+
+<section class="slide" id="modele">
+  <h2>Le modèle et ses limites géométriques</h2>
+  <div class="cards">
+    <p class="card"><strong>Table et billes</strong> Table WPA de 9 pieds, 100 po × 50 po (2,54 m × 1,27 m) entre les nez de bande. Billes de 2,25 po (57,15 mm) et de 0,17 kg.</p>
+    <p class="card"><strong>Bandes</strong> Le contact commence lorsque le centre est à la distance <i>R</i> de la ligne de bande. Le coefficient de restitution vaut 0,9. En 3D, le nez est à 63,5 % du diamètre au-dessus du tapis.</p>
+    <p class="card"><strong>Poches</strong> Les ouvertures entre pointes mesurent 0,1159 m (4,5625 po) en coin et 0,1286 m (5,0625 po) au milieu des grandes bandes. Les puits s'étendent derrière ces ouvertures.</p>
+    <p class="card"><strong>Entrée</strong> Une bille est empochée quand son centre traverse l'ouverture vers l'extérieur. Si elle touche d'abord une pointe de bande, elle rebondit selon la normale qui relie la pointe à son centre.</p>
+  </div>
+  <p class="note"><a href="https://www.wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf">Spécifications de la WPA</a></p>
+</section>
+
+<section class="slide" id="hypotheses">
+  <h2>Ce qu'on néglige</h2>
+  <div class="cards">
+    <p class="card"><strong>Rotation et mouvement</strong> Effet, transition du glissement au roulement et sauts. Une décélération constante représente le freinage.</p>
+    <p class="card"><strong>Traînée et Coriolis</strong> Par hypothèse, on néglige la résistance de l'air. Elle est comparable au frottement du tapis près de 6 m/s et faible devant ce frottement pour les tirs des exemples, à environ 1 m/s. On néglige aussi la force de Coriolis.</p>
+    <p class="card"><strong>Contacts</strong> Déformations des billes et des bandes, et frottement entre billes pouvant dévier la bille frappée (<i>throw</i>).</p>
+    <p class="card"><strong>Table</strong> Pente, irrégularités du tapis et autres défauts.</p>
+  </div>
+</section>
+
+<section class="slide" id="vecteurs">
+  </div>
+</section>
+
+<section class="slide" id="fantome">
+  <h2>La bille fantôme et l'angle de coupe</h2>
+  <div class="grid">
+    <div>
+      <p>Pour envoyer l'objet de <i>B</i> vers le milieu <i>P</i> de l'ouverture, on trace <b>n</b> = (<i>P</i> − <i>B</i>)/‖<i>P</i> − <i>B</i>‖. La cible pour le centre de la blanche est <i>G</i> = <i>B</i> − 2<i>R</i><b>n</b>.</p>
+      <p class="formula"><i>v</i>′<sub>objet</sub> = <i>v</i><sub>cue</sub> cos α</p>
+      <p class="note">α est l'angle entre la vitesse entrante et <b>n</b>. La formule suppose une bille objet immobile et cos α &gt; 0.</p>
+    </div>
+    <svg viewBox="0 0 360 190" role="img" aria-label="La blanche vise G, centre de la bille fantôme tangente à B sur la ligne prolongée de la poche P">
+      <circle class="cue" cx="42" cy="147" r="8"/><circle class="ghost" cx="137" cy="90" r="20"/><circle class="b1" cx="177" cy="90" r="20"/><circle class="pocket" cx="319" cy="90" r="12"/>
+      <path class="track" d="M55 139L136 90"/><path class="track gold" d="M199 90H302"/>
+      <path d="M137 90H188M137 90L185 61" stroke="var(--muted)" fill="none" stroke-dasharray="3 3"/>
+      <path d="M162 75Q167 81 167 90" stroke="var(--muted)" fill="none"/>
+      <text x="127" y="62">G</text><text x="176" y="126">B</text><text x="314" y="69">P</text><text x="174" y="77">α</text>
+    </svg>
+  </div>
+</section>
+
+<section class="slide" id="papier-1">
+  <p class="eyebrow">Méthode papier à rebours · 1 sur 3</p>
+  <h2>Partir des poches</h2>
+  <div class="grid">
+    <ol>
+      <li><strong>Poches.</strong> Viser les milieux <i>P</i>₁ = (1,27&nbsp;; 0) pour <code>b1</code> et <i>P</i>₂ = (<i>L</i> − <i>c</i>&nbsp;; <i>W</i> − <i>c</i>) ≈ (2,50&nbsp;; 1,23) pour <code>b2</code>, avec <i>c</i> = 0,1159/(2√2) m.</li>
+      <li><strong>Directions.</strong> Viser vers le bas pour <code>b1</code>, placée en (1,27&nbsp;; 0,450). Après l'impact, la blanche part à droite si sa composante horizontale est positive.</li>
+      <li><strong>Billes fantômes.</strong> On obtient <i>G</i>₁ ≈ (1,27&nbsp;; 0,507). Pour construire un exemple, placer <i>G</i>₂ à la même hauteur avec <i>x</i> = 1,80, puis avancer de 2<i>R</i> vers <i>P</i>₂. Ainsi <i>B</i>₂ ≈ (1,84&nbsp;; 0,548).</li>
+    </ol>
+    <figure>
+      <svg viewBox="0 0 360 198" role="img" aria-label="Trajet de la blanche vers G1 puis horizontalement vers G2, avec b1 envoyée en bas et b2 en haut à droite">
+        <rect x="8" y="6" width="344" height="184" rx="7" fill="#624631"/>
+        <path fill="#081411" d="M20 28.3V8H30.3V18ZM329.7 18V8H340V28.3ZM20 167.7V188H30.3V178ZM329.7 178V188H340V167.7ZM171.9 8H188.1V18H171.9ZM171.9 178H188.1V188H171.9Z"/>
+        <path class="felt" d="M30.3 18H329.7L340 28.3V167.7L329.7 178H30.3L20 167.7V28.3Z" style="stroke:none"/>
+        <path fill="none" stroke="#164f3b" stroke-width="4" d="M30.3 16H171.9M188.1 16H329.7M30.3 180H171.9M188.1 180H329.7M18 28.3V167.7M342 28.3V167.7"/>
+        <circle class="cue" cx="146" cy="98" r="4"/><circle class="ghost" cx="180" cy="114" r="4"/><circle class="b1" cx="180" cy="121" r="4"/><circle class="ghost" cx="247" cy="114" r="4"/><circle class="b2" cx="252" cy="109" r="4"/>
+        <path class="track" d="M151 100L175 112M184 114H242"/>
+        <path class="track gold" d="M180 127V178"/><path class="track blue" d="M257 104L334.8 23.2"/>
+        <text x="161" y="103">G₁</text><text x="243" y="137">G₂</text>
+      </svg>
+      <figcaption>Coordonnées en m. Les résultats affichés sont arrondis à trois chiffres significatifs.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="slide" id="papier-2">
+  <p class="eyebrow">Méthode papier à rebours · 2 sur 3</p>
+  <h2>Remonter des poches aux chocs</h2>
+  <ol start="4">
+    <li><strong>Vitesses minimales.</strong> Pour <code>b1</code>, <i>d</i>₁ = 0,450 m. Pour <code>b2</code>, <i>d</i>₂ = ‖<i>P</i>₂ − <i>G</i>₂‖ − 2<i>R</i> ≈ 0,948 m. Les seuils √(2<i>ad</i>) valent 0,364 et 0,528 m/s.</li>
+  <button type="button" id="previous" aria-label="Diapositive précédente">←</button>
+  <output id="counter" aria-live="polite" aria-atomic="true"></output>
+  <button type="button" id="next" aria-label="Diapositive suivante">→</button>
+</nav>
+<script>
+  const slides = [...document.querySelectorAll('.slide')];
+  const navigation = document.querySelector('nav');
+  const previous = document.querySelector('#previous');
+  const next = document.querySelector('#next');
+  const counter = document.querySelector('#counter');
+  let current = Math.max(0, slides.findIndex(slide => '#' + slide.id === location.hash));
+
+  function show(index) {
+    current = Math.max(0, Math.min(index, slides.length - 1));
+    slides.forEach((slide, position) => { slide.hidden = position !== current; });
+    previous.disabled = current === 0;
+    next.disabled = current === slides.length - 1;
+    counter.textContent = (current + 1) + ' / ' + slides.length;
+    history.replaceState(null, '', '#' + slides[current].id);
+    window.scrollTo(0, 0);
+  }
+
+  previous.addEventListener('click', () => show(current - 1));
+  next.addEventListener('click', () => show(current + 1));
+  document.querySelector('main').addEventListener('click', event => {
+    if (event.target.closest('.slide') && !event.target.closest('a') && !window.getSelection()?.toString()) {
+      show(current + 1);
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const target = {
+      ArrowLeft: current - 1,
+      ArrowUp: current - 1,
+      ArrowRight: current + 1,
+      ArrowDown: current + 1,
+      Home: 0,
+      End: slides.length - 1
+    }[event.key];
+    if (typeof target === 'number') {
+      event.preventDefault();
+      show(target);
+    }
+  });
+  window.addEventListener('hashchange', () => {
+    const index = slides.findIndex(slide => '#' + slide.id === location.hash);
+    if (index >= 0) show(index);
+  });
+  show(current);
+  navigation.hidden = false;
+</script>
+</body>
+</html>
+import { TABLE } from './physics.js';
+
+const { L, W, rails, pockets } = TABLE;
+const corner = pockets[0].mouth.a.x;
+export const railDepth = 0.105;
+
+// The only cloth cutouts inside the nose rectangle are the corner
+// triangles behind the diagonal mouths.
+export const clothOutline = [
+  { x: corner, y: 0 }, { x: L - corner, y: 0 },
+  { x: L, y: corner }, { x: L, y: W - corner },
+  { x: L - corner, y: W }, { x: corner, y: W },
+  { x: 0, y: W - corner }, { x: 0, y: corner },
+];
+
+export const cushionSpans = rails.flatMap(({ axis, edge, outward, spans }) =>
+  spans.map(([lo, hi]) => ({ axis, edge, outward, lo, hi })));
+
+export function pocketOutline({ x, y, mouth: { a, b, outward } }) {
+  const tangent = { x: (b.x - a.x) / 2, y: (b.y - a.y) / 2 };
+  const back = { x: x + 0.065 * outward.x, y: y + 0.065 * outward.y };
+  return [
+    a, b,
+    { x: back.x + tangent.x, y: back.y + tangent.y },
+    { x: back.x + 0.025 * outward.x, y: back.y + 0.025 * outward.y },
+    { x: back.x - tangent.x, y: back.y - tangent.y },
+  ];
+}
+
+exec
+/bin/bash -lc "head -145 web/js/physics.js; rg -n 'lang=|presentation/|[–—]|<img|<iframe|<object' presentation README.md; cat package.json; which chromium chromium-browser google-chrome firefox; ls -a .agents .codex; rg -n 'corner|pocket' web/js/* | head -55" in /home/user/wt-slides2
+ succeeded in 0ms:
+const L = 2.54;
+const W = 1.27;
+const R = 0.028575;
+
+const CORNER_MOUTH = 0.1159;
+const SIDE_MOUTH = 0.1286;
+const cornerInset = CORNER_MOUTH / Math.SQRT2;
+
+// The mouth joins the two cushion noses. The well extends only behind it.
+const pockets = [0, W].flatMap(y => {
+  const inwardY = y === 0 ? 1 : -1;
+  const name = y === 0 ? 'bottom' : 'top';
+  return [0, L / 2, L].map(x => {
+    const side = x === L / 2;
+    const inwardX = x === 0 ? 1 : -1;
+    const a = side ? { x: x - SIDE_MOUTH / 2, y } : { x: x + inwardX * cornerInset, y };
+    const b = side ? { x: x + SIDE_MOUTH / 2, y } : { x, y: y + inwardY * cornerInset };
+    const midpoint = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    return {
+      x, y: side ? y - inwardY * R / 2 : y,
+      rc: (side ? SIDE_MOUTH : CORNER_MOUTH) / 2, // nominal mouth half-width
+      name: name + (side ? '-middle' : x === 0 ? '-left' : '-right'),
+      mouth: { a, b, midpoint, width: side ? SIDE_MOUTH : CORNER_MOUTH,
+        outward: side ? { x: 0, y: -inwardY } : { x: -inwardX / Math.SQRT2, y: -inwardY / Math.SQRT2 } },
+    };
+  });
+});
+
+const rails = [
+  { axis: 'x', edge: 0, outward: -1, name: 'left', spans: [[cornerInset, W - cornerInset]] },
+  { axis: 'x', edge: L, outward: 1, name: 'right', spans: [[cornerInset, W - cornerInset]] },
+  ...[0, W].map(edge => ({
+    axis: 'y', edge, outward: edge === 0 ? -1 : 1, name: edge === 0 ? 'bottom' : 'top',
+    spans: [[cornerInset, L / 2 - SIDE_MOUTH / 2], [L / 2 + SIDE_MOUTH / 2, L - cornerInset]],
+  })),
+].map(rail => ({ ...rail, line: rail.edge - rail.outward * R, along: rail.axis === 'x' ? 'y' : 'x' }));
+
+export const TABLE = {
+  L, W, R, m: 0.17, mu: 0.015, g: 9.81, e: 0.9,
+  noseHeight: 0.635 * 2 * R, pockets, rails,
+};
+
+const EPS = 1e-9;
+const SIMULTANEOUS_TOLERANCE = 1e-9; // seconds
+const DIAMETER = 2 * R;
+
+export function distanceToMouth(point, { a, b, width }) {
+  const fraction = ((point.x - a.x) * (b.x - a.x) + (point.y - a.y) * (b.y - a.y)) / width ** 2;
+  const t = Math.max(0, Math.min(1, fraction));
+  return Math.hypot(point.x - a.x - t * (b.x - a.x), point.y - a.y - t * (b.y - a.y));
+}
+
+export function createState(balls) {
+  return {
+    t: 0,
+    balls: balls.map(({ id, x, y }) => ({ id, x, y, vx: 0, vy: 0, potted: false, out: false, pocket: null })),
+  };
+}
+
+function cloneState(state) {
+  return { t: state.t, balls: state.balls.map(ball => ({ ...ball })) };
+}
+
+export function isAtRest(state) {
+  return state.balls.every(ball => ball.vx === 0 && ball.vy === 0);
+}
+
+export function shoot(state, angleRad, speed) {
+  const shot = cloneState(state);
+  const cue = shot.balls.find(ball => ball.id === 'cue');
+  if (cue.out) return shot;
+  cue.vx = speed * Math.cos(angleRad);
+  cue.vy = speed * Math.sin(angleRad);
+  return shot;
+}
+
+function motion(ball, deceleration) {
+  const speed = Math.hypot(ball.vx, ball.vy);
+  return speed > 0
+    ? { speed, x: ball.vx / speed, y: ball.vy / speed, stop: speed / deceleration }
+    : { speed: 0, x: 0, y: 0, stop: Infinity };
+}
+
+function distance(move, t, deceleration) {
+  const elapsed = Math.min(t, move.stop);
+  return elapsed * (move.speed - 0.5 * deceleration * elapsed);
+}
+
+function travelTime(length, speed, deceleration) {
+  if (length <= 0) return 0;
+  const remaining = speed * speed - 2 * deceleration * length;
+  if (speed === 0 || remaining < -EPS) return Infinity;
+  return 2 * length / (speed + Math.sqrt(Math.max(0, remaining)));
+}
+
+function circleEntry(x, y, ux, uy, radius) {
+  const gap = x * x + y * y - radius * radius;
+  if (gap <= 0) return 0;
+  const toward = -(x * ux + y * uy);
+  const discriminant = toward * toward - gap;
+  if (toward <= 0 || discriminant < 0) return Infinity;
+  return gap / (toward + Math.sqrt(discriminant));
+}
+
+function polynomial(coefficients, t) {
+  return coefficients.reduceRight((value, term) => value * t + term, 0);
+}
+
+// Derivative roots partition a polynomial into monotone intervals.
+function roots(coefficients, end, tolerance) {
+  while (coefficients.length > 1 && coefficients.at(-1) === 0) coefficients.pop();
+  if (coefficients.length === 1) return [];
+  if (coefficients.length === 2) {
+    const root = -coefficients[0] / coefficients[1];
+    return root > 0 && root < end ? [root] : [];
+  }
+  const derivative = coefficients.slice(1).map((term, i) => term * (i + 1));
+  const points = [0, ...roots(derivative, end, tolerance), end];
+  const result = [];
+  for (let i = 1; i < points.length; i++) {
+    let lo = points[i - 1];
+    let hi = points[i];
+    const left = polynomial(coefficients, lo);
+    const right = polynomial(coefficients, hi);
+    if (i > 1 && Math.abs(left) <= 1e-14) result.push(lo);
+    if (left * right >= 0) continue;
+    while (hi - lo > tolerance) {
+      const mid = (lo + hi) / 2;
+      if (mid === lo || mid === hi) break;
+      if (Math.sign(polynomial(coefficients, mid)) === Math.sign(left)) lo = mid;
+      else hi = mid;
+    }
+    result.push((lo + hi) / 2);
+  }
+  return result;
+}
+
+function contactTime(a, b, ma, mb, horizon, deceleration, tolerance) {
+  const x = b.x - a.x;
+  const y = b.y - a.y;
+  const gap = x * x + y * y - DIAMETER * DIAMETER;
+  const vx = b.vx - a.vx;
+  const vy = b.vy - a.vy;
+  const approach = x * vx + y * vy;
+  if (gap <= EPS && approach < -EPS) return 0;
+presentation/index.html:2:<html lang="fr">
+{"type":"module","scripts":{"test":"node --test"}}
+/usr/bin/google-chrome
+.agents:
+.
+..
+
+.codex:
+.
+..
+web/js/i18n.js:28:  ball: 'Choc entre billes', cushion: 'Rebond sur une bande', pocket: 'Empochage', out: 'Sortie de table', stop: 'Arrêt',
+web/js/i18n.js:68:  acceptance: 'Acceptance angles', objectBall: 'Object ball', noObjectBall: 'None', targetPocket: 'Target pocket',
+web/js/i18n.js:78:  ball: 'Ball collision', cushion: 'Cushion rebound', pocket: 'Pot', out: 'Off the table', stop: 'Stop',
+web/js/i18n.js:87:  unsupportedSimultaneous: 'Playback stopped. The model does not support simultaneous contacts involving the same ball (collision, rebound, pocket entry, or table exit).',
+web/js/solver.js:7:export function ghostBall(objectBall, pocket) {
+web/js/solver.js:8:  const target = pocket.mouth?.midpoint ?? pocket;
+web/js/solver.js:19:export function cutAngle(cueBall, objectBall, pocket) {
+web/js/solver.js:20:  const ghost = ghostBall(objectBall, pocket);
+web/js/solver.js:23:  const target = pocket.mouth?.midpoint ?? pocket;
+web/js/solver.js:40:    const ghosts = TABLE.pockets.map(pocket => ghostBall(ball, pocket));
+web/js/solver.js:88:  // combined distance: the cue must make contact and each object must reach a pocket.
+web/js/solver.js:90:    Math.min(...TABLE.pockets.map(pocket => distanceToMouth(ball, pocket.mouth)))), 0);
+web/js/solver.js:114:    const pots = events.filter(event => event.type === 'pocket' && objects.some(ball => ball.id === event.ids[0]));
+web/js/solver.js:122:        event.type === 'pocket' ? event.ids[0] + '>' + event.pocket : event.ids.join('+')
+web/js/view3d.js:4:import { clothOutline, cushionSpans, pocketOutline, railDepth } from './table-geometry.js';
+web/js/view3d.js:8:  const { L, W, R, pockets } = TABLE;
+web/js/view3d.js:83:  for (const pocket of pockets) surface(pocketOutline(pocket), hole, -.044);
+web/js/view2d.js:2:import { clothOutline, cushionSpans, pocketOutline, railDepth } from './table-geometry.js';
+web/js/view2d.js:9:  const { L, W, R, pockets } = TABLE;
+web/js/view2d.js:51:    for (const pocket of pockets) polygon(pocketOutline(pocket), '#101814');
+web/js/view2d.js:72:  function drawAcceptance({ pocket, ball, minimum, range }) {
+web/js/view2d.js:73:    const { mouth } = pocket;
+web/js/physics.js:7:const cornerInset = CORNER_MOUTH / Math.SQRT2;
+web/js/physics.js:10:const pockets = [0, W].flatMap(y => {
+web/js/physics.js:16:    const a = side ? { x: x - SIDE_MOUTH / 2, y } : { x: x + inwardX * cornerInset, y };
+web/js/physics.js:17:    const b = side ? { x: x + SIDE_MOUTH / 2, y } : { x, y: y + inwardY * cornerInset };
+web/js/physics.js:30:  { axis: 'x', edge: 0, outward: -1, name: 'left', spans: [[cornerInset, W - cornerInset]] },
+web/js/physics.js:31:  { axis: 'x', edge: L, outward: 1, name: 'right', spans: [[cornerInset, W - cornerInset]] },
+web/js/physics.js:34:    spans: [[cornerInset, L / 2 - SIDE_MOUTH / 2], [L / 2 + SIDE_MOUTH / 2, L - cornerInset]],
+web/js/physics.js:40:  noseHeight: 0.635 * 2 * R, pockets, rails,
+web/js/physics.js:56:    balls: balls.map(({ id, x, y }) => ({ id, x, y, vx: 0, vy: 0, potted: false, out: false, pocket: null })),
+web/js/physics.js:180:  return pockets.every(({ mouth }) => mouthSide(point, mouth) < 0 &&
+web/js/physics.js:185:  for (const pocket of pockets) {
+web/js/physics.js:186:    const { mouth } = pocket;
+web/js/physics.js:193:      yield { length, type: 'pocket', pocket };
+web/js/physics.js:209:      if (!pockets.some(({ mouth }) => mouth.outward[axis] === outward && distanceToMouth(point, mouth) <= EPS)) {
+web/js/physics.js:260:  const { type, ball, other, pocket, rail } = event;
+web/js/physics.js:299:    if (type === 'pocket') {
+web/js/physics.js:301:      const { a, b } = pocket.mouth;
+web/js/physics.js:304:      result.pocket = ball.pocket = pocket.name;
+web/js/physics.js:366:        const priority = boundary.type === 'pocket' ? 0 : boundary.type === 'out' ? 1 : 2;
+web/js/ui.js:38:  const acceptancePocket = byId('acceptance-pocket');
+web/js/ui.js:42:  for (const { name } of TABLE.pockets) {
+web/js/ui.js:126:    const pocket = TABLE.pockets.find(item => item.name === acceptancePocket.value);
+web/js/ui.js:128:    if (acceptance?.layout !== balls || acceptance?.pocket !== pocket || acceptance?.ball !== ball) {
+web/js/ui.js:129:      acceptance = { layout: balls, pocket, ball, minimum: minimumApproachAngle(pocket.name),
+web/js/ui.js:130:        range: ball && acceptanceRange(createState(balls), ball.id, pocket.name) };
+web/js/ui.js:135:      acceptanceResult.textContent = t(pocket.name) + ' · ' +
+web/js/ui.js:147:      ball.id + ' → ' + t(pocket.name) + ' · ' + directions,
+web/js/ui.js:355:      if (event.pocket) details.push(t(event.pocket));
+web/js/layout.js:25:  const corner = TABLE.pockets[5].mouth.midpoint;
+web/js/layout.js:26:  const secondDirection = Math.atan2(corner.y - contact.y, corner.x - (L - .30));
+web/js/table-geometry.js:3:const { L, W, rails, pockets } = TABLE;
+web/js/table-geometry.js:4:const corner = pockets[0].mouth.a.x;
+web/js/table-geometry.js:7:// The only cloth cutouts inside the nose rectangle are the corner
+
+exec
+/bin/bash -lc "sed -n '125,204p;248,350p' presentation/index.html; cat web/js/layout.js; google-chrome --version; rg --files tests" in /home/user/wt-slides2
+ succeeded in 7ms:
+<section class="slide" id="vecteurs">
+  <h2>Repère et vecteurs</h2>
+  <div class="grid">
+    <div>
+      <p>Origine au coin inférieur gauche. L'axe <i>x</i> pointe vers la droite et l'axe <i>y</i> vers le haut.</p>
+      <p class="formula"><b>v</b> = (<i>v</i><sub>x</sub>, <i>v</i><sub>y</sub>)<br><b>v</b><sub>0</sub> = <i>v</i><sub>0</sub> (cos θ, sin θ)</p>
+      <p class="note">Positions en m, vitesses en m/s. θ est mesuré depuis +<i>x</i> dans le sens trigonométrique.</p>
+    </div>
+    <svg viewBox="0 0 360 204" role="img" aria-label="Repère avec x vers la droite, y vers le haut et vecteur vitesse oblique">
+      <rect class="felt" x="26" y="18" width="312" height="156"/>
+      <path class="track" d="M26 174H346"/><path class="track" d="M26 174V8"/>
+      <circle class="cue" cx="124" cy="130" r="8"/>
+      <path class="track gold" d="M124 130L229 55"/>
+      <path d="M124 130H229V55" fill="none" stroke="var(--muted)" stroke-dasharray="5 4"/>
+      <text x="10" y="193">O</text><text x="343" y="194">x</text><text x="10" y="17">y</text><text x="184" y="75">v</text><text x="169" y="148">vₓ</text><text x="235" y="97">vᵧ</text>
+    </svg>
+  </div>
+</section>
+
+<section class="slide" id="frottement">
+  <h2>Frottement et distance d'arrêt</h2>
+  <p>Entre deux contacts, la direction reste fixe et la vitesse scalaire décroît avec <i>a</i> = μ<i>g</i> = 0,14715 m/s², pour μ = 0,015 et <i>g</i> = 9,81 m/s².</p>
+  <p class="formula"><i>v</i>(<i>t</i>) = max(0, <i>v</i><sub>0</sub> − <i>at</i>)<br><i>v</i>² = <i>v</i><sub>0</sub>² − 2<i>ad</i> &nbsp; · &nbsp; <i>d</i><sub>arrêt</sub> = <i>v</i><sub>0</sub>²/(2<i>a</i>)</p>
+  <p>Pour atteindre une poche à la distance utile <i>d</i>, le seuil de départ est √(2<i>ad</i>). La distance utile s'arrête au segment d'ouverture.</p>
+</section>
+
+<section class="slide" id="rebond">
+  <h2>Rebond sur une bande</h2>
+  <div class="grid">
+    <div>
+      <p>Quand <i>e</i> = 1, la direction réfléchie est l'image de la direction incidente par symétrie axiale par rapport à la parallèle à la bande passant par le centre au contact.</p>
+      <p class="formula"><i>v</i>′<sub>t</sub> = <i>v</i><sub>t</sub> &nbsp; · &nbsp; <i>v</i>′<sub>n</sub> = −0,9<i>v</i><sub>n</sub></p>
+      <p class="note">Avec <i>e</i> = 0,9, le rebond se rapproche de la direction de la bande et dissipe de l'énergie.</p>
+    </div>
+    <svg viewBox="0 0 350 190" role="img" aria-label="Trajectoire incidente et trajectoires réfléchies pour e égal à 1 et à 0,9">
+      <path d="M18 151H334" stroke="var(--line)" stroke-width="6"/><path d="M18 131H334" stroke="var(--muted)" stroke-dasharray="4 4"/>
+      <path class="track" d="M52 45L164 131"/><path class="track blue" d="M164 131L276 45" stroke-dasharray="5 4"/>
+      <path class="track gold" d="M164 131L276 54"/>
+      <text x="278" y="40">e = 1</text><text x="278" y="74">e = 0,9</text><text x="25" y="178">bande</text>
+    </svg>
+  </div>
+</section>
+
+<section class="slide" id="choc">
+  <h2>Choc oblique entre deux billes</h2>
+  <div class="grid">
+    <div>
+      <p>Au contact, les centres sont distants de 2<i>R</i>. La normale <b>n</b> suit la ligne des centres et la tangente <b>t</b> lui est perpendiculaire.</p>
+      <p>Pour deux masses égales et un choc élastique, les billes échangent leurs composantes normales. Chacune garde sa composante tangentielle.</p>
+    </div>
+    <svg viewBox="0 0 360 192" role="img" aria-label="Billes tangentes avec ligne des centres horizontale et projection de la vitesse incidente">
+      <path d="M27 114H330M145 24V174" stroke="var(--muted)" stroke-dasharray="5 4"/>
+      <circle class="cue" cx="145" cy="114" r="28"/><circle class="b1" cx="201" cy="114" r="28"/>
+      <path class="track" d="M62 167L145 114"/><path class="track gold" d="M231 114H314"/><path class="track blue" d="M145 83V30"/>
+      <text x="54" y="187">v incidente</text><text x="319" y="107">n</text><text x="154" y="34">t</text>
+    </svg>
+  </div>
+  <p class="formula">Σ <i>m</i><b>v</b> et Σ ½<i>mv</i>² sont conservées pendant le choc.</p>
+</section>
+
+<section class="slide" id="angle-droit">
+  <h2>La règle des 90°</h2>
+  <div class="grid">
+    <div>
+      <p>Si la bille objet est immobile avant le choc, elle repart selon <b>n</b>. La blanche garde la composante selon <b>t</b>.</p>
+      <p class="formula"><b>v</b>′<sub>cue</sub> · <b>v</b>′<sub>objet</sub> = 0</p>
+      <p class="note">L'angle vaut 90° si les deux vitesses de sortie sont non nulles. De face, la blanche s'arrête.</p>
+    </div>
+    <svg viewBox="0 0 350 190" role="img" aria-label="Après un choc oblique, les deux directions sont à angle droit">
+      <circle class="cue" cx="146" cy="123" r="24"/><circle class="b1" cx="194" cy="123" r="24"/>
+      <path class="track blue" d="M146 96V25"/><path class="track gold" d="M221 123H320"/>
+      <path fill="none" stroke="var(--muted)" stroke-dasharray="4 3" d="M146 97V123H221"/>
+      <path fill="none" stroke="var(--muted)" d="M146 102H167V123"/>
+      <text x="86" y="45">blanche</text><text x="248" y="109">objet</text><text x="167" y="96">90°</text>
+    </svg>
+  </div>
+</section>
+
+<section class="slide" id="fantome">
+  <h2>La bille fantôme et l'angle de coupe</h2>
+  <h2>Remonter des poches aux chocs</h2>
+  <ol start="4">
+    <li><strong>Vitesses minimales.</strong> Pour <code>b1</code>, <i>d</i>₁ = 0,450 m. Pour <code>b2</code>, <i>d</i>₂ = ‖<i>P</i>₂ − <i>G</i>₂‖ − 2<i>R</i> ≈ 0,948 m. Les seuils √(2<i>ad</i>) valent 0,364 et 0,528 m/s.</li>
+    <li><strong>Chocs.</strong> Au second choc, cos α₂ ≈ 0,696. Il faut au moins 0,759 m/s à la blanche en <i>G</i>₂. Sur les 0,530 m depuis <i>G</i>₁, le frottement impose au moins 0,856 m/s à la sortie du premier choc.</li>
+  </ol>
+  <p class="formula">On choisit <b>v</b><sub>cue</sub> juste avant le premier choc = (0,880&nbsp;; −0,400) m/s.</p>
+  <p>Le premier choc donne 0,400 m/s à <code>b1</code> vers le bas et laisse 0,880 m/s à la blanche vers la droite.</p>
+</section>
+
+<section class="slide" id="papier-3">
+  <p class="eyebrow">Méthode papier à rebours · 3 sur 3</p>
+  <h2>Retrouver le tir de la blanche</h2>
+  <ol start="6">
+    <li><strong>Blanche.</strong> Placer son centre à 0,300 m en amont de <i>G</i>₁ suivant la direction (0,880&nbsp;; −0,400). On obtient <i>Q</i> ≈ (0,997&nbsp;; 0,631) m.</li>
+  </ol>
+  <p class="formula">θ ≈ −24,4° &nbsp; · &nbsp; <i>v</i>₀ = √(0,880² + 0,400² + 2<i>a</i> × 0,300) ≈ 1,01 m/s</p>
+  <ul>
+    <li>En <i>G</i>₂, la blanche arrive à 0,786 m/s et transmet 0,547 m/s à <code>b2</code>. Les deux billes sont empochées à 1,89 s et 3,69 s, aux vitesses de 0,166 et 0,143 m/s.</li>
+    <li>La blanche sort du second choc à (0,406&nbsp;; −0,393) m/s. Elle rebondit sur les bandes du bas et de droite aux points (2,29&nbsp;; 0,0286) et (2,51&nbsp;; 0,218) m, puis s'arrête en (2,47&nbsp;; 0,262) m à 4,61 s.</li>
+  </ul>
+  <p class="note">Les vérifications utilisent les valeurs avant arrondi. Les positions sont construites par les étapes 1 à 6.</p>
+</section>
+
+<section class="slide" id="impossibles">
+  <h2>Pourquoi un plan de tir peut échouer</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">Cause ou résultat</th><th scope="col">Exemple de contrainte</th></tr></thead>
+      <tbody>
+        <tr><td><code>blocked</code></td><td>Une bille intercepte le trajet vers le contact visé.</td></tr>
+        <tr><td><code>ninety_degree_rule</code></td><td>La suite voulue pour la blanche est incompatible avec la tangente après le choc.</td></tr>
+        <tr><td><code>speed_limit</code></td><td>La borne énergétique dépasse la vitesse de lancer autorisée.</td></tr>
+        <tr><td><code>cushion_frozen</code></td><td>Le centre fantôme visé se trouve au-delà d’une bande pleine.</td></tr>
+        <tr><td><code>not_found</code></td><td>Aucun tir trouvé par la recherche.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Le solveur annonce une cause seulement si elle est certifiée. Une contrainte géométrique concerne le trajet vérifié.</p>
+</section>
+
+<section class="slide" id="simulation">
+  <h2>La simulation numérique</h2>
+  <ul>
+    <li>Le moteur avance d’un événement au suivant. Par défaut, <code>dt</code> vaut 0,001 s et règle la tolérance de recherche des racines. Les images sont espacées de 0,01 s.</li>
+    <li>Avec le frottement, le moteur résout le contact avec une bille immobile en fonction de la distance parcourue. Pour deux billes mobiles, il isole les racines d’une équation du quatrième degré.</li>
+    <li>Si des contacts à 1 ns ou moins du premier impliquent une même bille, la simulation s’arrête avant de les traiter. Cela inclut les chocs entre billes, les bandes, les entrées en poche et les sorties de table. L’interface signale l’arrêt et le solveur écarte le tir.</li>
+  </ul>
+  <p class="formula">Avec la séparation initiale <b>r</b> et la vitesse relative constante <b>u</b>, le contact vérifie<br>‖<b>r</b> + τ<b>u</b>‖² = (2<i>R</i>)²<br>‖<b>u</b>‖²τ² + 2(<b>r</b> · <b>u</b>)τ + ‖<b>r</b>‖² − 4<i>R</i>² = 0</p>
+  <p>On compare Σ ½<i>mv</i>² juste avant et juste après le choc élastique, à la précision numérique près. Sur un coup entier, on compte les pertes par frottement et lors des rebonds, ainsi que l’énergie ½<i>mv</i>² emportée par chaque bille empochée ou sortie de table, calculée avec la vitesse enregistrée pour cet événement.</p>
+</section>
+
+<section class="slide" id="solveur">
+  <h2>Le solveur essaie des tirs</h2>
+  <ol>
+    <li>Explorer des couples (angle, vitesse) jusqu’à 6 m/s, sur des trajets directs ou avec un rebond avant le premier choc entre billes.</li>
+    <li>Simuler chaque candidat et lire le journal des premiers contacts, rebonds et empochages.</li>
+    <li>Retenir les tirs respectant les règles du défi. Afficher un meilleur tir avec ses événements, une cause d’échec certifiée ou « Aucun tir trouvé par la recherche ».</li>
+  </ol>
+  <p class="note">Le compteur des tirs évalués donne la taille de la recherche.</p>
+</section>
+
+<section class="slide" id="demo">
+  <h2>Démo</h2>
+  <p class="lead">Observer l'ordre des chocs, les deux empochages et l'arrêt de la blanche.</p>
+  <a class="demo" href="../web/index.html">Ouvrir le simulateur</a>
+  <p>Pour comparer avec le calcul papier, repérer la portion horizontale de la trajectoire entre les deux chocs.</p>
+</section>
+
+<section class="slide" id="angles-de-visee">
+  <h2>Quels angles mènent à la poche ?</h2>
+  <p class="lead">Pour entrer dans une poche centrale, la bille doit arriver à environ 16,6° ou plus de la bande.</p>
+  <p>Pour une ouverture de largeur <i>w</i> et une bille de rayon <i>R</i>, la mâchoire du côté de l'approche exige une marge de <i>R</i> / sin <i>α</i> le long de l'ouverture. L'autre exige une marge de <i>R</i>. L'angle minimal est arcsin(<i>R</i> / (<i>w</i> − <i>R</i>)).</p>
+  <p>Activez <strong>Angles de visée</strong> et choisissez une bille puis une poche. Le vert indique les directions d'empochage vérifiées par le moteur. L'arc derrière la bille objet montre où placer le centre de la blanche à l'impact et passe au vert quand la blanche peut y arriver directement.</p>
+</section>
+
+<section class="slide" id="projet">
+  <h2>Comment le projet a été réalisé</h2>
+  <p class="note">Bilan à la fin du tour R16. Les tours suivants figurent dans les <a href="../process/index.html">archives du projet</a>.</p>
+  <div class="cards">
+    <p class="card"><strong>Environ 70 min le 6 décembre 2026</strong> Installation de Codex CLI et connexion à 13 h 31 UTC. Première version complète fusionnée à 13 h 59 après R3. Fin de la relecture R16 à 14 h 40.</p>
+    <p class="card"><strong>Exécutions Codex</strong> 19 terminées, 1 interrompue (R2 attendait sur <code>stdin</code>). 9 tours Maker (R1, R2, R3 avec 4 Makers en parallèle, R5 avec 2, R7, R9, R11, R13, R15). 7 tours Reviewer (R4, R6, R8, R10, R12, R14, R16).</p>
+    <p class="card"><strong>18 corrections demandées</strong> R4 (6), R6 (2), R8 (2), R10 (3, dont 1 devenue caduque après le renommage du dépôt), R12 (1), R14 (3), R16 (1).</p>
+    <p class="card"><strong>1 218 939 jetons Codex</strong> Somme des lignes « tokens used ». Les exécutions terminées cumulent 3 414 s (environ 57 min). Le parallélisme réduit leur durée réelle.</p>
+    <p class="card"><strong>Claude et Codex</strong> Jetons Claude non mesurés précisément. Claude a rédigé les prompts, fusionné les branches et exécuté les commandes Git. Codex a écrit tout le code et les textes.</p>
+    <p class="card"><strong>Consignes et relecture</strong> Chaque Maker reçoit le contrat commun, son rôle, ses fichiers et ses modifications. Le Reviewer rend un verdict indépendant et numérote les corrections dans <code>process/reviews/</code>. Le Maker suivant reçoit le lien vers cette relecture.</p>
+  </div>
+  <p>R23 a mis la géométrie de la table aux dimensions WPA et recalculé les exemples. La relecture indépendante de R24 reste à faire.</p>
+  <p>R25 a ajouté les angles de visée et l'arc de la bille fantôme à la vue de dessus.</p>
+  <p class="note">Extraits des prompts. « Implement the engine exactly per the interface. » (<a href="../process/prompts/R3-engine-maker.md">Maker R3</a>) et « then a numbered list of required fixes, each with file, problem, and concrete fix » (<a href="../process/prompts/R4-reviewer.md">Reviewer R4</a>).</p>
+</section>
+
+<section class="slide" id="conclusion">
+  <h2>À vous de prévoir le coup</h2>
+  <p>La géométrie fixe les contacts à viser. Les projections et le frottement déterminent quelles vitesses peuvent les relier.</p>
+  <ol>
+    <li>Calculer la distance d'arrêt sur le tapis pour une bille lancée à 0,600 m/s.</li>
+    <li>Expliquer par un produit scalaire pourquoi les deux directions de sortie sont perpendiculaires après un choc oblique sur une bille immobile.</li>
+    <li>Garder <code>b2</code> et les poches fixes. Déplacer <code>b1</code> de 5 cm vers le haut et prédire où passe la blanche après un premier choc qui vise toujours <i>P</i>₁. Vérifier en simulation.</li>
+  </ol>
+</section>
+</main>
+<nav aria-label="Navigation du diaporama" hidden>
+  <button type="button" id="previous" aria-label="Diapositive précédente">←</button>
+import { TABLE, clearsPockets } from './physics.js';
+
+export function randomLayout(rng) {
+  const { L, W, R } = TABLE;
+  const clearance = .001; // metres
+  const inset = R + clearance;
+  const balls = [];
+
+  for (const id of ['cue', 'b1', 'b2']) {
+    while (true) {
+      const x = inset + rng() * (L - 2 * inset);
+      const y = inset + rng() * (W - 2 * inset);
+      if (!clearsPockets({ x, y }, clearance)) continue;
+      if (balls.some(ball => Math.hypot(x - ball.x, y - ball.y) <= 2 * R + clearance)) continue;
+      balls.push({ id, x, y });
+      break;
+    }
+  }
+  return balls;
+}
+
+export function shotPresets() {
+  const { L, W, R } = TABLE;
+  const contact = { x: L / 2, y: W - .25 };
+  const corner = TABLE.pockets[5].mouth.midpoint;
+  const secondDirection = Math.atan2(corner.y - contact.y, corner.x - (L - .30));
+  return {
+    solvable: {
+      angle: 45, speed: 1.15,
+      balls: [
+        { id: 'cue', x: contact.x - .37, y: contact.y - .37 },
+        { id: 'b1', x: contact.x, y: contact.y + 2 * R },
+        { id: 'b2', x: L - .30 + 2 * R * Math.cos(secondDirection), y: contact.y + 2 * R * Math.sin(secondDirection) }
+      ]
+    },
+    impossible: {
+      angle: 0, speed: .75, maxSpeed: .75,
+      balls: [
+        { id: 'cue', x: .30, y: W / 2 },
+        { id: 'b1', x: L / 2, y: W / 2 },
+        { id: 'b2', x: L - .30, y: W / 2 }
+      ]
+    }
+  };
+}
+Google Chrome for Testing 158.0.8127.88 
+tests/layout.test.mjs
+tests/engine.test.mjs
+tests/acceptance.test.mjs
+
+exec
+/bin/bash -lc "node --input-type=module <<'JS'
+import {TABLE} from './web/js/physics.js';
+const {R,pockets}=TABLE;
+const p=pockets[5].mouth.midpoint;
+const dx=p.x-1.8,dy=p.y-.50715,d=Math.hypot(dx,dy);
+console.log(p, (1.8+2*R*dx/d)*1000,(1.27-.50715-2*R*dy/d)*1000,115.9/Math.SQRT2,Math.hypot(64.3,14.2875));
+JS
+git ls-files '*AGENTS.md'" in /home/user/wt-slides2
+ succeeded in 0ms:
+{ x: 2.4990231620302397, y: 1.2290231620302396 } 1839.756144333998 721.7942880016153 81.95367593952086 65.8682218998661
+
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+p = Path('presentation/index.html')
+s = p.read_text()
+s = s.replace('.pocket{fill:#081411;stroke:#9ab3a7;stroke-width:1.5}', '''.pocket{fill:#081411}
+.cushion{fill:#216047}
+.table-diagram text{font-size:119px}
+.table-diagram .track{stroke-width:20}
+.table-diagram .ghost{stroke-width:8;stroke-dasharray:14 10}''')
+anchor = '    <marker id=\"arrow\"'
+i = s.index(anchor)
+s = s[:i] + '''    <"'!-- Table coordinates in mm, with SVG y measured down from the top cushion nose.
+         The circular wells meet the cushion tips at each nominal mouth width. -->
+    <g id="pool-table">
+      <rect x="-105" y="-105" width="2750" height="1480" rx="48" fill="#624631"/>
+      <rect width="2540" height="1270" fill="#194a39" class="table-cloth"/>
+      <path class="cushion" d="M81.953676 0V-60H1205.7V0Z M1334.3 0V-60H2458.046324V0Z
+        M81.953676 1270V1330H1205.7V1270Z M1334.3 1270V1330H2458.046324V1270Z
+        M0 81.953676H-60V1188.046324H0Z M2540 81.953676H2600V1188.046324H2540Z"/>
+      <circle class="pocket" cx="0" cy="0" r="81.953676"/>
+      <circle class="pocket" cx="1270" cy="-14.2875" r="65.868222"/>
+      <circle class="pocket" cx="2540" cy="0" r="81.953676"/>
+      <circle class="pocket" cx="0" cy="1270" r="81.953676"/>
+      <circle class="pocket" cx="1270" cy="1284.2875" r="65.868222"/>
+      <circle class="pocket" cx="2540" cy="1270" r="81.953676"/>
+    </g>
+'"''' + s[i:]
+s = s.replace('.felt{fill:#194a39;stroke:#78a18d;stroke-width:2}', '.table-cloth{fill:#194a39}')
+s = s.replace('.felt{fill:#edf7f1;stroke:#496e5b}', '.table-cloth{fill:#edf7f1}')
+s = s.replace(' fill=\"#194a39\" class=\"table-cloth\"', ' class=\"table-cloth\"')
+def replace_svg(section, svg):
+    global s
+    start = s.index('<svg ', s.index(f'id=\"{section}\"'))
+    end = s.index('</svg>', start) + len('</svg>')
+    s = s[:start] + svg + s[end:]
+opening = '<svg class=\"table-diagram\" viewBox=\"-210 -105 2960 1480\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\"'
+replace_svg('probleme', opening + ''' aria-label=\"Table à six poches avec une blanche, une bille jaune b1 et une bille bleue b2\">
+        <use href=\"#pool-table\"/>
+        <circle class=\"cue\" cx=\"611\" cy=\"730\" r=\"28.575\"/><text x=\"460\" y=\"635\">cue</text>
+        <circle class=\"b1\" cx=\"1270\" cy=\"746\" r=\"28.575\"/><text x=\"1180\" y=\"635\">b1</text>
+        <circle class=\"b2\" cx=\"1849\" cy=\"445\" r=\"28.575\"/><text x=\"1770\" y=\"335\">b2</text>
+      </svg>''')
+replace_svg('papier-1', opening + ''' aria-label=\"Trajet de la blanche vers G1 puis horizontalement vers G2, avec b1 envoyée en bas et b2 en haut à droite\">
+        <use href=\"#pool-table\"/>
+        <circle class=\"cue\" cx=\"996.89\" cy=\"638.71\" r=\"28.575\"/>
+        <circle class=\"ghost\" cx=\"1270\" cy=\"762.85\" r=\"28.575\"/>
+        <circle class=\"b1\" cx=\"1270\" cy=\"820\" r=\"28.575\"/>
+        <circle class=\"ghost\" cx=\"1800\" cy=\"762.85\" r=\"28.575\"/>
+        <circle class=\"b2\" cx=\"1839.756\" cy=\"721.794\" r=\"28.575\"/>
+        <path class=\"track\" d=\"M1030 653.76L1244 751.03 M1833 762.85H1770\" />
+        <path class=\"track gold\" d=\"M1270 855V1270\"/><path class=\"track blue\" d=\"M1864.1 696.65L2499.023 40.977\"/>
+        <text x=\"1200\" y=\"685\">G₁</text><text x=\"1750\" y=\"930\">G₂</text>
+      </svg>'''.replace('M1833 762.85H1770\" />', 'M1303 762.85H1770\"/>'))
+replace_svg('vecteurs', opening + ''' aria-label=\"Repère avec x vers la droite, y vers le haut et vecteur vitesse oblique\">
+      <use href=\"#pool-table\"/>
+      <path class=\"track\" d=\"M0 1270H2500\"/><path class=\"track\" d=\"M0 1270V20\"/>
+      <circle class=\"cue\" cx=\"798\" cy=\"912\" r=\"28.575\"/>
+      <path class=\"track gold\" d=\"M798 912L1653 301\"/>
+      <path d=\"M798 912H1653V301\" fill=\"none\" stroke=\"var(--muted)\" stroke-width=\"8\" stroke-dasharray=\"40 32\"/>
+      <text x=\"-150\" y=\"1350\">O</text><text x=\"2560\" y=\"1270\">x</text><text x=\"-145\" y=\"50\">y</text>
+      <text x=\"1250\" y=\"495\">v</text><text x=\"1170\" y=\"1060\">vₓ</text><text x=\"1700\" y=\"755\">vᵧ</text>
+    </svg>''')
+# Show a side pocket in close-up. At this scale the ball radius is 20 units.
+s = s.replace('<svg viewBox=\"0 0 360 190\" role=\"img\" aria-label=\"La blanche vise', '<svg viewBox=\"0 0 385 190\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" aria-label=\"La blanche vise')
+s = s.replace('      <circle class=\"cue\" cx=\"42\" cy=\"147\" r=\"8\"/><circle class=\"ghost\" cx=\"137\" cy=\"90\" r=\"20\"/><circle class=\"b1\" cx=\"177\" cy=\"90\" r=\"20\"/><circle class=\"pocket\" cx=\"319\" cy=\"90\" r=\"12\"/>\\n      <path class=\"track\" d=\"M55 139L136 90\"/><path class=\"track gold\" d=\"M199 90H302\"/>', '''      <path class=\"cushion\" d=\"M319 18H349V44.996H319Z M319 135.004H349V172H319Z\"/>
+      <circle class=\"pocket\" cx=\"329\" cy=\"90\" r=\"46.102\"/>
+      <circle class=\"cue\" cx=\"42\" cy=\"147\" r=\"20\"/><circle class=\"ghost\" cx=\"137\" cy=\"90\" r=\"20\"/><circle class=\"b1\" cx=\"177\" cy=\"90\" r=\"20\"/>
+      <path class=\"track\" d=\"M64 133.8L136 90\"/><path class=\"track gold\" d=\"M199 90H319\"/>''')
+s = s.replace('<text x=\"314\" y=\"69\">P</text>', '<text x=\"314\" y=\"80\">P</text>')
+p.write_text(s)
+PY
+git diff --check; git diff --stat; npm test" in /home/user/wt-slides2
+ succeeded in 2629ms:
+ presentation/index.html | 82 ++++++++++++++++++++++++++++++-------------------
+ 1 file changed, 51 insertions(+), 31 deletions(-)
+
+> test
+> node --test
+
+TAP version 13
+# Subtest: tests/acceptance.test.mjs
+ok 1 - tests/acceptance.test.mjs
+  ---
+  duration_ms: 93.86828
+  type: 'test'
+  ...
+# Subtest: tests/engine.test.mjs
+ok 2 - tests/engine.test.mjs
+  ---
+  duration_ms: 2568.983656
+  type: 'test'
+  ...
+# Subtest: tests/layout.test.mjs
+ok 3 - tests/layout.test.mjs
+  ---
+  duration_ms: 80.380663
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2590.363046
+
+codex
+I found three full-table drawings and one pocket close-up. They now use circular wells and cushion openings sized from the physics geometry. I’ll check how Chrome renders them at several viewport sizes.
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+p=Path('presentation/index.html')
+s=p.read_text().replace('<path class=\"track\" d=\"M1030 653.76L1244 751.03 M1303 762.85H1770\"/>','<path class=\"track\" d=\"M1030 653.76L1244 751.03\"/><path class=\"track\" d=\"M1303 762.85H1770\"/>')
+p.write_text(s)
+q=Path('/tmp/r26b-deck-check.html')
+q.write_text(s.replace('</body>', '''<script>
+  const checks = [];
+  for (const id of ['probleme', 'vecteurs', 'papier-1', 'fantome']) {
+    show(slides.findIndex(slide => slide.id === id));
+    const svg = document.querySelector('#' + id + ' svg');
+    const matrix = svg.getScreenCTM();
+    const scales = [Math.hypot(matrix.a, matrix.b), Math.hypot(matrix.c, matrix.d)];
+    const wells = svg.querySelector('use') ? document.querySelectorAll('#pool-table circle.pocket') : svg.querySelectorAll('circle.pocket');
+    const bounds = svg.querySelector('use')?.getBBox() ?? svg.querySelector('.pocket').getBBox();
+    checks.push(scales[0] > 0 && Math.abs(scales[0] - scales[1]) < 1e-9 &&
+      svg.getAttribute('preserveAspectRatio') === 'xMidYMid meet' &&
+      wells.length === (id === 'fantome' ? 1 : 6) &&
+      [...wells].every(well => well.r.baseVal.value > 0) && bounds.width > 0);
+  }
+  document.body.dataset.check = checks.every(Boolean) ? 'pass' : checks.join(',');
+  document.body.dataset.viewport = [innerWidth, innerHeight].join('x');
+  document.body.dataset.language = document.documentElement.lang;
+</script></body>'''))
+PY
+for viewport in 390,844 844,390 1440,900; do
+  for lang in fr en; do
+    google-chrome --headless --no-sandbox --disable-dev-shm-usage --disable-background-networking --user-data-dir=/tmp/r26b-chrome --window-size=\""'$viewport" --dump-dom "file:///tmp/r26b-deck-check.html?lang=$lang#probleme" 2>/tmp/r26b-chrome-errors | rg '"'<body data-check' || cat /tmp/r26b-chrome-errors
+  done
+done" in /home/user/wt-slides2
+ succeeded in 149ms:
+[4:4:1206/151650.081273:ERROR:third_party/crashpad/crashpad/util/linux/socket.cc:45] setsockopt: Operation not permitted (1)
+[12:12:1206/151650.118557:ERROR:third_party/crashpad/crashpad/util/linux/socket.cc:45] setsockopt: Operation not permitted (1)
+[20:20:1206/151650.156813:ERROR:third_party/crashpad/crashpad/util/linux/socket.cc:45] setsockopt: Operation not permitted (1)
+[28:28:1206/151650.185321:ERROR:third_party/crashpad/crashpad/util/linux/socket.cc:45] setsockopt: Operation not permitted (1)
+[36:36:1206/151650.223352:ERROR:third_party/crashpad/crashpad/util/linux/socket.cc:45] setsockopt: Operation not permitted (1)
+[44:44:1206/151650.254561:ERROR:third_party/crashpad/crashpad/util/linux/socket.cc:45] setsockopt: Operation not permitted (1)
+
+exec
+/bin/bash -lc 'for viewport in 390,844 844,390 1440,900; do
+  for lang in fr en; do
+    google-chrome --headless --no-sandbox --disable-dev-shm-usage --disable-background-networking --user-data-dir=/tmp/r26b-chrome --window-size="$viewport" --dump-dom "file:///tmp/r26b-deck-check.html?lang=$lang#probleme" 2>/tmp/r26b-chrome-errors | rg '"'<body data-check' || cat /tmp/r26b-chrome-errors
+  done
+done" in /home/user/wt-slides2
+2026-12-06T15:16:56.605342Z ERROR codex_app_server::bespoke_event_handling: client approval request failed
+ exited 1:
+2026-12-06T15:16:56.608977Z ERROR codex_core::tools::router: error=exec_command failed: CreateProcess { message: "Rejected(\"approval request failed\")" }
+exec
+/bin/bash -lc "ls /usr/bin | rg 'svg|chrome|firefox'; ls /opt/google/chrome; which inkscape rsvg-convert; python3 -c 'import cairosvg; print(cairosvg.__version__)'; git diff --check; git status --short" in /home/user/wt-slides2
+ succeeded in 0ms:
+google-chrome
+google-chrome-stable
+chrome
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import cairosvg; print(cairosvg.__version__)
+    ^^^^^^^^^^^^^^^
+ModuleNotFoundError: No module named 'cairosvg'
+ M presentation/index.html
+
+exec
+/bin/bash -lc "node --input-type=module <<'JS'
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {TABLE} from './web/js/physics.js';
+const html = readFileSync('presentation/index.html', 'utf8');
+const group = html.match(/<g id=\"pool-table\">([\\s\\S]*?)<\\/g>/)[1];
+const wells = [...group.matchAll(/<circle class=\"pocket\" cx=\"(["'^"]+)" cy="([''^"]+)" r="([''^"]+)"/g)].map(match => match.slice(1).map(Number));
+const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < .001, [actual, expected].join('"' vs '));
+assert.equal(wells.length, 6);
+assert.ok(group.includes("'`width="${TABLE.L * 1000}" height="${TABLE.W * 1000}"`));
+for (const {x,y,mouth} of TABLE.pockets) {
+  const svgX = x * 1000, svgY = (TABLE.W - y) * 1000;
+  const [cx,cy,r] = wells.find(([a,b]) => Math.hypot(a-svgX,b-svgY) < .001);
+  for (const tip of [mouth.a,mouth.b]) near(Math.hypot(cx-tip.x*1000, cy-(TABLE.W-tip.y)*1000),r);
+}
+for (const id of ['"'probleme','papier-1','vecteurs','fantome']) {
+  const svg = html.match(new RegExp("'`id="${id}"['"\\\\s\\\\S]*?(<svg[\\\\s\\\\S]*?</svg>)"'`))[1];
+  assert.ok(svg.includes('"'preserveAspectRatio=\"xMidYMid meet\"'));
+  if (id "'!== '"'fantome') {
+    assert.ok(svg.includes('<use href=\"#pool-table\"/>'));
+    for (const [,r] of svg.matchAll(/<circle["'^>]* r="([''^"]+)"/g)) near(Number(r), TABLE.R*1000);
+  }
+}
+assert.doesNotMatch(html, /[–—]|<canvas/);
+assert.doesNotMatch(html, /URLSearchParams|location'"\\.search/);
+console.log('Verified shared pocket centres and mouth endpoints against TABLE, uniform SVG scaling on all four diagrams, and French-only deck routing.');
+JS
+git diff --check" in /home/user/wt-slides2
+ succeeded in 0ms:
+Verified shared pocket centres and mouth endpoints against TABLE, uniform SVG scaling on all four diagrams, and French-only deck routing.
+
+codex
+Fixed the three full-table drawings and the pocket close-up in [presentation/index.html](/home/user/wt-slides2/presentation/index.html). The pockets are SVG circles with uniform scaling. The full-table drawings share a 2.54 × 1.27 m playing surface, 115.9 mm corner mouths, 128.6 mm side mouths, and 57.15 mm balls.
+
+Geometry checks, `npm test`, and `git diff --check` passed. The deck is French-only and ignores `?lang`. Chrome was blocked by the sandbox, so browser rendering at different screen sizes remains unverified. No commit was made.
+tokens used
+57,889
+Fixed the three full-table drawings and the pocket close-up in [presentation/index.html](/home/user/wt-slides2/presentation/index.html). The pockets are SVG circles with uniform scaling. The full-table drawings share a 2.54 × 1.27 m playing surface, 115.9 mm corner mouths, 128.6 mm side mouths, and 57.15 mm balls.
+
+Geometry checks, `npm test`, and `git diff --check` passed. The deck is French-only and ignores `?lang`. Chrome was blocked by the sandbox, so browser rendering at different screen sizes remains unverified. No commit was made.
