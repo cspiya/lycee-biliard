@@ -36,18 +36,19 @@ test('random placement is reproducible from a seed and varies between seeds', ()
   assert.notDeepEqual(layout, randomLayout(seededRng(20)));
 });
 
-test('the no-solution preset reports a search result in both languages', t => {
+test('difficult presets distinguish a search from proof in both languages', t => {
   const { document, location } = globalThis;
   globalThis.document = { documentElement: {}, querySelectorAll: () => [] };
   globalThis.location = { href: 'https://example.test/?lang=en' };
   t.after(() => { Object.assign(globalThis, { document, location }); });
 
   setLanguage('en');
-  assert.equal(translate('impossible'), 'No solution found');
-  assert.match(translate('impossibleHelp'), /6 m\/s.*20,000 random shots.*mathematical proof/);
+  assert.equal(translate('veryHard'), 'Very hard layout');
+  assert.match(translate('veryHardHelp'), /6 m\/s.*Proving impossibility/);
   globalThis.location.href = 'https://example.test/?lang=fr';
   setLanguage('fr');
-  assert.equal(translate('impossible'), 'Aucune solution trouvée');
+  assert.equal(translate('veryHard'), 'Disposition très difficile');
+  assert.match(translate('veryHardHelp'), /6 m\/s.*prouver une impossibilité/);
 });
 
 test('coordinate edits update one axis and preserve the last valid layout on errors', () => {

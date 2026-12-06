@@ -103,6 +103,13 @@ export function setupProbability(getLayout) {
     drawDirections(bins);
   }
 
+  function reset() {
+    run = undefined;
+    render();
+  }
+
+  form.addEventListener('input', reset);
+  form.addEventListener('change', reset);
   form.addEventListener('submit', event => {
     event.preventDefault();
     const read = name => form.elements.namedItem(name).valueAsNumber;
@@ -144,5 +151,5 @@ export function setupProbability(getLayout) {
     setTimeout(batch, 0);
   });
 
-  return { render, reset() { run = undefined; render(); } };
+  return { render, reset };
 }

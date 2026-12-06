@@ -22,7 +22,7 @@ Le coefficient de résistance au roulement μ fixe la décélération μg. Sa va
 
 ### Estimer la probabilité de réussir un tir
 
-Ouvrez **Probabilité (Monte-Carlo)** sous les vues de la table, ou utilisez l’icône de la barre d’outils pour vous y rendre. Choisissez de 100 à 20 000 tirs et une plage de vitesses (0,5 à 6 m/s par défaut), puis cliquez sur **Lancer** dans ce bloc. Chaque tir utilise une direction uniforme dans $[0°,360°[$ et une vitesse uniforme dans la plage choisie. La graine reproduit les tirages avec les mêmes réglages. Un tir réussi empoche les deux billes objets, garde la blanche sur la table et touche une bille objet au premier choc entre billes.
+Ouvrez **Probabilité (Monte-Carlo)** sous les vues de la table, ou utilisez l’icône de la barre d’outils pour vous y rendre. Choisissez de 100 à 20 000 tirs et une plage de vitesses (0,5 à 6 m/s par défaut), puis cliquez sur **Lancer** dans ce bloc. Chaque tir utilise une direction uniforme dans $[0°,360°[$ et une vitesse uniforme dans la plage choisie. La graine reproduit les tirages avec les mêmes réglages. Modifier un paramètre efface le résultat et annule toute série en cours. Un tir réussi empoche les deux billes objets, garde la blanche sur la table et touche une bille objet au premier choc entre billes.
 
 Si $k$ tirs sur $N$ réussissent, la fréquence observée $k/N$ estime la probabilité $p$ du modèle pour ces règles de tirage. D’après la loi des grands nombres, cette fréquence se rapproche de $p$ quand l’échantillon grandit. Le graphique suit la fréquence cumulée et affiche une bande ombrée pour l’intervalle de Wilson à 95 % à chaque étape. Le diagramme polaire compte les réussites par secteurs de 10°, dont la longueur indique l’effectif.
 
@@ -124,11 +124,24 @@ Un calcul sur papier peut démontrer qu'un trajet donné est impossible. Pour ex
 
 Lorsqu'une bille objet est collée à une bande, un centre fantôme situé au-delà de la droite de contact avec la bande peut rendre le trajet direct impossible (`cushion_frozen`). Les ouvertures des poches font exception à la limite imposée par la bande. Ces diagnostics géométriques concernent des trajets précis et exigent une contrainte vérifiée. La borne énergétique ci-dessous peut certifier `speed_limit` pour toute la disposition. Si la recherche échoue sans cause certifiée, le solveur indique « Aucun tir trouvé par la recherche » (`not_found`).
 
-### Aucune solution trouvée à 6 m/s
+### Dispositions difficiles à 6 m/s
 
-Choisissez **Aucune solution trouvée** parmi les exemples du simulateur. Les trois billes sont collées à la bande du bas, près du quart de la longueur de la table, avec la blanche au milieu. Lors d’un premier choc simple dans cette géométrie idéale, la droite des centres suit la bande. Avec les chocs élastiques du réglage par défaut, la bille objet reçoit la composante de vitesse parallèle à la bande et la blanche garde la composante perpendiculaire. Cela restreint les trajets les plus simples. Des rebonds ou des contacts ultérieurs peuvent modifier les directions.
+Choisissez la disposition difficile parmi les exemples du simulateur. Les coordonnées sont données au millimètre. La surface de chaque bille est initialement à au moins 5 mm des autres billes, des bandes et des pointes. Nous avons testé des dispositions avec des billes objets éloignées ou masquées, des placements près des bandes et des placements aléatoires.
 
-Sur chacune des trois tables de pool et sur la table de snooker, le solveur a échantillonné les premiers contacts directs et après une bande par pas angulaires d’au plus 0,05° et par pas de vitesse de 0,05 m/s, jusqu’à la limite de 6 m/s incluse, avec les paramètres physiques par défaut. Le simulateur a suivi les événements ultérieurs de chaque tir testé. Une expérience indépendante de Monte-Carlo a donné zéro double empochage légal sur chacune des quatre tables, avec 20 000 tirs par table, la graine 37, des directions uniformes et des vitesses uniformes de 0,5 à 6 m/s. Ces recherches finies donnent un résultat numérique. Une preuve mathématique devrait exclure les angles, les vitesses et les trajets non échantillonnés.
+Avec la physique par défaut, le solveur a échantillonné les premiers contacts directs et après une bande par pas angulaires d’au plus 0,05° et par pas de vitesse de 0,05 m/s, jusqu’à la limite de 6 m/s incluse. Le simulateur a suivi tous les événements ultérieurs de ces trajets. Pour l’expérience de Monte-Carlo, la graine 37 a généré 20 000 tirs par table, avec des directions uniformes et des vitesses uniformes de 0,5 à 6 m/s. La fréquence observée et l’intervalle de Wilson à 95 % portent sur les tirs terminés. Un tir rejeté s’interrompt lors de contacts simultanés en cours de jeu. Les écarts initiaux excluent ces contacts au départ.
+
+Chaque préréglage ci-dessous porte le nom **Disposition très difficile**. La recherche fine a trouvé un tir gagnant sur les quatre tables, y compris au snooker, où l’échantillon aléatoire ne comptait aucune réussite. Nous avons retenu les fréquences observées les plus basses parmi les dispositions admissibles testées.
+
+| Table | Tirs du solveur | Rejets du solveur | Tirs Monte-Carlo terminés | Rejets Monte-Carlo | Réussites | Fréquence | Intervalle de Wilson à 95 % |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Pool 7 ft | 300 236 | 33 | 19 999 | 1 | 52 | 0,260 % | 0,198 % à 0,341 % |
+| Pool 8 ft | 174 148 | 135 | 19 997 | 3 | 26 | 0,130 % | 0,089 % à 0,190 % |
+| Pool 9 ft | 121 599 | 9 | 19 999 | 1 | 11 | 0,055 % | 0,031 % à 0,098 % |
+| Snooker 12 ft | 45 280 | 2 | 20 000 | 0 | 0 | 0,000 % | 0,000 % à 0,019 % |
+
+Aucun tir du solveur ou de Monte-Carlo n’a été rejeté au départ. Les contacts simultanés en cours de jeu ont touché moins de 0,1 % des tirs de chaque méthode sur chaque table. Toutes les autres trajectoires sont allées à leur terme. Les intervalles décrivent chaque échantillon. Ces mêmes échantillons ont servi à choisir les dispositions, donc ils ne valident pas le classement de manière indépendante.
+
+Jusqu’à 6 m/s, les rebonds sur les bandes multiplient les trajets possibles et les dispositions sans aucune solution se sont révélées difficiles à trouver. Le résultat du solveur porte sur les tirs échantillonnés. Une preuve d’impossibilité devrait aussi exclure les angles, les vitesses et les trajets non testés. Même un échantillon sans réussite reste compatible avec une faible probabilité de réussite.
 
 ### Exemple théorique avec une limite de vitesse plus basse
 
@@ -291,7 +304,8 @@ lycee-biliard/
 43. **R43.** La relecture a demandé de corriger les résultats lors du changement de famille, le placement avec un coup réussi, la dérivation élastique et le bilan d’énergie.
 44. **R44.** Réinitialisation des résultats de lecture au changement de famille, restauration des paramètres physiques par défaut pour le placement avec un coup réussi et correction des guides et du diaporama.
 45. **R45.** Remplacement du placement à vitesse réduite par trois billes collées à la bande sur les quatre tables, avec une recherche fine et une simulation de Monte-Carlo avec graine à la limite habituelle.
-46. **R46.** Déplacement de Monte-Carlo sous les vues de la table, avec un résultat en grand, une bande de confiance et un diagramme polaire. L’icône de la barre d’outils mène à l’expérience.
+46. **R46.** Déplacement de Monte-Carlo sous les vues de la table, avec un résultat en grand, une bande de confiance et un diagramme polaire. L’icône de la barre d’outils mène à l’expérience. La relecture a relevé le placement collé, les résultats de Monte-Carlo périmés après modification des paramètres et les anciennes valeurs de la diapositive.
+47. **R47.** Remplacement des dispositions collées par des placements avec des écarts mesurés. Vérification par recherche fine et par Monte-Carlo avec graine. La modification des paramètres efface les résultats de Monte-Carlo, et la diapositive reprend le nombre de tirs et la plage de vitesses du simulateur.
 
 Les archives regroupent les prompts exacts, les relectures et le journal qui indique la durée et le nombre de jetons de chaque exécution de Codex. [Archives du projet](../../process/index.html)
 

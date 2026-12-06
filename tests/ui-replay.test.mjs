@@ -80,7 +80,6 @@ test('simulator controls synchronize replay, solver families, coordinates and ex
     querySelectorAll: selector => ({ '[data-axis]': coordinates, '[data-i18n]': translated,
       'button[data-language]': languageButtons,
       '[data-i18n-title]': tooltips,
-      '[data-example="impossible"]': menus.map(({ buttons }) => buttons.get('impossible')),
       '.coordinate-error': ['cue', 'b1', 'b2'].map(ball => get(ball + '-coordinate-error')) })[selector] ?? [],
   };
   globalThis.location = new URL('https://example.test/web/?lang=en&example=slides');
@@ -115,7 +114,7 @@ test('simulator controls synchronize replay, solver families, coordinates and ex
     assert.equal(summary.textContent, 'Examples');
     assert.equal(buttons.get('guide').textContent, 'Worked example from the documentation');
     assert.equal(buttons.get('slides').textContent, 'Example from the presentation');
-    assert.match(buttons.get('impossible').textContent, /No solution found/);
+    assert.match(buttons.get('impossible').textContent, /Very hard layout/);
     for (const name of ['guide', 'slides']) {
       assert.match(buttons.get(name).title, /exact coordinates.*computed angle and speed.*Press Shoot/);
     }
@@ -186,7 +185,12 @@ test('simulator controls synchronize replay, solver families, coordinates and ex
   send(toolbarExamples.buttons.get('impossible'), 'click');
   assert.equal(+get('speed-number').max, 6);
   assert.equal(get('no-solution-note').hidden, false);
-  assert.equal(coordinates.find(input => input.dataset.ball === 'cue' && input.dataset.axis === 'y').value, '0.028575');
+  assert.match(get('no-solution-note').textContent, /seed 37, 0\.5 to 6 m\/s.*95% Wilson interval/);
+  send(languageButtons[0], 'click');
+  assert.match(get('no-solution-note').textContent, /graine 37, de 0,5 à 6 m\/s.*Wilson à 95 %/);
+  assert.equal(toolbarExamples.buttons.get('impossible').textContent, 'Disposition très difficile');
+  send(languageButtons[1], 'click');
+  assert.equal(coordinates.find(input => input.dataset.ball === 'cue' && input.dataset.axis === 'y').value, '0.046');
   assert.equal(get('tab-probability'), undefined);
   assert.equal(get('probability-progress').hidden, true);
   send('probability-link', 'click');
@@ -205,11 +209,25 @@ test('simulator controls synchronize replay, solver families, coordinates and ex
   }
   assert.equal(get('probability-run').disabled, false);
   assert.equal(get('probability-progress').value, 100);
-  assert.equal(get('probability-estimate').textContent, '0%');
-  assert.match(get('probability-ci').textContent, /95% Wilson CI · 0% to 3.699%/);
-  assert.match(get('probability-status').textContent, /Out of 100 random shots, 0 legally potted both balls/);
+  assert.equal(get('probability-estimate').textContent, '1%');
+  assert.match(get('probability-ci').textContent, /95% Wilson CI · 0\.177% to 5\.449%/);
+  assert.match(get('probability-status').textContent, /Out of 100 random shots, 1 legally potted both balls/);
   assert.ok(get('probability-convergence').children[1].getAttribute('points'));
   assert.equal(get('probability-plots').hidden, false);
+  probabilityInputs.maxSpeed = .5;
+  send('probability-form', 'input');
+  assert.equal(get('probability-plots').hidden, true);
+  assert.equal(get('probability-estimate').hidden, true);
+  assert.equal(get('probability-status').textContent, '');
+  send('probability-form', 'submit');
+  assert.equal(get('probability-progress').hidden, false);
+  probabilityInputs.seed = 38;
+  send('probability-form', 'input');
+  await delay(20);
+  assert.equal(get('probability-progress').hidden, true);
+  assert.equal(get('probability-run').disabled, false);
+  assert.equal(get('probability-plots').hidden, true);
+  assert.equal(get('probability-status').textContent, '');
   send('random-layout', 'click');
   assert.equal(+get('speed-number').max, 6);
   assert.equal(get('no-solution-note').hidden, true);

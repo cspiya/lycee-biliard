@@ -33,6 +33,8 @@ export function* sampleShots(balls, table, { count, seed, minSpeed, maxSpeed }) 
     const speed = minSpeed + uniform() * (maxSpeed - minSpeed);
     const tMax = shotTimeLimit(speed, table);
     const result = simulate(shoot(initial, direction * Math.PI / 180, speed), { recordEvery: 0, tMax });
-    yield { direction, speed, success: isLegalSuccess(result) };
+    const rejected = result.events.at(-1)?.type === 'simultaneous';
+    yield { direction, speed, success: isLegalSuccess(result), rejected,
+      completed: !rejected && isAtRest(result.final) };
   }
 }

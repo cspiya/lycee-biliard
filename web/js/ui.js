@@ -2,7 +2,7 @@ import { bindLanguage } from '../../assets/lang.js';
 import { TABLE, tables } from './tables.js';
 import { firstBoundaryDistance, createState, isAtRest, shoot, simulate, shotTimeLimit } from './physics.js';
 import { t, number, setLanguage } from './i18n.js';
-import { coordinateError, editCoordinate, isValidLayout, randomLayout, shotPresets } from './layout.js';
+import { coordinateError, difficultPresetTrials, editCoordinate, isValidLayout, randomLayout, shotPresets } from './layout.js';
 import { createTopView } from './view2d.js';
 import { schedulePocketDrops } from './pocket-replay.js';
 import { workedExamples } from './worked-examples.js';
@@ -11,6 +11,7 @@ import { frameIndex, kinematics, replayAt } from './replay.js';
 import { drawSpeedPlot } from './speed-plot.js';
 import { minimumLaunchSpeed } from './solver.js';
 import { setupProbability } from './probability-ui.js';
+import { wilsonInterval } from './montecarlo.js';
 import { acceptanceRange, minimumApproachAngle } from './acceptance.js';
 
 if (typeof document === 'undefined') {
@@ -54,7 +55,7 @@ function start() {
   const toDegrees = radians => radians * 180 / Math.PI;
   let presets = shotPresets(table);
   const exampleMenus = [byId('table-examples'), byId('toolbar-examples')];
-  const noSolutionNote = byId('no-solution-note');
+  const difficultPresetNote = byId('no-solution-note');
   const angleRange = byId('angle');
   const angleNumber = byId('angle-number');
   const speedRange = byId('speed');
@@ -133,10 +134,22 @@ function start() {
   });
 
   function updatePresetNote() {
-    noSolutionNote.hidden = home !== 'impossible' || table.mu !== TABLE.mu ||
+    difficultPresetNote.hidden = home !== 'impossible' || table.mu !== TABLE.mu ||
       table.e !== TABLE.e || table.ballRestitution !== TABLE.ballRestitution ||
       balls.some((ball, index) => ball.x !== presets.impossible.balls[index].x ||
         ball.y !== presets.impossible.balls[index].y);
+    if (difficultPresetNote.hidden) return;
+    const { successes, rejected } = presets.impossible.verification;
+    const { count, seed, minSpeed, maxSpeed } = difficultPresetTrials;
+    const completed = count - rejected;
+    const percent = value => t('probabilityPercent').replace('{value}', number(value * 100, 3));
+    const [low, high] = wilsonInterval(successes, completed).map(percent);
+    const values = { successes: number(successes, 0), rejected: number(rejected, 0),
+      completed: number(completed, 0), frequency: percent(successes / completed), low, high,
+      seed: number(seed, 0), min: number(minSpeed), max: number(maxSpeed) };
+    const result = t('presetEstimate').replace(/\{(\w+)\}/g, (_, key) => values[key]);
+    difficultPresetNote.textContent = [t('presetSolverFound'),
+      result, t('veryHardHelp')].join(' ');
   }
 
   function updateDimensions() {
@@ -403,7 +416,7 @@ function start() {
     clearFamilies();
     balls = layout;
     syncCoordinates(activeInput);
-    noSolutionNote.hidden = true;
+    difficultPresetNote.hidden = true;
     solverVerdict = null;
     solverEvents = [];
     renderEvents();
@@ -787,6 +800,7 @@ function start() {
   }
   function showLanguage(language) {
     setLanguage(language);
+    updatePresetNote();
     probability.render();
     updateDimensions();
     updateReadouts();

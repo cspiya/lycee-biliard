@@ -299,8 +299,25 @@ nav{display:none}.demo{background:#fff;color:#075639}
     </table>
   </div>
   <p class="note" data-en-html="The solver reports a cause only when it can verify it. A geometric constraint applies to the path checked.">Le solveur annonce une cause seulement si elle est certifiée. Une contrainte géométrique concerne le trajet vérifié.</p>
-  <p data-en-html="In the No solution found example, the cue starts frozen between both object balls on the long cushion. The line of centres lies along the cushion, so the first elastic impact can send the struck ball along the rail while the cue heads across the table. Later contacts can change these paths.">Dans l’exemple Aucune solution trouvée, la blanche est collée aux deux billes objets le long de la grande bande. La droite des centres suit la bande. Le premier choc élastique peut envoyer la bille touchée le long de la bande tandis que la blanche traverse la table. Les contacts suivants peuvent changer ces trajets.</p>
-  <p class="note" data-en-html="With default physics on all four tables, a dense search of direct and one-bank first contacts through 6 m/s and 20,000 random shots per table from 0.5 to 6 m/s found zero legal double pots. This is a numerical search result, not a mathematical proof.">Avec la physique par défaut sur les quatre tables, une recherche fine des premiers contacts directs et après une bande jusqu’à 6 m/s et 20 000 tirs aléatoires par table de 0,5 à 6 m/s ont donné zéro double empochage légal. C’est un résultat de recherche numérique, pas une preuve mathématique.</p>
+  <p data-en-html="At speeds up to 6 m/s, cushion rebounds create many possible routes. Layouts with exactly zero solutions are rare. A proof of impossibility would also need to rule out untested shots.">Jusqu’à 6 m/s, les rebonds sur les bandes multiplient les trajets possibles. Les dispositions sans aucune solution sont rares. Une preuve d’impossibilité devrait aussi exclure les tirs non testés.</p>
+</section>
+
+<section class="slide" id="dispositions-difficiles">
+  <h2 data-en-html="Very hard layouts">Dispositions très difficiles</h2>
+  <p data-en-html="All starting gaps are at least 5 mm. A dense search of direct and one-bank first contacts found a legal double pot on each table with a 6 m/s cap and default physics.">Tous les écarts initiaux atteignent au moins 5 mm. Avec la physique par défaut et une limite de 6 m/s, la recherche fine des premiers contacts directs et après une bande a trouvé un double empochage légal sur chaque table.</p>
+  <p class="note" data-en-html="Monte Carlo with seed 37, 20,000 shots per table, 0.5 to 6 m/s. Frequencies and 95% Wilson intervals use completed shots.">Monte-Carlo avec la graine 37, 20 000 tirs par table, de 0,5 à 6 m/s. Les fréquences et les intervalles de Wilson à 95 % portent sur les tirs terminés.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">Table</th><th scope="col" data-en-html="Frequency">Fréquence</th><th scope="col" data-en-html="95% Wilson interval">Intervalle de Wilson à 95 %</th><th scope="col" data-en-html="Monte Carlo rejections">Rejets Monte-Carlo</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Pool 7 ft</th><td data-en-html="0.260%">0,260 %</td><td data-en-html="0.198% to 0.341%">0,198 % à 0,341 %</td><td>1</td></tr>
+        <tr><th scope="row">Pool 8 ft</th><td data-en-html="0.130%">0,130 %</td><td data-en-html="0.089% to 0.190%">0,089 % à 0,190 %</td><td>3</td></tr>
+        <tr><th scope="row">Pool 9 ft</th><td data-en-html="0.055%">0,055 %</td><td data-en-html="0.031% to 0.098%">0,031 % à 0,098 %</td><td>1</td></tr>
+        <tr><th scope="row">Snooker 12 ft</th><td data-en-html="0.000%">0,000 %</td><td data-en-html="0.000% to 0.019%">0,000 % à 0,019 %</td><td>0</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note" data-en-html="The few simultaneous-contact rejections occurred during play. The solver found a winning snooker shot even though the random sample recorded zero successes.">Les rares rejets pour contacts simultanés sont survenus en cours de jeu. Au snooker, le solveur a trouvé un tir gagnant alors que l’échantillon aléatoire ne comptait aucune réussite.</p>
 </section>
 
 <section class="slide" id="simulation">
@@ -380,7 +397,7 @@ nav{display:none}.demo{background:#fff;color:#075639}
 
 <section class="slide" id="probabilite">
   <h2 data-en-html="Estimating a probability by Monte Carlo">Estimer une probabilité par Monte-Carlo</h2>
-  <p data-en-html="Fix the layout. Sample 100 to 5,000 shots with a uniform direction from 0° up to 360° and a uniform speed in the selected range, initially 3 to 6 m/s. Use the same seed to repeat the draws.">Fixez le placement. Tirez de 100 à 5 000 coups avec une direction uniforme de 0° à 360° exclu et une vitesse uniforme dans la plage choisie, initialement de 3 à 6 m/s. La même graine reproduit les tirages.</p>
+  <p data-en-html="Fix the layout. Sample 100 to 20,000 shots with a uniform direction from 0° up to 360° and a uniform speed in the selected range, initially 0.5 to 6 m/s. Use the same seed to repeat the draws.">Fixez le placement. Tirez de 100 à 20 000 coups avec une direction uniforme de 0° à 360° exclu et une vitesse uniforme dans la plage choisie, initialement de 0,5 à 6 m/s. La même graine reproduit les tirages.</p>
   <p data-en-html="Divide the number of legal successes by the number of shots. This observed frequency estimates the probability of potting both object balls legally. The law of large numbers describes how the running frequency approaches that probability as the number of trials grows.">Divisez le nombre de réussites légales par le nombre de tirs. Cette fréquence observée estime la probabilité d’empocher légalement les deux billes objets. La loi des grands nombres décrit comment la fréquence cumulée se rapproche de cette probabilité à mesure que le nombre de tirs augmente.</p>
   <p data-en-html="The polar plot shows where successes occur, and the running frequency chart shades the interval at each sample size. The 95% Wilson interval describes sampling uncertainty and covers the model probability about 95% of the time across repeated experiments.">Le diagramme polaire indique les directions des réussites et le graphique de fréquence affiche l’intervalle à chaque étape. L’intervalle de Wilson à 95 % décrit l’incertitude d’échantillonnage et contient la probabilité du modèle dans environ 95 % des expériences répétées.</p>
 </section>
@@ -563,7 +580,7 @@ nav{display:none}.demo{background:#fff;color:#075639}
     <p class="card" data-en-html="&lt;strong&gt;R32 to R35&lt;/strong&gt; Reviews and fixes for rendering, solver tolerances and explanations. &lt;a href=&quot;../process/index.html&quot;&gt;Project records&lt;/a&gt;"><strong>R32 à R35</strong> Relectures et corrections du rendu, des marges du solveur et des explications. <a href="../process/index.html">Archives du projet</a></p>
   </div>
   <p class="note" data-en-html="R36 added millimetre placement, true-scale pocket openings, replay kinematics and adjustable friction and restitution. R37 opened the pocket entrances, strengthened placement validation and added Monte Carlo sampling. R38 requested six fixes. R39 addressed them, including exact example playback and a shared physics-based shot time limit.">R36 a ajouté le placement au millimètre, les ouvertures de poche à l’échelle, la cinématique du replay et les réglages de frottement et de restitution. R37 a ouvert les entrées des poches, renforcé la validation du placement et ajouté la simulation de Monte-Carlo. R38 a demandé six corrections. R39 les a apportées, notamment la lecture des exemples exacts et le calcul commun de la durée des tirs.</p>
-  <p class="note" data-en-html="R45 checked a frozen layout at the usual 6 m/s cap on all four tables. R46 put the Monte Carlo experiment below the table views.">R45 a vérifié un placement de billes collées à la bande à la limite habituelle de 6 m/s sur les quatre tables. R46 a placé l’expérience de Monte-Carlo sous les vues de la table.</p>
+  <p class="note" data-en-html="R46 put Monte Carlo below the table views. Review flagged the frozen presets, stale results and outdated slide settings. R47 replaced the layouts and corrected the inputs and slide.">R46 a placé Monte-Carlo sous les vues de la table. La relecture a relevé les dispositions collées, les résultats périmés et les anciennes valeurs de la diapositive. R47 a remplacé les dispositions et corrigé le formulaire et la diapositive.</p>
 </section>
 
 <section class="slide" id="conclusion">

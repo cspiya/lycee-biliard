@@ -141,7 +141,7 @@ export function solve(state, opts = {}) {
     throw new RangeError('Search steps must be finite and positive');
   }
   const fineAngle = 0.02 * DEG;
-  const stats = { evaluated: 0, simultaneous: 0 };
+  const stats = { evaluated: 0, simultaneous: 0, incomplete: 0 };
   const candidates = [];
   let collectingCandidates = true;
   const failure = reason => ({ success: false, best: null, candidates, reason, stats, families: [] });
@@ -173,6 +173,8 @@ export function solve(state, opts = {}) {
       stats.simultaneous++;
       return;
     }
+    const completed = isAtRest(final);
+    if (!completed) stats.incomplete++;
     const impacts = events.filter(event => event.type === 'ball');
     const first = impacts[0];
     if (!first?.ids.includes('cue') || !first.ids.some(id => objects.some(ball => ball.id === id))) return;
@@ -183,7 +185,7 @@ export function solve(state, opts = {}) {
       finalCue.y >= 0 && finalCue.y <= table.W;
     const margin = pots.length ? Math.min(...pots.map(event => event.data.margin)) : 0;
     let sample;
-    if (pots.length === 2 && cueOnTable && isAtRest(final)) {
+    if (pots.length === 2 && cueOnTable && completed) {
       const pattern = events.filter(event => event.type !== 'stop').map(event =>
         event.type === 'pocket' ? event.ids[0] + '>' + event.pocket : event.ids.join('+')
       ).join(' / ');

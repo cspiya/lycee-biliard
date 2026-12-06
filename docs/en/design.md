@@ -22,7 +22,7 @@ The rolling resistance coefficient μ sets the deceleration μg. Its default is 
 
 ### Estimating the probability of a successful shot
 
-Open **Probability (Monte Carlo)** below the table views, or jump there with the toolbar icon. Choose 100 to 20,000 shots and a speed range (0.5 to 6 m/s by default), then select **Run** in that section. Each shot draws a direction uniformly from $[0°,360°)$ and a speed uniformly from the selected range. The seed reproduces the draws with the same settings. A success pots both object balls, keeps the cue ball on the table and hits an object ball at the first ball contact.
+Open **Probability (Monte Carlo)** below the table views, or jump there with the toolbar icon. Choose 100 to 20,000 shots and a speed range (0.5 to 6 m/s by default), then select **Run** in that section. Each shot draws a direction uniformly from $[0°,360°)$ and a speed uniformly from the selected range. The seed reproduces the draws with the same settings. Editing an input clears the result and cancels any run in progress. A success pots both object balls, keeps the cue ball on the table and hits an object ball at the first ball contact.
 
 If $k$ of $N$ shots succeed, the observed frequency $k/N$ estimates the model probability $p$ under these sampling rules. The law of large numbers says that this frequency approaches $p$ as the sample grows. The running frequency plot shows how the estimate changes, with a shaded 95% Wilson interval at each sample size. The polar plot counts successes in 10° sectors, with the count represented by the length of each sector.
 
@@ -124,11 +124,24 @@ A paper check can prove that a specified route is impossible. To exclude all rou
 
 A required ghost centre beyond a solid cushion contact line can rule out a direct approach to a rail-frozen object (`cushion_frozen`). The pocket mouths are exceptions to the solid boundary. These geometric diagnoses describe specific routes and require a verified constraint. The solver can certify `speed_limit` for the whole layout with the energy bound below. If it finds no successful shot and has no certified cause, it reports “no shot found by the search” (`not_found`).
 
-### No solution found at 6 m/s
+### Difficult layouts at 6 m/s
 
-Choose **No solution found** in the simulator’s examples. The three balls touch the bottom cushion, with the cue ball frozen between the two object balls near one-quarter of the table length. At a single initial contact in the idealised geometry, the line of centres lies along the cushion. With default elastic ball collisions, the struck object receives the velocity component along the cushion and the cue retains the perpendicular component. This restricts the simplest routes. Later rebounds or additional contacts can change the directions.
+Choose the difficult layout in the simulator’s examples. The coordinates are on the millimetre grid. Every ball starts at least 5 mm from other ball surfaces, cushions and jaws. We screened layouts with distant or shielded object balls, placements near the cushions and random placements.
 
-On each of the three pool tables and the snooker table, the solver sampled direct and one-bank first-contact routes with angular steps of at most 0.05° and speed steps of 0.05 m/s, including the 6 m/s cap, using default physics. The simulator then followed the subsequent events of each sampled shot. An independent Monte Carlo run of 20,000 shots per table with seed 37, uniform directions, and speeds uniform from 0.5 to 6 m/s also gave zero legal double pots on all four tables. These finite searches provide a numerical result. A mathematical proof would need to rule out the unsampled angles, speeds and routes.
+With default physics, the dense solver sampled direct and one-bank first contacts at angular steps of at most 0.05° and speed steps of 0.05 m/s, including the 6 m/s cap. The simulator followed all later events on those paths. In the Monte Carlo experiment, seed 37 generated 20,000 trials per table with uniform directions and uniform speeds from 0.5 to 6 m/s. The observed frequency and 95% Wilson interval use completed trials. A rejected trial stops at a simultaneous contact during play. The initial gaps exclude that condition at launch.
+
+Every preset below is labelled **Very hard layout**. The dense solver found a winning shot on all four tables, including snooker, where the random sample recorded zero successes. We retained the lowest observed frequencies among the eligible layouts we tested.
+
+| Table | Solver trials | Solver rejections | Monte Carlo completed | Monte Carlo rejections | Successes | Frequency | 95% Wilson interval |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Pool 7 ft | 300,236 | 33 | 19,999 | 1 | 52 | 0.260% | 0.198% to 0.341% |
+| Pool 8 ft | 174,148 | 135 | 19,997 | 3 | 26 | 0.130% | 0.089% to 0.190% |
+| Pool 9 ft | 121,599 | 9 | 19,999 | 1 | 11 | 0.055% | 0.031% to 0.098% |
+| Snooker 12 ft | 45,280 | 2 | 20,000 | 0 | 0 | 0.000% | 0.000% to 0.019% |
+
+No solver or Monte Carlo trial was rejected at launch. Simultaneous contacts later in play affected fewer than 0.1% of trials in either method on each table. All other trajectories completed. The intervals describe the individual samples. The same samples helped select the layouts, so they do not validate the ranking independently.
+
+At speeds up to 6 m/s, cushion rebounds create many possible routes, and layouts with exactly zero solutions proved hard to find. A dense search result covers the sampled shots. A proof of impossibility would also have to rule out untested angles, speeds and routes. Even a sample with zero successes is compatible with a small positive success probability.
 
 ### Theory example with a lower speed cap
 
@@ -291,7 +304,8 @@ lycee-biliard/
 43. **R43.** The review requested fixes to family selection results, the successful-shot preset and the elastic derivation and energy balance.
 44. **R44.** Cleared replay results on family selection, restored default physics for the successful-shot preset and corrected the guides and slides.
 45. **R45.** Replaced the reduced-speed preset with a frozen layout on all four table types and checked it with a dense solver search and seeded Monte Carlo sampling at the normal cap.
-46. **R46.** Moved Monte Carlo below the table views and added a large result, confidence band and polar plot. The toolbar icon now takes students to the experiment.
+46. **R46.** Moved Monte Carlo below the table views and added a large result, confidence band and polar plot. The toolbar icon now takes students to the experiment. Review flagged the frozen preset, stale Monte Carlo results after input edits and old settings on the slide.
+47. **R47.** Replaced the frozen layouts with measured clearances and recorded dense solver and seeded Monte Carlo results. Input edits now clear the Monte Carlo results, and the slide uses the simulator’s shot count and speed range.
 
 The project records include the exact prompts, reviews and the run log with elapsed time and Codex token counts. [Project records](../../process/index.html)
 

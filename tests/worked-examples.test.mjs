@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isValidLayout, shotPresets } from '../web/js/layout.js';
+import { coordinateError, difficultPresetTrials, isValidLayout, shotPresets } from '../web/js/layout.js';
 import { isLegalSuccess, sampleShots } from '../web/js/montecarlo.js';
 import { createState, shoot, shotTimeLimit, simulate } from '../web/js/physics.js';
 import { TABLE, tables } from '../web/js/tables.js';
@@ -30,31 +30,49 @@ for (const [name, coordinates, angle, speed, corner] of recipes) {
 }
 
 for (const [name, table] of Object.entries(tables)) {
-  test(`${name}: no solution found at the normal 6 m/s cap`, () => {
-    const { balls, maxSpeed } = shotPresets(table).impossible;
-    assert.equal(maxSpeed, undefined);
+  test(`${name}: difficult preset clears balls, cushions and jaws by at least 5 mm`, () => {
+    const { balls, speed } = shotPresets(table).impossible;
+    assert.equal(speed, 6);
     assert.ok(isValidLayout(balls, table));
-    assert.ok(balls.every(ball => ball.y === table.R));
-    for (const ball of balls.slice(1)) {
-      assert.ok(Math.abs(Math.abs(ball.x - balls[0].x) - 2 * table.R) < 1e-12);
+    for (const ball of balls) {
+      assert.equal(Number(ball.x.toFixed(3)), ball.x);
+      assert.equal(Number(ball.y.toFixed(3)), ball.y);
+      assert.equal(coordinateError(ball, balls, table, .005), undefined);
+      assert.ok(Math.min(ball.x, table.L - ball.x, ball.y, table.W - ball.y) - table.R >= .005);
+      for (const { mouth: { a, b } } of table.pockets) {
+        for (const jaw of [a, b]) {
+          assert.ok(Math.hypot(ball.x - jaw.x, ball.y - jaw.y) - table.R >= .005);
+        }
+      }
     }
-    const result = solve(createState(balls, table), { maxSpeed: 6 });
-    assert.equal(result.success, false);
-    assert.equal(result.reason, 'not_found');
-    assert.ok(result.stats.evaluated > 0);
-    assert.deepEqual(result.families, []);
   });
 
-  test(`${name}: zero legal double pots in 20,000 seeded shots from 0.5 to 6 m/s`, () => {
+  test(`${name}: dense direct and one-bank search verifies the result through 6 m/s`, () => {
     const { balls } = shotPresets(table).impossible;
-    const options = { count: 20_000, seed: 37, minSpeed: 0.5, maxSpeed: 6 };
-    let count = 0;
+    const state = createState(balls, table);
+    const result = solve(state, { maxSpeed: 6, angleStep: .05 * Math.PI / 180, speedStep: .05 });
+    assert.equal(result.success, true);
+    assert.ok(result.stats.evaluated > 0);
+    assert.ok(result.stats.simultaneous / result.stats.evaluated < .001);
+    assert.equal(result.stats.incomplete, 0);
+    const { angle, speed } = result.best;
+    assert.ok(isLegalSuccess(simulate(shoot(state, angle, speed),
+      { tMax: shotTimeLimit(speed, table), recordEvery: 0 })));
+  });
+
+  test(`${name}: reported Monte Carlo result matches the 20,000 seeded shots`, () => {
+    const { balls, verification } = shotPresets(table).impossible;
+    let completed = 0;
+    let rejected = 0;
     let successes = 0;
-    for (const trial of sampleShots(balls, table, options)) {
-      count++;
+    for (const trial of sampleShots(balls, table, difficultPresetTrials)) {
+      completed += Number(trial.completed);
+      rejected += Number(trial.rejected);
       successes += Number(trial.success);
     }
-    assert.equal(count, options.count);
-    assert.equal(successes, 0);
+    assert.equal(completed + rejected, difficultPresetTrials.count);
+    assert.equal(rejected, verification.rejected);
+    assert.equal(successes, verification.successes);
+    assert.ok(rejected / difficultPresetTrials.count < .001);
   });
 }
