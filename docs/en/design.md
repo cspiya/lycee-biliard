@@ -1,108 +1,121 @@
-# Billiards simulation design
+# Lycee Billiard - physics and shot planning
 
-## 1. Goal and level of realism
+## Game and simplified rules
 
-The project is for students in Terminale générale taking the mathematics and physics-chemistry specialities. Students predict a shot on paper, compare it with a simulation and explain the result using vectors, Newton's second law and conservation laws. The model reproduces straight paths, gradual stopping, rebounds, and transfers of motion between balls.
+This six-pocket American pool simulation is designed for French Terminale mathematics and physics-chemistry students. There are exactly three balls, the white cue ball (`cue`) and two object balls (`b1` and `b2`). Choose a direction and a launch speed of at most $6\ \mathrm{m/s}$. The cue ball must hit an object ball first among the balls it contacts, both object balls must be potted in the same shot, and the cue ball must stay on the table. Cushion rebounds are allowed.
 
-Spin is omitted because it requires angular velocity and torque and can change the direction after contact. Rolling and sliding are represented by a single effective friction coefficient so students can use one law for the motion between events. Cushions are treated as rigid, which avoids modelling compression and contact duration. Air resistance is neglected because its effect is small compared with ball-table friction at the speeds considered here.
+## Model assumptions and boundary conditions
 
-## 2. Table, balls and friction
+The table is horizontal. Its playing area is $L=2.54\ \mathrm m$ by $W=1.27\ \mathrm m$, with the origin at the bottom-left corner, $x$ to the right and $y$ up. Track the centres in this plane. Each ball has radius $R=0.028575\ \mathrm m$ and mass $m=0.17\ \mathrm{kg}$. Place the balls at rest at distinct, non-overlapping positions on the playing surface outside the capture zones. The shot sets only the cue velocity, to $v_0(\cos\alpha,\sin\alpha)$, with $\alpha$ measured from $+x$.
 
-Use a horizontal rectangular table of dimensions $L\times W$ and an orthonormal frame with its origin at a corner and axes along the sides. A ball is a rigid disc of radius $R$ and mass $m$, with centre position vector $\mathbf r=(x,y)$ and velocity vector $\mathbf v=(v_x,v_y)$. Use SI units.
+While a ball rolls in the model, its horizontal acceleration is $-a\mathbf v/\|\mathbf v\|$, with $a=\mu g=0.14715\ \mathrm{m/s^2}$, $\mu=0.015$ and $g=9.81\ \mathrm{m/s^2}$. The speed decreases linearly until zero. A stopped ball stays still until struck.
 
-The table's normal reaction balances the weight. While the ball moves, the horizontal force and Newton's second law give
+Two balls touch at the point midway between their centres when their separation is $2R=0.05715\ \mathrm m$. Cushion contact occurs when the centre is $R$ from the cushion line. For an incoming normal component $v_n^-$, the outgoing component is $v_n^+=-ev_n^-$, with $e=0.9$. The tangential component is unchanged.
 
-$$
-\mathbf F=-\mu m g\frac{\mathbf v}{\|\mathbf v\|},\qquad
-m\frac{d\mathbf v}{dt}=\mathbf F.
-$$
+Pocket centres are $(0,0)$, $(L/2,0)$, $(L,0)$, $(0,W)$, $(L/2,W)$ and $(L,W)$. A ball is removed from play when its centre reaches the capture circle of radius $r_c=0.055\ \mathrm m$ at a corner or $0.060\ \mathrm m$ at a side pocket. Skip cushion reflection when the centre is within $r_c+R$ of a pocket centre. The run ends when every ball still in play is at rest or when the time limit is reached, by default $20\ \mathrm s$.
 
-For a segment starting at $\mathbf r_0$ with nonzero velocity $\mathbf v_0$, let $v_0=\|\mathbf v_0\|$, $\mathbf u=\mathbf v_0/v_0$ and $a=\mu g$. The acceleration is constant until an event interrupts the segment or the ball stops.
+The model leaves out the following effects.
 
-$$
-\mathbf v(t)=(v_0-at)\mathbf u,\qquad
-\mathbf r(t)=\mathbf r_0+\left(v_0t-\tfrac12at^2\right)\mathbf u.
-$$
+- Spin (effet) would require angular velocity and torques.
+- The transition from sliding to rolling would require separate friction regimes. One effective deceleration covers both here.
+- Air resistance is small compared with the effective table friction at these speeds.
+- Coriolis acceleration is negligible over the size of the table and the duration of a shot.
+- Ball and cushion deformation would require modelling compression and impact duration. The model uses instantaneous contacts.
+- Ball-ball friction (throw) would require a tangential impulse at impact.
+- Table slope and imperfections would require a measured surface and position-dependent forces.
+- Jump shots would require vertical motion and impacts with the table.
+- Separate sound and heat losses would require an energy-dissipation model. The coefficients $e$ and $\mu$ already account for the net mechanical losses at cushions and along paths.
 
-For $a>0$, the stopping time is $t_s=v_0/a$, the stopping distance is $d_s=v_0^2/(2a)$, and after travelling a distance $d$ the speed satisfies $v^2=v_0^2-2ad$. A stopped ball stays still until struck. For $\mu=0$, velocity is constant between contacts and there is no frictional stop.
+## Oblique collisions and the ghost ball
 
-## 3. Cushion rebounds and bank shots
+Let ball 1 approach ball 2. At contact let $\mathbf n=(\mathbf r_2-\mathbf r_1)/(2R)$ point from centre 1 to centre 2 and let $\boldsymbol\tau$ be perpendicular to it. Decompose each velocity into normal and tangential components. The impulse is along $\mathbf n$, so each ball keeps its tangential component. Write the incoming normal components as $p,q$ and the outgoing ones as $p',q'$. Equal masses and conservation of momentum give $p'+q'=p+q$. Conservation of kinetic energy gives $p'^2+q'^2=p^2+q^2$, because the tangential terms cancel. Squaring the sum and subtracting the sum of squares gives $p'q'=pq$. Thus both pairs are roots of $X^2-(p+q)X+pq=0$. An approaching pair has $p>q$ and must separate after contact, so $p'=q$ and $q'=p$.
 
-Away from pockets, the lines of contact for ball centres are $x=R$, $x=L-R$, $y=R$ and $y=W-R$. At a vertical cushion, apply $v_x^+=-e v_x^-$ and $v_y^+=v_y^-$. At a horizontal cushion, apply $v_y^+=-e v_y^-$ and $v_x^+=v_x^-$. The default $e=1$ gives a specular rebound. The optional normal restitution coefficient $0\le e<1$ reduces the normal speed.
+If ball 2 starts at rest, it leaves along $\mathbf n$ and ball 1 leaves along the tangent. Their nonzero outgoing velocities are at $90^\circ$. If the incoming direction is $\mathbf u$ and the cut angle is $\theta=\arccos(\mathbf u\cdot\mathbf n)$, the outgoing speeds are $v_{\rm obj}=v\cos\theta$ and $v_{\rm cue}=v\sin\theta$, where $v$ is the cue speed just before impact. The same relations apply to another striker hitting a stationary ball. A head-on hit stops the striker. An exact grazing hit transfers zero speed.
 
-For a single bank shot with $e=1$, reflect the desired centre target across the chosen centre-contact line using axial symmetry. Draw the segment from the starting centre to the reflected target. Where it crosses the cushion line is the bounce point. Check that the point lies on a playable section of that cushion, both legs are clear, and the stopping distance covers the total path. For $e<1$ the angles generally differ and the mirror construction no longer gives the outgoing path.
+For a stationary target centred at $O$ that must leave along $\mathbf n$, put the centre of the imaginary cue ball at $G=O-2R\mathbf n$. Aim at this **ghost ball centre**, which differs from the physical contact point $O-R\mathbf n$. The perpendicular offset $d$ from $O$ to the incoming centre line through $G$ satisfies $\sin\theta=d/(2R)$ for an approaching hit, by the right triangle with hypotenuse $OG$.
 
-## 4. Ball-ball collisions
+## Paper method - work backward from the pockets
 
-The contact threshold is $\|\mathbf r_2-\mathbf r_1\|\le 2R$. Apply an impact at first contact only if the balls are approaching along the line of centres. With constant velocities, write $\mathbf q=\mathbf r_2-\mathbf r_1$ and $\mathbf w=\mathbf v_2-\mathbf v_1$ at the start of the segment. Expanding $\|\mathbf q+t\mathbf w\|^2=4R^2$ gives
+Start with direct legs and stationary targets at the intended impacts. Choose which ball goes to each pocket, the order of pots and which ball delivers each hit. The cue can hit both objects, or the first object can transfer motion to the second and then continue along its tangent toward its own pocket. Confirm the assumed ordering of impacts and pots in the forward check.
 
-$$
-(\mathbf w\cdot\mathbf w)t^2+2(\mathbf q\cdot\mathbf w)t+\mathbf q\cdot\mathbf q-4R^2=0.
-$$
+1. **Start at the last pocket.** For its centre $P$ and the last object at $O$, aim along $\mathbf n=(P-O)/\|P-O\|$. The distance to capture along this centre-aimed path is $\|P-O\|-r_c$. Set the minimum speed at the capture boundary to zero and work backward to the object's required departure speed. For a practical shot, leave a positive speed at entry.
+2. **Locate the last ghost ball.** Put $G=O-2R\mathbf n$. From the previous departure point $S$ of its striker, the required direction is $(G-S)/\|G-S\|$. Compute the cut angle and divide the required object speed by $\cos\theta$ to get the striker's minimum arrival speed at $G$.
+3. **Work back along the striker's leg.** Apply the friction formula over $\|G-S\|$ to recover the minimum departure speed at $S$.
+4. **Work through the previous collision.** Draw the two outgoing rays. If the striker for step 2 is the cue, the earlier object's pocket ray must be perpendicular to the cue ray toward $G$. Choose the tangent sign that points toward $G$. Work back from that earlier pocket to compute the earlier object's required speed. Divide the two required outgoing speeds by their respective shares, $\cos\theta$ for the object and $\sin\theta$ for the cue. Take the larger incoming speed. In an object-to-object chain, apply the same split with the first object as striker at the second hit and carry its required arrival speed back to the first hit.
+5. **Recover the shot.** Aim the cue from its initial centre toward the first ghost centre. Compute $\alpha$ with $\operatorname{atan2}(u_y,u_x)$ and apply friction once more to obtain the minimum launch speed. Try a speed above the threshold and propagate every ball forward, checking the event order, both pots and the full cue path to rest.
 
-Keep the earliest nonnegative approaching root within the current segment. With friction and a stationary target, solve the same geometric quadratic in distance $s$ by replacing $t\mathbf w$ with $-s\mathbf u$, then solve $s=v_0t-\tfrac12at^2$ for the first time in $[0,t_s]$. With two moving balls whose relative acceleration is nonzero, squaring their quadratic relative position generally gives a quartic in time. The constant-velocity quadratic is exact when relative acceleration vanishes.
+Formula checklist, with $\ell$ the centre-path length of a leg and $d$ the perpendicular offset of a cut.
 
-At contact let $\mathbf n=(\mathbf r_2-\mathbf r_1)/(2R)$ and let $\boldsymbol\tau$ be a perpendicular unit vector. Decompose each velocity by projecting onto $\mathbf n$ and $\boldsymbol\tau$. The impulse acts along $\mathbf n$, so each tangential component is unchanged. Conservation of total momentum $m(\mathbf v_1+\mathbf v_2)$ and total kinetic energy $\tfrac12m(\|\mathbf v_1\|^2+\|\mathbf v_2\|^2)$ gives two possibilities for the normal components: unchanged or exchanged. Approaching balls exchange them so they can separate. Thus, with $b=(\mathbf v_1^- -\mathbf v_2^-)\cdot\mathbf n$,
+- Leg run backward, $v_{\rm needed}^2=v_{\rm arrive}^2+2\mu g\ell$.
+- Leg run forward, $v_{\rm arrive}^2=v_{\rm start}^2-2\mu g\ell$, $\ell_{\rm stop}=v_{\rm start}^2/(2\mu g)$ and $t=(v_{\rm start}-v_{\rm arrive})/(\mu g)$.
+- Contact, $G=O-2R\mathbf n$, $\cos\theta=\mathbf u\cdot\mathbf n$ and $\sin\theta=d/(2R)$.
+- Speed split, $v_{\rm obj}=v\cos\theta$ and $v_{\rm cue}=v\sin\theta$, with perpendicular outgoing directions.
 
-$$
-\mathbf v_1^+=\mathbf v_1^- - b\mathbf n,\qquad
-\mathbf v_2^+=\mathbf v_2^- + b\mathbf n.
-$$
+At each step compare the distance from any stationary obstacle centre to the finite segment with $2R$, excluding the intended contact. Use the nearest endpoint if the perpendicular projection falls outside the segment. For moving balls compare their centres at the same time. Check for early cushion or pocket contact and reject geometrically incompatible turns. Near $90^\circ$, dividing by a small $\cos\theta$ demands a high incoming speed. At $90^\circ$ the object receives zero speed. If the calculated cue launch speed exceeds $6\ \mathrm{m/s}$, reject that route. To include a cushion, solve for a contact point on its centre-contact line with the restitution law, then work backward through both legs and the rebound. With $e=0.9$, simple mirror aiming gives the wrong outgoing direction for an oblique rebound.
 
-If ball 2 was at rest, it leaves along the normal while ball 1 leaves along the tangent. When both outgoing velocities are nonzero they form a $90^\circ$ angle. In a head-on hit, ball 1 stops. An exact grazing contact transfers no speed.
+### Worked example - two pots via cue-ball deflection
 
-## 5. Scenario A - Three balls on the table
+Use the exact constructions below for the coordinates. Results in the example are shown to three significant figures. Lengths are in metres, speeds in $\mathrm{m/s}$ and times in seconds.
 
-**Exercise.** On a $2.00\times1.00\ \mathrm m$ table, take $R=0.030\ \mathrm m$, $m=0.17\ \mathrm{kg}$, $g=10\ \mathrm{m/s^2}$ and $\mu=0.020$, so $a=0.20\ \mathrm{m/s^2}$. The cue ball, ball 1 and ball 2 start at $(0.30,0.50)$, $(0.90,0.50)$ and $(1.50,0.50)$ in metres. Only the cue ball moves initially, at $0.70\ \mathrm{m/s}$ along $+x$. Find the order, times and positions of the impacts, then locate the final stop.
+1. **Choose the layout and order.** Let $G_1=(1.27,0.500)$ and $G_2=(2.00,0.500)$, with pockets $P_1=(L/2,0)$ and $P_2=(L,0)$. Put $b1$ at $O_1=G_1+(0,-2R)\approx(1.27,0.443)$. For $b2$, $P_2-G_2=(0.540,-0.500)$ has length $0.736$. Set $\mathbf n_2=(P_2-G_2)/\|P_2-G_2\|\approx(0.734,-0.679)$ and $O_2=G_2+2R\mathbf n_2\approx(2.04,0.461)$. Put the cue at $C=G_1-0.400(1,-1)/\sqrt2\approx(0.987,0.783)$. The cue hits $b1$, then $b2$. Aim to pot $b1$ first.
+2. **Work back from the corner.** The required $b2$ direction is $\mathbf n_2$. Its ghost centre $O_2-2R\mathbf n_2$ is $G_2$. The entry point is $P_2-r_c\mathbf n_2\approx(2.50,0.0374)$ and the distance to entry is $\|P_2-G_2\|-2R-r_c=0.624$. The minimum $b2$ departure speed is $\sqrt{2a(0.624)}\approx0.428$.
+3. **Work back to the first collision.** From $G_1$ to $G_2$ the cue goes $0.730$ along $(1,0)$. At $G_2$ the cut angle is $42.8^\circ$, with offset $0.0388$, cosine $0.734$ and sine $0.679$. The cue must arrive at a minimum of $0.584$ and must leave $G_1$ at a minimum of $\sqrt{0.584^2+2a(0.730)}\approx0.746$.
+4. **Work through the first hit.** Ball $b1$ goes down along $(0,-1)$, perpendicular to the outgoing cue direction. It travels $0.383$ to $(1.27,0.0600)$ and needs at least $0.336$. The incoming cue direction is $(1,-1)/\sqrt2\approx(0.707,-0.707)$. The cut is $45.0^\circ$ with offset $0.0404$ and both shares equal to $0.707$. The $b1$ branch needs a cue arrival speed of $0.475$ and the cue branch needs $1.05$. Use the larger value at full precision.
+5. **Recover and verify the shot.** The cue travels $0.400$ to $G_1$ at $\alpha=-45.0^\circ$. The minimum launch speed is $1.11$. Launch at $1.15$ to give both entries a margin. The cue arrives at $G_1$ at speed $1.10$ and both balls leave that impact at $0.776$. Ball $b1$ pots at $t=0.875$, entering at speed $0.700$. The cue reaches $G_2$ at $t=1.40$ at speed $0.623$. Ball $b2$ leaves at $0.457$ and enters the corner at speed $0.158$ at $t=3.43$. The cue leaves the second impact at $0.423$ along $(0.679,0.734)$ and stops after $0.608$ at $(2.41,0.946)$ at $t=4.27$. The first hit was at $t=0.356$.
 
-**Solution.**
+Before the first hit, $b2$ is at least $0.773$ from the cue's path. After that hit the cue and $b1$ separate on perpendicular rays. Before the second hit, the cue approaches $b2$ from the left and reaches $2R$ for the first time at $G_2$. The objects' paths are separated horizontally by at least $0.772$, and $b1$ is already potted at the second impact. After the second impact the cue and $b2$ separate on perpendicular rays. Both objects enter their capture circles before reaching a cushion contact line, and the cue stays within the cushion lines throughout.
 
-1. The cue ball first contacts ball 1 at $x=0.90-2R=0.84\ \mathrm m$. It travels $0.54\ \mathrm m$ and arrives at $\sqrt{0.70^2-2a(0.54)}=0.52345\ \mathrm{m/s}$. It takes $(0.70-0.52345)/a\approx0.883\ \mathrm s$. The cue ball stops at contact and ball 1 takes its speed.
-2. Ball 1 contacts ball 2 at $x=1.50-2R=1.44\ \mathrm m$ after another $0.54\ \mathrm m$. Its squared speed falls from $0.274$ to $0.058\ \mathrm{m^2/s^2}$, so it arrives at $0.24083\ \mathrm{m/s}$. The second leg takes about $1.413\ \mathrm s$, placing the impact about $2.296\ \mathrm s$ after launch. Ball 1 stops and ball 2 takes its speed.
-3. Ball 2 travels $0.058/(2a)=0.145\ \mathrm m$ before stopping at $(1.645,0.50)$, without reaching a cushion.
+## Impossible configurations and solver reasons
 
-For variants, lower the launch speed to $0.60\ \mathrm{m/s}$ and find where ball 1 stops before reaching ball 2. Move ball 1 to $(0.90,0.53)$ and predict its outgoing direction. Then reposition ball 2 along that direction to restore the two-impact sequence.
+A paper check can prove that a specified route is impossible. To exclude all routes from a layout, the argument must also cover alternative pockets, hit orders and rebounds. These three layouts demonstrate why particular direct constructions fail.
 
-## 6. Scenario B - Potting a called ball
+1. **Blocked approach.** Keep $C$ and $b1$ from the worked example and place $b2$ at the midpoint of $CG_1$, approximately $(1.13,0.641)$. The clearance to $b2$ on that segment is zero. The cue contacts $b2$ after $0.200-2R=0.143\ \mathrm m$, before the planned first hit at $0.400\ \mathrm m$. Increasing speed cannot restore the prescribed order. This route is `blocked`.
+2. **Incompatible exit directions.** Put $b1$ at $(1.27,0.500-2R)$ and $b2$ at $(1.27,0.800+2R)$. Assign $b1$ to the bottom side pocket and $b2$ to the top side pocket. For the cue to pot $b1$ first and then hit $b2$ directly, its path would have to go from $G_1=(1.27,0.500)$ to $G_2=(1.27,0.800)$, a vertical leg of $0.300\ \mathrm m$. The first hit sends $b1$ vertically downward, so the cue either stops or goes horizontally. The required rays form $180^\circ$, whereas the two nonzero outgoing rays must form $90^\circ$. This route fails the `ninety_degree_rule`.
+3. **Speed limit.** Keep $b1$ from the worked example and put the cue at $(0.870,0.504)$. On the direct route to the bottom side pocket via $G_1$, $G_1-C=(0.400,-0.00400)\ \mathrm m$. Here $\theta=89.4^\circ$ and $\cos\theta=0.0100$. To give $b1$ the required $0.336\ \mathrm{m/s}$, the cue needs $33.6\ \mathrm{m/s}$ at impact and thus more than $6\ \mathrm{m/s}$ at launch. This route fails the `speed_limit`.
 
-On a table of dimensions $L\times W$, place six pocket centres at $(0,0)$, $(L,0)$, $(0,W)$, $(L,W)$, $(L/2,0)$ and $(L/2,W)$. Each pocket captures a ball when its centre first enters or reaches a capture circle of radius $0.060\ \mathrm m$ about the pocket centre. Use the straight cushions from section 3 elsewhere. A pocket takes priority at a tied capture and cushion event. This approximates the pocket opening without modelling jaws or drop dynamics.
+A required ghost centre beyond a solid cushion contact line can rule out a direct approach to a rail-frozen object (`cushion_frozen`). The pocket mouths are exceptions to the solid boundary. The solver can return an identified constraint or `not_found` when its search finds no successful shot. That search result alone cannot certify global impossibility in a continuous space of shots.
 
-Under the simplified classroom 8-ball rules, call an object ball and a pocket before shooting. The shot succeeds when the called ball goes into the called pocket without a foul. Potting the cue ball or hitting a different ball first is a foul.
+A lower launch cap also gives examples where every shot is impossible. Before the first impact, the cue must travel at least the distance to the nearest object centre minus $2R$. Each object must travel at least its distance to the nearest capture circle. Let $D$ be the sum of these three minimum distances. Friction dissipates at least $mu mgD$, so any launch speed below $sqrt{2mu gD}$ is insufficient, regardless of pocket choice or rebounds.
 
-For cue centre $C$, object centre $O$ and called pocket centre $P$, aim the object ball along $\mathbf n=(P-O)/\|P-O\|$. The ghost-ball centre at impact is $G=O-2R\mathbf n$. The required cue direction is $\mathbf u=(G-C)/\|G-C\|$ and the cut angle is $\theta=\arccos(\mathbf u\cdot\mathbf n)$. A direct hit requires $\cos\theta>0$ and clear paths to $G$ and to the capture circle. If the cue travels $d_c$ to $G$ and the object ball travels $d_o$ to capture, the object ball receives the fraction $\cos\theta$ of the cue's impact speed. Working backwards from zero speed at the capture boundary gives the theoretical minimum launch speed
+- For the worked layout with a cap of $0.600 mathrm{m/s}$, the three minimum distances are $0.385$, $0.383$ and $0.624 mathrm m$. Their sum is $D=1.39 mathrm m$ and the speed bound is $0.640 mathrm{m/s}$. Every shot under this cap fails.
+- Put the cue at $(0.300,0.635)$ and the objects at $(1.27,0.635)$ and $(2.24,0.635)$. The three minimum distances are $0.913$, $0.575$ and $0.647 mathrm m$. Their sum is $D=2.14 mathrm m$ and the speed bound is $0.793 mathrm{m/s}$. A cap of $0.750 mathrm{m/s}$ makes every shot impossible.
 
-$$
-v_{0,\min}=\sqrt{2ad_c+\frac{2ad_o}{\cos^2\theta}}.
-$$
+## Numerical method and energy checks
 
-For arrival with positive speed choose a speed above this threshold and check the resulting cue path for a scratch.
+The simulator advances from one physical event to the next and records frames every $0.01\ \mathrm s$ by default. Its time parameter `dt` defaults to $0.001\ \mathrm s$ and controls the tolerance of its root search. At the start of an interval, write $\mathbf q=\mathbf r_2-\mathbf r_1$ and $\mathbf w=\mathbf v_2-\mathbf v_1$. For linear motion over the interval, expand $\|\mathbf q+t\mathbf w\|^2=(2R)^2$. The contact time is the earliest approaching root in the interval of
 
-**Worked example.** Use the parameters of scenario A. Call the lower middle pocket $P=(1.00,0)$, with $O=(1.00,0.86)$ and $C=(0.55,1.52)$ in metres on a table of width $W=1.60\ \mathrm m$ and length $L=2.00\ \mathrm m$. Then $\mathbf n=(0,-1)$, $G=(1.00,0.92)$ and $G-C=(0.45,-0.60)$. The cue must travel $d_c=0.75\ \mathrm m$ along $\mathbf u=(0.60,-0.80)$, giving $\theta=\arccos(0.80)\approx36.87^\circ$.
+$$(\mathbf w\cdot\mathbf w)t^2+2(\mathbf q\cdot\mathbf w)t+\mathbf q\cdot\mathbf q-4R^2=0.$$
 
-The object ball reaches the pocket circle at $(1.00,0.060)$ after $d_o=0.80\ \mathrm m$. Its minimum outgoing speed is $\sqrt{2a(0.80)}\approx0.566\ \mathrm{m/s}$, so the cue must arrive at about $0.707\ \mathrm{m/s}$. The minimum launch speed is $\sqrt{0.30+0.50}\approx0.894\ \mathrm{m/s}$. At this threshold, the cue leaves the impact horizontally to the right at about $0.424\ \mathrm{m/s}$ and stops after $0.45\ \mathrm m$, clear of the pockets.
+The quadratic is exact for constant relative velocity. With friction and a stationary target, the geometric quadratic can also be solved exactly in travel distance and converted to time using $\ell=v_0t-at^2/2$. With two moving balls and different accelerations, the relative position is quadratic in time until the next event. Squaring the distance produces a fourth-degree equation. The engine searches numerically for the earliest approaching contact within the interval before the next event.
 
-For a stationary third ball, measure the distance from its centre to each of the two finite path segments. Project the centre onto the segment line, use the nearest endpoint if the projection falls outside, and compare the distance with $2R$. A distance below $2R$ blocks the planned path. Equality is a grazing limit, so a robust shot needs clearance. With the third centre at $(0.70,1.18)$, the distances to the cue and object segments are $0.084\ \mathrm m$ and about $0.439\ \mathrm m$, both above $0.060\ \mathrm m$. It also lies behind the cue's outgoing path. Moving it to $(0.775,1.22)$ places it midway along the cue segment and makes it the first ball hit. Moving it instead to $(1.00,0.40)$ blocks the object ball on its way to the pocket.
+Check total momentum and $E_k=\tfrac12m\sum_i\|\mathbf v_i\|^2$ immediately before and after each ball-ball impact. Friction removes $\mu mg\ell$ on a leg of length $\ell$ and a cushion removes $\tfrac12m(1-e^2)(v_n^-)^2$. Account for the energy of a potted ball when it leaves the set of active balls. Use these terms to check the energy balance across a run.
 
-## 7. Numerical method and validation
+The solver searches cue angles and speeds up to $6\ \mathrm{m/s}$ and tests candidate shots with the simulator. A successful candidate pots both objects, makes an object the first ball hit and avoids a cue scratch. The solver reports its best successful candidate if any, an event trace for that shot and how many candidates it evaluated.
 
-Use an event-driven simulation with exact motion between events. Recompute candidate stopping, cushion, ball contact and pocket times after each event. Use only roots in the current motion interval, ending the interval at the earliest stop if necessary. For a quartic, compute real roots numerically, check the original distance and approach condition, and select the earliest valid root. Treat independent simultaneous events together. Flag simultaneous impacts sharing a ball as outside the binary-impact model. Use a numerical tolerance for time and contact comparisons and exclude separating contacts to avoid repeated events at the same instant. With no remaining event, advance to the requested observation horizon if any ball is still moving.
+## Browser and tests
 
-A fixed-step forward Euler comparison can use $\Delta t=1\ \mathrm{ms}$, with $\mathbf r_{k+1}=\mathbf r_k+\mathbf v_k\Delta t$ and $\mathbf v_{k+1}=\mathbf v_k+\mathbf a_k\Delta t$, clipping the final moving substep at a stop. End-of-step overlap tests can mistime or miss impacts. Halve the step to study convergence. The event-driven solver has no integration step. Sample its trajectories for plots and animation every $1/50\ \mathrm s$.
+The site uses plain HTML, CSS and JavaScript ES modules, with a Canvas 2D top view and a Three.js 3D view with OrbitControls. An import map loads Three.js 0.170.0 and its add-ons from a CDN. The physics module uses no DOM and runs in the browser or in Node.js 18 and later. Use `node --test` from the repository root for the test suite. There is no build step. GitHub Pages serves the site from the repository root, so internal links use relative paths.
 
-With $\mu=0$, $e=1$ and no captures, check that total kinetic energy is constant within numerical tolerance. Check vector momentum and kinetic energy across each ball-ball collision. With friction, the kinetic energy loss along a free segment of length $d$ is $\mu mgd$ per ball. A cushion with $e<1$ removes $\tfrac12m(1-e^2)(v_n^-)^2$, where $v_n^-$ is the incoming normal component. Account separately for the kinetic energy carried out of the table by a captured ball.
+## How this project was made
 
-## 8. Planned implementation and reproduction
+1. A project coordinator Claude (Anthropic) discussed the goals with the owner. A separate thread Claude orchestrated the work and provided a shared interface contract.
+2. Four OpenAI Codex CLI MAKER agents worked in parallel on the engine, UI, documentation and presentation, each in its own Git worktree and branch.
+3. Codex CLI agents did all the writing in two roles. The MAKER wrote and fixed the deliverables. An independent REVIEWER checked them, listed required fixes, and approved them or requested another round. This cycle repeated until approval.
+4. The parallel work was then merged. Claude Code ran in an Anthropic cloud container. Git and GitHub managed the work, and GitHub Pages hosts the site.
 
-Use Python 3, NumPy for vectors and root calculations, and Matplotlib for plots and animations. The planned layout is `src/` for the model and scenario runner, `tests/` for pytest, `results/` for generated PNG plots and GIF animations, and `docs/` for the two design documents.
+The run log tracks elapsed time and tokens per Codex run. The prompt directory contains the exact prompts. [Run log](../../process/runs.md) · [Prompts](../../process/prompts/)
 
-Once implemented, install the project's recorded dependency versions, including Pillow for GIF export, and run `python -m src.run_scenarios --output results` from the repository root. The runner will use the initial conditions and parameters documented here, and record the run parameters and impact times alongside the figures. Run `python -m pytest` for unit tests. Cover stopping without velocity reversal, cushion reflections with both restitution settings, first contact and missed or grazing contacts, equal-mass momentum and energy conservation, the three-ball sequence, and pocket captures, obstructions and fouls.
+| Project total | Value |
+| --- | --- |
+| Total duration | TBD |
+| Total Codex tokens | TBD |
+| Number of review and fix rounds | TBD |
 
-## 9. Student exercise sheet
+## Student exercise sheet
 
-1. **Introductory** - Draw the orthonormal frame, calculate a distance between centres and project a velocity onto the axes. Use the scalar product and trigonometry from the lycée mathematics pathway.
-2. **Intermediate** - Apply Newton's second law to the model for translational motion, derive $v(t)$ and the stopping distance, then solve scenario A. Relate the derivatives of position and velocity to the Terminale motion topics.
-3. **Intermediate** - Construct a bank shot by axial symmetry and derive the reflected velocity. Compare departures and arrivals using the scalar product.
-4. **Advanced** - Derive the contact quadratic, justify which root is physical and prove the $90^\circ$ rule for an initially stationary target. Use the lycée quadratic toolkit and extend the mechanics work to momentum and kinetic energy conservation during an impact.
-5. **Challenge** - Solve scenario B, move the obstruction across the grazing limit and compare Euler with event-driven predictions. Use a numerical convergence study and an energy balance to explain discrepancies.
-
-Curriculum references for mathematics and physics-chemistry. [Mathematics speciality](https://www.education.gouv.fr/sites/default/files/document/SP8_MENJ_1159506.pdf-232677.pdf#page=455) and [Physics-chemistry speciality](https://www.education.gouv.fr/bo/19/Special8/MENE1921249A.htm).
+1. **Introductory.** Draw the table, place all six pockets, and indicate the cushion contact lines. Find the contact point between balls whose centres are $2R$ apart.
+2. **Introductory.** A ball starts at $0.600\ \mathrm{m/s}$. Calculate its stopping time and distance. Will it reach a pocket entry $1.50\ \mathrm m$ away?
+3. **Intermediate.** Prove the normal exchange using the sum and product of the two normal components. Draw the two outgoing vectors at the first collision in the worked example.
+4. **Intermediate.** Recalculate the minimum launch speed for the worked example without rounding intermediate results. Check why a launch at $1.15\ \mathrm{m/s}$ keeps the cue on the table.
+5. **Advanced.** For the blocked layout, slide $b2$ perpendicular to $CG_1$. Find the offset that makes the approach exactly grazing, then check the result in the simulator.
+6. **Challenge.** Design a shot involving a cushion. Predict the rebound with $e=0.9$, trace the expected potting order, and compare the events with `dt` set to $0.001\ \mathrm s$ and $0.00005\ \mathrm s$. Use the energy balance to interpret the results.
