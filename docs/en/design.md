@@ -69,6 +69,14 @@ Use the exact constructions below for the coordinates. Results in the example ar
 
 Before the first hit, $b2$ is at least $0.773$ from the cue's path. After that hit the cue and $b1$ separate on perpendicular rays. Before the second hit, the cue approaches $b2$ from the left and reaches $2R$ for the first time at $G_2$. The objects' paths are separated horizontally by at least $0.772$, and $b1$ is already potted at the second impact. After the second impact the cue and $b2$ separate on perpendicular rays. Both objects cross their mouth segments without hitting a jaw, and the cue stays within the cushion lines throughout.
 
+## Pocket acceptance angles
+
+Turn on **Acceptance angles** and choose a pocket and an object ball. Draw rays from the ball centre to the two ends of the mouth. For each ray inside that fan, mark where it crosses the mouth. The centre's segment to that crossing must stay at least one ball radius $R$ from each jaw and clear the cushions. A stationary ball needs clearance of $2R$.
+
+For a side pocket of width $w$, let $\alpha$ be the acute angle between the travel direction and the cushion line. If the crossing lies $s$ along the mouth from the jaw on the approach side, the closest pass to that jaw is $s\sin\alpha$. The other jaw is $w-s$ away at the crossing. The conditions $s\sin\alpha\ge R$ and $w-s\ge R$ give $\alpha_{\min}=\arcsin(R/(w-R))$. With $w=128.6$ mm and $R=28.575$ mm, this is about 16.6°. Choose **None** for the object ball to see this limit as a cone.
+
+The overlay samples the mouth fan and checks that the engine's first event is a pot in the selected pocket. Green shows accepted directions and red shows rejected rays. For each accepted direction $\mathbf u$, the ghost centre is $2R$ behind the object ball along $-\mathbf u$. Its arc is green where the cue ball has a clear straight path to that centre and the cut angle is under 90°. The displayed ranges are approximate and the direct-shot check concerns geometry.
+
 ## Impossible configurations and solver reasons
 
 A paper check can prove that a specified route is impossible. To exclude all routes from a layout, the argument must also cover alternative pockets, hit orders and rebounds. These three layouts demonstrate why particular direct constructions fail.
@@ -134,6 +142,7 @@ Claude (Anthropic) coordinated the project and defined the shared interface. Cod
 22. **R22.** The Reviewer approved the signed-angle fix.
 23. **R23.** After owner feedback, the Maker aligned the physics, solver and views with the WPA mouths, reran the examples and verified the presets.
 24. **R24.** Independent review of the geometry is pending.
+25. **R25.** The Maker added the 2D pocket acceptance overlay, ghost-ball reachability and engine consistency tests.
 
 The project records include the exact prompts, reviews and the run log with elapsed time and Codex token counts. [Project records](../../process/index.html)
 

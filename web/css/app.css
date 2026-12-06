@@ -78,6 +78,10 @@ td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .landing-links a { display: block; padding: 14px 16px; color: var(--accent); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; text-decoration: none; }
 .landing-links a:hover { border-color: var(--accent); }
 #verdict span { display: block; }
+.acceptance-controls { padding: 8px 12px 0; font-size: .82rem; }
+#acceptance-options:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; margin-top: 8px; }
+#acceptance-options select { width: 100%; padding: 5px; }
+#acceptance-result { margin: 14px 16px; line-height: 1.45; }
 .view-tabs { display: none; }
 @media (max-width: 650px) {
   .view-tabs { display: flex; gap: 5px; }
