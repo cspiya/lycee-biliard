@@ -283,6 +283,7 @@ nav{display:none}.demo{background:#fff;color:#075639}
   <ul>
     <li>Le moteur avance d’un événement au suivant. Par défaut, <code>dt</code> vaut 0,001 s et règle la tolérance de recherche des racines. Les images sont espacées de 0,01 s.</li>
     <li>Avec le frottement, le moteur résout le contact avec une bille immobile en fonction de la distance parcourue. Pour deux billes mobiles, il isole les racines d’une équation du quatrième degré.</li>
+    <li>Si deux contacts entre billes sont espacés de 1 ns ou moins, la simulation s’arrête au premier contact, l’interface signale les chocs simultanés et le solveur écarte le tir.</li>
   </ul>
   <p class="formula">Avec la séparation initiale <b>r</b> et la vitesse relative constante <b>u</b>, le contact vérifie<br>‖<b>r</b> + τ<b>u</b>‖² = (2<i>R</i>)²<br>‖<b>u</b>‖²τ² + 2(<b>r</b> · <b>u</b>)τ + ‖<b>r</b>‖² − 4<i>R</i>² = 0</p>
   <p>On compare Σ ½<i>mv</i>² juste avant et juste après le choc élastique, à la précision numérique près. Sur un coup entier, on compte les pertes par frottement et lors des rebonds, ainsi que l’énergie ½<i>mv</i>² emportée par chaque bille empochée ou sortie de table, calculée avec la vitesse enregistrée pour cet événement.</p>
@@ -312,7 +313,9 @@ nav{display:none}.demo{background:#fff;color:#075639}
     <p class="card"><strong>Production et relecture</strong> Des agents Codex ont travaillé avec les rôles Maker et Reviewer.</p>
     <p class="card"><strong>R1 et R2</strong> Conception par un Maker, puis tour Maker interrompu après une attente de Codex sur <code>stdin</code>.</p>
     <p class="card"><strong>R3</strong> Quatre Makers en parallèle sur des arbres de travail Git distincts. Moteur, interface, documentation et diapositives.</p>
-    <p class="card"><strong>R4 et R5</strong> Six corrections demandées par le Reviewer, puis deux Makers en parallèle. D’autres tours de relecture suivront.</p>
+    <p class="card"><strong>R4 et R5</strong> Six corrections demandées par le Reviewer, puis traitées en parallèle par deux Makers.</p>
+    <p class="card"><strong>R6 à R9</strong> Deux corrections demandées en R6, traitées en R7. Deux autres demandées en R8, traitées en R9.</p>
+    <p class="card"><strong>R10 et R11</strong> Trois corrections demandées en R10, dont une devenue caduque après le renommage du dépôt en <code>lycee-biliard</code> pour préserver la confidentialité. R11 traite les chocs simultanés et actualise l’historique.</p>
     <p class="card"><strong>Totaux à compléter</strong> Durée, jetons Codex et nombre de tours de relecture et de correction.</p>
   </div>
 </section>

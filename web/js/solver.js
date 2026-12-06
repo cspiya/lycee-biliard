@@ -69,7 +69,7 @@ export function solve(state, opts = {}) {
     throw new RangeError('Search steps must be finite and positive');
   }
   const fineAngle = 0.02 * DEG;
-  const stats = { evaluated: 0 };
+  const stats = { evaluated: 0, simultaneous: 0 };
   const candidates = [];
   const failure = reason => ({ success: false, best: null, candidates, reason, stats });
   const cue = state.balls.find(ball => ball.id === 'cue');
@@ -102,6 +102,10 @@ export function solve(state, opts = {}) {
     const { events, final } = simulate(shoot(state, angle, speed), {
       tMax: opts.tMax ?? 20, recordEvery: 0,
     });
+    if (events.at(-1)?.type === 'simultaneous') {
+      stats.simultaneous++;
+      return;
+    }
     const impacts = events.filter(event => event.type === 'ball');
     const first = impacts[0];
     if (!first?.ids.includes('cue') || !first.ids.some(id => objects.some(ball => ball.id === id))) return;

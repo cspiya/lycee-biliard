@@ -137,6 +137,45 @@ test('two moving balls collide at finite-radius contact even with a large dt', (
   near(10 * event.t - acceleration * event.t ** 2, closingDistance);
 });
 
+test('simultaneous contacts stop playback identically for every ball order', () => {
+  const cue = { id: 'cue', x: 0.4, y: 0.635 };
+  const b1 = { id: 'b1', x: 0.8, y: 0.675 };
+  for (const offset of [0, 5e-10]) {
+    const b2 = { id: 'b2', x: 0.8 + offset, y: 0.595 };
+    const run = balls => simulate(shoot(createState(balls), 0, 1));
+    const expected = run([cue, b1, b2]);
+    assert.deepEqual(expected.events, [{ t: expected.final.t, type: 'simultaneous', ids: ['b1', 'b2', 'cue'] }]);
+    near(expected.final.t, 0.369211, 1e-6);
+    assert.equal(expected.frames.at(-1).t, expected.final.t);
+    near(expected.final.balls[0].vx, 1 - acceleration * expected.final.t);
+    assert.equal(expected.final.balls[0].vy, 0);
+    const byId = balls => Object.fromEntries(balls.map(ball => [ball.id, ball]));
+    for (const order of [[cue, b2, b1], [b1, cue, b2], [b1, b2, cue], [b2, cue, b1], [b2, b1, cue]]) {
+      const result = run(order);
+      assert.deepEqual(result.events, expected.events);
+      assert.deepEqual(byId(result.final.balls), byId(expected.final.balls));
+      assert.deepEqual(result.frames.map(frame => [frame.t, byId(frame.balls)]),
+        expected.frames.map(frame => [frame.t, byId(frame.balls)]));
+    }
+  }
+});
+
+test('the solver skips candidates with simultaneous contacts', () => {
+  const dx = 0.4;
+  const diameter = 2 * TABLE.R;
+  // Set the aim-window half-width to twice the bearing to either object,
+  // so a four-division search samples the horizontal shot.
+  const dy = dx * diameter / Math.sqrt(4 * dx ** 2 - diameter ** 2);
+  const state = createState([
+    { id: 'cue', x: 0.4, y: 0.635 },
+    { id: 'b1', x: 0.8, y: 0.635 + dy },
+    { id: 'b2', x: 0.8, y: 0.635 - dy },
+  ]);
+  const solution = solve(state, { angleStep: Math.atan2(dy, dx) + 1e-9 });
+  assert.ok(solution.stats.simultaneous > 0);
+  assert.ok(solution.candidates.every(candidate => candidate.events.at(-1)?.type !== 'simultaneous'));
+});
+
 function doublePotLayout() {
   const b2 = { id: 'b2', x: 2, y: 0.32 };
   const secondGhost = ghostBall(b2, TABLE.pockets[2]);

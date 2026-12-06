@@ -86,7 +86,7 @@ The simulator advances from one physical event to the next and records frames ev
 
 $$(\mathbf w\cdot\mathbf w)t^2+2(\mathbf q\cdot\mathbf w)t+\mathbf q\cdot\mathbf q-4R^2=0.$$
 
-The quadratic is exact for constant relative velocity. With friction and a stationary target, the geometric quadratic can also be solved exactly in travel distance and converted to time using $\ell=v_0t-at^2/2$. With two moving balls and different accelerations, the relative position is quadratic in time until the next event. Squaring the distance produces a fourth-degree equation. The engine searches numerically for the earliest approaching contact within the interval before the next event.
+The quadratic is exact for constant relative velocity. With friction and a stationary target, the geometric quadratic can also be solved exactly in travel distance and converted to time using $\ell=v_0t-at^2/2$. With two moving balls and different accelerations, the relative position is quadratic in time until the next event. Squaring the distance produces a fourth-degree equation. The engine searches numerically for the earliest approaching contact within the interval before the next event. If two or more ball contacts in that interval fall within 1 ns ($10^{-9}$ s) of the earliest, the simulator stops at the first contact before applying any collision impulse. It records a `simultaneous` event with the involved ball IDs in sorted order. Playback reports an unsupported shot, and the solver skips the candidate.
 
 Check total momentum and $E_k=\tfrac12m\sum_i\|\mathbf v_i\|^2$ immediately before and after each ball-ball impact. Friction removes $\mu mg\ell$ on a leg of length $\ell$ and a cushion removes $\tfrac12m(1-e^2)(v_n^-)^2$. For each ball potted or sent off the table, add the kinetic energy $\tfrac12mv^2$ carried away, using the speed recorded in the corresponding event's data. The initial kinetic energy equals the final kinetic energy of active balls plus friction losses, cushion losses and the energy carried away.
 
@@ -104,7 +104,13 @@ Claude (Anthropic) coordinated the project and defined the shared interface. Cod
 2. **R2.** The Maker run was aborted after Codex waited on standard input (`stdin`).
 3. **R3.** Four Makers worked in parallel on the engine, UI, documentation and slides, each in a separate Git worktree. Their changes were merged.
 4. **R4.** The Reviewer requested six changes.
-5. **R5.** Two Makers are applying the fixes in parallel. Further Reviewer rounds will follow.
+5. **R5a and R5b.** Two Makers addressed the R4 fixes in parallel.
+6. **R6.** The Reviewer requested two fixes, covering pocket-mouth capture and the wording of the collision derivation.
+7. **R7.** A Maker fixed both R6 items.
+8. **R8.** The Reviewer requested two fixes, covering shots still in motion at the time limit and energy carried off the table.
+9. **R9.** A Maker fixed both R8 items.
+10. **R10.** The Reviewer requested three changes. The request to change the Pages base became obsolete after the repository was renamed to `lycee-biliard` for privacy.
+11. **R11.** A Maker addressed the two remaining R10 items by detecting and reporting simultaneous impacts and updating the project history and records index.
 
 The project records include the exact prompts, reviews and the run log with elapsed time and Codex token counts. [Project records](../../process/index.html)
 

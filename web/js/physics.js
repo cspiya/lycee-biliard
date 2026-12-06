@@ -15,6 +15,7 @@ export const TABLE = {
 };
 
 const EPS = 1e-9;
+const SIMULTANEOUS_TOLERANCE = 1e-9; // seconds
 const DIAMETER = 2 * R;
 const rails = [
   { axis: 'x', line: R, outward: -1, edge: 0, name: 'left' },
@@ -197,6 +198,15 @@ function resolve(event, t) {
 export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = {}) {
   const final = cloneState(state);
   const { balls } = final;
+  // Keep frame and state arrays in input order. Scan events in a fixed order.
+  const eventOrder = balls.map((_, i) => i).sort((i, j) => {
+    const a = balls[i].id;
+    const b = balls[j].id;
+    if (a === b) return 0;
+    if (a === 'cue') return -1;
+    if (b === 'cue') return 1;
+    return a < b ? -1 : 1;
+  });
   const frames = [];
   const events = [];
   const end = final.t + tMax;
@@ -222,7 +232,7 @@ export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = 
       next = { ...event, priority };
     };
 
-    for (let i = 0; i < balls.length; i++) {
+    for (const i of eventOrder) {
       const ball = balls[i];
       const move = moves[i];
       if (ball.potted || ball.out) continue;
@@ -248,9 +258,14 @@ export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = 
       }
     }
 
-    for (let i = 0; i < balls.length; i++) {
+    // Use the same horizon for every pair so the first pair examined cannot
+    // hide another approaching contact at nearly the same time.
+    const contacts = [];
+    for (let first = 0; first < eventOrder.length; first++) {
+      const i = eventOrder[first];
       if (balls[i].potted || balls[i].out) continue;
-      for (let j = i + 1; j < balls.length; j++) {
+      for (let second = first + 1; second < eventOrder.length; second++) {
+        const j = eventOrder[second];
         if (balls[j].potted || balls[j].out) continue;
         const time = contactTime(balls[i], balls[j], moves[i], moves[j], horizon, deceleration, tolerance);
         if (time <= horizon + EPS) {
@@ -262,11 +277,17 @@ export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = 
           const s2 = Math.max(0, moves[j].speed - deceleration * time);
           if (dx * (s1 * moves[i].x - s2 * moves[j].x)
               + dy * (s1 * moves[i].y - s2 * moves[j].y) > EPS) {
-            select(time, 1, { type: 'ball', ball: balls[i], other: balls[j] });
+            contacts.push({ time, type: 'ball', ball: balls[i], other: balls[j] });
           }
         }
       }
     }
+    contacts.sort((a, b) => a.time - b.time);
+    const firstContact = contacts[0];
+    if (firstContact) select(firstContact.time, 1, firstContact);
+    const simultaneous = next?.type === 'ball'
+      ? contacts.filter(contact => contact.time - firstContact.time <= SIMULTANEOUS_TOLERANCE)
+      : [];
 
     if (!next && !moves.some(move => move.speed)) break;
     if (recording) {
@@ -293,17 +314,23 @@ export function simulate(state, { dt = 0.001, tMax = 20, recordEvery = 0.01 } = 
       ball.vy = remaining * move.y;
     });
     final.t += horizon;
+    if (simultaneous.length > 1) {
+      const ids = [...new Set(simultaneous.flatMap(({ ball, other }) => [ball.id, other.id]))].sort();
+      events.push({ t: final.t, type: 'simultaneous', ids });
+      break;
+    }
     if (next) {
       const event = resolve(next, final.t);
       if (event) events.push(event);
     }
-    balls.forEach((ball, i) => {
-      if (ball === next?.ball || ball === next?.other || !moves[i].speed) return;
+    for (const i of eventOrder) {
+      const ball = balls[i];
+      if (ball === next?.ball || ball === next?.other || !moves[i].speed) continue;
       if (horizon >= moves[i].stop - EPS) {
         ball.vx = ball.vy = 0;
         events.push({ t: final.t, type: 'stop', ids: [ball.id] });
       }
-    });
+    }
     if (recording && start + (sample + 1) * recordEvery <= final.t + EPS) {
       frames.push(frame());
       sample++;

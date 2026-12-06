@@ -143,9 +143,10 @@ function start() {
     const element = byId('verdict');
     const messages = [solverVerdict, verdict].filter(Boolean);
     element.dataset.success = String(messages.some(message => message.success));
-    element.replaceChildren(...messages.map(({ key, evaluated }) => {
+    element.replaceChildren(...messages.map(({ key, evaluated, simultaneous }) => {
       const text = [t(key)];
       if (Number.isFinite(evaluated)) text.push(t('evaluated') + ' · ' + number(evaluated, 0));
+      if (simultaneous > 0) text.push(t('skippedSimultaneous') + ' · ' + number(simultaneous, 0));
       const line = document.createElement('span');
       line.textContent = text.join(' ');
       return line;
@@ -224,7 +225,8 @@ function start() {
     const first = events.find(event => event.type === 'ball');
     const cue = final.balls.find(ball => ball.id === 'cue');
     const potted = id => final.balls.some(ball => ball.id === id && ball.potted);
-    if (cue.potted) verdict = { key: 'scratched' };
+    if (events.at(-1)?.type === 'simultaneous') verdict = { key: 'unsupportedSimultaneous' };
+    else if (cue.potted) verdict = { key: 'scratched' };
     else if (cue.out || !(cue.x >= 0 && cue.x <= L && cue.y >= 0 && cue.y <= W)) verdict = { key: 'cueOffTable' };
     else if (!isAtRest(final)) verdict = { key: 'inconclusive' };
     else if (!first?.ids.includes('cue') || !first.ids.some(id => id === 'b1' || id === 'b2')) {
@@ -302,6 +304,7 @@ function start() {
       } else {
         solverVerdict = { key: 'error' };
       }
+      solverVerdict.simultaneous = result?.stats?.simultaneous;
       shootButton.disabled = false;
       solveButton.disabled = false;
       showVerdict();
