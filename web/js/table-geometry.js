@@ -1,4 +1,7 @@
 export const railDepth = 0.105;
+export const cushionDepth = .033;
+export const pocketColor = '#101814';
+export const pocketSegments = 64;
 
 // The only cloth cutouts inside the nose rectangle are the corner
 // triangles behind the diagonal mouths.
@@ -12,9 +15,9 @@ export function getTableGeometry({ L, W, rails, pockets }) {
   ];
   const cushionSpans = rails.flatMap(({ axis, edge, outward, spans }) =>
     spans.map(([lo, hi]) => ({ axis, edge, outward, lo, hi })));
-  return { clothOutline, cushionSpans };
+  const pocketCircles = pockets.map(({ name, x, y, rc }) => ({ name, x, y, radius: rc }));
+  return { clothOutline, cushionSpans, pocketCircles };
 }
-
 export function pocketOutline({ x, y, mouth: { a, b, outward } }) {
   const tangent = { x: (b.x - a.x) / 2, y: (b.y - a.y) / 2 };
   const back = { x: x + 0.065 * outward.x, y: y + 0.065 * outward.y };

@@ -1,5 +1,5 @@
 import { TABLE } from './physics.js';
-import { getTableGeometry, railDepth } from './table-geometry.js';
+import { cushionDepth, getTableGeometry, pocketColor, railDepth } from './table-geometry.js';
 import { mouthCrossing } from './acceptance.js';
 
 export const ballColors = { cue: '#f7f4e9', b1: '#f8ca43', b2: '#eb514b' };
@@ -21,8 +21,8 @@ export function createTopView(canvas, { onMove, canDrag }) {
       tableGeometry = getTableGeometry(table);
       canvas.style.aspectRatio = `${table.L + 2 * railDepth} / ${table.W + 2 * railDepth}`;
     }
-    const { L, W, R, pockets } = table;
-    const { clothOutline, cushionSpans } = tableGeometry;
+    const { L, W, R } = table;
+    const { clothOutline, cushionSpans, pocketCircles } = tableGeometry;
     const outerLength = L + 2 * railDepth;
     const outerWidth = W + 2 * railDepth;
     const { width, height } = canvas.getBoundingClientRect();
@@ -53,14 +53,13 @@ export function createTopView(canvas, { onMove, canDrag }) {
     cloth.addColorStop(1, '#248c65');
     polygon(clothOutline, cloth);
     for (const { axis, edge, outward, lo, hi } of cushionSpans) {
-      const depth = .033;
-      const start = edge + Math.min(0, outward * depth);
+      const start = edge + Math.min(0, outward * cushionDepth);
       ctx.fillStyle = '#133e31';
-      if (axis === 'x') ctx.fillRect(start, lo, depth, hi - lo);
-      else ctx.fillRect(lo, start, hi - lo, depth);
+      if (axis === 'x') ctx.fillRect(start, lo, cushionDepth, hi - lo);
+      else ctx.fillRect(lo, start, hi - lo, cushionDepth);
     }
-    for (const pocket of pockets) circle(pocket, pocket.rc, '#101814');
     if (frame.acceptance) drawAcceptance(frame.acceptance);
+    for (const pocket of pocketCircles) circle(pocket, pocket.radius, pocketColor);
     if (frame.aim) {
       const { from, to, ghost } = frame.aim;
       ctx.setLineDash([.036, .025]);

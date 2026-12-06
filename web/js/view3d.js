@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { TABLE } from './physics.js';
-import { getTableGeometry, railDepth } from './table-geometry.js';
+import { TABLE } from './tables.js';
+import { cushionDepth, getTableGeometry, pocketColor, pocketSegments, railDepth } from './table-geometry.js';
 import { ballColors } from './view2d.js';
 import { pocketDropPosition, pocketRestingSlots } from './pocket-replay.js';
 
-export function createPerspectiveView(container, table = TABLE) {
+export function createPerspectiveView(container, table = TABLE, { canvas, context, interactive = true } = {}) {
   const { L, W, R, pockets, noseHeight } = table;
-  const { clothOutline, cushionSpans } = getTableGeometry(table);
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const { clothOutline, cushionSpans, pocketCircles } = getTableGeometry(table);
+  const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -17,6 +17,7 @@ export function createPerspectiveView(container, table = TABLE) {
   scene.background = new THREE.Color('#111e18');
   const camera = new THREE.PerspectiveCamera(38, 1, .015, 30);
   const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enabled = interactive;
   controls.minDistance = .055;
   controls.maxDistance = 8;
   controls.maxPolarAngle = Math.PI * .49;
@@ -35,7 +36,7 @@ export function createPerspectiveView(container, table = TABLE) {
   const wood = new THREE.MeshStandardMaterial({ color: '#63462f', roughness: .62 });
   const rubber = new THREE.MeshStandardMaterial({ color: '#164f3b', roughness: .9 });
   const cloth = new THREE.MeshStandardMaterial({ color: '#21855f', roughness: 1 });
-  const leather = new THREE.MeshStandardMaterial({ color: '#201a17', roughness: .92 });
+  const pocketDark = new THREE.MeshBasicMaterial({ color: pocketColor });
   const worldX = x => x - L / 2;
   const worldZ = y => W / 2 - y;
 
@@ -65,6 +66,7 @@ export function createPerspectiveView(container, table = TABLE) {
   }
 
   const wellFloor = -.09;
+  const railTop = .05;
   box(L + 2 * railDepth, .075, W + 2 * railDepth, wood, L / 2, wellFloor - .0395, W / 2, false);
   surface(clothOutline, wood, wellFloor, -.012 - wellFloor);
   surface(clothOutline, cloth, -.012, .012);
@@ -72,65 +74,45 @@ export function createPerspectiveView(container, table = TABLE) {
     const middle = (lo + hi) / 2;
     const length = hi - lo;
     const nose = noseHeight;
-    const rubberDepth = .033;
-    const woodDepth = railDepth - rubberDepth;
-    const rubberCentre = edge + outward * rubberDepth / 2;
-    const woodCentre = edge + outward * (rubberDepth + woodDepth / 2);
+    const woodDepth = railDepth - cushionDepth;
+    const rubberCentre = edge + outward * cushionDepth / 2;
+    const woodCentre = edge + outward * (cushionDepth + woodDepth / 2);
     if (axis === 'x') {
-      box(woodDepth, .095, length, wood, woodCentre, .0025, middle);
-      box(rubberDepth, nose + .045, length, rubber, rubberCentre, (nose - .045) / 2, middle);
+      box(woodDepth, .095, length, wood, woodCentre, railTop - .095 / 2, middle);
+      box(cushionDepth, nose + .045, length, rubber, rubberCentre, (nose - .045) / 2, middle);
     } else {
-      box(length, .095, woodDepth, wood, middle, .0025, woodCentre);
-      box(length, nose + .045, rubberDepth, rubber, middle, (nose - .045) / 2, rubberCentre);
+      box(length, .095, woodDepth, wood, middle, railTop - .095 / 2, woodCentre);
+      box(length, nose + .045, cushionDepth, rubber, middle, (nose - .045) / 2, rubberCentre);
     }
   }
-  const wells = new Map();
-  for (const { name, mouth } of pockets) {
-    const { a, b, midpoint, outward } = mouth;
-    const slots = pocketRestingSlots(mouth, R);
-    const back = slots[0];
-    const radius = mouth.width / 2;
-    const tangent = { x: (a.x - b.x) / mouth.width, y: (a.y - b.y) / mouth.width };
-    const arc = (thickness = 0) => {
-      const width = radius + thickness;
-      const cap = Array.from({ length: 25 }, (_, i) => {
-        const angle = i * Math.PI / 24;
-        const across = width * Math.cos(angle);
-        const along = width * Math.sin(angle);
-        return {
-          x: back.x + tangent.x * across + outward.x * along,
-          y: back.y + tangent.y * across + outward.y * along,
-        };
-      });
-      return [
-        { x: midpoint.x + tangent.x * width, y: midpoint.y + tangent.y * width },
-        ...cap,
-        { x: midpoint.x - tangent.x * width, y: midpoint.y - tangent.y * width },
-      ];
-    };
-    const lining = arc();
-    surface(lining, leather, wellFloor);
-    surface([...arc(.008), ...lining.slice().reverse()], leather, wellFloor, noseHeight - wellFloor);
-    // Round the top of the liner and cap the two cushion ends with facings.
-    const rim = new THREE.CurvePath();
-    for (let i = 1; i < lining.length; i++) {
-      const start = lining[i - 1];
-      const end = lining[i];
-      rim.add(new THREE.LineCurve3(new THREE.Vector3(start.x, -start.y, 0),
-        new THREE.Vector3(end.x, -end.y, 0)));
+  // The dark opening sits on the pocket surround at rail height. Drawing
+  // the whole circle here keeps the cloth and jaw ends from covering it.
+  const cornerInset = clothOutline[0].x;
+  for (const { x, y, radius } of pocketCircles) {
+    const edge = y < W / 2 ? 0 : W;
+    const inwardY = edge === 0 ? 1 : -1;
+    if (x === 0 || x === L) {
+      const inwardX = x === 0 ? 1 : -1;
+      const corner = [
+        [-railDepth, -railDepth], [cornerInset, -railDepth], [cornerInset, 0],
+        [0, cornerInset], [-railDepth, cornerInset],
+      ].map(([u, v]) => ({ x: x + u * inwardX, y: edge + v * inwardY }));
+      surface(corner, wood, wellFloor, railTop - wellFloor - .001);
+    } else {
+      const backingDepth = railDepth - cushionDepth;
+      const backingHeight = railTop - wellFloor - .001;
+      box(2 * radius, backingHeight, backingDepth, wood, x, wellFloor + backingHeight / 2,
+        edge - inwardY * (cushionDepth + backingDepth / 2));
     }
-    const piping = mesh(new THREE.TubeGeometry(rim, 48, .005, 8, false), leather, 0, noseHeight, 0);
-    piping.rotation.x = Math.PI / 2;
-    for (const [tip, other] of [[a, b], [b, a]]) {
-      const facing = .01;
-      const x = tip.x + facing * (tip.x - other.x) / mouth.width;
-      const y = tip.y + facing * (tip.y - other.y) / mouth.width;
-      const height = noseHeight + .045;
-      mesh(new THREE.CapsuleGeometry(facing, height - 2 * facing, 5, 12),
-        rubber, x, (noseHeight - .045) / 2, y);
-    }
-    wells.set(name, slots);
+    const height = railTop - wellFloor;
+    const surround = new THREE.CylinderGeometry(radius + .003, radius + .003, height, pocketSegments);
+    mesh(surround, wood, x, wellFloor + height / 2, y);
+    const opening = mesh(new THREE.CircleGeometry(radius, pocketSegments),
+      pocketDark, x, railTop + .0005, y, false);
+    opening.rotation.x = -Math.PI / 2;
   }
+
+  const wells = new Map(pockets.map(({ name, mouth }) => [name, pocketRestingSlots(mouth, R)]));
 
   const sphere = new THREE.SphereGeometry(R, 32, 20);
   const balls = Object.fromEntries(Object.entries(ballColors).map(([id, color]) => [
@@ -175,7 +157,7 @@ export function createPerspectiveView(container, table = TABLE) {
       const fit = Math.max(1, 1.45 / camera.aspect) * (L + 2 * railDepth) / (TABLE.L + 2 * railDepth);
       if (name === 'top') camera.position.set(0, 3.1 * fit, .001);
       else if (name === 'side') camera.position.set(0, .98 * fit, 3.2 * fit);
-      else camera.position.set(2.36 * fit, 2.05 * fit, 2.48 * fit);
+      else camera.position.set(1.25 * fit, 3.05 * fit, 1.95 * fit);
     }
     controls.update();
     render();
@@ -199,7 +181,7 @@ export function createPerspectiveView(container, table = TABLE) {
   function dispose() {
     observer.disconnect();
     controls.dispose();
-    const resources = new Set([wood, rubber, cloth, leather]);
+    const resources = new Set([wood, rubber, cloth, pocketDark]);
     scene.traverse(object => {
       if (object.geometry) resources.add(object.geometry);
       if (object.material) resources.add(object.material);

@@ -7,11 +7,14 @@
   <title>Lycee Billard</title>
   <link rel="stylesheet" href="assets/landing.css">
   <link rel="stylesheet" href="assets/prose.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+  </script>
   <script type="module" src="assets/landing.js"></script>
 </head>
 <body>
   <header class="wrap masthead">
-    <a class="brand" href="./" data-local-link="./"><span class="brand-mark" aria-hidden="true"></span>Lycee Billard</a>
+    <a class="brand" href="./" data-local-link="./">Lycee Billard</a>
     <div class="language" role="group" data-language-group aria-label="Langue">
       <button type="button" data-language="fr" aria-pressed="true" aria-label="Français" lang="fr">FR</button>
       <button type="button" data-language="en" aria-pressed="false" aria-label="English" lang="en">EN</button>
@@ -30,52 +33,7 @@
         </div>
       </div>
       <div class="hero-visual" aria-hidden="true">
-        <svg viewBox="0 0 720 480" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="felt" x2=".8" y2="1">
-              <stop stop-color="#268663"/><stop offset="1" stop-color="#124632"/>
-            </linearGradient>
-            <linearGradient id="oak" x2=".8" y2="1">
-              <stop stop-color="#ac7951"/><stop offset="1" stop-color="#5d3927"/>
-            </linearGradient>
-            <linearGradient id="apron" x2="0" y2="1">
-              <stop stop-color="#51321f"/><stop offset=".42" stop-color="#301f17"/><stop offset="1" stop-color="#1b1510"/>
-            </linearGradient>
-            <radialGradient id="ivory" cx=".32" cy=".25" r=".76">
-              <stop stop-color="#fffef5"/><stop offset=".62" stop-color="#e5dfca"/><stop offset="1" stop-color="#888272"/>
-            </radialGradient>
-            <radialGradient id="gold" cx=".32" cy=".25" r=".76">
-              <stop stop-color="#fff49d"/><stop offset=".62" stop-color="#f4c242"/><stop offset="1" stop-color="#9e5a17"/>
-            </radialGradient>
-            <radialGradient id="red" cx=".32" cy=".25" r=".76">
-              <stop stop-color="#ffb18d"/><stop offset=".62" stop-color="#dd5642"/><stop offset="1" stop-color="#792717"/>
-            </radialGradient>
-            <filter id="soft-shadow" x="-.35" y="-.7" width="1.7" height="2.4"><feGaussianBlur stdDeviation="19"/></filter>
-          </defs>
-          <path d="M224 112 659 216 514 395 63 277Z" fill="#020805" opacity=".8" filter="url(#soft-shadow)" transform="translate(0 21)"/>
-          <g stroke-linejoin="round">
-            <path d="M59 251 511 355 664 182V221L513 393 59 288Z" fill="url(#apron)" stroke="#191614" stroke-width="3"/>
-            <path d="M72 274 513 376 652 217" fill="none" stroke="#9b6941" stroke-opacity=".42" stroke-width="2"/>
-            <path d="M59 251 217 79 664 182 511 355Z" fill="url(#oak)" stroke="#c19162" stroke-width="2"/>
-            <g transform="matrix(1 .23 -.78 .85 226 96)">
-              <rect width="416" height="174" rx="7" fill="url(#felt)" stroke="#173929" stroke-width="9"/>
-              <path d="M12 10H194M222 10H404M12 164H194M222 164H404M10 19V155M406 19V155" fill="none" stroke="#389175" stroke-width="5"/>
-              <g fill="#09110e" stroke="#422c1f" stroke-width="3">
-                <circle cx="3" cy="3" r="12"/><circle cx="208" cy="2" r="11"/><circle cx="413" cy="3" r="12"/>
-                <circle cx="3" cy="171" r="12"/><circle cx="208" cy="172" r="11"/><circle cx="413" cy="171" r="12"/>
-              </g>
-              <g fill="#dfb991">
-                <path d="M100 -12l4 3-4 3-4-3zm214 0 4 3-4 3-4-3zM100 181l4 3-4 3-4-3zm214 0 4 3-4 3-4-3z"/>
-              </g>
-            </g>
-            <g fill="#06271b" opacity=".7">
-              <ellipse cx="258" cy="228" rx="13" ry="5"/><ellipse cx="375" cy="243" rx="13" ry="5"/><ellipse cx="459" cy="201" rx="13" ry="5"/>
-            </g>
-            <circle cx="254" cy="219" r="10" fill="url(#ivory)"/>
-            <circle cx="371" cy="234" r="10" fill="url(#gold)"/>
-            <circle cx="455" cy="192" r="10" fill="url(#red)"/>
-          </g>
-        </svg>
+        <svg class="hero-fallback" preserveAspectRatio="xMidYMid meet"></svg>
         <div class="hero-render"></div>
       </div>
     </section>

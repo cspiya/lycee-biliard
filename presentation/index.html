@@ -69,21 +69,7 @@ nav{display:none}.demo{background:#fff;color:#075639}
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
-    <!-- Table coordinates in mm, with SVG y measured down from the top cushion nose.
-         The circular wells meet the cushion tips at each nominal mouth width. -->
-    <g id="pool-table">
-      <rect x="-105" y="-105" width="2750" height="1480" rx="48" fill="#624631"/>
-      <rect width="2540" height="1270" class="table-cloth"/>
-      <path class="cushion" d="M81.953676 0V-60H1205.7V0Z M1334.3 0V-60H2458.046324V0Z
-        M81.953676 1270V1330H1205.7V1270Z M1334.3 1270V1330H2458.046324V1270Z
-        M0 81.953676H-60V1188.046324H0Z M2540 81.953676H2600V1188.046324H2540Z"/>
-      <circle class="pocket" cx="0" cy="0" r="81.953676"/>
-      <circle class="pocket" cx="1270" cy="-14.2875" r="65.868222"/>
-      <circle class="pocket" cx="2540" cy="0" r="81.953676"/>
-      <circle class="pocket" cx="0" cy="1270" r="81.953676"/>
-      <circle class="pocket" cx="1270" cy="1284.2875" r="65.868222"/>
-      <circle class="pocket" cx="2540" cy="1270" r="81.953676"/>
-    </g>
+    <g id="pool-table"></g>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--mint)"/></marker>
     <marker id="arrow-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--gold)"/></marker>
     <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--blue)"/></marker>
@@ -230,8 +216,8 @@ nav{display:none}.demo{background:#fff;color:#075639}
       <p class="note" data-en-html="α is the angle between the incoming velocity and &lt;b&gt;n&lt;/b&gt;. The formula assumes the object ball is stationary and cos α &amp;gt; 0.">α est l'angle entre la vitesse entrante et <b>n</b>. La formule suppose une bille objet immobile et cos α &gt; 0.</p>
     </div>
     <svg viewBox="0 0 385 190" preserveAspectRatio="xMidYMid meet" role="img" aria-label="La blanche vise G, centre de la bille fantôme tangente à B sur la ligne prolongée de la poche P" data-en-label="The cue ball aims at G, the ghost ball centre, tangent to B along the line to pocket P">
-      <path class="cushion" d="M319 18H349V44.996H319Z M319 135.004H349V172H319Z"/>
-      <circle class="pocket" cx="329" cy="90" r="46.102"/>
+      <path id="ghost-jaws" class="cushion"/>
+      <circle id="ghost-pocket" class="pocket"/>
       <circle class="cue" cx="42" cy="147" r="20"/><circle class="ghost" cx="137" cy="90" r="20"/><circle class="b1" cx="177" cy="90" r="20"/>
       <path class="track" d="M64 133.8L136 90"/><path class="track gold" d="M199 90H319"/>
       <path d="M137 90H188M137 90L185 61" stroke="var(--muted)" fill="none" stroke-dasharray="3 3"/>
@@ -381,6 +367,23 @@ nav{display:none}.demo{background:#fff;color:#075639}
 </nav>
 <script type="module">
   import { applyLanguage, bindLanguage } from '../assets/lang.js';
+  import { getTableGeometry } from '../web/js/table-geometry.js';
+  import { drawTableSvg } from '../web/js/table-svg.js';
+  import { TABLE } from '../web/js/tables.js';
+
+  drawTableSvg(document.querySelector('#pool-table'), TABLE);
+  // Rotate the bottom side pocket to face left. A ball radius is 20 SVG units.
+  const mouthX = 319;
+  const middleY = 90;
+  const scale = 20 / TABLE.R;
+  const side = getTableGeometry(TABLE).pocketCircles.find(({ name }) => name === 'bottom-middle');
+  const pocket = document.querySelector('#ghost-pocket');
+  pocket.setAttribute('cx', mouthX - side.y * scale);
+  pocket.setAttribute('cy', middleY + (side.x - TABLE.L / 2) * scale);
+  pocket.setAttribute('r', side.radius * scale);
+  const halfMouth = TABLE.sideMouth * scale / 2;
+  document.querySelector('#ghost-jaws').setAttribute('d',
+    `M319 18H349V${middleY - halfMouth}H319Z M319 ${middleY + halfMouth}H349V172H319Z`);
 
   const translations = [...document.querySelectorAll('[data-en-html], [data-en-label]')].map(element => {
     const isLabel = element.hasAttribute('data-en-label');
