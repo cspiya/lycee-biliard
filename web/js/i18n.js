@@ -92,7 +92,7 @@ const fr = {
   top: 'Vue de dessus', three: 'Vue en perspective',
   drag: 'Faites glisser les billes en 2D pour modifier leur position de départ. Sur mobile, balayez à côté de la vue 2D ou sur son titre pour faire défiler la page.',
   canvas2d: 'Table de billard vue de dessus', canvas3d: 'Table de billard en trois dimensions',
-  camera: 'Caméra', cameraTop: 'Dessus', cameraSide: 'Côté', cameraCue: 'Bille blanche',
+  camera: 'Caméra', cameraTop: 'Dessus', cameraSide: 'Côté', cameraCue: 'Blanche',
   tableType: 'Type de table',
   settings: 'Réglages du tir', solvable: 'Placement avec un coup réussi',
   random: 'Placement aléatoire',

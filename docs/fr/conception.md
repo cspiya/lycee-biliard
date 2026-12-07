@@ -8,6 +8,8 @@ Ce simulateur de billard à six poches s'adresse aux élèves de terminale qui s
 
 La barre d’outils fixe regroupe le tir, la lecture, la réinitialisation, le placement aléatoire, le solveur et un raccourci vers l’expérience de Monte-Carlo. Réglez l’angle et la vitesse juste à côté. Les onglets Table, Physique, Positions et Affichage regroupent les autres réglages.
 
+Dans la vue 3D, activez **Blanche** pour suivre la bille pendant la lecture ou en déplaçant le curseur. La caméra suit la visée lorsque la bille est immobile. Si la blanche est empochée, la caméra reste en place et regarde dans la poche. Faites glisser la vue 3D ou choisissez un autre préréglage pour désactiver le suivi.
+
 ### Positions initiales au millimètre
 
 Saisissez les coordonnées x et y du centre de chaque bille en mètres, au millimètre près. En 2D, l’origine est au coin inférieur gauche de la surface de jeu. L’axe x suit la grande bande vers la droite et l’axe y monte. Les champs se mettent à jour après un glisser-déposer, un placement aléatoire, le choix d’un préréglage ou un changement de table. Le centre doit rester à au moins un rayon de chaque bord. La bille doit dégager les poches et les autres billes. La dernière position valide est conservée si la saisie est refusée. Les placements avec des contacts exacts affichent les décimales nécessaires pour les conserver.

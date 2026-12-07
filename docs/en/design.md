@@ -8,6 +8,8 @@ This six-pocket billiards simulation is designed for French Terminale mathematic
 
 The sticky toolbar groups shooting, playback, reset, random placement, the solver and a shortcut to the Monte Carlo experiment. Use the adjacent angle and speed sliders to set up a shot. The Table, Physics, Positions and Display tabs hold the remaining settings.
 
+In the 3D view, toggle **Cue ball** to follow it during playback or while scrubbing. The camera looks along the shot aim when the ball is at rest and holds its position facing the pocket when the ball is potted. Drag the 3D view or select another preset to switch follow off.
+
 ### Exact starting positions
 
 Enter each ball centre as x and y in metres, to the nearest millimetre. In the 2D view, the origin is the bottom-left corner of the playing surface. The x-axis runs to the right along the long side and y points up. Dragging, random placement, presets and table changes refresh the fields. The centre must stay at least one radius from each edge, clear the full pocket cutouts and avoid overlapping another ball. The last valid position stays in use if an entry fails. Presets with exact contacts show the extra decimal places needed to preserve those contacts.

@@ -1,0 +1,2261 @@
+warning: Untrusted project-local configuration is disabled. Run `codex exec --trust` to allow project configuration and MCP servers for this and future chats in the project, including MCP commands outside the sandbox. Explicitly untrusted projects must have their trust setting updated first.
+Reading additional input from stdin...
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.174.0
+--------
+workdir: /home/user/lycee-biliard
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a2518e-ec3e-7242-8f3f-3899532568e9
+--------
+user
+ROLE: MAKER (round R54). Owner request for the 3D view (web/js/view3d.js, ui.js, i18n.js, CSS): the "Cue ball / Blanche" camera preset must become a TOGGLE (on/off switch, visually showing its state, FR/EN, aria-pressed). When ON, the camera follows the cue ball continuously during playback and scrubbing: it is placed behind and slightly above the cue ball (e.g. 0.35 m behind along the motion direction, 0.15 m above the cloth, configurable constants scaled by table size), looks in the cue ball's current direction of motion (towards a point ahead of the ball), and moves with it, with smooth damping so direction changes at collisions and cushions are not jerky. When the cue ball is at rest (before the shot or after stopping) use the aim direction (current shot angle) as the look direction; when the cue ball is potted, stay at the last position looking into the pocket. While the toggle is ON, OrbitControls user rotation is disabled (or turning it on overrides them), and choosing another camera preset or dragging the view turns the toggle OFF. Works on mobile (touch) and in the stacked mobile layout. Put the camera pose computation in a pure function (e.g. followCameraPose(ballState, velocity, aimAngle, table)) with node tests (behind the ball opposite to velocity, looks along velocity, uses aim angle at rest, smoothing converges). Update the docs UI description briefly and the project history (R54). Run node --test until green. No em-dashes or en-dashes. Do not commit. Do not edit process/ except process/index.html.
+warning: Codex could not find bubblewrap on PATH. Install bubblewrap with your OS package manager. See the sandbox prerequisites: https://developers.openai.com/codex/concepts/sandboxing#prerequisites. Codex will use the bundled bubblewrap in the meantime.
+codex
+I’ll trace how the 3D view gets playback and scrub state, then wire up the follow toggle and verify it with the Node suite.
+exec
+/bin/bash -lc "rg --files | rg 'AGENTS|view3d|ui\\.js|i18n|css|README|history|process/index|test' ; git status --short" in /home/user/lycee-biliard
+ succeeded in 0ms:
+docs/guide.css
+tests/view2d.test.mjs
+tests/layout.test.mjs
+tests/tables.test.mjs
+tests/solver-families.test.mjs
+tests/worked-examples.test.mjs
+tests/engine.test.mjs
+tests/acceptance.test.mjs
+tests/ui-replay.test.mjs
+tests/montecarlo.test.mjs
+tests/table-svg.test.mjs
+tests/replay.test.mjs
+tests/pocket-replay.test.mjs
+tests/montecarlo-charts.test.mjs
+README.md
+assets/landing.css
+assets/prose.css
+web/js/view3d.js
+web/js/ui.js
+web/js/i18n.js
+web/js/probability-ui.js
+web/css/app.css
+process/index.html
+?? process/logs/R54-maker.log
+?? process/prompts/R54-maker.md
+
+exec
+/bin/bash -lc "cat web/js/view3d.js
+rg -n 'cue|camera|view3d|render' web/js/ui.js web/js/i18n.js web/index.html web/css/app.css | tail -100
+rg -n 'R53|Blanche|Cue ball|caméra' docs process/index.html README.md | cut -c1-240 | head -45
+ls -a" in /home/user/lycee-biliard
+ succeeded in 0ms:
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TABLE } from './tables.js';
+import { pocketColor, pocketLinerColor, railDepth } from './table-geometry.js';
+import { getTableGeometry3D } from './table-geometry3d.js';
+import { ballColors } from './view2d.js';
+import { visiblePocketDrop } from './pocket-replay.js';
+
+export function createPerspectiveView(container, table = TABLE, { canvas, context, interactive = true } = {}) {
+  const { L, W, R } = table;
+  const { solids, wells } = getTableGeometry3D(table);
+  const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true });
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  container.append(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#111e18');
+  const camera = new THREE.PerspectiveCamera(38, 1, .015, 30);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enabled = interactive;
+  if (!interactive) renderer.domElement.style.touchAction = '';
+  controls.touches.ONE = THREE.TOUCH.ROTATE;
+  controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
+  controls.minDistance = .055;
+  controls.maxDistance = 8;
+  controls.maxPolarAngle = Math.PI * .49;
+  controls.addEventListener('change', render);
+
+  scene.add(new THREE.HemisphereLight('#fff5e3', '#537667', 2.2));
+  const lamp = new THREE.DirectionalLight('#fff5dd', 2.4);
+  lamp.position.set(-2, 4, 1);
+  lamp.castShadow = true;
+  lamp.shadow.mapSize.set(1024, 1024);
+  lamp.shadow.normalBias = .006;
+  for (const side of ['left', 'bottom']) lamp.shadow.camera[side] = -2;
+  for (const side of ['right', 'top']) lamp.shadow.camera[side] = 2;
+  scene.add(lamp);
+
+  const wood = new THREE.MeshStandardMaterial({ color: '#63462f', roughness: .62 });
+  const rubber = new THREE.MeshStandardMaterial({ color: '#164f3b', roughness: .9 });
+  const cloth = new THREE.MeshStandardMaterial({ color: '#21855f', roughness: 1 });
+  const pocket = new THREE.MeshStandardMaterial({ color: pocketColor, roughness: 1 });
+  const liner = new THREE.MeshStandardMaterial({ color: pocketLinerColor, roughness: .8 });
+  const materials = { wood, rubber, cloth, pocket, liner };
+  const worldX = x => x - L / 2;
+  const worldZ = y => W / 2 - y;
+
+  function mesh(geometry, material, x, height, y, cast = true) {
+    const object = new THREE.Mesh(geometry, material);
+    object.position.set(worldX(x), height, worldZ(y));
+    object.castShadow = cast;
+    object.receiveShadow = true;
+    scene.add(object);
+    return object;
+  }
+
+  function traceOutline(path, [first, ...rest]) {
+    path.moveTo(first.x, first.y);
+    for (const { x, y } of rest) path.lineTo(x, y);
+    path.closePath();
+    return path;
+  }
+
+  for (const { outline, hole, bottom, top, material } of solids) {
+    const shape = traceOutline(new THREE.Shape(), outline);
+    if (hole) shape.holes.push(traceOutline(new THREE.Path(), hole));
+    const geometry = new THREE.ExtrudeGeometry(shape, { depth: top - bottom, bevelEnabled: false });
+    const object = mesh(geometry, materials[material], 0, bottom, 0, material !== 'pocket');
+    object.rotation.x = -Math.PI / 2;
+  }
+
+  const sphere = new THREE.SphereGeometry(R, 32, 20);
+  const balls = Object.fromEntries(Object.entries(ballColors).map(([id, color]) => [
+    id, mesh(sphere, new THREE.MeshStandardMaterial({ color, roughness: .26 }), 0, R, 0)
+  ]));
+  let frame;
+
+  function render() {
+    renderer.render(scene, camera);
+  }
+
+  function draw(next) {
+    frame = next;
+    for (const ball of frame.balls) {
+      const object = balls[ball.id];
+      const drop = frame.drops?.get(ball.id);
+      const well = drop && wells.get(drop.pocket);
+      object.visible = !ball.out && !ball.potted;
+      if (well) {
+        const position = visiblePocketDrop(drop, well, frame.playbackTime, R);
+        object.visible = Boolean(position);
+        if (position) object.position.set(worldX(position.x), position.height, worldZ(position.y));
+      } else {
+        object.position.set(worldX(ball.x), R, worldZ(ball.y));
+      }
+    }
+    render();
+  }
+
+  function preset(name) {
+    const cue = frame?.balls.find(ball => ball.id === 'cue' && !ball.potted && !ball.out);
+    if (name === 'cue' && cue) {
+      const angle = frame.angle;
+      const dx = Math.cos(angle);
+      const dz = -Math.sin(angle);
+      const x = worldX(cue.x);
+      const z = worldZ(cue.y);
+      controls.target.set(x + .42 * dx, R, z + .42 * dz);
+      camera.position.set(x - .29 * dx, .17, z - .29 * dz);
+    } else {
+      controls.target.set(0, 0, 0);
+      const fit = Math.max(1, 1.45 / camera.aspect) * (L + 2 * railDepth) / (TABLE.L + 2 * railDepth);
+      if (name === 'top') camera.position.set(0, 3.1 * fit, .001);
+      else if (name === 'side') camera.position.set(0, .98 * fit, 3.2 * fit);
+      else camera.position.set(1.25 * fit, 3.05 * fit, 1.95 * fit);
+    }
+    controls.update();
+    render();
+  }
+
+  function resize({ width, height }) {
+    if (!width || !height) return;
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    if (renderer.getPixelRatio() !== pixelRatio) renderer.setPixelRatio(pixelRatio);
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    render();
+  }
+
+  const observer = new ResizeObserver(([entry]) => resize(entry.contentRect));
+  observer.observe(container);
+  resize(container.getBoundingClientRect());
+  preset('perspective');
+  function dispose() {
+    observer.disconnect();
+    controls.dispose();
+    const resources = new Set(Object.values(materials));
+    scene.traverse(object => {
+      if (object.geometry) resources.add(object.geometry);
+      if (object.material) resources.add(object.material);
+    });
+    for (const resource of resources) resource.dispose();
+    lamp.shadow.dispose();
+    renderer.dispose();
+    renderer.forceContextLoss();
+    renderer.domElement.remove();
+  }
+
+  return { draw, preset, dispose };
+}
+web/css/app.css:43:.camera { padding: 8px 0; gap: 5px; flex-wrap: wrap; }
+web/css/app.css:44:.camera button { padding: 5px 7px; }
+web/index.html:163:            <div class="coordinate-row" role="group" data-i18n-aria="cue" aria-label="Blanche">
+web/index.html:164:              <span data-i18n="cue">Blanche</span>
+web/index.html:165:              <label>x <input type="number" step="0.001" inputmode="decimal" data-ball="cue" data-axis="x" aria-describedby="cue-coordinate-error"></label>
+web/index.html:166:              <label>y <input type="number" step="0.001" inputmode="decimal" data-ball="cue" data-axis="y" aria-describedby="cue-coordinate-error"></label>
+web/index.html:168:            <p class="coordinate-error" id="cue-coordinate-error" role="status" hidden></p>
+web/index.html:189:            <div class="view-footer camera" role="group" data-i18n-aria="camera" aria-label="Caméra">
+web/index.html:190:              <button type="button" data-camera="top" data-i18n="cameraTop">Dessus</button>
+web/index.html:191:              <button type="button" data-camera="side" data-i18n="cameraSide">Côté</button>
+web/index.html:192:              <button type="button" data-camera="cue" data-i18n="cameraCue">Bille blanche</button>
+web/js/i18n.js:95:  camera: 'Caméra', cameraTop: 'Dessus', cameraSide: 'Côté', cameraCue: 'Bille blanche',
+web/js/i18n.js:110:  cue: 'Blanche', b1: 'Jaune', b2: 'Rouge',
+web/js/i18n.js:117:  cueOffTable: 'Faute. La bille blanche a quitté la table.',
+web/js/i18n.js:227:  goal: 'The first ball collision must be between the cue ball and an object ball. Cushion rebounds are allowed. Pot the yellow and red balls and keep the cue ball on the table.',
+web/js/i18n.js:231:  camera: 'Camera', cameraTop: 'Top', cameraSide: 'Side', cameraCue: 'Cue ball',
+web/js/i18n.js:240:  directShot: 'Direct shot from the cue ball?', yes: 'Yes', no: 'No',
+web/js/i18n.js:246:  cue: 'Cue ball', b1: 'Yellow', b2: 'Red',
+web/js/i18n.js:251:  won: 'Successful shot. Both object balls were potted and the cue ball stayed in play.',
+web/js/i18n.js:252:  scratched: 'Foul. The cue ball was potted.',
+web/js/i18n.js:253:  cueOffTable: 'Foul. The cue ball left the table.',
+web/js/i18n.js:258:  firstContact: 'Foul. The first ball collision must be between the cue ball and an object ball.',
+web/js/ui.js:80:  const cameraButtons = [...document.querySelectorAll('[data-camera]')];
+web/js/ui.js:102:  const kinematicsRows = new Map(['cue', 'b1', 'b2'].map(id => {
+web/js/ui.js:113:  for (const button of cameraButtons) {
+web/js/ui.js:115:    button.addEventListener('click', () => perspective?.preset(button.dataset.camera));
+web/js/ui.js:122:  import('./view3d.js').then(module => {
+web/js/ui.js:126:    for (const button of cameraButtons) button.disabled = false;
+web/js/ui.js:168:  function renderKinematics(frameBalls) {
+web/js/ui.js:209:      from: balls.find(ball => ball.id === 'cue'),
+web/js/ui.js:222:    const cue = balls.find(ball => ball.id === 'cue');
+web/js/ui.js:226:    let distance = Math.min(firstBoundaryDistance(cue, { x: dx, y: dy }, table), stoppingDistance);
+web/js/ui.js:228:    for (const object of balls.filter(ball => ball.id !== 'cue')) {
+web/js/ui.js:229:      const x = object.x - cue.x;
+web/js/ui.js:230:      const y = object.y - cue.y;
+web/js/ui.js:240:    return { from: cue, to: { x: cue.x + distance * dx, y: cue.y + distance * dy }, ghost };
+web/js/ui.js:245:    const cue = balls.find(ball => ball.id === 'cue');
+web/js/ui.js:246:    const bound = minimumLaunchSpeed(cue, balls.filter(ball => ball !== cue), table);
+web/js/ui.js:250:    renderKinematics(frameBalls);
+web/js/ui.js:312:  function renderFamilies() {
+web/js/ui.js:346:        renderEvents();
+web/js/ui.js:358:    renderFamilies();
+web/js/ui.js:397:    renderEvents();
+web/js/ui.js:422:    renderEvents();
+web/js/ui.js:438:    renderEvents();
+web/js/ui.js:448:    const cue = final.balls.find(ball => ball.id === 'cue');
+web/js/ui.js:451:    else if (cue.potted) verdict = { key: 'scratched' };
+web/js/ui.js:452:    else if (cue.out || !(cue.x >= 0 && cue.x <= L && cue.y >= 0 && cue.y <= W)) verdict = { key: 'cueOffTable' };
+web/js/ui.js:454:    else if (!first?.ids.includes('cue') || !first.ids.some(id => id === 'b1' || id === 'b2')) {
+web/js/ui.js:474:  function renderReplay(playbackTime) {
+web/js/ui.js:485:    renderKinematics(sample.balls);
+web/js/ui.js:507:    renderReplay(playbackTime);
+web/js/ui.js:514:    if (replay.time >= replay.end) renderReplay(0);
+web/js/ui.js:531:      renderEvents();
+web/js/ui.js:542:      renderReplay(eventTime === undefined ? 0 : Math.min(eventTime, end));
+web/js/ui.js:547:      renderEvents();
+web/js/ui.js:560:    renderEvents();
+web/js/ui.js:571:        renderFamilies();
+web/js/ui.js:585:      renderEvents();
+web/js/ui.js:620:  function renderEvents() {
+web/js/ui.js:655:        renderReplay(event.t);
+web/js/ui.js:702:    renderReplay(Number(timeline.value));
+web/js/ui.js:712:    renderEvents();
+web/js/ui.js:717:    renderReplay(replay.steps.findLast(t => t < replay.time) ?? 0);
+web/js/ui.js:721:    renderReplay(replay.steps.find(t => t > replay.time) ?? replay.end);
+web/js/ui.js:724:    toggle.addEventListener('change', () => { if (replay) renderReplay(replay.time); });
+web/js/ui.js:804:    probability.render();
+web/js/ui.js:808:    renderEvents();
+web/js/ui.js:809:    renderFamilies();
+web/js/ui.js:817:      renderReplay(replay.time);
+process/index.html:40:    <p data-en="R48 stacked the 3D view below the 2D view on narrow and portrait screens, synchronized the WebGL canvas with its container, and kept the wrapping toolbar and touch camera controls available on phones.">
+process/index.html:44:    <p data-en="R53 rescaled Monte Carlo convergence using later checkpoints and added interactive confidence intervals, direction sectors and speed bins. The polar caption now explains the outer ring.">R53 a recalé l
+.
+..
+.agents
+.aws
+.codex
+.git
+.nojekyll
+LICENSE
+README.md
+assets
+docs
+index.html
+package.json
+presentation
+process
+tests
+web
+
+exec
+/bin/bash -lc "find .. -name AGENTS.md
+sed -n '105,150p;240,260p;465,505p' web/js/ui.js
+cat web/js/pocket-replay.js
+rg -n '3D|camera' docs -g '*.html' | cut -c1-280 | head -35
+rg -n 'perspective|vx:|vy:' web/js/ui.js web/js/replay.js
+head -65 web/css/app.css
+cat package.json
+sed -n '32,50p' process/index.html" in /home/user/lycee-biliard
+ succeeded in 0ms:
+    label.scope = 'row';
+    row.append(label);
+    const cells = Array.from({ length: 8 }, () => row.insertCell());
+    return [id, { label, cells }];
+  }));
+
+  const top = createTopView(byId('table-2d'), { onMove: moveBall, canDrag: () => !replay && !worker });
+
+  for (const button of cameraButtons) {
+    button.disabled = true;
+    button.addEventListener('click', () => perspective?.preset(button.dataset.camera));
+  }
+  function rebuildPerspective() {
+    if (!perspectiveModule) return;
+    perspective?.dispose();
+    perspective = perspectiveModule.createPerspectiveView(byId('table-3d'), table);
+  }
+  import('./view3d.js').then(module => {
+    perspectiveModule = module;
+    rebuildPerspective();
+    perspective.draw(current);
+    for (const button of cameraButtons) button.disabled = false;
+  }).catch(() => {
+    perspectiveModule = null;
+    const container = byId('table-3d');
+    const message = document.createElement('p');
+    message.dataset.i18n = 'no3d';
+    message.textContent = t('no3d');
+    container.replaceChildren(message);
+  });
+
+  function updatePresetNote() {
+    difficultPresetNote.hidden = home !== 'impossible' || table.mu !== TABLE.mu ||
+      table.e !== TABLE.e || table.ballRestitution !== TABLE.ballRestitution ||
+      balls.some((ball, index) => ball.x !== presets.impossible.balls[index].x ||
+        ball.y !== presets.impossible.balls[index].y);
+    if (difficultPresetNote.hidden) return;
+    const { successes, rejected } = presets.impossible.verification;
+    const { count, seed, minSpeed, maxSpeed } = difficultPresetTrials;
+    const completed = count - rejected;
+    const percent = value => t('probabilityPercent').replace('{value}', number(value * 100, 3));
+    const [low, high] = wilsonInterval(successes, completed).map(percent);
+    const values = { successes: number(successes, 0), rejected: number(rejected, 0),
+      completed: number(completed, 0), frequency: percent(successes / completed), low, high,
+      seed: number(seed, 0), min: number(minSpeed), max: number(maxSpeed) };
+    const result = t('presetEstimate').replace(/\{(\w+)\}/g, (_, key) => values[key]);
+    return { from: cue, to: { x: cue.x + distance * dx, y: cue.y + distance * dy }, ghost };
+  }
+
+  function preview() {
+    updateAcceptance();
+    const cue = balls.find(ball => ball.id === 'cue');
+    const bound = minimumLaunchSpeed(cue, balls.filter(ball => ball !== cue), table);
+    byId('speed-bound').textContent = number(Math.floor(bound * 1000) / 1000, 3, true) + ' m/s';
+    const frameBalls = balls.map(ball => kinematics(ball, table.mu * table.g));
+    draw(frameBalls, aimLine());
+    renderKinematics(frameBalls);
+    updateReadouts();
+  }
+
+  function updateAcceptance() {
+    if (!overlayEnabled) {
+      acceptance = null;
+      return;
+    }
+    const pocket = table.pockets.find(item => item.name === acceptancePocket.value);
+    const ball = balls.find(item => item.id === acceptanceBall.value);
+    stepBack.disabled = !replay || replay.time <= 0;
+    stepForward.disabled = !replay || replay.time >= replay.end;
+    const label = t(animation ? 'pause' : 'play');
+    playButton.setAttribute('aria-label', label);
+    playButton.title = label;
+    byId('play-icon').toggleAttribute('hidden', Boolean(animation));
+    byId('pause-icon').toggleAttribute('hidden', !animation);
+  }
+
+  function renderReplay(playbackTime) {
+    const { frames } = simulation;
+    time = playbackTime;
+    const physicsTime = Math.min(frames.at(-1).t, time);
+    replay.time = time;
+    timeline.value = playbackTime;
+    const sample = replayAt(frames, physicsTime, table.mu * table.g);
+    const drops = new Map([...replay.drops].filter(([, drop]) => drop.t <= physicsTime));
+    draw(sample.balls, null, { drops, playbackTime, velocityArrows: velocityArrows.checked,
+      accelerationArrows: accelerationArrows.checked,
+      trails: trailsToggle.checked && { frames, index: sample.index, markers: replay.markers, time } });
+    renderKinematics(sample.balls);
+    replay.cursor(playbackTime);
+    highlightEvent(playbackTime);
+    updateReadouts();
+    updateReplayControls();
+    if (time >= replay.end) {
+      if (verdict.key === 'running') finishShot();
+    } else if (verdict.key !== 'running') {
+      verdict = { key: 'running' };
+      showVerdict();
+    }
+  }
+
+  function pauseReplay() {
+    if (animation) cancelAnimationFrame(animation.id);
+    animation = null;
+    updateReplayControls();
+  }
+
+  function play(now) {
+    const playbackTime = Math.min(replay.end, replay.time + (now - animation.last) / 1000 * Number(rateRange.value));
+const pocketDropDuration = .32;
+const pocketRestDuration = .06;
+
+export function pocketDropPosition(from, well, progress, radius) {
+  const approach = Math.min(1, progress / .35);
+  const descent = Math.max(0, (progress - .35) / .65);
+  return {
+    x: from.x + (well.x - from.x) * approach,
+    y: from.y + (well.y - from.y) * approach,
+    height: radius + well.floor * descent ** 2,
+  };
+}
+
+// Briefly show the ball supported by the floor, then clear the well.
+// Visibility depends only on replay time, so seeking restores the drop.
+export function visiblePocketDrop(drop, well, time, radius) {
+  const landing = drop.t + drop.duration;
+  if (time < drop.t || time >= drop.removeAt) return;
+  const progress = time >= landing ? 1 : (time - drop.t) / drop.duration;
+  return pocketDropPosition(drop, well, progress, radius);
+}
+
+export function schedulePocketDrops({ events, final }) {
+  const drops = new Map();
+  const previousDrops = new Map();
+  let end = final.t;
+  for (const { ids: [id], pocket, t } of events.filter(event => event.type === 'pocket')) {
+    const { x, y } = final.balls.find(ball => ball.id === id);
+    const previous = previousDrops.get(pocket);
+    if (previous) {
+      previous.duration = Math.min(previous.duration, t - previous.t);
+      previous.removeAt = Math.min(previous.removeAt, t);
+    }
+    const drop = { t, pocket, duration: pocketDropDuration, removeAt: t + pocketDropDuration + pocketRestDuration, x, y };
+    drops.set(id, drop);
+    previousDrops.set(pocket, drop);
+    end = Math.max(end, drop.removeAt);
+  }
+  return { drops, end };
+}
+web/js/ui.js:86:  let perspective;
+web/js/ui.js:87:  let perspectiveModule;
+web/js/ui.js:115:    button.addEventListener('click', () => perspective?.preset(button.dataset.camera));
+web/js/ui.js:118:    if (!perspectiveModule) return;
+web/js/ui.js:119:    perspective?.dispose();
+web/js/ui.js:120:    perspective = perspectiveModule.createPerspectiveView(byId('table-3d'), table);
+web/js/ui.js:123:    perspectiveModule = module;
+web/js/ui.js:125:    perspective.draw(current);
+web/js/ui.js:128:    perspectiveModule = null;
+web/js/ui.js:217:    perspective?.draw(current);
+web/js/replay.js:23:    vx: speed * ux, vy: speed * uy, speed, ax: -acceleration * ux, ay: -acceleration * uy, acceleration };
+:root {
+  color-scheme: dark;
+  font-family: Inter, system-ui, sans-serif;
+  color: #f5f6ef;
+  background: #111b17;
+  --panel: #1a2923;
+  --line: #3a4a42;
+  --muted: #b9c8bf;
+  --accent: #dbf285;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.wrap { width: min(1520px, calc(100% - 64px)); margin-inline: auto; }
+.site-header { min-height: 51px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); }
+.wordmark { display: inline-flex; align-items: center; gap: 11px; color: inherit; text-decoration: none; font-weight: 750; }
+.mark { width: 21px; height: 21px; border-radius: 50%; display: inline-block; background: radial-gradient(circle at 34% 28%, #f9ffdb, #d7ee75 52%, #899d43); box-shadow: 0 2px 6px #0008; }
+.languages { display: flex; gap: 4px; }
+button, select, input { font: inherit; }
+button, select, input[type=number] { color: inherit; background: #22342b; border: 1px solid var(--line); border-radius: 8px; }
+button { cursor: pointer; padding: 8px 13px; font-weight: 650; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: wait; }
+button[aria-pressed=true], button.primary { color: #172117; background: var(--accent); border-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.intro { margin: 12px 0; }
+.eyebrow { margin: 0; color: var(--accent); text-transform: uppercase; font-size: .73rem; font-weight: 750; letter-spacing: .13em; }
+h1 { font-size: clamp(1.75rem, 3vw, 2.3rem); letter-spacing: -.045em; line-height: 1.05; margin: 4px 0; }
+.intro p:last-child { color: var(--muted); margin: 4px 0 0; line-height: 1.4; font-size: .88rem; }
+h2 { margin: 0; font-size: 1rem; letter-spacing: -.015em; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 12px; align-items: start; }
+.preset-note { grid-column: 1 / -1; }
+.views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.view-header, .results-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; }
+.view-header span, .view-footer, output { color: var(--muted); font-size: .78rem; }
+.view-header span { white-space: nowrap; }
+#table-2d, #table-3d { width: 100%; display: block; background: #111e18; }
+#table-2d { height: auto; aspect-ratio: 2.75 / 1.48; touch-action: none; }
+#table-3d { position: relative; aspect-ratio: 1.63; }
+#table-3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#table-3d p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 16px; }
+.view-footer { margin: 0; min-height: 34px; display: flex; align-items: center; padding: 8px 12px; }
+.camera { padding: 8px 0; gap: 5px; flex-wrap: wrap; }
+.camera button { padding: 5px 7px; }
+.controls { min-width: 0; }
+.controls label { font-size: .82rem; font-weight: 650; }
+.controls select { display: block; width: 100%; padding: 5px; margin: 3px 0 7px; }
+.angle-heading, .field-heading { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
+.angle-value, .speed-value { display: flex; align-items: center; gap: 4px; font-size: .82rem; }
+input[type=range] { display: block; width: 100%; margin: 6px 0 13px; accent-color: var(--accent); cursor: pointer; }
+.results { margin: 12px 0; }
+#solution-families p { color: var(--muted); font-size: .78rem; margin: 4px 0; }
+#family-list { max-height: 100px; overflow-y: auto; margin: 6px 0; padding-inline-start: 24px; }
+#family-list li { padding: 8px 0; border-top: 1px solid var(--line); }
+#family-list li > div { display: inline-grid; gap: 4px; margin: 0 12px 6px 0; vertical-align: middle; }
+#family-list li > div span { font-size: .85rem; }
+.results-header { border-bottom: 1px solid var(--line); }
+#verdict { margin: 6px 12px; color: var(--muted); line-height: 1.45; }
+#verdict[data-success=true] { color: var(--accent); }
+.event-scroll { overflow: auto; max-height: 120px; }
+table { width: 100%; border-collapse: collapse; text-align: left; font-size: .86rem; }
+th, td { padding: 5px 8px; border-top: 1px solid var(--line); }
+th { color: var(--muted); }
+td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.landing-links { list-style: none; display: grid; gap: 10px; max-width: 460px; padding: 0; }
+{"type":"module","scripts":{"test":"node --test"}}
+    <p data-en="R37 opened the cloth-side pocket entrances, checked initial ball clearance and added the seeded Monte Carlo experiment.">R37 a ouvert les poches côté tapis, vérifié le dégagement des billes au placement et ajouté l’expérience de Monte-Carlo avec graine.</p>
+    <p data-en="R38 requested six fixes covering the shot time limit, worked examples, pocket floor support, replay status, coordinate feedback and statistics links. R39 fixed these issues and added regressions.">R38 a demandé six corrections sur la durée des tirs, les exemples, le fond des poches, l’état de lecture, la validation des coordonnées et les liens vers les statistiques. R39 a corrigé ces problèmes et ajouté des tests de non-régression.</p>
+    <p data-en="R41 added a sticky simulation toolbar, settings tabs, synchronized event navigation and explanations of the Monte Carlo results.">R41 a ajouté une barre d’outils fixe, des onglets de réglages, une navigation synchronisée par événement et des explications sur les résultats de Monte-Carlo.</p>
+    <p data-en="R42 grouped the worked examples and layout presets in the Table tab and toolbar, kept random placement in the toolbar, and made the outer wooden frame continuous around all six 3D pockets in the simulator and on the home page.">R42 a regroupé les exemples et les placements prédéfinis dans l’onglet Table et la barre d’outils, conservé le placement aléatoire dans la barre d’outils et rendu le cadre en bois continu autour des six poches de la vue 3D, dans la simulation et sur l’accueil.</p>
+    <p data-en="R43 requested fixes to family selection results, the successful-shot preset and the treatment of elastic impacts. R44 fixed the simulator behavior and corrected the energy balance and paper method in the guides and slides.">R43 a demandé de corriger les résultats lors du changement de famille, le placement avec un coup réussi et le traitement des chocs élastiques. R44 a corrigé le simulateur, le bilan d’énergie et la méthode sur papier dans les guides et le diaporama.</p>
+    <p data-en="R45 replaced the reduced-speed preset with a frozen layout on each table and checked it at the usual 6 m/s cap with the solver and 20,000 seeded random shots per table.">R45 a remplacé le placement à vitesse réduite par trois billes collées à la bande sur chaque table, puis l’a vérifié à la limite habituelle de 6 m/s avec le solveur et 20 000 tirs aléatoires avec graine par table.</p>
+    <p data-en="R46 moved Monte Carlo below the table views and added the confidence band and polar plot. The toolbar icon now opens the section without starting a run.">R46 a déplacé Monte-Carlo sous les vues de la table et ajouté la bande de confiance et le diagramme polaire. L’icône de la barre d’outils mène au bloc sans lancer de tirs.</p>
+    <p data-en="The R46 review requested a replacement for the touching-ball layouts, invalidation of stale Monte Carlo results and corrections to the slide defaults. R47 replaced and verified the presets, clears Monte Carlo results on input edits and updated the bilingual slide.">La relecture R46 a demandé de remplacer les placements avec des billes collées, d’effacer les résultats de Monte-Carlo périmés et de corriger les valeurs de la diapositive. R47 a remplacé et vérifié les placements, efface les résultats de Monte-Carlo après modification des paramètres et a mis à jour la diapositive bilingue.</p>
+    <p data-en="R48 stacked the 3D view below the 2D view on narrow and portrait screens, synchronized the WebGL canvas with its container, and kept the wrapping toolbar and touch camera controls available on phones.">R48 a placé la vue 3D sous la vue 2D sur les écrans étroits ou en orientation portrait, synchronisé la taille du canevas WebGL avec celle de son conteneur et conservé l’accès à la barre d’outils et aux commandes tactiles de la caméra sur téléphone.</p>
+    <p data-en="R49 found that a vertical touch drag on a ball could scroll the page and interrupt the drag. R50 restored dragging on both axes in the 2D view and added mobile help for scrolling outside the canvas.">R49 a constaté qu’un geste vertical sur une bille pouvait faire défiler la page et interrompre son déplacement. R50 a rétabli le déplacement des billes sur les deux axes dans la vue 2D et ajouté une aide pour faire défiler la page en dehors du canevas sur mobile.</p>
+    <p data-en="R51 placed the synchronized Results panel directly below the table views and moved Monte Carlo to the bottom of the simulator on desktop and mobile. The toolbar shortcut still scrolls to Monte Carlo.">R51 a placé les résultats synchronisés juste sous les vues de la table et déplacé le bloc Monte-Carlo en bas du simulateur sur ordinateur et sur mobile. Le raccourci de la barre d’outils mène toujours au bloc Monte-Carlo.</p>
+    <p data-en="R52 raised the Monte Carlo cap to 100,000 shots and added a module worker, a chunked fallback, progress with time estimates, and cancellation. Both paths give the same results for the same seed and inputs.">R52 a relevé le plafond Monte-Carlo à 100 000 tirs et ajouté un worker ES module, un calcul par lots en secours, une barre de progression avec estimation du temps et un bouton d’annulation. Les deux modes donnent les mêmes résultats pour les mêmes réglages et la même graine.</p>
+    <p data-en="R53 rescaled Monte Carlo convergence using later checkpoints and added interactive confidence intervals, direction sectors and speed bins. The polar caption now explains the outer ring.">R53 a recalé le graphique de convergence Monte-Carlo sur les étapes tardives et ajouté des intervalles de confiance, des secteurs de direction et des tranches de vitesse interactifs. La légende du graphique polaire explique désormais le cercle extérieur.</p>
+    <h2 data-en="Prompts">Consignes</h2>
+    <ul>
+      <li><a href="prompts/R1-maker.md">R1-maker.md</a></li>
+      <li><a href="prompts/R2-maker.md">R2-maker.md</a></li>
+      <li><a href="prompts/R3-docs-maker.md">R3-docs-maker.md</a></li>
+      <li><a href="prompts/R3-engine-maker.md">R3-engine-maker.md</a></li>
+
+exec
+/bin/bash -lc "ls docs; rg -ni 'camera|caméra|vue 3d|3d view' docs README.md | cut -c1-300 | head -50
+sed -n '1,65p' web/js/replay.js; rg -n 'rebuildPerspective|let current|const current' web/js/ui.js; rg -n 'type: .pocket|potted = true' web/js" in /home/user/lycee-biliard
+ succeeded in 0ms:
+en
+fr
+guide.css
+guide.js
+README.md:5:A browser-based six-pocket billiards simulation for French Terminale students taking mathematics and physics-chemistry. Use friction, vectors and oblique collisions to plan a single shot that pots both object balls without potting the cue ball. Choose Pool 7 ft, 8 ft or 9 ft (default), o
+docs/fr/conception.md:52:Chaque ouverture relie deux pointes de bande. Dans un coin, la distance du sommet à chacune des pointes, le long de la bande, vaut la largeur de l'ouverture divisée par $\sqrt2$. Les ouvertures centrales sont centrées en $x=L/2$. Le segment d’ouverture est le diamètre 
+docs/en/design.md:292:30. **R30.** The landing hero uses the simulation's 3D renderer. The 2D view, 3D view and presentation share the circular pocket geometry. The landing wordmark is text only.
+export function frameIndex(frames, time) {
+  let lo = 0;
+  let hi = frames.length;
+  while (lo + 1 < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (frames[mid].t <= time) lo = mid;
+    else hi = mid;
+  }
+  return lo;
+}
+
+export function kinematics(ball, deceleration, elapsed = 0) {
+  const { vx = 0, vy = 0 } = ball;
+  const initialSpeed = Math.hypot(vx, vy);
+  const stop = initialSpeed / deceleration;
+  const duration = Math.min(elapsed, stop);
+  const speed = elapsed >= stop ? 0 : initialSpeed - deceleration * elapsed;
+  const ux = initialSpeed ? vx / initialSpeed : 0;
+  const uy = initialSpeed ? vy / initialSpeed : 0;
+  const distance = (initialSpeed + speed) * duration / 2;
+  const acceleration = speed > 0 ? deceleration : 0;
+  return { ...ball, x: ball.x + ux * distance, y: ball.y + uy * distance,
+    vx: speed * ux, vy: speed * uy, speed, ax: -acceleration * ux, ay: -acceleration * uy, acceleration };
+}
+
+export function replayAt(frames, time, deceleration) {
+  const index = frameIndex(frames, time);
+  const frame = frames[index];
+  return { index, balls: frame.balls.map(ball => kinematics(ball, deceleration, time - frame.t)) };
+}
+88:  let current;
+117:  function rebuildPerspective() {
+124:    rebuildPerspective();
+733:    rebuildPerspective();
+web/js/physics.js:153:      yield { length, type: 'pocket', pocket };
+web/js/physics.js:268:      ball.potted = true;
+
+exec
+/bin/bash -lc "ls docs/{en,fr}; rg -ni 'interface|perspective|dessus' docs/{en,fr}/*.md | cut -c1-240 | tail -40
+sed -n '252,282p' web/js/physics.js; sed -n '719,742p' web/js/ui.js; rg -n 'cloth|floor|wells' web/js/table-geometry3d.js; rg -n 'OrbitControls|three@' web/index.html" in /home/user/lycee-biliard
+ succeeded in 0ms:
+docs/en:
+design.md
+index.html
+
+docs/fr:
+conception.md
+index.html
+docs/fr/conception.md:167:Le modèle détecte et rejette les contacts simultanés qui impliquent une même bille. Cela inclut une bille qui heurte deux autres billes, qui heurte une autre bille et une bande, qui touche deux bandes ou qui en
+docs/fr/conception.md:193:| `solver.js` | Simule les tirs candidats et classe les réussites par familles. L’interface l’exécute dans un Worker. |
+docs/fr/conception.md:194:| `acceptance.js` | Vérifie les directions d’empochage avec le moteur et fournit la surcouche des angles de visée en vue de dessus. |
+docs/fr/conception.md:200:layout.js → état initial → simulate() → images et événements → lecture dans l’interface
+docs/fr/conception.md:203:état initial → solve() dans le Worker → familles classées → choix du tir dans l’interface
+docs/fr/conception.md:231:Les prompts Maker précisent le contrat d’interface commun, les fichiers attribués et les changements demandés. Plusieurs Makers peuvent travailler en parallèle sur des arbres de travail Git distincts. Le Revi
+docs/fr/conception.md:265:3. **R3.** Quatre agents Maker ont travaillé en parallèle sur le moteur, l’interface, la documentation et les diapositives, chacun dans un arbre de travail Git distinct. Leurs modifications ont été fusionnée
+docs/en/design.md:231:Maker prompts give the shared interface contract, file ownership and requested changes. Makers can work in parallel on separate Git worktrees. The Reviewer records an independent verdict in `process/reviews/`. The next
+      const impulse = (1 + table.e) * (ball.vx * x + ball.vy * y);
+      ball.vx -= impulse * x;
+      ball.vy -= impulse * y;
+    } else {
+      ball[rail.axis] = rail.line;
+      ball['v' + rail.axis] *= -table.e;
+    }
+    result.data = { rail: rail.name, before, after: velocity(ball) };
+  } else {
+    if (type === 'pocket') {
+      const move = velocity(ball);
+      const { a, b } = pocket.mouth;
+      const clearance = Math.min(Math.hypot(ball.x - a.x, ball.y - a.y),
+        Math.hypot(ball.x - b.x, ball.y - b.y)) - table.R;
+      result.pocket = ball.pocket = pocket.name;
+      result.data = { margin: Math.max(0, clearance), speed: move.speed };
+      ball.potted = true;
+    } else if (type === 'out') {
+      ball[rail.axis] = rail.edge;
+      ball.out = true;
+      result.data = { rail: rail.name, speed: Math.hypot(ball.vx, ball.vy) };
+    }
+    ball.vx = ball.vy = 0;
+  }
+  return result;
+}
+
+// The norm of all ball velocities drops at least as fast as one rolling
+// ball and cannot increase at impact. Leave one second of margin.
+export function shotTimeLimit(speed, table = TABLE) {
+  return speed / (table.mu * table.g) + 1;
+  stepForward.addEventListener('click', () => {
+    pauseReplay();
+    renderReplay(replay.steps.find(t => t > replay.time) ?? replay.end);
+  });
+  for (const toggle of [velocityArrows, accelerationArrows, trailsToggle]) {
+    toggle.addEventListener('change', () => { if (replay) renderReplay(replay.time); });
+  }
+
+  function selectTable(definition, { mu, e, ballRestitution } = table) {
+    table = { ...definition, mu, e, ballRestitution };
+    presets = shotPresets(table);
+    muInput.value = mu;
+    restitutionInput.value = e;
+    ballRestitutionInput.value = ballRestitution;
+    rebuildPerspective();
+    updateDimensions();
+  }
+
+  function loadExample(name) {
+    tableSelect.value = 'pool-9';
+    selectTable(TABLE, TABLE);
+    load(name);
+  }
+
+3:const floor = -.09;
+62:  const { clothOutline, pocketCircles } = getTableGeometry(table);
+68:    { outline: base, bottom: floor - .077, top: floor - .002, material: 'wood' },
+70:  const wells = new Map();
+80:      { outline: outer, bottom: floor - .012, top: floor, material: 'pocket' },
+82:        outline, bottom: floor, top: noseHeight, material: 'liner', pocket: name,
+85:    wells.set(name, { x: pocket.x, y: pocket.y, floor, inner });
+103:  // Cut the bed and cloth to the outside of the liner.
+104:  for (const outline of cutPockets(clothOutline)) {
+106:      { outline, bottom: floor, top: -.012, material: 'wood' },
+107:      { outline, bottom: -.012, top: 0, material: 'cloth' },
+111:  function addRail(footprint, material = 'wood', bottom = floor - .002, top = railTop) {
+140:  return { solids, wells };
+11:    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+
+exec
+/bin/bash -lc "rg -ni 'vue|view|interface' docs/{en,fr}/index.html | head -30; rg -n 'R53|Simulator|Simulateur' docs/{en,fr}/*.md | tail -20; sed -n '203,220p' web/js/ui.js; rg -n 'createPerspectiveView|\\.preset\\(' assets web/js" in /home/user/lycee-biliard
+ succeeded in 0ms:
+docs/fr/index.html:5:  <meta name="viewport" content="width=device-width, initial-scale=1">
+docs/en/index.html:5:  <meta name="viewport" content="width=device-width, initial-scale=1">
+docs/fr/conception.md:238:├── web/                     Simulateur (index.html, css/, js/)
+docs/en/design.md:7:## Simulator controls
+docs/en/design.md:238:├── web/                     Simulator (index.html, css/, js/)
+      syncCoordinate(input);
+    }
+  }
+
+  function familyFan() {
+    return selectedFamily && {
+      from: balls.find(ball => ball.id === 'cue'),
+      intervals: selectedFamily.angleIntervals,
+    };
+  }
+
+  function draw(frameBalls, aim, playback = {}) {
+    current = { table, balls: frameBalls, aim, angle: toRadians(angle), acceptance: aim && acceptance, familyFan: familyFan(), ...playback };
+    top.draw(current);
+    perspective?.draw(current);
+  }
+
+  function aimLine() {
+web/js/view3d.js:9:export function createPerspectiveView(container, table = TABLE, { canvas, context, interactive = true } = {}) {
+web/js/ui.js:115:    button.addEventListener('click', () => perspective?.preset(button.dataset.camera));
+web/js/ui.js:120:    perspective = perspectiveModule.createPerspectiveView(byId('table-3d'), table);
+assets/table-hero.js:2:import { createPerspectiveView } from '../web/js/view3d.js';
+assets/table-hero.js:5:  const view = createPerspectiveView(visual.querySelector('.hero-render'), TABLE,
+
+exec
+/bin/bash -lc "head -22 docs/en/design.md
+head -22 docs/fr/conception.md
+head -40 tests/layout.test.mjs
+rg -n 'R53|R54' process/index.html" in /home/user/lycee-biliard
+ succeeded in 0ms:
+# Lycee Billiard - physics and shot planning
+
+## Game and simplified rules
+
+This six-pocket billiards simulation is designed for French Terminale mathematics and physics-chemistry students. There are exactly three balls, the white cue ball (`cue`) and two object balls (`b1` and `b2`). Choose a direction and a launch speed of at most $6\ \mathrm{m/s}$. The cue ball must hit an object ball first among the balls it contacts, both object balls must be potted in the same shot, and the cue ball must stay on the table. The cue ball may rebound off cushions before its first ball contact.
+
+## Simulator controls
+
+The sticky toolbar groups shooting, playback, reset, random placement, the solver and a shortcut to the Monte Carlo experiment. Use the adjacent angle and speed sliders to set up a shot. The Table, Physics, Positions and Display tabs hold the remaining settings.
+
+### Exact starting positions
+
+Enter each ball centre as x and y in metres, to the nearest millimetre. In the 2D view, the origin is the bottom-left corner of the playing surface. The x-axis runs to the right along the long side and y points up. Dragging, random placement, presets and table changes refresh the fields. The centre must stay at least one radius from each edge, clear the full pocket cutouts and avoid overlapping another ball. The last valid position stays in use if an entry fails. Presets with exact contacts show the extra decimal places needed to preserve those contacts.
+
+### Reading the replay
+
+Use the toolbar to play, pause, step or scrub the shot. Results highlights the latest event at or before the chosen time and scrolls it into view. Select an event to jump to it. The kinematics table updates at the same instant. The table shows position in m, velocity components and speed in m/s, and friction acceleration and its magnitude in m/s². While a ball rolls, the acceleration points opposite its velocity. At rest its acceleration is zero. In 2D, switch on the arrows or follow the trails. A cross marks a ball collision, a square a cushion and a circle a pocket. The cursor on the speed plot shows the selected time. Each rolling segment has slope −μg, horizontal zero segments mark rest, and jumps show instantaneous velocity changes.
+
+### Adjusting the physics
+
+The rolling resistance coefficient μ sets the deceleration μg. Its default is 0.015, its slider runs from 0.005 to 0.050, and typical cloth values are 0.005 to 0.015. Cushion restitution e sets the ratio of outgoing to incoming normal speed. The normal component retains a fraction e² of its kinetic energy. The default is 0.90, the slider runs from 0.50 to 1.00, and typical pool values are 0.60 to 0.90. Ball restitution sets how much relative speed the balls retain along the line of centres after a collision. The default of 1 keeps collisions elastic. The solver and aim overlay use the selected settings. The certified lower speed bound uses μ and assumes no cushion loss, so it remains valid for every e. [Pool equipment physics values](https://drdavepoolinfo.com/faq/physics/physical-properties/)
+
+# Lycee Billiard - physique et préparation d'un coup
+
+## Jeu et règles simplifiées
+
+Ce simulateur de billard à six poches s'adresse aux élèves de terminale qui suivent les spécialités mathématiques et physique-chimie. On joue avec exactement trois billes, la blanche (`cue`) et deux billes objets (`b1` et `b2`). On choisit une direction et une vitesse de lancer limitée à $6\ \mathrm{m/s}$. La première bille touchée par la blanche doit être une bille objet. Il faut empocher les deux billes objets en un seul coup et garder la blanche sur la table. La blanche peut rebondir sur une bande avant de toucher sa première bille.
+
+## Commandes du simulateur
+
+La barre d’outils fixe regroupe le tir, la lecture, la réinitialisation, le placement aléatoire, le solveur et un raccourci vers l’expérience de Monte-Carlo. Réglez l’angle et la vitesse juste à côté. Les onglets Table, Physique, Positions et Affichage regroupent les autres réglages.
+
+### Positions initiales au millimètre
+
+Saisissez les coordonnées x et y du centre de chaque bille en mètres, au millimètre près. En 2D, l’origine est au coin inférieur gauche de la surface de jeu. L’axe x suit la grande bande vers la droite et l’axe y monte. Les champs se mettent à jour après un glisser-déposer, un placement aléatoire, le choix d’un préréglage ou un changement de table. Le centre doit rester à au moins un rayon de chaque bord. La bille doit dégager les poches et les autres billes. La dernière position valide est conservée si la saisie est refusée. Les placements avec des contacts exacts affichent les décimales nécessaires pour les conserver.
+
+### Lire le replay
+
+Utilisez la barre d’outils pour lire, mettre en pause, avancer image par image ou déplacer le curseur. Les résultats mettent en évidence le dernier événement à l’instant choisi ou avant et le font défiler dans la liste. Sélectionnez un événement pour y aller. Le tableau cinématique se met à jour au même instant. Le tableau donne la position en m, les composantes et la norme de la vitesse en m/s, ainsi que les composantes et la norme de l’accélération de frottement en m/s². Quand une bille roule, son accélération est opposée à sa vitesse. Au repos, elle est nulle. En 2D, activez les flèches ou suivez les trajectoires. Une croix marque un choc entre billes, un carré une bande et un cercle une poche. Sur le graphe de vitesse, le curseur indique l’instant choisi. Chaque portion de roulement a pour pente −μg. Les portions horizontales à zéro correspondent au repos et les sauts montrent les changements instantanés de vitesse.
+
+### Régler les paramètres physiques
+
+Le coefficient de résistance au roulement μ fixe la décélération μg. Sa valeur par défaut est 0,015, la plage de réglage va de 0,005 à 0,050 et les valeurs usuelles sur tapis vont de 0,005 à 0,015. Le coefficient de restitution des bandes e donne le rapport des vitesses normales après et avant le rebond. La composante normale conserve une fraction e² de son énergie cinétique. La valeur par défaut est 0,90, la plage va de 0,50 à 1,00 et les valeurs usuelles au pool vont de 0,60 à 0,90. La restitution entre billes règle la part de vitesse relative conservée le long de la ligne des centres après un choc. La valeur par défaut de 1 correspond à un choc élastique. Le solveur et l’aide à la visée utilisent les réglages choisis. La borne inférieure certifiée dépend de μ et suppose des rebonds sans perte. Elle reste valable pour tout e. [Valeurs physiques du matériel de pool](https://drdavepoolinfo.com/faq/physics/physical-properties/)
+
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { setLanguage, t as translate } from '../web/js/i18n.js';
+import { coordinateError, editCoordinate, isValidLayout, randomLayout, shotPresets } from '../web/js/layout.js';
+import { TABLE, createState, distanceToMouth, shoot, simulate } from '../web/js/physics.js';
+import { tables } from '../web/js/tables.js';
+
+function seededRng(seed) {
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 2 ** 32;
+  };
+}
+
+test('random layouts clear cushions, pockets and other balls over 1,000 seeds', () => {
+  const { L, W, R, pockets } = TABLE;
+  for (let seed = 0; seed < 1000; seed++) {
+    const balls = randomLayout(seededRng(seed));
+    assert.deepEqual(balls.map(ball => ball.id), ['cue', 'b1', 'b2']);
+    for (const [index, ball] of balls.entries()) {
+      const { x, y } = ball;
+      assert.ok(x > R && x < L - R && y > R && y < W - R, `Cushion clearance at seed ${seed}`);
+      for (const pocket of pockets) {
+        assert.ok(distanceToMouth({ x, y }, pocket.mouth) > R + 0.001, `Pocket clearance at seed ${seed}`);
+      }
+      for (const other of balls.slice(0, index)) {
+        assert.ok(Math.hypot(x - other.x, y - other.y) > 2 * R + .001, `Ball clearance at seed ${seed}`);
+      }
+    }
+  }
+});
+
+test('random placement is reproducible from a seed and varies between seeds', () => {
+  const layout = randomLayout(seededRng(19));
+  assert.deepEqual(layout, randomLayout(seededRng(19)));
+  assert.notDeepEqual(layout, randomLayout(seededRng(20)));
+});
+
+test('difficult presets distinguish a search from proof in both languages', t => {
+  const { document, location } = globalThis;
+44:    <p data-en="R53 rescaled Monte Carlo convergence using later checkpoints and added interactive confidence intervals, direction sectors and speed bins. The polar caption now explains the outer ring.">R53 a recalé le graphique de convergence Monte-Carlo sur les étapes tardives et ajouté des intervalles de confiance, des secteurs de direction et des tranches de vitesse interactifs. La légende du graphique polaire explique désormais le cercle extérieur.</p>
+
+exec
+/bin/bash -lc "cat > web/js/follow-camera.js <<'EOF'
+import { TABLE } from './tables.js';
+
+const behind = .35;
+const height = .15;
+const ahead = .42;
+const damping = 20;
+
+export function followCameraPose(ball, { vx, vy }, aimAngle, table) {
+  const scale = table.L / TABLE.L;
+  const speed = Math.hypot(vx, vy);
+  const dx = speed ? vx / speed : Math.cos(aimAngle);
+  const dz = speed ? -vy / speed : -Math.sin(aimAngle);
+  const x = ball.x - table.L / 2;
+  const z = table.W / 2 - ball.y;
+  return {
+    position: [x - behind * scale * dx, height * scale, z - behind * scale * dz],
+    target: [x + ahead * scale * dx, table.R, z + ahead * scale * dz],
+  };
+}
+
+export function dampFollowPose(current, goal, seconds) {
+  const blend = -Math.expm1(-damping * seconds);
+  const damp = (from, to) => from.map((value, index) =>
+    Math.abs(to[index] - value) < .0001 ? to[index] : value + (to[index] - value) * blend);
+  return {
+    position: damp(current.position, goal.position),
+    target: damp(current.target, goal.target),
+  };
+}
+EOF
+python3 - <<'PY'
+from pathlib import Path
+p = Path('web/js/view3d.js')
+s=p.read_text().replace(\"import { visiblePocketDrop } from './pocket-replay.js';\", \"\"\"import { visiblePocketDrop } from './pocket-replay.js';
+import { dampFollowPose, followCameraPose } from './follow-camera.js';\"\"\")
+s=s.replace('interactive = true }', 'interactive = true, onFollowChange }')
+s=s.replace(\"  controls.addEventListener('change', render);\", \"\"\"  controls.addEventListener('change', () => {
+    // A manual orbit takes over the camera on the first movement.
+    setFollow(false);
+    render();
+  });\"\"\")
+s=s.replace('  let frame;', '''  let frame;
+  let following = false;
+  let followGoal;
+  let followPose;
+  let followAnimation;
+  let followTime;
+  let followedCue;
+
+  function setFollow(enabled) {
+    if (enabled === following) return;
+    following = enabled;
+    controls.enableZoom = "'!enabled;
+    onFollowChange?.(enabled);
+    if (enabled) {
+      updateFollow();
+    } else {
+      cancelAnimationFrame(followAnimation);
+      followAnimation = followTime = followPose = followGoal = followedCue = undefined;
+    }
+  }
+
+  function updateFollow() {
+    const cue = frame?.balls.find(ball => ball.id === '"'cue');
+    if ("'!cue) return;
+    if (!cue.potted || !followedCue?.potted) {
+      const well = cue.potted && wells.get(cue.pocket);
+      if (well) {
+        const intoPocket = { vx: well.x - cue.x, vy: well.y - cue.y };
+        const entry = followCameraPose(cue, intoPocket, frame.angle, table);
+        // Keep the live camera at pocket entry. A seek from elsewhere uses the entry pose.
+        const nearEntry = followedCue &&
+          Math.hypot(cue.x - followedCue.x, cue.y - followedCue.y) <= .15 * L / TABLE.L;
+        const position = nearEntry ? followPose.position : entry.position;
+        followGoal = { position, target: [worldX(well.x), well.floor, worldZ(well.y)] };
+        if (!nearEntry) followPose = followGoal;
+      } else {
+        followGoal = followCameraPose(cue, cue, frame.angle, table);
+      }
+    }
+    followedCue = cue;
+    if (followAnimation === undefined) animateFollow(performance.now());
+  }
+
+  function animateFollow(now) {
+    followAnimation = undefined;
+    followPose = followPose ? dampFollowPose(followPose, followGoal, (now - followTime) / 1000) : followGoal;
+    followTime = now;
+    camera.position.fromArray(followPose.position);
+    controls.target.fromArray(followPose.target);
+    camera.lookAt(controls.target);
+    render();
+    if (followPose.position.some((value, index) => value !== followGoal.position[index]) ||
+        followPose.target.some((value, index) => value !== followGoal.target[index])) {
+      followAnimation = requestAnimationFrame(animateFollow);
+    }
+  }'"''')
+start=s.index('    render();\\n  }\\n\\n  function preset(name)')
+end=s.index('    controls.update();', start)
+s=s[:start]+'''    if (following) updateFollow();
+    render();
+  }
+
+  function preset(name) {
+    if (name === 'cue') {
+      setFollow("'!following);
+      return;
+    }
+    setFollow(false);
+    controls.target.set(0, 0, 0);
+    const fit = Math.max(1, 1.45 / camera.aspect) * (L + 2 * railDepth) / (TABLE.L + 2 * railDepth);
+    if (name === '"'top') camera.position.set(0, 3.1 * fit, .001);
+    else if (name === 'side') camera.position.set(0, .98 * fit, 3.2 * fit);
+    else camera.position.set(1.25 * fit, 3.05 * fit, 1.95 * fit);
+'''+s[end:]
+s=s.replace('    observer.disconnect();', '    setFollow(false);\\n    observer.disconnect();')
+p.write_text(s)
+PY" in /home/user/lycee-biliard
+ succeeded in 0ms:
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+p=Path('web/js/view3d.js')
+s=p.read_text().replace('if (followAnimation === undefined) animateFollow(performance.now());','if (followAnimation === undefined) followAnimation = requestAnimationFrame(animateFollow);').replace('    followPose = followPose ? dampFollowPose(followPose, followGoal, (now - followTime) / 1000) : followGoal;','    const elapsed = Math.min((now - followTime) / 1000, .05);\\n    followPose = followPose ? dampFollowPose(followPose, followGoal, elapsed) : followGoal;')
+# A seek can initialize its pose before the first animation frame.
+s=s.replace('const elapsed = Math.min((now - followTime) / 1000, .05);','const elapsed = Math.min((now - (followTime ?? now)) / 1000, .05);')
+p.write_text(s)
+p=Path('web/js/ui.js')
+s=p.read_text().replace(\"  for (const button of cameraButtons) {\\n    button.disabled = true;\", \"\"\"  const cueCameraButton = cameraButtons.find(button => button.dataset.camera === 'cue');
+  for (const button of cameraButtons) {
+    button.disabled = true;\"\"\").replace(\"perspectiveModule.createPerspectiveView(byId('table-3d'), table);\", \"\"\"perspectiveModule.createPerspectiveView(byId('table-3d'), table, {
+      onFollowChange: enabled => cueCameraButton.setAttribute('aria-pressed', String(enabled)),
+    });\"\"\")
+p.write_text(s)
+p=Path('web/index.html')
+s=p.read_text().replace('data-camera=\"cue\" data-i18n=\"cameraCue\">Bille blanche', 'data-camera=\"cue\" aria-pressed=\"false\" data-i18n=\"cameraCue\">Blanche')
+p.write_text(s)
+p=Path('web/js/i18n.js')
+s=p.read_text().replace(\"cameraCue: 'Bille blanche'\", \"cameraCue: 'Blanche'\")
+p.write_text(s)
+p=Path('web/css/app.css')
+s=p.read_text().replace('.camera button { padding: 5px 7px; }','''.camera button { padding: 5px 7px; }
+.camera button[data-camera=cue] { display: inline-flex; align-items: center; gap: 6px; }
+.camera button[data-camera=cue]::before {
+  content: \"\";
+  width: 22px;
+  height: 12px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: radial-gradient(circle at 5px center, currentColor 3px, transparent 3.5px);
+}
+.camera button[data-camera=cue][aria-pressed=true]::before { background-position: 12px 0; }''')
+p.write_text(s)
+for name, heading, paragraph in [
+    ('docs/en/design.md', '### Exact starting positions', 'In the 3D view, toggle **Cue ball** to follow it during playback or while scrubbing. The camera looks along the shot aim when the ball is at rest and holds its position facing the pocket when the ball is potted. Drag the 3D view or select another preset to switch follow off.'),
+    ('docs/fr/conception.md', '### Positions initiales au millimètre', 'Dans la vue 3D, activez **Blanche** pour suivre la bille pendant la lecture ou en déplaçant le curseur. La caméra suit la visée lorsque la bille est immobile. Si la blanche est empochée, la caméra reste en place et regarde dans la poche. Faites glisser la vue 3D ou choisissez un autre préréglage pour désactiver le suivi.'),
+]:
+    p=Path(name)
+    p.write_text(p.read_text().replace(heading, paragraph+'\\n\\n'+heading))
+p=Path('process/index.html')
+s=p.read_text().replace('    <h2 data-en=\"Prompts\">', '''    <p data-en=\"R54 made Cue ball a 3D camera toggle that follows the ball smoothly during playback and scrubbing. Dragging the view or choosing another preset switches follow off.\">R54 a ajouté la commande Blanche qui active le suivi fluide de la bille en 3D pendant la lecture et le déplacement du curseur. Faire glisser la vue ou choisir un autre préréglage désactive le suivi.</p>
+    <h2 data-en=\"Prompts\">''')
+p.write_text(s)
+PY
+cat > tests/follow-camera.test.mjs <<'EOF'
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { dampFollowPose, followCameraPose } from '../web/js/follow-camera.js';
+import { TABLE } from '../web/js/tables.js';
+
+function near(actual, expected) {
+  assert.ok(Math.abs(actual - expected) < 1e-9, "'`Expected ${expected}, got ${actual}`);
+}
+
+test('"'follow camera sits behind the cue ball and looks along its velocity', () => {
+  const ball = { x: TABLE.L / 2, y: TABLE.W / 2 };
+  const { position, target } = followCameraPose(ball, { vx: 3, vy: 4 }, Math.PI, TABLE);
+  near(position[0], -.35 * .6);
+  near(position[1], .15);
+  near(position[2], .35 * .8);
+  near(target[0], .42 * .6);
+  near(target[2], -.42 * .8);
+});
+
+test('follow camera uses the aim at rest and scales offsets to the table', () => {
+  const table = { ...TABLE, L: TABLE.L / 2, W: TABLE.W / 2 };
+  const ball = { x: table.L / 2, y: table.W / 2 };
+  const { position, target } = followCameraPose(ball, { vx: 0, vy: 0 }, Math.PI / 2, table);
+  near(position[0], 0);
+  near(position[1], .075);
+  near(position[2], .175);
+  near(target[0], 0);
+  near(target[2], -.21);
+});
+
+test('damping eases into a reversal and converges to the new pose', () => {
+  const ball = { x: TABLE.L / 2, y: TABLE.W / 2 };
+  const initial = followCameraPose(ball, { vx: 1, vy: 0 }, 0, TABLE);
+  const goal = followCameraPose(ball, { vx: -1, vy: 0 }, 0, TABLE);
+  let pose = dampFollowPose(initial, goal, 1 / 60);
+  assert.ok(pose.position[0] > initial.position[0] && pose.position[0] < goal.position[0]);
+  assert.ok(pose.target[0] < initial.target[0] && pose.target[0] > goal.target[0]);
+  for (let frame = 0; frame < 60; frame++) pose = dampFollowPose(pose, goal, 1 / 60);
+  assert.deepEqual(pose, goal);
+});
+EOF
+node --test > /tmp/lycee-r54-test.log 2>&1" in /home/user/lycee-biliard
+exec
+/bin/bash -lc 'git diff --check && git diff --stat && git status --short && tail -12 /tmp/lycee-r54-test.log' in /home/user/lycee-biliard
+ succeeded in 0ms:
+ docs/en/design.md     |  2 ++
+ docs/fr/conception.md |  2 ++
+ process/index.html    |  1 +
+ web/css/app.css       | 10 ++++++
+ web/index.html        |  2 +-
+ web/js/i18n.js        |  2 +-
+ web/js/ui.js          |  5 ++-
+ web/js/view3d.js      | 91 +++++++++++++++++++++++++++++++++++++++++----------
+ 8 files changed, 95 insertions(+), 20 deletions(-)
+ M docs/en/design.md
+ M docs/fr/conception.md
+ M process/index.html
+ M web/css/app.css
+ M web/index.html
+ M web/js/i18n.js
+ M web/js/ui.js
+ M web/js/view3d.js
+?? process/logs/R54-maker.log
+?? process/prompts/R54-maker.md
+?? tests/follow-camera.test.mjs
+?? web/js/follow-camera.js
+TAP version 13
+# Subtest: tests/acceptance.test.mjs
+ok 1 - tests/acceptance.test.mjs
+  ---
+  duration_ms: 72.262711
+  type: 'test'
+  ...
+
+exec
+/bin/bash -lc "command -v chromium; command -v google-chrome; node --check web/js/view3d.js; node --check web/js/ui.js; rg -n 'cameraButtons|createPerspectiveView|data-camera' tests" in /home/user/lycee-biliard
+ exited 1 in 0ms:
+/usr/bin/google-chrome
+
+codex
+The toggle, camera damping, and pocket hold are wired up. I’ve added tests for pose geometry and damping, and the full Node suite is running.
+exec
+/bin/bash -lc 'ls /tmp; ls /opt; node --test tests/follow-camera.test.mjs; tail -12 /tmp/lycee-r54-test.log' in /home/user/lycee-biliard
+ succeeded in 0ms:
+biliard-r31-browser.cjs
+biliard-r31-engine.log
+biliard-r31-final-tests.log
+biliard-r31-physics
+biliard-r31-solver
+biliard-r31-test2.log
+biliard-r31-test3.log
+biliard-r31-trace
+biliard-r31-verified.log
+cc-socks
+claude-0
+claude-preload.out
+code-sign
+codesign-mcp-config.json
+codex-bwrap-synthetic-mount-targets-0
+codex-daemon-0
+codex1.log
+codexlogin.log
+docs45.py
+env-manager.log
+environment-manager-cse_01GDNQYtkgiHH9RuNh844KBV.lock
+environment-manager.out
+exact45.mjs
+final45.mjs
+find45.mjs
+i18n45.py
+layout45.mjs
+lycee-r27-browser.cjs
+lycee-r27-dom.mjs
+lycee-r27-slides.py
+lycee-r27-tests.log
+lycee-r30-tests.log
+lycee-r39-all.log
+lycee-r39-final.log
+lycee-r39-tests.log
+lycee-r39-verified.log
+lycee-r48-browser.cjs
+lycee-r48-tests.log
+lycee-r50-tests.log
+lycee-r50-touch.cjs
+lycee-r51-tests.log
+lycee-r52-tests.log
+lycee-r53-browser.cjs
+lycee-r53-final-tests.log
+lycee-r53-tests.log
+lycee-r54-test.log
+node-compile-cache
+p
+plots45.py
+prompt1.txt
+r2.md
+r22-dom.mjs
+r23-calc.mjs
+r23-numbers
+r23detail
+r23docs.py
+r23other.py
+r23physics.py
+r23slides.py
+r23tests
+r23tests.py
+r26-browser.cjs
+r26-node.log
+r26-views.py
+r26.py
+r26b-chrome
+r26b-chrome-errors
+r26b-deck-check.html
+r35b-browser.cjs
+r35b-deck.py
+r35b-dom.mjs
+r35b-guides.py
+r36-browser.cjs
+r36-deck-dom.mjs
+r36-docs.py
+r36-dom.mjs
+r36-final.log
+r36-html.py
+r36-original-test
+r36-test.log
+r36-verified.log
+r37-final-tests.log
+r37-tests.log
+r3c-numbers.py
+r41-browser.cjs
+r41-i18n.py
+r41-layout.py
+r41-tests.log
+r43-deck.mjs
+r43-numbers
+r43-ui.mjs
+r45-tests-final.log
+r45-tests.log
+r47-candidates.json
+r47-complete.txt
+r47-docs.py
+r47-fallback.mjs
+r47-green.txt
+r47-pool-7.log
+r47-pool-8.log
+r47-pool-9.log
+r47-results.py
+r47-search.mjs
+r47-snooker-12.log
+r47-structured.mjs
+r47-tests-final.txt
+r47-tests-initial.txt
+r47-ui.txt
+r47-verify.mjs
+r47b-pool-7.log
+r47b-pool-8.log
+r47b-pool-9.log
+r47b-snooker-12.log
+r47c-pool-7.log
+r47c-pool-8.log
+r47c-pool-9.log
+r47c-snooker-12.log
+r47final-pool-7.log
+r47final-pool-8.log
+r47final-pool-9.log
+r47v-pool-7.log
+r47v-pool-8.log
+r47v-pool-9.log
+r47v-snooker-12.log
+r49-deck.mjs
+ui45.py
+verify45.mjs
+wt-slides-check.cjs
+wt-ui-check.cjs
+wt-ui-verify.jjmgH0
+apache-maven-3.9.11
+claude-code
+cu-desktop
+env-runner
+google
+google-cloud-sdk
+gradle
+gradle-8.14.3
+lavapipe
+maven
+node-tools
+node22
+node22-stock
+node24
+npm-tools
+nvm
+pw-browsers
+pw-code-cache
+rbenv
+rclone
+rclone-attach
+ruby-3.1.6
+ruby-3.2.6
+ruby-3.3.6
+swiftshader-llvm-fast
+TAP version 13
+# Subtest: tests/follow-camera.test.mjs
+ok 1 - tests/follow-camera.test.mjs
+  ---
+  duration_ms: 43.514792
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 48.261573
+TAP version 13
+# Subtest: tests/acceptance.test.mjs
+ok 1 - tests/acceptance.test.mjs
+  ---
+  duration_ms: 72.262711
+  type: 'test'
+  ...
+
+exec
+/bin/bash -lc "sed -n '1,125p' /tmp/lycee-r48-browser.cjs; sed -n '1,85p' /tmp/lycee-r50-touch.cjs; command -v node; node --version; tail -15 /tmp/lycee-r54-test.log" in /home/user/lycee-biliard
+ succeeded in 0ms:
+const { chromium } = require('/opt/node-tools/node_modules/playwright');
+const http = require('node:http');
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const root = '/home/user/lycee-biliard';
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  let file = root + url.pathname.replace(/^\/lycee-biliard/, '');
+  if (url.pathname.endsWith('/')) file += 'index.html';
+  try {
+    const format = { html: 'text/html', js: 'text/javascript', css: 'text/css' }[file.split('.').at(-1)] || 'text/plain';
+    res.writeHead(200, { 'Content-Type': format + '; charset=utf-8' }).end(fs.readFileSync(file));
+  } catch {
+    res.writeHead(404).end();
+  }
+});
+(async () => {
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  let browser;
+  try {
+    browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader'] });
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, ignoreHTTPSErrors: true });
+    page.on('requestfailed', request => console.error(request.url(), request.failure()));
+    const base = 'http://127.0.0.1:' + server.address().port;
+    await page.goto(base + '/web/');
+    const canvas = page.locator('#table-3d canvas');
+    await canvas.waitFor({ timeout: 15000 });
+    async function checkStack(width, height) {
+      await page.setViewportSize({ width, height });
+      const top = await page.locator('.view-2d').boundingBox();
+      const view = await page.locator('.view-3d').boundingBox();
+      const box = await canvas.boundingBox();
+      assert.equal(top.x, view.x);
+      assert.equal(top.width, view.width);
+      assert.ok(view.y >= top.y + top.height);
+      assert.ok(Math.abs(box.height - Math.max(260, box.width * 2 / 3)) < 1);
+      await page.waitForFunction(() => {
+        const el = document.querySelector('#table-3d canvas');
+        const rect = el.getBoundingClientRect();
+        return el.width === Math.floor(rect.width * 2) && Math.abs(el.height - rect.height * 2) < 1;
+      });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    }
+    await checkStack(320, 740);
+    await checkStack(844, 390);
+    await checkStack(1000, 1200);
+    await checkStack(390, 844);
+    await page.locator('#toolbar-examples summary').click();
+    assert.ok(await page.locator('#toolbar-examples [data-example="guide"]').isVisible());
+    await page.locator('#toolbar-examples summary').click();
+    await canvas.scrollIntoViewIfNeeded();
+    const box = await canvas.boundingBox();
+    const cdp = await page.context().newCDPSession(page);
+    const x = Math.round(box.x + box.width / 2), y = Math.round(box.y + box.height / 2);
+    const touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints});
+    const point = (dx, dy, id) => ({x: x + dx, y: y + dy, id});
+    let before = await canvas.screenshot({scale:'css'});
+    await touch('touchStart', [point(0, 0, 1)]);
+    await touch('touchMove', [point(58, 20, 1)]);
+    await touch('touchEnd', []);
+    let after = await canvas.screenshot({scale:'css'});
+    assert.ok(!before.equals(after), 'one-finger rotation redraws the canvas');
+    for (const [left, right] of [[-65,65], [5,65]]) {
+      before = after;
+      await touch('touchStart', [point(-30, 0, 1), point(30, 0, 2)]);
+      await touch('touchMove', [point(left, 0, 1), point(right, 0, 2)]);
+      await touch('touchEnd', []);
+      after = await canvas.screenshot({scale:'css'});
+      assert.ok(!before.equals(after), 'two-finger pinch or pan redraws the canvas');
+    }
+    await page.goto(base + '/');
+    const hero = page.locator('.hero-visual[data-live] canvas');
+    await hero.waitFor({ timeout: 15000 });
+    const heroSize = await hero.boundingBox();
+    assert.ok(Math.abs(heroSize.width / heroSize.height - 1.5) < .02);
+    assert.equal(await hero.evaluate(el => getComputedStyle(el).touchAction), 'auto');
+    await page.route('**/table-hero.js', route => route.abort());
+    await page.reload();
+    assert.ok(await page.locator('.hero-fallback').isVisible());
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+    console.log('Stacking, resized WebGL, wrapping toolbar, touch orbit, live mobile hero and SVG fallback passed.');
+  } finally {
+    await browser?.close();
+    server.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });
+const { chromium } = require('/opt/node-tools/node_modules/playwright');
+const { readFile } = require('node:fs/promises');
+const assert = require('node:assert/strict');
+(async () => {
+  const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await page.route('**/*', async route => {
+      const url = new URL(route.request().url());
+      if (url.hostname !== 'billiards.test') return route.abort();
+      return route.fulfill({ path: process.cwd() + url.pathname });
+    });
+    await page.goto('http://billiards.test/web/index.html');
+    const canvas = page.locator('#table-2d');
+    const cueX = page.locator('[data-ball=cue][data-axis=x]');
+    const cueY = page.locator('[data-ball=cue][data-axis=y]');
+    await page.waitForFunction(() => document.querySelector('[data-ball=cue][data-axis=y]').value !== '');
+    const box = await canvas.boundingBox();
+    const startX = Number(await cueX.inputValue());
+    const startY = Number(await cueY.inputValue());
+    const { TABLE } = await import(process.cwd() + '/web/js/tables.js');
+    const { getTableGeometry } = await import(process.cwd() + '/web/js/table-geometry.js');
+    const { padding } = getTableGeometry(TABLE);
+    const scale = .95 * Math.min(box.width / (TABLE.L + 2 * padding), box.height / (TABLE.W + 2 * padding));
+    const x = box.x + (box.width - TABLE.L * scale) / 2 + startX * scale;
+    const y = box.y + (box.height + TABLE.W * scale) / 2 - startY * scale;
+    assert.equal(await canvas.evaluate(el => getComputedStyle(el).touchAction), 'none');
+    const cdp = await page.context().newCDPSession(page);
+    async function swipe(x, y, dy) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      for (let step = 1; step <= 8; step++) {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + dy * step / 8 }] });
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    }
+    await swipe(x, y, -35);
+    assert.ok(Number(await cueY.inputValue()) > startY + .1);
+    assert.equal(await page.evaluate(() => scrollY), 0);
+    const draggedY = await cueY.inputValue();
+    await swipe(box.x / 2, y, -120);
+    await page.waitForFunction(() => scrollY > 30);
+    assert.equal(await cueY.inputValue(), draggedY);
+    console.log('Vertical touch drag moved the cue ball, and a swipe from the mobile margin scrolled the page.');
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });
+/opt/node22/bin/node
+v22.23.5
+  duration_ms: 2644.334197
+  type: 'test'
+  ...
+# Subtest: tests/ui-replay.test.mjs
+ok 12 - tests/ui-replay.test.mjs
+  ---
+  duration_ms: 8440.119524
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 13 - tests/view2d.test.mjs
+  ---
+  duration_ms: 106.966816
+  type: 'test'
+  ...
+
+exec
+/bin/bash -lc "rg -n 'id=\"["'^"]*(play|shoot|timeline)|data-lang'"' web/index.html; tail -15 /tmp/lycee-r54-test.log; rg --files /tmp /opt/node-tools | rg '/(three.module.js|OrbitControls.js)"'$'"' | head" in /home/user/lycee-biliard
+ succeeded in 0ms:
+19:      <button type="button" data-language="fr" lang="fr" aria-label="Français" aria-pressed="true">FR</button>
+20:      <button type="button" data-language="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+31:          <button type="button" id="shoot" data-i18n-aria="shoot" data-i18n-title="shoot" aria-label="Tirer" title="Tirer" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21 16 8 M18 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6"/></svg></button>
+32:          <button type="button" id="play-pause" data-i18n-aria="play" data-i18n-title="play" aria-label="Lire" title="Lire" disabled><svg id="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l12 7-12 7Z"/></svg><svg id="pause-icon" hidden viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14 M15 5v14"/></svg></button>
+52:        <input type="range" id="timeline" min="0" max="0" step="any" value="0" disabled>
+129:          <button type="button" role="tab" id="tab-display" aria-controls="panel-display" aria-selected="false" tabindex="-1" data-setting="display" data-i18n="displayTab">Affichage</button>
+183:        <section class="settings-panel" role="tabpanel" id="panel-display" aria-labelledby="tab-display" tabindex="0" hidden>
+  duration_ms: 2644.334197
+  type: 'test'
+  ...
+# Subtest: tests/ui-replay.test.mjs
+ok 12 - tests/ui-replay.test.mjs
+  ---
+  duration_ms: 8440.119524
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 13 - tests/view2d.test.mjs
+  ---
+  duration_ms: 106.966816
+  type: 'test'
+  ...
+rg: /tmp/codex-daemon-0: Permission denied (os error 13)
+
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+s=Path('/tmp/lycee-r48-browser.cjs').read_text()
+a=s.index('    async function checkStack')
+b=s.index('  } finally',a)
+s=s[:a]+'''    const cue = page.locator('[data-camera=cue]');
+    await page.locator('#tab-display').tap();
+    await cue.tap();
+    assert.equal(await cue.getAttribute('aria-pressed'), 'true');
+    await cue.tap();
+    assert.equal(await cue.getAttribute('aria-pressed'), 'false');
+    await page.locator('[data-language=en]').tap();
+    assert.equal(await cue.textContent(), 'Cue ball');
+    await cue.tap();
+    await page.locator('[data-camera=side]').tap();
+    assert.equal(await cue.getAttribute('aria-pressed'), 'false');
+    await cue.tap();
+    const top = await page.locator('.view-2d').boundingBox();
+    const view = await page.locator('.view-3d').boundingBox();
+    assert.equal(top.x, view.x);
+    assert.ok(view.y >= top.y + top.height);
+    await canvas.scrollIntoViewIfNeeded();
+    const box = await canvas.boundingBox();
+    const cdp = await page.context().newCDPSession(page);
+    const x = Math.round(box.x + box.width / 2), y = Math.round(box.y + box.height / 2);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{x,y}] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{x:x + 55,y:y + 20}] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    assert.equal(await cue.getAttribute('aria-pressed'), 'false');
+    await cue.tap();
+    await page.locator('#shoot').tap();
+    await page.waitForFunction(() => Number(document.querySelector('#timeline').value) > .15);
+    assert.equal(await cue.getAttribute('aria-pressed'), 'true');
+    const timeline = page.locator('#timeline');
+    await timeline.evaluate(el => {
+      el.value = 0;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.waitForTimeout(550);
+    const before = await canvas.screenshot();
+    await timeline.evaluate(el => {
+      el.value = Number(el.max) * .55;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.waitForTimeout(550);
+    assert.ok("'!before.equals(await canvas.screenshot()));
+    assert.equal(await cue.getAttribute('"'aria-pressed'), 'true');
+    console.log('Stacked mobile WebGL, FR/EN toggle, preset and touch override, playback and scrubbing passed.');
+'''+s[b:]
+Path('/tmp/lycee-r54-browser.cjs').write_text(s)
+PY
+node /tmp/lycee-r54-browser.cjs" in /home/user/lycee-biliard
+ exited 1 in 73ms:
+node:events:497
+      throw er; // Unhandled 'error' event
+      ^
+
+Error: listen EPERM: operation not permitted 127.0.0.1
+    at Server.setupListenHandle [as _listen2] (node:net:1919:21)
+    at listenInCluster (node:net:1998:12)
+    at node:net:2207:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:89:21)
+Emitted 'error' event on Server instance at:
+    at emitErrorNT (node:net:1977:8)
+    at process.processTicksAndRejections (node:internal/process/task_queues:89:21) {
+  code: 'EPERM',
+  errno: -1,
+  syscall: 'listen',
+  address: '127.0.0.1'
+}
+
+Node.js v22.23.5
+
+exec
+/bin/bash -lc 'node /tmp/lycee-r54-browser.cjs' in /home/user/lycee-biliard
+2026-12-07T17:34:03.550070Z ERROR codex_app_server::bespoke_event_handling: client approval request failed
+ exited 1:
+2026-12-07T17:34:03.556673Z ERROR codex_core::tools::router: error=exec_command failed: CreateProcess { message: "Rejected(\"approval request failed\")" }
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+p=Path('web/js/view3d.js')
+s=p.read_text().replace('const nearEntry = followedCue &&','const nearEntry = followPose && followedCue &&')
+p.write_text(s)
+PY
+git diff --check
+git diff -U0 | rg '"'^'"\\+' | rg '[—–]'
+tail -20 /tmp/lycee-r54-test.log
+ps -o pid,etime,pcpu,args -C node | tail -12" in /home/user/lycee-biliard
+ succeeded in 0ms:
+  type: 'test'
+  ...
+# Subtest: tests/tables.test.mjs
+ok 11 - tests/tables.test.mjs
+  ---
+  duration_ms: 2644.334197
+  type: 'test'
+  ...
+# Subtest: tests/ui-replay.test.mjs
+ok 12 - tests/ui-replay.test.mjs
+  ---
+  duration_ms: 8440.119524
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 13 - tests/view2d.test.mjs
+  ---
+  duration_ms: 106.966816
+  type: 'test'
+  ...
+    PID     ELAPSED %CPU COMMAND
+
+exec
+/bin/bash -lc "tail -30 /tmp/lycee-r54-test.log; rg -n 'not ok|fail' /tmp/lycee-r54-test.log; ls -l /opt/node22/bin/node" in /home/user/lycee-biliard
+ succeeded in 0ms:
+# Subtest: tests/solver-families.test.mjs
+ok 9 - tests/solver-families.test.mjs
+  ---
+  duration_ms: 13893.597568
+  type: 'test'
+  ...
+# Subtest: tests/table-svg.test.mjs
+ok 10 - tests/table-svg.test.mjs
+  ---
+  duration_ms: 100.384853
+  type: 'test'
+  ...
+# Subtest: tests/tables.test.mjs
+ok 11 - tests/tables.test.mjs
+  ---
+  duration_ms: 2644.334197
+  type: 'test'
+  ...
+# Subtest: tests/ui-replay.test.mjs
+ok 12 - tests/ui-replay.test.mjs
+  ---
+  duration_ms: 8440.119524
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 13 - tests/view2d.test.mjs
+  ---
+  duration_ms: 106.966816
+  type: 'test'
+  ...
+-rwxr-xr-x 1 root root 123557432 Jan  2  1980 /opt/node22/bin/node
+
+exec
+/bin/bash -lc "sed -n '175,202p' web/index.html
+rg -n 'case|console|worker|shot' tests/worked-examples.test.mjs | tail -30
+tail -12 /tmp/lycee-r53-final-tests.log
+git diff --check
+node --check web/js/view3d.js" in /home/user/lycee-biliard
+ succeeded in 0ms:
+            <div class="coordinate-row" role="group" data-i18n-aria="b2" aria-label="Rouge">
+              <span data-i18n="b2">Rouge</span>
+              <label>x <input type="number" step="0.001" inputmode="decimal" data-ball="b2" data-axis="x" aria-describedby="b2-coordinate-error"></label>
+              <label>y <input type="number" step="0.001" inputmode="decimal" data-ball="b2" data-axis="y" aria-describedby="b2-coordinate-error"></label>
+            </div>
+            <p class="coordinate-error" id="b2-coordinate-error" role="status" hidden></p>
+          </fieldset>
+        </section>
+        <section class="settings-panel" role="tabpanel" id="panel-display" aria-labelledby="tab-display" tabindex="0" hidden>
+          <div class="view-tabs" role="group" data-i18n-aria="views" aria-label="Vues de la table">
+            <button type="button" data-view="both" aria-pressed="true" data-i18n="bothViews">Les deux vues</button>
+            <button type="button" data-view="2d" aria-pressed="false">2D</button>
+            <button type="button" data-view="3d" aria-pressed="false">3D</button>
+          </div>
+            <div class="view-footer camera" role="group" data-i18n-aria="camera" aria-label="Caméra">
+              <button type="button" data-camera="top" data-i18n="cameraTop">Dessus</button>
+              <button type="button" data-camera="side" data-i18n="cameraSide">Côté</button>
+              <button type="button" data-camera="cue" aria-pressed="false" data-i18n="cameraCue">Blanche</button>
+            </div>
+            <div class="acceptance-controls">
+              <button type="button" id="acceptance-toggle" aria-pressed="false" aria-controls="acceptance-options" data-i18n="acceptance">Angles de visée</button>
+              <div id="acceptance-options" hidden>
+                <label for="acceptance-ball" data-i18n="objectBall">Bille objet</label>
+                <select id="acceptance-ball">
+                  <option value="" data-i18n="noObjectBall">Aucune</option>
+                  <option value="b1" data-i18n="b1">Jaune</option>
+                  <option value="b2" data-i18n="b2">Rouge</option>
+                </select>
+3:import { coordinateError, difficultPresetTrials, isValidLayout, shotPresets } from '../web/js/layout.js';
+5:import { createState, shoot, shotTimeLimit, simulate } from '../web/js/physics.js';
+19:  for (const [mode, shot] of [['full-precision', exact], ['millimetre-grid', grid]]) {
+20:    test(`the ${name} ${mode} shot pots both objects and stops safely`, () => {
+21:      assert.ok(isValidLayout(shot.balls, TABLE));
+22:      const result = simulate(shoot(createState(shot.balls), shot.angle * Math.PI / 180, shot.speed),
+23:        { tMax: shotTimeLimit(shot.speed, TABLE) });
+34:    const { balls, speed } = shotPresets(table).impossible;
+51:    const { balls } = shotPresets(table).impossible;
+60:      { tMax: shotTimeLimit(speed, table), recordEvery: 0 })));
+63:  test(`${name}: reported Monte Carlo result matches the 20,000 seeded shots`, () => {
+64:    const { balls, verification } = shotPresets(table).impossible;
+  duration_ms: 152005.914459
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 220375.552835
+
+exec
+/bin/bash -lc "tail -12 /tmp/lycee-r54-test.log
+sed -n '85,158p' web/js/view3d.js
+date -u" in /home/user/lycee-biliard
+ succeeded in 0ms:
+# Subtest: tests/ui-replay.test.mjs
+ok 12 - tests/ui-replay.test.mjs
+  ---
+  duration_ms: 8440.119524
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 13 - tests/view2d.test.mjs
+  ---
+  duration_ms: 106.966816
+  type: 'test'
+  ...
+  let followAnimation;
+  let followTime;
+  let followedCue;
+
+  function setFollow(enabled) {
+    if (enabled === following) return;
+    following = enabled;
+    controls.enableZoom = !enabled;
+    onFollowChange?.(enabled);
+    if (enabled) {
+      updateFollow();
+    } else {
+      cancelAnimationFrame(followAnimation);
+      followAnimation = followTime = followPose = followGoal = followedCue = undefined;
+    }
+  }
+
+  function updateFollow() {
+    const cue = frame?.balls.find(ball => ball.id === 'cue');
+    if (!cue) return;
+    if (!cue.potted || !followedCue?.potted) {
+      const well = cue.potted && wells.get(cue.pocket);
+      if (well) {
+        const intoPocket = { vx: well.x - cue.x, vy: well.y - cue.y };
+        const entry = followCameraPose(cue, intoPocket, frame.angle, table);
+        // Keep the live camera at pocket entry. A seek from elsewhere uses the entry pose.
+        const nearEntry = followPose && followedCue &&
+          Math.hypot(cue.x - followedCue.x, cue.y - followedCue.y) <= .15 * L / TABLE.L;
+        const position = nearEntry ? followPose.position : entry.position;
+        followGoal = { position, target: [worldX(well.x), well.floor, worldZ(well.y)] };
+        if (!nearEntry) followPose = followGoal;
+      } else {
+        followGoal = followCameraPose(cue, cue, frame.angle, table);
+      }
+    }
+    followedCue = cue;
+    if (followAnimation === undefined) followAnimation = requestAnimationFrame(animateFollow);
+  }
+
+  function animateFollow(now) {
+    followAnimation = undefined;
+    const elapsed = Math.min((now - (followTime ?? now)) / 1000, .05);
+    followPose = followPose ? dampFollowPose(followPose, followGoal, elapsed) : followGoal;
+    followTime = now;
+    camera.position.fromArray(followPose.position);
+    controls.target.fromArray(followPose.target);
+    camera.lookAt(controls.target);
+    render();
+    if (followPose.position.some((value, index) => value !== followGoal.position[index]) ||
+        followPose.target.some((value, index) => value !== followGoal.target[index])) {
+      followAnimation = requestAnimationFrame(animateFollow);
+    }
+  }
+
+  function render() {
+    renderer.render(scene, camera);
+  }
+
+  function draw(next) {
+    frame = next;
+    for (const ball of frame.balls) {
+      const object = balls[ball.id];
+      const drop = frame.drops?.get(ball.id);
+      const well = drop && wells.get(drop.pocket);
+      object.visible = !ball.out && !ball.potted;
+      if (well) {
+        const position = visiblePocketDrop(drop, well, frame.playbackTime, R);
+        object.visible = Boolean(position);
+        if (position) object.position.set(worldX(position.x), position.height, worldZ(position.y));
+      } else {
+        object.position.set(worldX(ball.x), R, worldZ(ball.y));
+      }
+    }
+    if (following) updateFollow();
+Mon Dec  7 17:34:37 UTC 2026
+
+exec
+/bin/bash -lc "cat > web/js/follow-camera.js <<'EOF'
+import { TABLE } from './tables.js';
+
+const behind = .35;
+const height = .15;
+const ahead = .42;
+const damping = 20;
+
+function poseAt(anchor, heading, table) {
+  const scale = table.L / TABLE.L;
+  const [x, z] = anchor;
+  const dx = Math.cos(heading);
+  const dz = -Math.sin(heading);
+  return {
+    anchor,
+    heading,
+    position: [x - behind * scale * dx, height * scale, z - behind * scale * dz],
+    target: [x + ahead * scale * dx, table.R, z + ahead * scale * dz],
+  };
+}
+
+export function followCameraPose(ball, { vx, vy }, aimAngle, table) {
+  const anchor = [ball.x - table.L / 2, table.W / 2 - ball.y];
+  const heading = vx || vy ? Math.atan2(vy, vx) : aimAngle;
+  return poseAt(anchor, heading, table);
+}
+
+export function dampFollowPose(current, goal, seconds, table) {
+  const blend = -Math.expm1(-damping * seconds);
+  const close = delta => Math.abs(delta) < .0001;
+  const damp = (from, to) => from.map((value, index) =>
+    close(to[index] - value) ? to[index] : value + (to[index] - value) * blend);
+
+  if (current.anchor && goal.anchor) {
+    const anchor = damp(current.anchor, goal.anchor);
+    const turn = goal.heading - current.heading;
+    const shortestTurn = Math.atan2(Math.sin(turn), Math.cos(turn));
+    if (close(shortestTurn) && anchor.every((value, index) => value === goal.anchor[index])) return goal;
+    const heading = close(shortestTurn) ? goal.heading : current.heading + shortestTurn * blend;
+    return poseAt(anchor, heading, table);
+  }
+
+  const position = damp(current.position, goal.position);
+  const target = damp(current.target, goal.target);
+  if (position.every((value, index) => value === goal.position[index]) &&
+      target.every((value, index) => value === goal.target[index])) return goal;
+  return { position, target };
+}
+EOF
+python3 - <<'PY'
+from pathlib import Path
+p=Path('web/js/view3d.js')
+s=p.read_text().replace('dampFollowPose(followPose, followGoal, elapsed)', 'dampFollowPose(followPose, followGoal, elapsed, table)').replace('    if (followPose.position.some((value, index) => value "'!== followGoal.position[index]) ||'"\\n        followPose.target.some((value, index) => value "'!== followGoal.target[index])) {'"','    if (followPose "'!== followGoal) {'"')
+p.write_text(s)
+p=Path('tests/follow-camera.test.mjs')
+s=p.read_text().replace('goal, 1 / 60)', 'goal, 1 / 60, TABLE)').replace('  for (let frame', '  near(Math.hypot(pose.position[0], pose.position[2]), .35);\\n  for (let frame')
+s += '''
+test('damping keeps the camera stationary while it turns into a pocket', () => {
+  const current = followCameraPose({ x: TABLE.L / 2, y: 0 }, { vx: 0, vy: -1 }, 0, TABLE);
+  const goal = { position: current.position, target: [0, -.09, TABLE.W / 2] };
+  let pose = dampFollowPose(current, goal, 1 / 60, TABLE);
+  assert.deepEqual(pose.position, current.position);
+  assert.notDeepEqual(pose.target, goal.target);
+  for (let frame = 0; frame < 60; frame++) pose = dampFollowPose(pose, goal, 1 / 60, TABLE);
+  assert.deepEqual(pose, goal);
+});
+'''
+p.write_text(s)
+PY
+node --test tests/follow-camera.test.mjs
+node --test > /tmp/lycee-r54-final.log 2>&1" in /home/user/lycee-biliard
+ exited 130 in 128362ms:
+exec
+/bin/bash -lc 'git diff --check && node --check web/js/view3d.js && node --check web/js/ui.js && tail -12 /tmp/lycee-r54-final.log' in /home/user/lycee-biliard
+ succeeded in 0ms:
+# Subtest: tests/ui-replay.test.mjs
+ok 12 - tests/ui-replay.test.mjs
+  ---
+  duration_ms: 9062.643254
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 13 - tests/view2d.test.mjs
+  ---
+  duration_ms: 100.206224
+  type: 'test'
+  ...
+
+exec
+/bin/bash -lc "cat > /tmp/lycee-r54-view-smoke.mjs <<'EOF'
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+
+const fakeThree = "'`
+export const TOUCH = { ROTATE: 1, DOLLY_PAN: 2 };
+export class Vector {
+  set(...coords) { this.coords = coords; }
+  fromArray(coords) { this.set(...coords); }
+}
+export class PerspectiveCamera {
+  position = new Vector();
+  lookAt(target) { this.target = target.coords; }
+  updateProjectionMatrix() {}
+}
+export class WebGLRenderer {
+  domElement = { style: {}, remove() {} };
+  shadowMap = {};
+  render(scene, camera) { globalThis.rendered = { position: camera.position.coords, target: camera.target }; }
+  getPixelRatio() { return 1; }
+  setSize() {}
+}
+export class Scene { add() {} }
+export class DirectionalLight {
+  position = new Vector();
+  shadow = { mapSize: { set() {} }, camera: {} };
+}
+export class Mesh { position = new Vector(); rotation = {}; }
+export class Shape { holes = []; moveTo() {} lineTo() {} closePath() {} }
+export { Shape as Path };
+export class Placeholder {}
+export { Placeholder as Color, Placeholder as HemisphereLight, Placeholder as MeshStandardMaterial,
+  Placeholder as ExtrudeGeometry, Placeholder as SphereGeometry };
+`;
+const threeUrl = '"'data:text/javascript,' + encodeURIComponent(fakeThree);
+const controlsUrl = 'data:text/javascript,' + encodeURIComponent("'`
+import { Vector } from '"'three';
+export class OrbitControls {
+  constructor() { globalThis.orbit = this; }
+  target = new Vector();
+  touches = {};
+  addEventListener(type, handler) { this[type] = handler; }
+  update() { this.change(); }
+}
+"'`);
+registerHooks({ resolve(specifier, context, next) {
+  if (specifier === '"'three') return { url: threeUrl, shortCircuit: true };
+  if (specifier.includes('OrbitControls.js')) return { url: controlsUrl, shortCircuit: true };
+  return next(specifier, context);
+} });
+globalThis.window = { devicePixelRatio: 1 };
+globalThis.ResizeObserver = class { observe() {} };
+const callbacks = new Map();
+let nextId = 0;
+let now = 0;
+globalThis.requestAnimationFrame = callback => (callbacks.set(++nextId, callback), nextId);
+globalThis.cancelAnimationFrame = id => callbacks.delete(id);
+function advance() {
+  const jobs = [...callbacks.values()];
+  callbacks.clear();
+  now += 1000 / 60;
+  jobs.forEach(run => run(now));
+}
+
+const root = process.cwd();
+const { TABLE } = await import(root + '/web/js/tables.js');
+const { createPerspectiveView } = await import(root + '/web/js/view3d.js');
+const { followCameraPose } = await import(root + '/web/js/follow-camera.js');
+const changes = [];
+const view = createPerspectiveView({ append() {}, getBoundingClientRect: () => ({ width: 320, height: 260 }) },
+  TABLE, { onFollowChange: enabled => changes.push(enabled) });
+function draw(cue, angle = 0) { view.draw({ angle, balls: [{ id: 'cue', ...cue }] }); }
+
+const resting = { x: 1, y: .5, vx: 0, vy: 0 };
+draw(resting);
+view.preset('cue');
+advance();
+assert.deepEqual(rendered.position, followCameraPose(resting, resting, 0, TABLE).position);
+const rolling = { ...resting, x: .7, vx: -1 };
+draw(rolling);
+advance();
+assert.notDeepEqual(rendered.position, followCameraPose(rolling, rolling, 0, TABLE).position);
+for (let i = 0; i < 45; i++) advance();
+assert.deepEqual(rendered.position, followCameraPose(rolling, rolling, 0, TABLE).position);
+const pocket = TABLE.pockets[0];
+const entry = { x: pocket.x + .05, y: pocket.y + .05, vx: -1, vy: -1 };
+draw(entry);
+for (let i = 0; i < 45; i++) advance();
+const previousPosition = rendered.position;
+draw({ ...entry, potted: true, pocket: pocket.name, vx: 0, vy: 0 });
+for (let i = 0; i < 45; i++) advance();
+assert.deepEqual(rendered.position, previousPosition);
+assert.deepEqual(rendered.target, [pocket.x - TABLE.L / 2, -.09, TABLE.W / 2 - pocket.y]);
+orbit.change();
+assert.deepEqual(changes, [true, false]);
+view.preset('cue');
+view.preset('top');
+assert.deepEqual(changes, [true, false, true, false]);
+assert.equal(callbacks.size, 0);
+console.log('3D renderer integration passed with mocked Three.js and animation frames.');
+EOF
+node /tmp/lycee-r54-view-smoke.mjs" in /home/user/lycee-biliard
+ exited 1 in 0ms:
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   -1.229027581447622,
+-   -1.27,
+    -0.09,
++   0.594027581447622
+-   0.635
+  ]
+
+    at file:///tmp/lycee-r54-view-smoke.mjs:92:8 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [ -1.229027581447622, -0.09, 0.594027581447622 ],
+  expected: [ -1.27, -0.09, 0.635 ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v22.23.5
+
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+p=Path('/tmp/lycee-r54-view-smoke.mjs')
+s=p.read_text().replace(\"assert.deepEqual(rendered.target, [pocket.x - TABLE.L / 2, -.09, TABLE.W / 2 - pocket.y]);\", \"\"\"const { getTableGeometry3D } = await import(root + '/web/js/table-geometry3d.js');
+const well = getTableGeometry3D(TABLE).wells.get(pocket.name);
+assert.deepEqual(rendered.target, [well.x - TABLE.L / 2, well.floor, TABLE.W / 2 - well.y]);\"\"\")
+p.write_text(s)
+PY
+node /tmp/lycee-r54-view-smoke.mjs
+tail -20 /tmp/lycee-r54-final.log" in /home/user/lycee-biliard
+ succeeded in 0ms:
+3D renderer integration passed with mocked Three.js and animation frames.
+  type: 'test'
+  ...
+# Subtest: tests/tables.test.mjs
+ok 11 - tests/tables.test.mjs
+  ---
+  duration_ms: 3116.572453
+  type: 'test'
+  ...
+# Subtest: tests/ui-replay.test.mjs
+ok 12 - tests/ui-replay.test.mjs
+  ---
+  duration_ms: 9062.643254
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 13 - tests/view2d.test.mjs
+  ---
+  duration_ms: 100.206224
+  type: 'test'
+  ...
+
+codex
+The pose tests and a mocked 3D integration check passed, including the pocket hold and manual override. The full suite is still running its worked-example simulations. The sandbox blocked the Chrome smoke test, so stacked mobile touch remains unverified in a browser.
+exec
+/bin/bash -lc "git diff --check; git status --short; tail -15 /tmp/lycee-r54-final.log; stat -c '%y %n' /tmp/lycee-r54-final.log" in /home/user/lycee-biliard
+ succeeded in 0ms:
+ M docs/en/design.md
+ M docs/fr/conception.md
+ M process/index.html
+ M web/css/app.css
+ M web/index.html
+ M web/js/i18n.js
+ M web/js/ui.js
+ M web/js/view3d.js
+?? process/logs/R54-maker.log
+?? process/prompts/R54-maker.md
+?? tests/follow-camera.test.mjs
+?? web/js/follow-camera.js
+  duration_ms: 3116.572453
+  type: 'test'
+  ...
+# Subtest: tests/ui-replay.test.mjs
+ok 12 - tests/ui-replay.test.mjs
+  ---
+  duration_ms: 9062.643254
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 13 - tests/view2d.test.mjs
+  ---
+  duration_ms: 100.206224
+  type: 'test'
+  ...
+2026-12-07 17:35:21.802961165 +0000 /tmp/lycee-r54-final.log
+
+exec
+/bin/bash -lc "rg -n 'rate-range|id=\"rate|function draw' web/index.html web/js/ui.js; rg -n 'pocket:' web/js/physics.js | tail -10; git diff --numstat
+tail -12 /tmp/lycee-r54-final.log
+date -u" in /home/user/lycee-biliard
+ succeeded in 0ms:
+web/js/ui.js:217:  function draw(frameBalls, aim, playback = {}) {
+web/index.html:213:          <div class="field-heading"><label for="rate" data-i18n="rate">Lecture</label><output id="rate-value" for="rate">1×</output></div>
+web/index.html:214:          <input id="rate" type="range" min="0.25" max="2" value="1" step="0.25">
+16:    balls: balls.map(({ id, x, y }) => ({ id, x, y, vx: 0, vy: 0, potted: false, out: false, pocket: null })),
+2	0	docs/en/design.md
+2	0	docs/fr/conception.md
+1	0	process/index.html
+10	0	web/css/app.css
+1	1	web/index.html
+1	1	web/js/i18n.js
+4	1	web/js/ui.js
+73	17	web/js/view3d.js
+# Subtest: tests/ui-replay.test.mjs
+ok 12 - tests/ui-replay.test.mjs
+  ---
+  duration_ms: 9062.643254
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 13 - tests/view2d.test.mjs
+  ---
+  duration_ms: 100.206224
+  type: 'test'
+  ...
+Mon Dec  7 17:36:09 UTC 2026
+
+exec
+/bin/bash -lc "sed -n '500,522p;690,709p' web/js/ui.js; tail -12 /tmp/lycee-r54-final.log" in /home/user/lycee-biliard
+ succeeded in 0ms:
+
+  function pauseReplay() {
+    if (animation) cancelAnimationFrame(animation.id);
+    animation = null;
+    updateReplayControls();
+  }
+
+  function play(now) {
+    const playbackTime = Math.min(replay.end, replay.time + (now - animation.last) / 1000 * Number(rateRange.value));
+    animation.last = now;
+    renderReplay(playbackTime);
+    if (playbackTime < replay.end) animation.id = requestAnimationFrame(play);
+    else pauseReplay();
+  }
+
+  function startPlayback() {
+    if (!replay.end) return;
+    if (replay.time >= replay.end) renderReplay(0);
+    animation = { last: performance.now(), id: requestAnimationFrame(play) };
+    updateReplayControls();
+  }
+
+  function buildPlot() {
+    updatePresetNote();
+    changeShot(angle, speed);
+  }
+  muInput.addEventListener('input', updateParameters);
+  restitutionInput.addEventListener('input', updateParameters);
+  ballRestitutionInput.addEventListener('input', updateParameters);
+  byId('reset-physics').addEventListener('click', () => {
+    muInput.value = TABLE.mu;
+    restitutionInput.value = TABLE.e;
+    ballRestitutionInput.value = TABLE.ballRestitution;
+    updateParameters();
+  });
+
+  timeline.addEventListener('input', () => {
+    pauseReplay();
+    renderReplay(Number(timeline.value));
+  });
+  playButton.addEventListener('click', () => {
+    if (animation) pauseReplay();
+    else startPlayback();
+# Subtest: tests/ui-replay.test.mjs
+ok 12 - tests/ui-replay.test.mjs
+  ---
+  duration_ms: 9062.643254
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 13 - tests/view2d.test.mjs
+  ---
+  duration_ms: 100.206224
+  type: 'test'
+  ...
+
+exec
+/bin/bash -lc "python3 - <<'PY'
+from pathlib import Path
+p=Path('web/js/view3d.js')
+s=p.read_text().replace(\"\"\"        const nearEntry = followPose && followedCue &&
+          Math.hypot(cue.x - followedCue.x, cue.y - followedCue.y) <= .15 * L / TABLE.L;
+        const position = nearEntry ? followPose.position : entry.position;
+        followGoal = { position, target: [worldX(well.x), well.floor, worldZ(well.y)] };
+        if ("'!nearEntry) followPose = followGoal;""", """        const holdPosition = followPose && followedCue && (frame.playing ||
+          Math.hypot(cue.x - followedCue.x, cue.y - followedCue.y) <= .15 * L / TABLE.L);
+        const position = holdPosition ? followPose.position : entry.position;
+        followGoal = { position, target: [worldX(well.x), well.floor, worldZ(well.y)] };
+        if (!holdPosition) followPose = followGoal;""")
+p.write_text(s)
+p=Path('"'web/js/ui.js')
+s=p.read_text().replace('draw(sample.balls, null, { drops, playbackTime, velocityArrows: velocityArrows.checked,', 'draw(sample.balls, null, { drops, playbackTime, playing: Boolean(animation), velocityArrows: velocityArrows.checked,')
+p.write_text(s)
+PY
+git diff --check
+node /tmp/lycee-r54-view-smoke.mjs
+node --test tests/follow-camera.test.mjs tests/ui-replay.test.mjs" in /home/user/lycee-biliard
+exec
+/bin/bash -lc "head -42 tests/ui-replay.test.mjs; rg -n 'view3d|ui\\.js' tests; tail -14 /tmp/lycee-r54-final.log; date -u" in /home/user/lycee-biliard
+ succeeded in 0ms:
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
+import { solve } from '../web/js/solver.js';
+
+class Element extends EventTarget {
+  attributes = new Map();
+  children = [];
+  dataset = {};
+  style = {};
+  validity = { valid: true, stepMismatch: false };
+  value = '';
+  get valueAsNumber() { return this.value === '' ? NaN : Number(this.value); }
+  get textContent() { return this.text ?? this.children.map(child => child.textContent).join(''); }
+  set textContent(text) { this.text = text; }
+  append(...children) { this.children.push(...children); }
+  replaceChildren(...children) { this.text = undefined; this.children = children; }
+  add(option) { this.append(option); }
+  setAttribute(name, value) { this.attributes.set(name, String(value)); }
+  toggleAttribute(name, force) {
+    if (force) this.setAttribute(name, '');
+    else this.removeAttribute(name);
+  }
+  getAttribute(name) { return this.attributes.get(name); }
+  removeAttribute(name) { this.attributes.delete(name); }
+  focus() { document.activeElement = this; }
+  querySelectorAll(selector) {
+    return selector === 'button' ? this.children.flatMap(child =>
+      child.type === 'button' ? [child] : child.querySelectorAll(selector)) : [];
+  }
+  insertRow() { const row = new Element(); this.append(row); return row; }
+  insertCell() { const cell = new Element(); this.append(cell); return cell; }
+  scrollIntoView() { this.scrolled = true; }
+  getContext() { return {}; }
+  getBoundingClientRect() { return { width: 0, height: 0 }; }
+}
+
+test('simulator controls synchronize replay, solver families, coordinates and example presets', async () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  assert.match(html, /id="table-3d"[^>]*><\/div>\s*<\/section>\s*<\/div>\s*<section class="card results"/);
+  assert.match(html, /<section class="card probability" id="probability"[^>]*>(?:(?!<section\b)[\s\S])*<\/section>\s*<\/main>/);
+tests/ui-replay.test.mjs:102:  await import('../web/js/ui.js');
+  type: 'test'
+  ...
+# Subtest: tests/ui-replay.test.mjs
+ok 12 - tests/ui-replay.test.mjs
+  ---
+  duration_ms: 9062.643254
+  type: 'test'
+  ...
+# Subtest: tests/view2d.test.mjs
+ok 13 - tests/view2d.test.mjs
+  ---
+  duration_ms: 100.206224
+  type: 'test'
+  ...
+Mon Dec  7 17:36:35 UTC 2026
+
+ succeeded in 8401ms:
+3D renderer integration passed with mocked Three.js and animation frames.
+TAP version 13
+# Subtest: tests/follow-camera.test.mjs
+ok 1 - tests/follow-camera.test.mjs
+  ---
+  duration_ms: 37.271097
+  type: 'test'
+  ...
+# Subtest: tests/ui-replay.test.mjs
+ok 2 - tests/ui-replay.test.mjs
+  ---
+  duration_ms: 8376.168447
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8384.728028
+
+ succeeded in 142613ms:
+TAP version 13
+# Subtest: tests/follow-camera.test.mjs
+ok 1 - tests/follow-camera.test.mjs
+  ---
+  duration_ms: 40.624757
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 45.766931
+
+exec
+/bin/bash -lc 'tail -15 /tmp/lycee-r54-final.log && git diff --check' in /home/user/lycee-biliard
+ succeeded in 0ms:
+# Subtest: tests/worked-examples.test.mjs
+ok 14 - tests/worked-examples.test.mjs
+  ---
+  duration_ms: 124860.716461
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 142620.700909
+
+codex
+Implemented R54. **Cue ball / Blanche** is now a bilingual 3D camera toggle with a visible on/off state and `aria-pressed`. It follows behind the ball during playback and scrubbing, eases through direction changes, uses the shot aim at rest, and holds position facing the pocket after potting. Dragging the view or choosing another camera preset turns it off.
+
+Updated both UI guides and the project history. The full `node --test` run passed all 14 test files, and the focused camera and replay checks passed after the final adjustment. A mocked 3D integration check also passed. The sandbox blocked the Chrome smoke test, so stacked mobile touch remains unverified in a browser.
+
+No commit was made.
+tokens used
+89,141
+Implemented R54. **Cue ball / Blanche** is now a bilingual 3D camera toggle with a visible on/off state and `aria-pressed`. It follows behind the ball during playback and scrubbing, eases through direction changes, uses the shot aim at rest, and holds position facing the pocket after potting. Dragging the view or choosing another camera preset turns it off.
+
+Updated both UI guides and the project history. The full `node --test` run passed all 14 test files, and the focused camera and replay checks passed after the final adjustment. A mocked 3D integration check also passed. The sandbox blocked the Chrome smoke test, so stacked mobile touch remains unverified in a browser.
+
+No commit was made.

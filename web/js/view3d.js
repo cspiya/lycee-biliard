@@ -5,8 +5,9 @@ import { pocketColor, pocketLinerColor, railDepth } from './table-geometry.js';
 import { getTableGeometry3D } from './table-geometry3d.js';
 import { ballColors } from './view2d.js';
 import { visiblePocketDrop } from './pocket-replay.js';
+import { dampFollowPose, followCameraPose } from './follow-camera.js';
 
-export function createPerspectiveView(container, table = TABLE, { canvas, context, interactive = true } = {}) {
+export function createPerspectiveView(container, table = TABLE, { canvas, context, interactive = true, onFollowChange } = {}) {
   const { L, W, R } = table;
   const { solids, wells } = getTableGeometry3D(table);
   const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true });
@@ -24,7 +25,11 @@ export function createPerspectiveView(container, table = TABLE, { canvas, contex
   controls.minDistance = .055;
   controls.maxDistance = 8;
   controls.maxPolarAngle = Math.PI * .49;
-  controls.addEventListener('change', render);
+  controls.addEventListener('change', () => {
+    // A manual orbit takes over the camera on the first movement.
+    setFollow(false);
+    render();
+  });
 
   scene.add(new THREE.HemisphereLight('#fff5e3', '#537667', 2.2));
   const lamp = new THREE.DirectionalLight('#fff5dd', 2.4);
@@ -74,6 +79,61 @@ export function createPerspectiveView(container, table = TABLE, { canvas, contex
     id, mesh(sphere, new THREE.MeshStandardMaterial({ color, roughness: .26 }), 0, R, 0)
   ]));
   let frame;
+  let following = false;
+  let followGoal;
+  let followPose;
+  let followAnimation;
+  let followTime;
+  let followedCue;
+
+  function setFollow(enabled) {
+    if (enabled === following) return;
+    following = enabled;
+    controls.enableZoom = !enabled;
+    onFollowChange?.(enabled);
+    if (enabled) {
+      updateFollow();
+    } else {
+      cancelAnimationFrame(followAnimation);
+      followAnimation = followTime = followPose = followGoal = followedCue = undefined;
+    }
+  }
+
+  function updateFollow() {
+    const cue = frame?.balls.find(ball => ball.id === 'cue');
+    if (!cue) return;
+    if (!cue.potted || !followedCue?.potted) {
+      const well = cue.potted && wells.get(cue.pocket);
+      if (well) {
+        const intoPocket = { vx: well.x - cue.x, vy: well.y - cue.y };
+        const entry = followCameraPose(cue, intoPocket, frame.angle, table);
+        // Keep the live camera at pocket entry. A seek from elsewhere uses the entry pose.
+        const holdPosition = followPose && followedCue && (frame.playing ||
+          Math.hypot(cue.x - followedCue.x, cue.y - followedCue.y) <= .15 * L / TABLE.L);
+        const position = holdPosition ? followPose.position : entry.position;
+        followGoal = { position, target: [worldX(well.x), well.floor, worldZ(well.y)] };
+        if (!holdPosition) followPose = followGoal;
+      } else {
+        followGoal = followCameraPose(cue, cue, frame.angle, table);
+      }
+    }
+    followedCue = cue;
+    if (followAnimation === undefined) followAnimation = requestAnimationFrame(animateFollow);
+  }
+
+  function animateFollow(now) {
+    followAnimation = undefined;
+    const elapsed = Math.min((now - (followTime ?? now)) / 1000, .05);
+    followPose = followPose ? dampFollowPose(followPose, followGoal, elapsed, table) : followGoal;
+    followTime = now;
+    camera.position.fromArray(followPose.position);
+    controls.target.fromArray(followPose.target);
+    camera.lookAt(controls.target);
+    render();
+    if (followPose !== followGoal) {
+      followAnimation = requestAnimationFrame(animateFollow);
+    }
+  }
 
   function render() {
     renderer.render(scene, camera);
@@ -94,26 +154,21 @@ export function createPerspectiveView(container, table = TABLE, { canvas, contex
         object.position.set(worldX(ball.x), R, worldZ(ball.y));
       }
     }
+    if (following) updateFollow();
     render();
   }
 
   function preset(name) {
-    const cue = frame?.balls.find(ball => ball.id === 'cue' && !ball.potted && !ball.out);
-    if (name === 'cue' && cue) {
-      const angle = frame.angle;
-      const dx = Math.cos(angle);
-      const dz = -Math.sin(angle);
-      const x = worldX(cue.x);
-      const z = worldZ(cue.y);
-      controls.target.set(x + .42 * dx, R, z + .42 * dz);
-      camera.position.set(x - .29 * dx, .17, z - .29 * dz);
-    } else {
-      controls.target.set(0, 0, 0);
-      const fit = Math.max(1, 1.45 / camera.aspect) * (L + 2 * railDepth) / (TABLE.L + 2 * railDepth);
-      if (name === 'top') camera.position.set(0, 3.1 * fit, .001);
-      else if (name === 'side') camera.position.set(0, .98 * fit, 3.2 * fit);
-      else camera.position.set(1.25 * fit, 3.05 * fit, 1.95 * fit);
+    if (name === 'cue') {
+      setFollow(!following);
+      return;
     }
+    setFollow(false);
+    controls.target.set(0, 0, 0);
+    const fit = Math.max(1, 1.45 / camera.aspect) * (L + 2 * railDepth) / (TABLE.L + 2 * railDepth);
+    if (name === 'top') camera.position.set(0, 3.1 * fit, .001);
+    else if (name === 'side') camera.position.set(0, .98 * fit, 3.2 * fit);
+    else camera.position.set(1.25 * fit, 3.05 * fit, 1.95 * fit);
     controls.update();
     render();
   }
@@ -133,6 +188,7 @@ export function createPerspectiveView(container, table = TABLE, { canvas, contex
   resize(container.getBoundingClientRect());
   preset('perspective');
   function dispose() {
+    setFollow(false);
     observer.disconnect();
     controls.dispose();
     const resources = new Set(Object.values(materials));

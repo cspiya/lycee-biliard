@@ -110,6 +110,7 @@ function start() {
 
   const top = createTopView(byId('table-2d'), { onMove: moveBall, canDrag: () => !replay && !worker });
 
+  const cueCameraButton = cameraButtons.find(button => button.dataset.camera === 'cue');
   for (const button of cameraButtons) {
     button.disabled = true;
     button.addEventListener('click', () => perspective?.preset(button.dataset.camera));
@@ -117,7 +118,9 @@ function start() {
   function rebuildPerspective() {
     if (!perspectiveModule) return;
     perspective?.dispose();
-    perspective = perspectiveModule.createPerspectiveView(byId('table-3d'), table);
+    perspective = perspectiveModule.createPerspectiveView(byId('table-3d'), table, {
+      onFollowChange: enabled => cueCameraButton.setAttribute('aria-pressed', String(enabled)),
+    });
   }
   import('./view3d.js').then(module => {
     perspectiveModule = module;
@@ -479,7 +482,7 @@ function start() {
     timeline.value = playbackTime;
     const sample = replayAt(frames, physicsTime, table.mu * table.g);
     const drops = new Map([...replay.drops].filter(([, drop]) => drop.t <= physicsTime));
-    draw(sample.balls, null, { drops, playbackTime, velocityArrows: velocityArrows.checked,
+    draw(sample.balls, null, { drops, playbackTime, playing: Boolean(animation), velocityArrows: velocityArrows.checked,
       accelerationArrows: accelerationArrows.checked,
       trails: trailsToggle.checked && { frames, index: sample.index, markers: replay.markers, time } });
     renderKinematics(sample.balls);

@@ -42,6 +42,16 @@ h2 { margin: 0; font-size: 1rem; letter-spacing: -.015em; }
 .view-footer { margin: 0; min-height: 34px; display: flex; align-items: center; padding: 8px 12px; }
 .camera { padding: 8px 0; gap: 5px; flex-wrap: wrap; }
 .camera button { padding: 5px 7px; }
+.camera button[data-camera=cue] { display: inline-flex; align-items: center; gap: 6px; }
+.camera button[data-camera=cue]::before {
+  content: "";
+  width: 22px;
+  height: 12px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: radial-gradient(circle at 5px center, currentColor 3px, transparent 3.5px);
+}
+.camera button[data-camera=cue][aria-pressed=true]::before { background-position: 12px 0; }
 .controls { min-width: 0; }
 .controls label { font-size: .82rem; font-weight: 650; }
 .controls select { display: block; width: 100%; padding: 5px; margin: 3px 0 7px; }
